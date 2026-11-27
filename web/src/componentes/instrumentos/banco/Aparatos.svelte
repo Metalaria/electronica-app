@@ -48,6 +48,7 @@
       item: f.item,
       flechas: f.modoFlechas,
       nivelGen: f.nivelGen,
+      digitoGen: f.digitoGen,
       itemGen: f.itemGen,
       forma: f.dds.forma,
       frecuencia: f.dds.frecuencia,
@@ -60,6 +61,7 @@
       nivel: f.disparo.nivel,
       fuente: f.disparo.fuente,
       activo: f.activo,
+      on: [c[0]!.on, c[1]!.on],
     });
   });
   const infoBm = $derived.by(() => {
@@ -163,14 +165,14 @@
         <button type="button" class="ayuda-boton" aria-expanded={ayuda === 'fnirsi'} aria-label="Ayuda del FNIRSI" onclick={() => (ayuda = ayuda === 'fnirsi' ? null : 'fnirsi')}>?</button>
       {#if ayuda === 'fnirsi'}
         <div class="ayuda">
-          <p><strong>MENU</strong>, mantenida un segundo, elige osciloscopio, multímetro o generador (◄ ► marcan el modo y la tecla azul entra); el botón rojo lo enciende.</p>
+          <p><strong>MENU</strong>, mantenida un segundo, abre la pantalla de modos: multímetro, osciloscopio, generador de señal y configuración, que el simulado no tiene (◄ ► marcan el modo y la tecla azul entra); el botón rojo lo enciende.</p>
           <p><strong>Muestreo:</strong> 1 000 puntos en las 12 divisiones de la pantalla ({formatoSI(12 * b.fnirsi.sDiv, 's', 3)} ahora); una señal más rápida que la mitad de ese muestreo se ve con alias.</p>
-          <p><strong>Osciloscopio:</strong> la pinza de masa a la masa del circuito y la punta de la sonda en el punto. <strong>AUTO</strong> ajusta base de tiempos, V/div y disparo; las flechas los cambian a mano (◄► tiempo, ▲▼ tensión del canal activo) y SELECT cambia lo que hacen: posición horizontal y de CH1 con el nivel de disparo, o posición horizontal y nivel de disparo. TRIGGER el disparo, PRM muestra frecuencia, periodo, Vpp y media, MENU las funciones (Math, cursores, X-Y) y la tecla azul, RUN/STOP, congela.</p>
+          <p><strong>Osciloscopio:</strong> la pinza de masa a la masa del circuito y la punta de la sonda en el punto. <strong>AUTO</strong> ajusta base de tiempos, V/div y disparo; las flechas los cambian a mano (◄► tiempo, ▲▼ tensión del canal activo) y SELECT cambia lo que hacen: posición horizontal y vertical del canal, o posición horizontal y nivel de disparo. Con los dos canales encendidos, MOVE elige a cuál afectan ▲ y ▼. TRIGGER el disparo, PRM muestra frecuencia, periodo, Vpp y media, MENU las funciones (Math, cursores, X-Y) y la tecla azul, RUN/STOP, congela.</p>
           <!-- 2.1 (owner, 25-11): the real 2C53T's arrows have a mode SELECT changes, which the link does not carry -->
           <p data-ayuda-select><strong>En su FNIRSI real:</strong> si las flechas no cambian la base de tiempos, pulse SELECT.</p>
           <p><strong>CH1 / CH2:</strong> encienden el canal y abren su menú: acoplamiento, ×1/×10 (debe coincidir con el conmutador de la sonda), invertir.</p>
-          <p><strong>Multímetro:</strong> ◄ ► cambian la función, MOVE pasa la tensión de continua a alterna, AUTO vuelve a Automático y la tecla azul retiene el valor (HOLD).</p>
-          <p><strong>Generador:</strong> forma, frecuencia y amplitud (de 0 a la amplitud); sus dos puntas alimentan el circuito. ▲ ▼ eligen la forma; la tecla azul entra en los ajustes y, otra vez, edita la línea marcada; MENU vuelve atrás.</p>
+          <p><strong>Multímetro:</strong> ◄ ► cambian la función, MOVE alterna continua y alterna en la tensión, y continuidad y diodo, AUTO vuelve a Automático y la tecla azul retiene el valor (HOLD).</p>
+          <p><strong>Generador:</strong> forma, frecuencia y amplitud (de 0 a la amplitud); sus dos puntas alimentan el circuito. ▲ ▼ eligen la forma; la tecla azul entra en los ajustes y, otra vez, edita la línea marcada; en la frecuencia, ◄ ► eligen la cifra y ▲ ▼ le suman o restan una unidad. MENU vuelve atrás.</p>
         </div>
       {/if}
       </figcaption>

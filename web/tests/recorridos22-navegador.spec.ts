@@ -303,20 +303,22 @@ const ACCIONES: Record<string, Record<number, Accion>> = {
   },
   'fnirsi-osc': { 3: pulsar('[data-recorrido="fnirsi-auto"]'), 4: pulsar('[data-recorrido="fnirsi-flecha"][aria-label="►"]'), 5: pulsar('[data-recorrido="fnirsi-run"]') },
   'fnirsi-mult': {
-    // (2.2: MENU held one second; then ► and the blue key on the phone, a tap on the screen's tile on the desktop)
+    // (2.2: MENU held one second; then the arrows and the blue key on the phone, a tap on the screen's tile on the
+    // desktop; the four tiles in the real unit's order: Multímetro, Osciloscopio, Generador de señal, Configuración)
     1: mantener('[data-recorrido="fnirsi-menu"]'),
     2: async (page, movil) => {
       if (movil) {
-        await pulsar('[data-recorrido="fnirsi-flecha"][aria-label="►"]')(page, movil);
+        await pulsar('[data-recorrido="fnirsi-flecha"][aria-label="◄"]')(page, movil);
         await pulsar('[data-recorrido="fnirsi-run"]')(page, movil);
-      } else await tile(page, 160);
+      } else await tile(page, 44);
     },
     4: async (page, movil) => {
       await mantener('[data-recorrido="fnirsi-menu"]')(page, movil);
       if (movil) {
         await pulsar('[data-recorrido="fnirsi-flecha"][aria-label="►"]')(page, movil);
+        await pulsar('[data-recorrido="fnirsi-flecha"][aria-label="►"]')(page, movil);
         await pulsar('[data-recorrido="fnirsi-run"]')(page, movil);
-      } else await tile(page, 260);
+      } else await tile(page, 198);
     },
   },
   banco: {

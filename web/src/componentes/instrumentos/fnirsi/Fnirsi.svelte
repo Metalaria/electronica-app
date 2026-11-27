@@ -4,7 +4,7 @@
   // CH1, CH2, AUTO, SAVE, MENU, power, the arrow pad and the blue key in its centre (RUN/STOP in the oscilloscope;
   // 2.2: what each key does in each mode follows the owner's key log of his unit, logica.svelte.ts).
   import { onMount } from 'svelte';
-  import { MENU_LARGO_MS, type Fnirsi } from './logica.svelte.ts';
+  import { MENU_LARGO_MS, MODOS_PANTALLA, type Fnirsi } from './logica.svelte.ts';
   import { dibujar, ANCHO, ALTO, type Zona } from './dibujo';
   import { DIV_H, DIV_V } from '../motor/osciloscopio.ts';
   import { pulsacion } from '../ui/pulsacion';
@@ -72,7 +72,11 @@
           const i = Number(valor);
           if (f.item === i) f.itemsMenu()[i]?.cambiar(x > z.x + z.w / 2 ? 1 : -1);
           f.item = i;
-        } else if (tipo === 'modo') f.elegirModo(valor as 'osc' | 'dmm' | 'gen');
+        } else if (tipo === 'modo') {
+          // (2.2: a tap marks the tile and enters it, as the blue key; «Configuración» is not simulated)
+          f.item = MODOS_PANTALLA.findIndex((m) => m.id === valor);
+          f.pulsarRun();
+        }
         else if (tipo === 'gen') {
           const i = Number(valor);
           if (f.itemGen === i) f.itemsGen()[i]?.cambiar(x > z.x + z.w / 2 ? 1 : -1);

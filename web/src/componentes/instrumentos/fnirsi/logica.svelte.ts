@@ -35,6 +35,18 @@ import {
 import type { ModeloDmm } from '../motor/montaje.ts';
 
 export type Modo = 'osc' | 'dmm' | 'gen';
+/**
+ * 2.2 (owner, 27-11, his unit in Spanish): the mode-selection screen's four modes in their order, from «Multímetro»
+ * with ►. The simulated FNIRSI has no settings screen: «Configuración» is shown and says so when entered.
+ */
+export const MODOS_PANTALLA: { id: Modo | 'config'; nombre: string }[] = [
+  { id: 'dmm', nombre: 'Multímetro' },
+  { id: 'osc', nombre: 'Osciloscopio' },
+  { id: 'gen', nombre: 'Generador de señal' },
+  { id: 'config', nombre: 'Configuración' },
+];
+/** 2.2 (owner's log, 27-11): the frequency digits ◄ ► move through while editing it (units, tens, hundreds). */
+const DIGITOS_FRECUENCIA = 3;
 export type MenuOsc = null | 'ch1' | 'ch2' | 'disparo' | 'funciones' | 'principal';
 export type Matematica = 'no' | 'suma' | 'resta' | 'producto' | 'fft1' | 'fft2';
 export type Cursores = 'no' | 'tiempo' | 'tension';
@@ -130,6 +142,10 @@ export class Fnirsi {
   itemGen = $state(0);
   /** 2.2: the generator's level: 0 the wave list, 1 the settings rows, 2 editing the row under the cursor. */
   nivelGen = $state<NivelGen>(0);
+  /** 2.2: the frequency digit being edited at level 2 (0 units, 1 tens, 2 hundreds): ▲ ▼ add or take 10^digito Hz. */
+  digitoGen = $state(0);
+  /** 2.2: one line on the mode screen after entering «Configuración» ('' says nothing). */
+  avisoModos = $state('');
 
   // ---------------------------------------------------------------- multimeter
   fnDmm = $state(0);
@@ -233,7 +249,18 @@ export class Fnirsi {
   menuLargo(): void {
     if (!this.encendido) return;
     this.menu = 'principal';
-    this.item = ['osc', 'dmm', 'gen'].indexOf(this.modo);
+    this.item = MODOS_PANTALLA.findIndex((m) => m.id === this.modo);
+    this.avisoModos = '';
+  }
+
+  /** The blue key or SELECT on the mode screen: enter the mode shown («Configuración»: one line, and stay). */
+  private entrarModoMarcado(): void {
+    const m = MODOS_PANTALLA[this.item]?.id ?? 'osc';
+    if (m === 'config') {
+      this.avisoModos = 'La configuración del aparato no está en el FNIRSI simulado.';
+      return;
+    }
+    this.elegirModo(m);
   }
 
   pulsarCanal(k: 0 | 1): void {
@@ -259,7 +286,7 @@ export class Fnirsi {
     if (!this.encendido) return;
     // (2.2: the mode menu first, in every mode — before, the multimeter and the generator took the key behind it)
     if (this.menu === 'principal') {
-      this.elegirModo((['osc', 'dmm', 'gen'] as Modo[])[this.item] ?? 'osc');
+      this.entrarModoMarcado();
       return;
     }
     // (2.2, owner's key log: nothing in the multimeter and the generator; the arrow mode in the oscilloscope)
@@ -271,10 +298,14 @@ export class Fnirsi {
     if (this.modo === 'osc') this.prm = !this.prm;
   }
 
-  /** MOVE, short press (2.2, owner's key log): the multimeter's variant inside its entry; nothing elsewhere. */
+  /**
+   * MOVE, short press (2.2, owner's key log): the multimeter's variant inside its entry, both ways; in the
+   * oscilloscope with both channels on, which channel ▲ ▼ act on (CH1 ⇄ CH2; with one channel on, nothing).
+   */
   pulsarMove(): void {
     if (!this.encendido || this.menu === 'principal') return;
     if (this.modo === 'dmm') this.varianteDmm();
+    else if (this.modo === 'osc' && !this.menu && this.canales[0]!.on && this.canales[1]!.on) this.activo = this.activo === 0 ? 1 : 0;
   }
 
   moveLargo(): void {
@@ -289,7 +320,7 @@ export class Fnirsi {
   pulsarRun(): void {
     if (!this.encendido) return;
     if (this.menu === 'principal') {
-      this.elegirModo((['osc', 'dmm', 'gen'] as Modo[])[this.item] ?? 'osc');
+      this.entrarModoMarcado();
       return;
     }
     if (this.modo === 'dmm') {
@@ -300,7 +331,10 @@ export class Fnirsi {
       if (this.nivelGen === 0) {
         this.nivelGen = 1;
         this.itemGen = 1;
-      } else if (this.nivelGen === 1) this.nivelGen = 2;
+      } else if (this.nivelGen === 1) {
+        this.nivelGen = 2;
+        this.digitoGen = 0;
+      }
       return;
     }
     if (this.modo !== 'osc') return;
@@ -357,7 +391,9 @@ export class Fnirsi {
     if (!this.encendido) return;
     // (2.2: ▲ ▼ move in the mode menu in every mode, as SELECT chooses in it)
     if (this.menu === 'principal') {
-      this.item = (this.item - d + 3) % 3;
+      const n = MODOS_PANTALLA.length;
+      this.item = (this.item - d + n) % n;
+      this.avisoModos = '';
       return;
     }
     if (this.modo === 'gen') {
@@ -377,11 +413,10 @@ export class Fnirsi {
       return;
     }
     if (this.modoFlechas === 1) {
-      // CH1's vertical position and the trigger level, one step each, together
-      const marca = this.marcaDisparo();
-      const c1 = this.canales[0]!;
-      c1.pos = Math.max(-4, Math.min(4, c1.pos + d * PASO_VERTICAL));
-      this.ponerMarcaDisparo(marca + d * PASO_VERTICAL);
+      // The chosen channel's vertical position (MOVE chooses it with both on). The trigger level is kept in volts,
+      // so its marker moves with the trigger channel's position and scale and not with the other channel's: as the
+      // owner's log shows (trigger on CH1: the level changed with CH1's scale and position, not with CH2's).
+      c.pos = Math.max(-4, Math.min(4, c.pos + d * PASO_VERTICAL));
       return;
     }
     if (this.modoFlechas === 2) {
@@ -425,7 +460,7 @@ export class Fnirsi {
     }
     const it = items[this.itemGen];
     if (!it) return;
-    if (it.nombre === 'Frecuencia') this.dds = limitarDds({ ...this.dds, frecuencia: this.dds.frecuencia + d });
+    if (it.nombre === 'Frecuencia') this.dds = limitarDds({ ...this.dds, frecuencia: this.dds.frecuencia + d * 10 ** this.digitoGen });
     else it.cambiar(d);
   }
 
@@ -434,12 +469,18 @@ export class Fnirsi {
     if (!this.encendido) return;
     // (2.2, owner's key log: ◄ ► change the mode shown on the mode screen, in every mode)
     if (this.menu === 'principal') {
-      this.item = (this.item + d + 3) % 3;
+      const n = MODOS_PANTALLA.length;
+      this.item = (this.item + d + n) % n;
+      this.avisoModos = '';
       return;
     }
     if (this.modo === 'gen') {
-      // (only while editing a value, as before; nothing in the wave list and the settings list)
-      if (this.nivelGen === 2) this.itemsGen()[this.itemGen]?.cambiar(d);
+      // (only while editing a value; nothing in the wave list and the settings list)
+      if (this.nivelGen !== 2) return;
+      const it = this.itemsGen()[this.itemGen];
+      // 2.2 (owner's log, 27-11): on the frequency ◄ goes to the more significant digit and ► to the less one
+      if (it?.nombre === 'Frecuencia') this.digitoGen = Math.max(0, Math.min(DIGITOS_FRECUENCIA - 1, this.digitoGen - d));
+      else it?.cambiar(d);
       return;
     }
     if (this.modo === 'dmm') {

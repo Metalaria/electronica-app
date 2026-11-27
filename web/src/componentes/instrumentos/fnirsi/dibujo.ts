@@ -6,7 +6,7 @@
 import type { Fnirsi } from './logica.svelte.ts';
 import { DIV_H, DIV_V, type Espectro } from '../motor/osciloscopio.ts';
 import { FORMAS } from '../motor/generador.ts';
-import { FN_DMM_LISTA, MATES } from './logica.svelte.ts';
+import { FN_DMM_LISTA, MATES, MODOS_PANTALLA } from './logica.svelte.ts';
 import { aEspanol, prefijo } from '../../grafica/formato';
 
 export const ANCHO = 320;
@@ -382,45 +382,54 @@ function dibujarPrincipal(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillRect(0, 0, ANCHO, ALTO);
   texto(ctx, 'MENU', ANCHO / 2, 30, '#fff', 12, 'center', true);
-  const op = ['Osciloscopio', 'Multímetro', 'Generador'];
-  op.forEach((t, i) => {
-    const x = 16 + i * 100;
+  // (2.2: the real unit's four modes in its order, MODOS_PANTALLA)
+  MODOS_PANTALLA.forEach((m, i) => {
+    const t = m.nombre;
+    const x = 8 + i * 77;
     const y = 60;
     ctx.fillStyle = i === f.item ? COLOR.menu : '#1e2622';
     ctx.strokeStyle = '#4a7a5a';
     ctx.beginPath();
-    ctx.roundRect(x, y, 88, 110, 8);
+    ctx.roundRect(x, y, 72, 110, 8);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    if (i === 0) {
+    if (m.id === 'osc') {
       for (let k = 0; k <= 40; k++) {
-        const px = x + 14 + k * 1.5;
+        const px = x + 6 + k * 1.5;
         const py = y + 45 - 18 * Math.sin((k / 40) * 2 * Math.PI * 1.5);
         if (k === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
-    } else if (i === 1) {
-      ctx.rect(x + 22, y + 22, 44, 46);
-      ctx.moveTo(x + 30, y + 34);
-      ctx.lineTo(x + 58, y + 34);
-    } else {
-      ctx.moveTo(x + 14, y + 60);
+    } else if (m.id === 'dmm') {
+      ctx.rect(x + 14, y + 22, 44, 46);
+      ctx.moveTo(x + 22, y + 34);
+      ctx.lineTo(x + 50, y + 34);
+    } else if (m.id === 'gen') {
+      ctx.moveTo(x + 6, y + 60);
       for (let k = 0; k < 3; k++) {
-        ctx.lineTo(x + 14 + k * 20, y + 30);
-        ctx.lineTo(x + 24 + k * 20, y + 30);
-        ctx.lineTo(x + 24 + k * 20, y + 60);
-        ctx.lineTo(x + 34 + k * 20, y + 60);
+        ctx.lineTo(x + 6 + k * 20, y + 30);
+        ctx.lineTo(x + 16 + k * 20, y + 30);
+        ctx.lineTo(x + 16 + k * 20, y + 60);
+        ctx.lineTo(x + 26 + k * 20, y + 60);
       }
+    } else {
+      // a plain gear-like ring: the settings (not simulated)
+      ctx.arc(x + 36, y + 45, 16, 0, 2 * Math.PI);
+      ctx.moveTo(x + 42, y + 45);
+      ctx.arc(x + 36, y + 45, 6, 0, 2 * Math.PI);
     }
     ctx.stroke();
     ctx.lineWidth = 1;
-    texto(ctx, t, x + 44, y + 96, '#fff', 10, 'center', true);
-    zonas.push({ x, y, w: 88, h: 110, accion: `modo:${['osc', 'dmm', 'gen'][i]}` });
+    // (a long name with a space goes on two lines: «Generador / de señal»)
+    const corte = t.length > 12 ? t.indexOf(' ') : -1;
+    const partes = corte > 0 ? [t.slice(0, corte), t.slice(corte + 1)] : [t];
+    partes.forEach((p, k) => texto(ctx, p, x + 36, y + 90 + k * 12 - (partes.length - 1) * 6, '#fff', 9, 'center', true));
+    zonas.push({ x, y, w: 72, h: 110, accion: `modo:${m.id}` });
   });
-  texto(ctx, '◄ ► o toque para elegir · tecla azul: entrar · MENU: volver', ANCHO / 2, 200, '#aaa', 9, 'center');
+  texto(ctx, f.avisoModos || '◄ ► o toque para elegir · tecla azul: entrar · MENU: volver', ANCHO / 2, 200, f.avisoModos ? '#ffd27a' : '#aaa', 9, 'center');
 }
 
 // ------------------------------------------------------------------ multimeter
@@ -493,7 +502,7 @@ function dibujarGen(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
       : f.nivelGen === 1
         ? '▲ ▼ elegir línea · tecla azul: editar · MENU: formas'
         : marcada === 1
-          ? '▲ ▼ ±1 Hz · ◄ ► a saltos · MENU: volver'
+          ? `▲ ▼ ±${['1', '10', '100'][f.digitoGen] ?? '1'} Hz · ◄ ► otra cifra · MENU: volver`
           : '▲ ▼ ◄ ► cambian el valor · MENU: volver';
   texto(ctx, ayuda, 160, 234, '#aaa', 8.5, 'center');
   void FORMAS;

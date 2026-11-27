@@ -136,13 +136,15 @@ test('práctica guiada: Bode del RC con el generador y la tabla de puntos', asyn
   await page.keyboard.press('Shift+Enter');
   const lienzo = page.locator('canvas.pantalla');
   const caja = (await lienzo.boundingBox())!;
-  await page.mouse.click(caja.x + caja.width * ((16 + 200 + 44) / 320), caja.y + caja.height * (115 / 240));
+  // (2.2: the four tiles in the real unit's order; Generador de señal is the third)
+  await page.mouse.click(caja.x + caja.width * ((8 + 2 * 77 + 36) / 320), caja.y + caja.height * (115 / 240));
   await page.getByLabel('Frecuencia (Hz)').fill('20000');
   await page.getByLabel('Frecuencia (Hz)').press('Enter');
   // (2.2: MENU held one second opens the mode screen, as on the real unit)
   await page.getByRole('button', { name: 'MENU: mantenida, osciloscopio, multímetro o generador' }).focus();
   await page.keyboard.press('Shift+Enter');
-  await page.mouse.click(caja.x + caja.width * ((16 + 44) / 320), caja.y + caja.height * (115 / 240));
+  // (Osciloscopio is the second tile)
+  await page.mouse.click(caja.x + caja.width * ((8 + 77 + 36) / 320), caja.y + caja.height * (115 / 240));
   await page.getByRole('button', { name: 'AUTO: ajuste automático de escalas y disparo' }).click();
   const g20 = await medida(page, 'g20k');
   expect(Math.abs(g20 + 26.1)).toBeLessThan(1.2);

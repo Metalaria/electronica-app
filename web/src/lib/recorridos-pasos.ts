@@ -251,15 +251,15 @@ const FNIRSI_MULT: Recorrido = {
   pasos: [
     {
       titulo: 'MENU, mantenida, cambia de modo',
-      texto: 'El FNIRSI es osciloscopio, multímetro y generador. Mantenga pulsada MENU un segundo: la pantalla muestra los tres modos.',
+      texto: 'El FNIRSI es osciloscopio, multímetro y generador. Mantenga pulsada MENU un segundo: la pantalla muestra sus cuatro modos.',
       objetivo: '[data-recorrido="fnirsi-menu"]',
       preparar: segmento('fnirsi'),
       hecho: () => fnirsi()?.menu === 'principal' || fnirsi()?.modo !== 'osc',
-      logrado: 'Hecho: Osciloscopio, Multímetro y Generador en la pantalla.',
+      logrado: 'Hecho: Multímetro, Osciloscopio, Generador de señal y Configuración en la pantalla.',
     },
     {
       titulo: 'Elija Multímetro',
-      texto: 'Toque «Multímetro» en la pantalla, o márquelo con ► y pulse la tecla azul del centro de la cruceta. (Si cerró la pantalla de modos, mantenga pulsada MENU para volver a abrirla.)',
+      texto: 'Toque «Multímetro» en la pantalla, o márquelo con ◄ y pulse la tecla azul del centro de la cruceta. (Si cerró la pantalla de modos, mantenga pulsada MENU para volver a abrirla.)',
       objetivo: '[data-recorrido="fnirsi-pantalla"], [data-recorrido="fnirsi-flecha"], [data-recorrido="fnirsi-run"], [data-recorrido="fnirsi-menu"]',
       preparar: segmento('fnirsi'),
       hecho: () => fnirsi()?.modo === 'dmm',
@@ -267,13 +267,13 @@ const FNIRSI_MULT: Recorrido = {
     },
     {
       titulo: 'Función y bornes',
-      texto: 'En multímetro, ◄ y ► cambian la función, MOVE pasa la tensión de continua a alterna, AUTO vuelve a Automático y la tecla azul retiene el valor (HOLD). Mide con sus propias puntas («FNIRSI multímetro» en «Puntas puestas»): la negra en COM y la roja en VΩ, o en mA o 10A para corriente; toque un borne para pasar la roja.',
+      texto: 'En multímetro, ◄ y ► cambian la función, MOVE alterna continua y alterna en la tensión, y continuidad y diodo, AUTO vuelve a Automático y la tecla azul retiene el valor (HOLD). Mide con sus propias puntas («FNIRSI multímetro» en «Puntas puestas»): la negra en COM y la roja en VΩ, o en mA o 10A para corriente; toque un borne para pasar la roja.',
       objetivo: '[data-recorrido="fnirsi-pantalla"], [data-recorrido="fnirsi-flecha"], [data-recorrido="fnirsi-move"], [data-recorrido="fnirsi-run"], [data-recorrido="fnirsi-borne"]',
       preparar: segmento('fnirsi'),
     },
     {
       titulo: 'Ahora el generador',
-      texto: 'Mantenga pulsada MENU y toque «Generador» en la pantalla, o márquelo con ◄ ► y pulse la tecla azul.',
+      texto: 'Mantenga pulsada MENU y toque «Generador de señal» en la pantalla, o márquelo con ◄ ► y pulse la tecla azul.',
       objetivo: '[data-recorrido="fnirsi-pantalla"], [data-recorrido="fnirsi-flecha"], [data-recorrido="fnirsi-run"], [data-recorrido="fnirsi-menu"]',
       preparar: segmento('fnirsi'),
       hecho: () => fnirsi()?.modo === 'gen',
@@ -281,7 +281,7 @@ const FNIRSI_MULT: Recorrido = {
     },
     {
       titulo: 'Ajustar la señal',
-      texto: '▲ y ▼ eligen la forma de onda. La tecla azul pasa a los ajustes, donde ▲ y ▼ eligen la línea (frecuencia, amplitud, salida); otra pulsación la edita: ▲ y ▼ cambian la frecuencia de 1 en 1 Hz y ◄ y ► a saltos. MENU vuelve un paso atrás. Debajo del aparato puede escribir la frecuencia y la amplitud. Con la salida en ON, la señal excita el circuito del banco.',
+      texto: '▲ y ▼ eligen la forma de onda. La tecla azul pasa a los ajustes, donde ▲ y ▼ eligen la línea (frecuencia, amplitud, salida); otra pulsación la edita: ◄ y ► eligen la cifra de la frecuencia (unidades, decenas o centenas) y ▲ y ▼ le suman o restan una unidad. MENU vuelve un paso atrás. Debajo del aparato puede escribir la frecuencia y la amplitud. Con la salida en ON, la señal excita el circuito del banco.',
       objetivo: '[data-recorrido="fnirsi-pantalla"], [data-recorrido="fnirsi-flecha"], [data-recorrido="fnirsi-run"], [data-recorrido="fnirsi-menu"]',
       preparar: segmento('fnirsi'),
     },
