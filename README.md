@@ -94,12 +94,12 @@ esquemas (fase 5) está en la versión 0.7.
   - Debajo siguen «También leyendo», el progreso con los capítulos en curso y los atajos (Buscar, Glosario…).
   El mismo estilo (tarjetas redondeadas, botón principal grande, chips, rótulos, títulos con Source Serif) llega a
   las portadas del Simulador, Ejercicios, Repaso, Calculadoras, Componentes, Conceptos y Consolas, sin cambiar lo
-  que hacen. Pruebas: `npx playwright test -c playwright.inicio09.config.ts tests/inicio09.spec.ts
+  que hacen. Pruebas: `npx playwright test tests/inicio09.spec.ts
   tests/visual.spec.ts tests/navegacion.spec.ts` (compilación propia, puerto 4301); capturas en el Mac, la
   tableta en vertical y el teléfono, en claro, sepia y oscuro: `node tests/inicio09-capturas.mjs` →
   `tests/capturas/lavado09/inicio/`.
   Pruebas de las mejoras de la 0.8 (vista previa, glosario con imagen; el inicio, ya como camino):
-  `npx playwright test -c playwright.visual.config.ts tests/visual.spec.ts` (compilación propia, puerto 4271);
+  `npx playwright test tests/visual.spec.ts` (compilación propia, puerto 4271);
   capturas: `node tests/visual-capturas.mjs` → `tests/capturas/visual/`.
 - **Diseño adaptable**: en el teléfono y la tableta en vertical, una columna, barra inferior e índice en un cajón;
   en tableta apaisada y ordenador, carril, índice fijo y texto. Rutas con almohadilla (`#/cap05/sec-5.3`), que funcionan sin servidor
@@ -228,7 +228,7 @@ responder una pregunta, comprobar un ejercicio, hacer y entregar un examen con s
 un circuito en el editor y en la protoboard, el multímetro, exportar y restaurar una copia de seguridad):
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.accesibilidad10.config.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_GRUPO=accesibilidad10 npx playwright test
 ```
 
 `ACC_FILTRO=<expresión>` limita las rutas, `ACC_TEMAS=claro,oscuro` los temas y `ACC_INFORME=<fichero.json>` guarda
@@ -748,8 +748,7 @@ dispositivo: si se deja en 3D, la galería pasa a ser el **catálogo de modelos*
   plano técnico, una etiqueta no salta de un lado a otro al girar y pellizcar sobre el modelo (o sobre una
   etiqueta) acerca el modelo, nunca la página. `node tests/modelos3d-auditoria.mjs` revisa los 39 modelos en
   busca de caras coplanarias.
-- Pruebas: `tests/modelos3d.spec.ts` y `tests/visor3d-tactil.spec.ts` (`npx playwright test -c
-  playwright.modelos3d.config.ts`, con su propia compilación en el puerto 4193); capturas y hojas de contacto: `node tests/modelos3d-capturas.mjs --hoja
+- Pruebas: `tests/modelos3d.spec.ts` y `tests/visor3d-tactil.spec.ts` (`npx playwright test tests/modelos3d.spec.ts tests/visor3d-tactil.spec.ts`); capturas y hojas de contacto: `node tests/modelos3d-capturas.mjs --hoja
   --paginas` (en `tests/capturas/modelos3d/`); coste por fotograma al girar: `node tests/modelos3d-rendimiento.mjs`.
 
 ## Consolas
@@ -965,10 +964,10 @@ componente se ven sus pads con su red, y al tocar una red, todos sus pads.
 `generar.py`) en `web/public/consolas/placas/` (unos 3 MB; cada placa se descarga al abrir su pestaña). Los
 ficheros originales no se copian: solo la geometría que dibuja el visor. La reconstrucción de la CGB-CPU-04 lee las
 huellas de la biblioteca de KiCad instalada (`/usr/share/kicad/footprints`, o `KICAD_FOOTPRINTS`). Pruebas en
-`tests/consolas-placas.spec.ts` (`playwright.placas.config.ts`, puerto 4291; desde la 0.10 también comprueba en las
+`tests/consolas-placas.spec.ts` (`playwright.config.ts`; desde la 0.10 también comprueba en las
 siete placas que no queda ninguna caja genérica y que todos los chips llevan su rótulo) y capturas con
 `node tests/consolas-placas-capturas.mjs` (en `tests/capturas/consolas-gbc/` y `consolas-gb/`). Las de la Super Nintendo,
-en `tests/consolas-snes.spec.ts` (`playwright.snes.config.ts`, puerto 4321), con sus capturas en
+en `tests/consolas-snes.spec.ts` (`playwright.config.ts`), con sus capturas en
 `tests/capturas/consolas-snes/`.
 
 ### Un fotograma (0.9)
@@ -1012,7 +1011,7 @@ Los textos están en un fichero por consola (`web/src/componentes/consolas/fotog
 contrastado con los datos de la propia aplicación y con documentación pública (NESdev Wiki, Pan Docs, SMS Power!,
 Plutiedev y Sega Retro, NeoGeo Development Wiki, SNESdev Wiki y los documentos de anomie, los artículos de Rodrigo
 Copetti), sin copiar texto; la lista de cada consola está en «Fuentes». Pruebas en `tests/fotograma09.spec.ts`
-(`playwright.fotograma09.config.ts`, puerto 4341): pasos de cada consola, Siguiente, Anterior, teclado, barra,
+(`playwright.config.ts`): pasos de cada consola, Siguiente, Anterior, teclado, barra,
 Reproducir y Pausa, el paso en la dirección, los chips y cables encendidos existen en el diagrama de su consola y en el
 móvil no se sale ningún texto. Capturas con `node tests/fotograma09-capturas.mjs` (tres pasos de cada consola en
 tableta vertical y móvil, claro y oscuro, en `tests/capturas/fotograma09/`).
@@ -1074,7 +1073,7 @@ por una misma selección (un componente, un pad o una red): lo que se toca en un
   3D). El tamaño de las caras en Android (0.9.2) y la liberación de cada placa al cerrarla (0.11) no cambian; una
   vista que se cierra mientras aún se lee el entorno suelta su contexto WebGL al terminar la lectura (como mucho un
   minuto). Las cifras antes/después están en ESQUEMA.md («Proyectos KiCad», 0.12). Pruebas:
-  `npx playwright test -c playwright.rendimiento12.config.ts tests/rendimiento12.spec.ts` (compilación propia en el
+  `EPA_GRUPO=rendimiento12 npx playwright test tests/rendimiento12.spec.ts` (compilación propia en el
   puerto 4531).
 - **Placa en 2D**: la placa plana, vista desde arriba o desde abajo (espejada), con aspecto real o por capas al estilo de
   KiCad, contornos de fabricación y zonas sin cobre (la de la antena del ESP32). Al pasar el ratón se lee el pad, la
@@ -1094,7 +1093,7 @@ la sección del libro que la explica, su símbolo recortado del esquema y sus pa
 
 Los datos se generan con `python3 contenido/proyectos_kicad.py` (también desde `generar.py`); necesita `kicad-cli` 7 y,
 para las tensiones, `ngspice`. Si falta la carpeta de los proyectos o `kicad-cli`, se conservan los de
-`web/public/proyectos/`. Pruebas: `npx playwright test -c playwright.proyectos.config.ts`; capturas de todas las placas:
+`web/public/proyectos/`. Pruebas: `npx playwright test tests/proyectos-kicad.spec.ts`; capturas de todas las placas:
 `node tests/proyectos-capturas.mjs`; coste por fotograma al girar la placa: `node tests/proyectos-rendimiento.mjs
 --perfil mac|tableta|movil` (con la web servida en el puerto 4189).
 
@@ -1138,8 +1137,8 @@ que mide el circuito, no sus valores.
   de red de la fuente, masas y zumbido del amplificador, y el detector en cuadratura (su simulación tarda minutos) y el
   procesado digital de la SDR.
 
-Pruebas: `EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.proyectos11.config.ts tests/proyectos11-unidad.spec.ts`
-(Node, cada etapa con el ngspice real) y `npx playwright test -c playwright.proyectos11.config.ts
+Pruebas: `EPA_SIN_SERVIDOR=1 EPA_GRUPO=proyectos11 npx playwright test tests/proyectos11-unidad.spec.ts`
+(Node, cada etapa con el ngspice real) y `EPA_GRUPO=proyectos11 npx playwright test
 tests/proyectos11-navegador.spec.ts` (puerto 4685, compilación en `/tmp/claude-0/epa-proyectos11/dist`).
 
 ## Figuras vivas
@@ -1288,11 +1287,10 @@ impedancia del rango de mV, tensiones de prueba, umbral de continuidad, respuest
 exactitud, formas del generador) y el
 [hilo del 2C53T en EEVblog](https://eevblog.com/forum/testgear/new-handheld-scopedmm-fnirsi-2c53t-2ch-50mhz250msps-(aug-2024)).
 
-Pruebas de los laboratorios: `EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.laboratorio11.config.ts
+Pruebas de los laboratorios: `EPA_SIN_SERVIDOR=1 EPA_GRUPO=laboratorio11 npx playwright test
 tests/laboratorio11-unidad.spec.ts` (en Node, sin navegador: cada laboratorio en un banco real con el ngspice de la
 aplicación —cada paso rechazado antes de hacerlo y aceptado al hacerlo, la lectura frente al libro, cada error típico
-con su pista—, el almacén, su fusión y los XP) y `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c
-playwright.laboratorio11.config.ts tests/laboratorio11-navegador.spec.ts` (puerto 4684: el laboratorio 1 entero con el
+con su pista—, el almacén, su fusión y los XP) y `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=laboratorio11 npx playwright test tests/laboratorio11-navegador.spec.ts` (puerto 4684: el laboratorio 1 entero con el
 teclado, axe en claro, sepia y oscuro, 360 px, los enlaces).
 
 Rendimiento: el instrumento lee cinco veces por segundo y el osciloscopio adquiere ocho, solo con la ventana
@@ -1395,7 +1393,7 @@ de verdad); el resto pide explicar, describir un procedimiento o diseñar. Ahora
   problema del día. Fuera de los 486 quedan los cinco «Ejemplo» resueltos dentro del texto (no se plantean como
   ejercicio) y las doce prácticas de laboratorio del capítulo 21 impreso, que se guían en Instrumentos.
 
-Pruebas 1.0: `PLAYWRIGHT_BROWSERS_PATH=… npx playwright test -c playwright.ejercicios10.config.ts` (puerto 4611,
+Pruebas 1.0: `PLAYWRIGHT_BROWSERS_PATH=… EPA_GRUPO=ejercicios10 npx playwright test` (puerto 4611,
 compilación en `/tmp/claude-0/epa-ejercicios10`): `tests/ejercicios10-contenido.spec.ts` (sin navegador; con
 `EPA_SIN_SERVIDOR=1` no compila: los 486 con enunciado, comprobación o autoevaluación y desarrollo, cada pregunta
 acepta su respuesta y rechaza otra, cada cita está en la solución, propiedades del comprobador numérico y del
@@ -1415,7 +1413,7 @@ tolerancia, una resistencia de devanado, ε_r, pF por dispositivo, el reparto de
 ejemplo, 0,4 Ω de devanado en 5.B; 2,4 GHz en 35.B), copiado de la propia solución y comprobado: con él sale el valor
 del libro. En el modo docente, el examen imprime ese dato tras el enunciado, y las soluciones el dato, la nota y el
 aviso antes del desarrollo del libro. Pruebas:
-`playwright.erratas11.config.ts` (puerto 4674, compilación en `/tmp/claude-0/epa-erratas11`):
+grupo `erratas11` de `playwright.config.ts` (puerto 4674, compilación en `/tmp/claude-0/epa-erratas11`):
 `tests/erratas11-unidad.spec.ts` (sin navegador, `EPA_SIN_SERVIDOR=1`: respuestas aceptadas y rechazadas, avisos, la
 calificación del examen y los PDF; los 34 datos, presentes y en el examen y las soluciones) y
 `tests/erratas11-navegador.spec.ts` (aviso y dato con la solución oculta y a la vista, axe en los tres temas; los 34
@@ -1445,7 +1443,7 @@ con lo que se simuló al entregarlo. Las etiquetas (`ej-22.1`…, `ej-25.1`…, 
 cuando el autor los pegue y se regenere, el del libro sustituye al de la aplicación y el progreso se conserva. La fuente
 es `contenido/ejercicios_nuevos11/<parte>.yaml` (no el libro); el mismo texto da el HTML de la aplicación y el Typst para
 la próxima edición (`python3 contenido/ejercicios_nuevos.py --typst FICHERO`, con dónde pegar cada bloque y las líneas
-para el curado). Pruebas: `playwright.ejnuevos11.config.ts` (puerto 4683, compilación en `/tmp/claude-0/epa-ejnuevos11`):
+para el curado). Pruebas: grupo `ejnuevos11` de `playwright.config.ts` (puerto 4683, compilación en `/tmp/claude-0/epa-ejnuevos11`):
 `tests/ejnuevos11-unidad.spec.ts` (sin navegador, `EPA_SIN_SERVIDOR=1`: cada respuesta reproducida desde los datos del
 enunciado por un segundo camino —aritmética compleja, integración numérica, coeficientes de Fourier, el puente exacto…— y
 las del banco simulando el circuito de su práctica; cada respuesta aceptada y otra rechazada; cada opción incorrecta con
@@ -1518,7 +1516,7 @@ los autocomprobables (15, u 8 con ayuda; ninguno si se abrió la solución). Nin
 (se resolvió viendo la solución), y una respuesta escrita que ya no tiene parte abierta donde verse sigue a la vista bajo
 «Su respuesta». Arreglo: un problema autoevaluado con la solución a la vista (los problemas la enseñan si no se oculta)
 daba 15 XP al decir «Sí» sin haber pulsado «Ver solución»; ahora autoevaluarse cuenta siempre como solución vista. La
-fuente es `contenido/ejercicios_curado.txt` (líneas `?`, `>`, `porque N:` y `=`). Pruebas: `playwright.razonar11.config.ts` (puerto 4687, compilación en
+fuente es `contenido/ejercicios_curado.txt` (líneas `?`, `>`, `porque N:` y `=`). Pruebas: grupo `razonar11` de `playwright.config.ts` (puerto 4687, compilación en
 `/tmp/claude-0/epa-razonar11`): `tests/razonar11-unidad.spec.ts` (sin navegador, `EPA_SIN_SERVIDOR=1`: los 181 y los 5,
 una sola correcta y una explicación por opción, órdenes con una sola solución, categorías usadas, los valores
 recalculados desde el enunciado, la regla de XP, candidatos de la práctica y sin variantes, el examen y el PDF de
@@ -1702,7 +1700,7 @@ hechas se suman, la primera compleción se conserva, la última pantalla es la m
 lección que ya se completó en el ordenador ya no borra la compleción ni las tarjetas hechas. Pruebas:
 `tests/revision11a-unidad.spec.ts` (con dos dispositivos reales del motor de sincronización, escenario `r11a·1`).
 
-Pruebas: `npx playwright test -c playwright.leccion09.config.ts tests/leccion09.spec.ts` (compilación propia,
+Pruebas: `npx playwright test tests/leccion09.spec.ts` (compilación propia,
 puerto 4311); capturas en el Mac, la tableta y el teléfono, en claro, oscuro y sepia:
 `node tests/leccion09-capturas.mjs` → `tests/capturas/lavado09/leccion/`.
 
@@ -1716,7 +1714,7 @@ puerto 4311); capturas en el Mac, la tableta y el teléfono, en claro, oscuro y 
 > las citas de las fuentes curadas (`renumerar_fuentes`) la sigue llamando `generar.py`. Lo que sigue describe la capa
 > tal como era (la carpeta `contenido/ampliaciones11/` se conserva como historia). Sus pruebas de la capa
 > (`tests/ampliaciones11-*.spec.ts` y `playwright.ampliaciones11.config.ts`) se han retirado en la 1.2; lo que seguía
-> teniendo sentido está en `tests/sync41-ampliaciones-unidad.spec.ts` (con `playwright.sync41.config.ts`, sin
+> teniendo sentido está en `tests/sync41-ampliaciones-unidad.spec.ts` (con el grupo `sync41` de `playwright.config.ts`, sin
 > navegador): los 90 ejercicios de las diez ampliaciones y los 31 nuevos de la 4.1 son del libro, se comprueban solos,
 > con dos pistas y sus respuestas aceptadas; las 116 netlists validadas y enlazadas; las preguntas de repaso con su id;
 > las secciones nuevas con su número impreso. Lo que se describe a continuación sobre las pruebas es historia.
@@ -1884,7 +1882,7 @@ papel). Las demás se escribieron después con la guía de autor `contenido/lecc
   verse a 11 px o más (lib/leccion11/ejes.ts `tamMarca`, kit/Lienzo.svelte), y en la esquina del origen la primera
   etiqueta del eje x ya no pisa la más baja del eje y. Pruebas de la revisión 11c y de su arreglo (también las del
   laboratorio, los problemas de diseño, las etapas, el editor y los enlaces): `tests/revision11c-unidad.spec.ts` (Node)
-  y `tests/revision11c-navegador.spec.ts` (`playwright.revision11c.config.ts`, puerto 4696).
+  y `tests/revision11c-navegador.spec.ts` (grupo `revision11c` de `playwright.config.ts`).
 - **También en «Práctica inteligente» y en el repaso de la sección.** Las predicciones, preguntas (opciones, estimar,
   ordenar, emparejar) y retos de cada lección nueva son ejercicios más de la práctica (`#/practicar`, y
   `#/practicar/<capítulo>/<sección>`, que es lo que abre el repaso espaciado): se responden sueltos, con su circuito o
@@ -1906,8 +1904,7 @@ extremos de cada mando. Con diodos y transistores en el modelo de caída constan
 dispositivo real, lee lo que cae de verdad y corrige la lectura con la sensibilidad del propio modelo, así que un
 error de planteamiento (β en lugar de β + 1) se detecta igual; la caída real no puede alejarse de la del libro más de
 lo que este admite (± 0,1 V un diodo, ± 0,2 V un LED). Cada esquema es una carpeta de
-`web/src/lib/leccion11/esquemas/` (definición y dibujo): añadir uno no toca ningún fichero común. Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test
--c playwright.lecciones11.config.ts` (puerto 4671, compilación en `/tmp/claude-0/epa-motor11/dist`):
+`web/src/lib/leccion11/esquemas/` (definición y dibujo): añadir uno no toca ningún fichero común. Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test` (puerto 4671, compilación en `/tmp/claude-0/epa-motor11/dist`):
 `tests/lecciones11-unidad.spec.ts` (sin navegador con `EPA_SIN_SERVIDOR=1`: contraste de los colores en los tres
 temas, formato, modelo, cada regla del generador rota a propósito, el motor de las tarjetas, la elección de lección y el
 generador idempotente y al día) y `tests/lecciones11-navegador.spec.ts` (las dos lecciones enteras, solo con el
@@ -1972,8 +1969,97 @@ Pruebas: `tests/enlaces11-unidad.spec.ts` (sin navegador: el analizador con cada
 enlaces maliciosos, el hash del navegador, el manifiesto de Android a partir de la plantilla de `tauri android init`, la
 configuración de Tauri) y `tests/enlaces11-navegador.spec.ts` (el enlace como hash abre la lección nueva, la clásica y
 un apéndice; «Atrás» no vuelve al enlace; «No se encuentra esa lección» con axe en los tres temas y a 360 px), con
-`playwright.enlaces11.config.ts` (puerto 4686). La parte nativa se comprueba con `cargo check` y `cargo test --lib`
+grupo `enlaces11` de `playwright.config.ts` (puerto 4686). La parte nativa se comprueba con `cargo check` y `cargo test --lib`
 (`solo_enlaces_epa_cortos_y_ascii`); lo que solo se ve en los equipos es la lista de arriba.
+
+### Enlaces de la edición 4.2: página web, códigos cortos, erratas y uso de la app (2.3)
+
+Desde la edición 4.2 el libro imprime un QR pequeño solo donde la aplicación aporta algo (figuras que simula o deja
+explorar, prácticas del banco de instrumentos y bloques de ejercicios que corrige), con un código corto al lado. El QR
+lleva a una página web, `https://metalaria.github.io/electronica-app/a/#<etiqueta>` (fichero `docs/a/index.html`,
+publicado con GitHub Pages), que pasa la etiqueta a la aplicación como `epa://abrir/<etiqueta>` y, si la aplicación no
+se abre, enseña el código corto y qué hacer. La página no carga nada de fuera (funciona sin conexión una vez cargada)
+ni envía datos.
+
+- **Etiquetas** (permanentes; su número impreso es el de `refs.json`, nunca se saca de la etiqueta): `fig-…`, `sec-…`,
+  `ej-…` (y `tab-…`, `prob-…`, `cap-…`, `ap-…`), `ejs-<x>` (el bloque de ejercicios de la parte `cap-<x>` o `ap-<x>`:
+  `ejs-15` es el capítulo impreso 14) y `prac-<n>` (la práctica n del capítulo impreso 21). Las etiquetas antiguas de
+  los ficheros de alias del libro ya vienen dentro de `refs.json`, y los nombres provisionales de la 4.0 se traducen
+  como en el resto de la aplicación. `epa://abrir/<etiqueta>` abre `#/abrir/<etiqueta>`, que se sustituye por su sitio
+  (la figura, sección o primer ejercicio en el lector; la práctica en el banco), así que «Atrás» no vuelve al enlace.
+  Una etiqueta que esta edición no tiene, o un enlace mal formado, enseñan «No se encuentra lo que pide el enlace» con
+  el botón «Buscar en el libro». Código: `web/src/lib/etiquetas-libro.ts`, `web/src/lib/enlaces.ts`,
+  `web/src/componentes/enlaces/AbrirEtiqueta.svelte`.
+- **Códigos cortos en «Buscar»**: `F 5.3` (figura), `S 12.4` (sección o subsección), `E 13.1` (ejercicio), `E 14` (los
+  ejercicios del capítulo impreso 14; `E K`, los del apéndice K), `P 3` (práctica 3), con los números de la edición
+  que trae la aplicación. Admite minúsculas, sin espacio y la coma decimal (`f5,3`). El primer resultado lleva al mismo
+  sitio que el QR. También se puede escribir la etiqueta (`fig-15.3`).
+- **Tabla de códigos de la página**: `node scripts/pagina-enlaces.mjs` (desde `web/`) la escribe en `docs/a/index.html`
+  a partir de `web/public/libro`; hay que ejecutarlo cada vez que se regenera el contenido del libro
+  (`node scripts/pagina-enlaces.mjs --comprobar` falla si no está al día, y la prueba unitaria también).
+- **«Esto está mal»**: la bandera junto al título de cada sección abre una nota de errata con el texto que se había
+  seleccionado en esa sección (si lo hay, editable). Las notas se ven en «Guía de uso → Erratas anotadas» (también
+  desde «Aa»), se exportan como `epa-erratas-<fecha>.json` (formato `epa-erratas-1`, el que lee
+  `herramientas/erratas_app.py` del libro) y se borran de una en una o todas. Se guardan solo en el dispositivo
+  (clave `erratas-locales`): no van en la sincronización ni en las copias de seguridad.
+- **«Uso de la app»** («Guía de uso → Uso de la app», también desde «Aa»): por dispositivo, cuántas veces se abre cada
+  parte de la aplicación y cada sección del libro, el tiempo en pantalla (solo con la aplicación visible, redondeado al
+  minuto) y el último uso; las más y las menos usadas, «Copiar informe» (texto al portapapeles) y «Poner a cero».
+  Clave `uso-local`: no sale nunca del dispositivo (ni sincronización, ni copias, ni informe de fallos).
+
+**Activar GitHub Pages (una vez, el propietario).** En GitHub, repositorio `Metalaria/electronica-app` → Settings →
+Pages → «Build and deployment»: Source «Deploy from a branch», Branch `main`, carpeta `/docs`, Save. Al cabo de un par
+de minutos la página está en `https://metalaria.github.io/electronica-app/a/` (pruebe
+`https://metalaria.github.io/electronica-app/a/#fig-5.3`). `docs/.nojekyll` hace que GitHub publique los ficheros tal
+cual. Solo se publica lo que hay en `docs/` de `main`, así que la página se actualiza al fusionar en `main`.
+
+**Comprobar los enlaces en cada equipo** (con la aplicación cerrada y también abierta):
+
+- **Windows**: `Start-Process "epa://abrir/fig-15.3"` en PowerShell (abre la figura 14.3); con la aplicación abierta,
+  la misma ventana va a la figura. **macOS**: `open "epa://abrir/ejs-15"` (los ejercicios del capítulo 14).
+- **Android** (Pixel 8 Pro y Xiaomi Pad 6): con el APK de la compilación manual instalado,
+  `adb shell am start -a android.intent.action.VIEW -d "epa://abrir/prac-3"` abre la práctica 3; después, escanee con
+  la cámara un QR que lleve a `https://metalaria.github.io/electronica-app/a/#fig-15.3`, toque «Abrir en la aplicación»
+  si el navegador no la abre solo, y compruebe que llega a la figura; `epa://abrir/fig-99.9` debe enseñar «No se
+  encuentra lo que pide el enlace». Los enlaces antiguos (`epa://leccion/cap01/sec-1.4`) siguen funcionando.
+
+#### Gesto «Atrás» en Android (2.3)
+
+Tauri 2.12 gestiona «Atrás» en Android con un único `OnBackPressedCallback` de androidx (en `AppPlugin.kt` del propio
+Tauri), siempre activo: mientras el WebView puede volver atrás, vuelve (y como todo lo que la aplicación abre encima
+—cajón, búsqueda, visor, diálogos— es una entrada del historial, «Atrás» lo cierra primero); si no, la aplicación pasa
+a segundo plano. Con la plantilla de Tauri 2.12 (`targetSdk = 37`) el gesto predictivo ya es el camino por defecto en
+Android 16 o posterior; en Android 13 a 15 solo lo es con `android:enableOnBackInvokedCallback="true"`, que
+`npm run android:preparar` escribe ahora en el manifiesto (`web/scripts/android-atras.mjs`), para que los dos equipos
+usen el mismo camino. Lo que no cambia: Android no enseña la animación previa de «volver al inicio» al salir, porque la
+llamada de Tauri está siempre activa (cambiarlo exige tocar el código de Tauri). El código Kotlin de la aplicación no
+cambia; el manifiesto solo se compila en la compilación de GitHub Actions, por eso hay que lanzarla a mano antes de
+etiquetar.
+
+Qué comprobar en el Pixel 8 Pro y en la Xiaomi Pad 6 (anote primero la versión de Android de cada uno en Ajustes →
+Información del teléfono / de la tableta):
+
+1. En el lector, abra «Buscar», el índice en cajón (tableta en vertical) o una figura a pantalla completa y haga el
+   gesto «Atrás» desde el borde: se cierra lo que está encima y la página no cambia.
+2. Lea una sección, vaya a otra con una referencia cruzada y haga «Atrás»: vuelve al punto donde estaba.
+3. Con el formulario «Esto está mal» abierto, «Atrás» vuelve a la página anterior como antes (el formulario no es una
+   capa) y no se pierde nada guardado.
+4. Desde el Inicio recién abierta la aplicación, «Atrás» la manda a segundo plano; al volver a abrirla sigue donde
+   estaba (no se reinicia).
+5. Empiece el gesto y suéltelo sin completarlo: no pasa nada.
+6. En la tableta, lo mismo con la barra de navegación de tres botones si la usa (el botón «Atrás» debe hacer lo mismo
+   que el gesto).
+
+Pruebas: `tests/enlaces23-unidad.spec.ts` (sin navegador: cada etiqueta y cada código de `refs.json`, el enlace
+`epa://abrir/…`, la tabla y la comprobación de etiquetas de `docs/a/index.html`, el formato de erratas, los
+contadores de uso y el manifiesto de Android) y `tests/enlaces23-navegador.spec.ts` (los enlaces abren su sitio, el
+aviso de etiqueta desconocida con la búsqueda, los códigos en «Buscar», «Esto está mal» con el texto seleccionado, la
+lista, la exportación y el borrado, «Uso de la app» con «Copiar informe» y «Poner a cero», y axe en oscuro, sepia y
+claro a 360 px), con el grupo `enlaces23` de `playwright.config.ts` (puerto 4822):
+
+    cd web
+    EPA_SIN_SERVIDOR=1 EPA_GRUPO=enlaces23 npx playwright test tests/enlaces23-unidad.spec.ts
+    EPA_GRUPO=enlaces23 npx playwright test tests/enlaces23-navegador.spec.ts
 
 ## La forma de las lecciones 1.2: circuito vivo, ritmo e identidad del libro
 
@@ -2031,7 +2117,7 @@ principios de diseño de Brilliant (una idea por pantalla, el dibujo que se toca
 Pruebas: `tests/lecciones11-ui12-unidad.spec.ts` (sin navegador: ritmo, «dominada», contraste, el solucionador frente a
 cada tarjeta de circuito publicada, manipulación, una idea) y `tests/lecciones11-ui12-navegador.spec.ts` (partículas,
 colores y valores, arrastre, toque y teclado, predicción sin pistas, vibración, leyenda del mapa, axe en oscuro, reducir
-movimiento y el ritmo con la CPU 4× y 6× más lenta), con `playwright.lecciones11.config.ts`. Lo que solo se ve en los
+movimiento y el ritmo con la CPU 4× y 6× más lenta), con el grupo `lecciones11` de `playwright.config.ts`. Lo que solo se ve en los
 equipos: la fluidez en el Android (el elemento del circuito dice `data-vivo-fps` y `data-vivo-nivel`) y la vibración.
 
 ## Responder haciendo sobre el widget vivo (1.2.1, piloto121)
@@ -2219,7 +2305,7 @@ otro estado. Los números son deterministas (semillas fijas). No cambia nada de 
 migración; el formato de las lecciones sigue en la versión 1 (`ESQUEMA.md`, «Learning-by-doing steps»).
 
 Pruebas: `tests/lecciones12-unidad.spec.ts` (sin navegador) y `tests/lecciones12-navegador.spec.ts` (la lección de
-catálogo de punta a punta, axe y 360 px), con `playwright.lecciones12.config.ts` (puerto 4312).
+catálogo de punta a punta, axe y 360 px), con el grupo `lecciones12` de `playwright.config.ts` (puerto 4312).
 
 ## El libro 4.1 en la aplicación (1.2)
 
@@ -2290,6 +2376,120 @@ salen de `tomos.json` y `tomos_titulos.json`; la aplicación no los tiene escrit
   «Realimentación». El paratexto no cambia (`DIFERENCIAS.md` igual); el índice de los tomos III y IV que genera la
   aplicación recoge «Tolerancia» en 21.13 y «Sensibilidad» en 26.2.
 
+### El libro 4.2 en la aplicación (2.3)
+
+Contenido regenerado de la edición 4.2.0 (rama `edicion-4.2` del libro, con las erratas 4.1.1–4.1.3 de `integra-4.1`
+que esa rama aún no traía: regenerar sin ellas las desharía). Cambia lo que cambió el libro y nada más: el apéndice L
+nuevo, «Tu Banco de Trabajo» (`partes/apL.json`, 8 secciones, 7 tablas, 8 ejercicios, 3 ecuaciones), las cifras del
+2C53T comprobadas en una unidad real en los capítulos impresos 20, 29, 35 y 55 (25 muestras y 25 niveles por
+división; las teclas de 20.3, las doce medidas de 20.10, las formas de 20.16), las figuras 20.11, 20.37, 20.38, 20.44
+y 20.45 redibujadas, preliminares, créditos y novedades. Lo escrito a mano que citaba el texto viejo sigue al libro:
+
+- **Lecciones** de 20.1, 20.3, 20.4, 20.10, 20.17, 20.20, 29.4, 35.8 y 55.22 (niveles, muestras por división, MENU
+  mantenido, SELECT y MOVE). La tarjeta de banco «Provoque un alias» de 20.20 se quita: con 25 muestras por división
+  la fundamental de la cuadrada de 10 kHz a 5 ms/div caería en 0 Hz, y lo que enseña el aparato real a esa base no
+  está comprobado.
+- **Repaso**: `cap21-17`, `cap21-18` y `cap53-17` como en la autoevaluación del libro; `repaso/apL.json` nuevo con las
+  seis del apéndice, y la frase propuesta para `apL-01` revisada en `porque_curado.json`.
+- **Ejercicios**: `[ej-53.6]` (55.14: 25 kS/s y 2 µs/div) y los ocho `[ej-L.*]` curados en `ejercicios_curado.txt`.
+- **Calculadora** `muestreo-real` con la ecuación nueva de 20.20 (`formulas_cat2.py`, `formulas_texto.py`).
+- **Datos de las figuras** 21.36, 21.37, 21.42 y 21.43 (`datos/`): `datos_figuras_recolocar.py` solo los mueve cuando
+  cambia el lienzo, y estos cuatro tenían el mismo lienzo con otros valores (1 000 puntos, 256 niveles); sus series,
+  límites, títulos y textos se han vuelto a exportar de los guiones nuevos de la figura.
+
+**Lecciones del apéndice L** (curso «Taller e instrumentos», que ahora acaba en `apL`): `contenido/lecciones11/apL/`,
+siete lecciones (L.2 a L.8) en el formato de «aprender haciendo» (GUIA §13), tocando el panel del 2C53T (figura 20.3)
+y la foto del Brymen (figura 55.16), con el divisor y la sonda ×10 vivos, y con tarjetas de banco para medir de verdad
+(la banda de tolerancias de la práctica 1, la carga del instrumento y el factor de la sonda). L.1 es el índice de
+dónde trata el libro cada medida y abre la lección clásica. No enseñan, a propósito, la frecuencia de muestreo interna
+del 2C53T ni los tipos de disparo (pendientes de comprobar en la unidad). Pruebas: `tests/lecciones11-apL-unidad.spec.ts`
+(sin navegador) y `tests/lecciones11-apL-navegador.spec.ts` (360 px, sepia y oscuro), grupo `lecciones11`; de punta a
+punta, `EPA_RECORRER='^apL/' npx playwright test tests/lecciones11-recorrido.spec.ts`.
+
+### Lo real frente a la teoría: la banda de tolerancias (2.3)
+
+En cada práctica con un instrumento real (el Brymen o el FNIRSI conectados), la app calcula lo que cabe esperar como
+una **banda**, no como un número: el mismo banco simulado (sus cargas, sondas, acoplamiento y generador incluidos)
+con cada resistencia, condensador y bobina del montaje llevada a los extremos de su tolerancia y unos sorteos dentro
+(semilla fija: el mismo banco da la misma banda), en el propio Web Worker del simulador. La tolerancia es la del libro
+o la de la netlist; si no la dicen, 5 % en las resistencias y 10 % en los condensadores, y la pantalla lo dice. Los
+diodos, LED, transistores y chips son modelos y no se varían (también lo dice). Sobre la banda se dibuja la lectura o
+la traza real (la del FNIRSI alineada en el disparo, como la ventana de 300 muestras de su pantalla) y una línea dice
+si cae dentro.
+
+Si cae fuera, solo se nombran las causas que los datos sostienen, cada una con la sección del libro que la explica:
+sonda X1/X10 cruzada (relación entre 8 y 12,5), acoplamiento AC que esconde la continua, carga de la entrada
+(resistencia de Thévenin del punto medido, con un `.tf` sobre el circuito sin instrumentos, frente a 1 MΩ / 10 MΩ),
+tolerancia y un generador real con otra forma, frecuencia o amplitud que el simulado.
+
+**Capturar para el libro** (fichas del Brymen y del FNIRSI reales): un JSON `epa-captura-<fecha>-<práctica>.json`
+(formato `epa-captura-1`) con los ajustes, las 300 muestras de pantalla de cada canal o la lectura del Brymen, las
+medidas del aparato y, si hay práctica, la curva simulada y la banda. Lo dibuja `herramientas/oscilograma_real.py` del
+repositorio del libro.
+
+Código: `web/src/lib/banda-real/` (`tolerancias.ts`, `variantes.ts`, `banda.ts`, `causas.ts`, `captura.ts`,
+`calculo.svelte.ts`), `BandaReal.svelte` y `CapturarLibro.svelte` (`componentes/instrumentos/practicas/`). Pruebas:
+`tests/banco23-unidad.spec.ts` (con el arnés de bandas en Node, unos 11 minutos) y `tests/banco23-navegador.spec.ts`,
+grupo `banco23`, con paquetes sueltos grabados.
+
+### Montar las prácticas: la protoboard virtual y la real (2.3)
+
+Las doce prácticas del capítulo 21 impreso (`cap22.typ`) tienen un **plan de montaje hecho a mano** sobre la placa del
+autor, una ELEGOO de 830 puntos (`protoboard/placa.ts`, `MODELOS_PLACA.elegoo830`: puesta en vertical con la fila 1
+arriba, a–e a la izquierda, y los carriles + − a la izquierda y + − a la derecha, contando desde el borde izquierdo;
+el modelo por defecto de la protoboard virtual no cambia). Un solo plan por práctica (`protoboard/montajes.ts`)
+alimenta:
+
+- la guía virtual «Monta este circuito» (`#/protoboard/practica/<n>`), que al acabar ofrece «Ir al banco» (la práctica
+  con su banda) y «Montarla en su protoboard»;
+- la guía real «Montar en su protoboard» (`#/instrumentos/montaje/<n>`, `MontajeReal.svelte` y `guia-real.ts`): un paso
+  por pantalla, el agujero con la notación impresa de la placa (`c10`, carril izquierdo «+» a la altura de la fila
+  10…), un dibujo grande de la placa en vertical con los agujeros del paso iluminados y «Hecho». Lo primero es comprobar
+  cada carril que se usa de punta a punta con el multímetro en continuidad (el dibujo del fabricante los da
+  continuos; en la placa del dueño no está comprobado). Antes de alimentar, comprobaciones entre agujeros (continuidad, resistencia,
+  abierto, diodo, capacidad o el cobre de una bobina) que se confirman solas con la lectura del Brymen real (o del
+  multímetro del FNIRSI), o a mano («He leído …»), y dicen qué revisar si fallan; solo se proponen las que ninguna
+  pieza que el óhmetro no ve puede decidir (`comprobar-montaje.ts`). Después de alimentar, las tensiones de los puntos
+  de prueba frente a la banda (`montaje-banda.ts`, con la tensión de la fuente que se ha leído). El paso en que va se
+  guarda solo en este dispositivo;
+- las figuras de montaje del libro: `node scripts/exportar-montajes.mjs "$EPA_FUENTES/montajes"` exporta los planos y
+  `herramientas/montaje_protoboard.py` del libro los dibuja.
+
+Pruebas: `tests/montajes23-unidad.spec.ts` (los doce planos dan la conectividad de la netlist de su práctica, el
+comprobador de pasos, las comprobaciones y el Brymen con paquetes grabados) y `tests/montajes23-navegador.spec.ts`
+(teléfono y escritorio, oscuro y sepia).
+
+### El Brymen y el FNIRSI simulados, con su manual, y sus lecciones (2.3)
+
+**Brymen BM869s** (`instrumentos/brymen/logica.svelte.ts`, `Brymen.svelte`, `motor/dmm.ts`): rehecho con el manual de
+Brymen (P/N 7M1C-1311-0000 de 2013 y 7M1C-1311-B000 de 2023, más la edición de 2014 del dueño): cada posición recuerda
+su última función de SELECT; el % de 4–20 mA va en la pantalla secundaria; temperatura (°C/°F con SELECT, T1, T2,
+T1 +T2, T1−T2 con RANGE), dBm con sus 20 impedancias de referencia, VFD en 500 V manual; REC, CREST, la pulsación
+larga de Δ (500 000 cuentas), las opciones al encender (SELECT: sin apagado automático; RANGE: sin pitido), el apagado
+automático, la luz (32 s), BeepJack con «InEr» y los mensajes «rE-O» y «C_Er»; la especificación por función.
+
+**FNIRSI 2C53T** (`instrumentos/fnirsi/`): los paneles de CH1/CH2 (canal, sonda, acoplamiento, FFT), del disparo y de
+PRM (la rejilla de medidas; mantenida, las muestra u oculta), MENU corta cierra los paneles, MOVE, SELECT y TRIGGER
+mantenidas llevan al multímetro, al osciloscopio y al generador, y la barra superior con los colores de cada canal. El
+generador sigue al real: las trece ondas en el orden de su lista, con la décima «Continua» (el real dice «Direct
+current»; la 2.2 tenía un pulso), y sus ajustes en el orden del real, frecuencia, ciclo de trabajo y amplitud, con la
+fila del ciclo en gris y saltada en las ondas que no lo usan (registro del dueño: ▼ pasa de la frecuencia a la
+amplitud). La salida se arranca y se detiene con la tecla azul mantenida, como dice el manual (en gris, detenida); ya
+no hay fila «Salida». La frecuencia sigue editándose con tres cifras (unidades, decenas, centenas), que es lo
+registrado. El nivel de la onda «Continua» del real no está registrado: el simulado la da a la amplitud. Los textos
+del simulado ya no dan una frecuencia de muestreo como dato: la traza tiene 25 muestras por división y entre dos pasa
+la base de tiempos dividida entre 25 (el motor, `motor/osciloscopio.ts`, sigue tomando 1 000 puntos por pantalla).
+
+**Lecciones «Aprenda a usar…»** (curso «Taller e instrumentos»): ocho del Brymen (`contenido/lecciones11/brymen/`) y
+siete del FNIRSI (`contenido/lecciones11/fnirsi/`), con el instrumento simulado dentro de la tarjeta: el widget
+`instrumento` (`lib/leccion12/instrumento/`), cuyo objetivo se comprueba en el estado del aparato (posición, función,
+indicador, tecla usada, lectura en una banda). Las partes las crea `scripts/instrumentos11.mjs` desde
+`contenido/lecciones11/instrumentos.yaml` (GUIA §14). Las prácticas 10 (tiempo de subida, con la cuadrada de 0 a 5 V de
+un Arduino) y 11 (la AM en el tiempo, la moduladora medida con los cursores) siguen al capítulo 21 de la 4.2. Pruebas:
+`tests/lecciones11-instrumento-unidad.spec.ts`, `lecciones11-brymen-navegador`, `lecciones11-fnirsi-unidad` y
+`-navegador` (grupo `lecciones11`), `recorridos22-fnirsi-menu` y `recorridos22-fnirsi-paneles23` (grupo
+`recorridos22`), `taller21-*` y `laboratorio11-*`.
+
 ### Paratexto del libro (`contenido/paratexto/`)
 
 El paratexto de los capítulos (objetivos, términos clave, correspondencia con el grado, resumen, normas y lecturas,
@@ -2330,7 +2530,7 @@ aplicación (detalle en `DIFERENCIAS.md`):
 - **`cap38`**: las dos preguntas nuevas de la 4.1 llevan la unidad como contenido (`[ciclos]`) y sin escapar el guion.
 - **Índice de cada tomo** (`tomo*.typ`): las entradas y sus secciones salen del texto de hoy de la aplicación.
 
-Pruebas (Node, sin navegador): `EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.sync41.config.ts` — los ids frente
+Pruebas (Node, sin navegador): `EPA_SIN_SERVIDOR=1 EPA_GRUPO=sync41 npx playwright test` — los ids frente
 a `Informes/ids_4.1.json`, la migración de un perfil de la 1.1 (`tests/fixtures/perfil-11-capitulos-nuevos.json`: cada
 id renombrado existe en el contenido de la 4.1, notas intactas, copia previa, idempotente), el fichero de formato 2, la
 numeración frente a `numeros.json`, los 792 QR (y los de la 4.0) y los cursos. Con las fuentes del libro ausentes, las
@@ -2369,7 +2569,7 @@ inventado más allá de frases fijas alrededor de nombres y valores del libro.
   ejercicios que lo permiten, «Practicar con otros valores».
 
 Se generan con `node web/scripts/practica10.mjs` (unos 60 s; también lo llama `contenido/generar.py` al final) en
-`web/public/libro/practica/`. Pruebas: `npx playwright test -c playwright.preguntas10.config.ts
+`web/public/libro/practica/`. Pruebas: `npx playwright test
 tests/preguntas10.spec.ts` (puerto 4391); capturas en `tests/capturas/preguntas10/`.
 
 ## Consolas por dentro (1.2)
@@ -2465,7 +2665,7 @@ XP, logros, lecciones superadas y pruebas se sincronizan como el resto del progr
 0.10, lo ya hecho (lecciones completadas, ejercicios resueltos, días con el objetivo cumplido) se convierte en XP y
 logros una sola vez, sin tocar los datos de antes.
 
-Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.grupoA.config.ts
+Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test
 tests/grupoA11.spec.ts` (puerto 4451, compilación en la carpeta temporal del sistema); capturas en la tableta y el
 teléfono, en claro y oscuro, en `tests/capturas/grupoA11/`.
 
@@ -2515,7 +2715,7 @@ teléfono, en claro y oscuro, en `tests/capturas/grupoA11/`.
 Dominio y problemas del día se sincronizan como el resto del progreso (las rondas de una misma pregunta respondida en
 dos dispositivos se suman, no se pisan).
 
-Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.grupoB.config.ts
+Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test
 tests/grupoB11.spec.ts` (puerto 4461, compilación en `/tmp/epa-dist-grupoB`); capturas en la tableta y el teléfono,
 en claro y oscuro, en `tests/capturas/grupoB11/`. `node web/scripts/conceptos11.mjs` (lo llama `generar.py` tras las
 prácticas) escribe `libro/conceptos.json` (las secciones con algo que responder) y `libro/explorables.json` (los
@@ -2558,7 +2758,7 @@ cursos y exámenes propios hechos solo con el contenido del libro.
   figuras del libro como vectores, nítidas a cualquier aumento. La misma variante da siempre el mismo fichero, byte a
   byte. Se guarda con el diálogo del sistema (Tauri) o se descarga (navegador).
 
-Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.docente10.config.ts` (puerto
+Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=docente10 npx playwright test` (puerto
 4621, compilación en `/tmp/claude-0/epa-docente10/dist`): `tests/docente10-unidad.spec.ts` (sin navegador; con
 `EPA_SIN_SERVIDOR=1` no compila: el banco y sus filtros, el montaje sembrado de cada variante, la corrección de todo el
 libro con sus propias respuestas, el PDF de todo el libro leído con pdf.js —páginas, texto de cada enunciado, fuentes
@@ -2592,7 +2792,7 @@ se puede retener); un examen o curso borrado mientras se editaba se ofrece guard
 borrados se limpian al abrir la lista. En el PDF, las notas con saltos de línea salen en líneas separadas (antes, «?»), y
 si algún carácter no está en las fuentes de la aplicación la página lo dice. La orden de Rust solo acepta los tipos
 de fichero JSON y PDF. Pruebas: `tests/docente10-revision10c.spec.ts` (9, fallan con el código de antes) y las del revisor,
-`tests/revision10c-navegador.spec.ts` y `tests/revision10c-unidad.spec.ts` (`playwright.revision10c.config.ts`).
+`tests/revision10c-navegador.spec.ts` y `tests/revision10c-unidad.spec.ts` (grupo `revision10c` de `playwright.config.ts`).
 
 **Arreglos de la revisión 10f.** Al volver a un intento se cargan sus propias preguntas (antes, las del examen actual: una
 pregunta quitada del examen desaparecía del intento al recargar, con su respuesta), y los números de las preguntas de un
@@ -2604,7 +2804,7 @@ dispositivo ya no se pierde: la lista lo ofrece en «De exámenes borrados» par
 resultados de exámenes borrados; borrar aquí un examen con un intento sin entregar lo dice en el diálogo. Si el borrador
 no se puede escribir (almacenamiento lleno), el examen lo dice. La orden de Rust pone al nombre propuesto la extensión del
 filtro (`.pdf`, `.json`). Pruebas: `tests/docente10-revision10f.spec.ts` y las del revisor, `tests/revision10f-navegador.spec.ts`
-(`playwright.revision10f.config.ts`).
+(grupo `revision10f` de `playwright.config.ts`).
 
 **Arreglos de la revisión 10h.** El examen solo empieza (y solo corre su tiempo) cuando sus preguntas están en pantalla: si
 algo no carga, lo dice con sus palabras y «Reintentar», y un intento que nunca se abrió no se entrega solo. Si no carga la
@@ -2617,7 +2817,7 @@ siguiente «Atrás» sí retrocede; pulsar «Atrás» varias veces deja una sola
 borra nada y lo dice. Dos dispositivos que autoevalúan el mismo resultado se unen pregunta a pregunta (gana la
 autoevaluación más reciente de cada una; un resultado borrado sigue borrado). El tiempo del examen se cuenta con un reloj
 que no salta con el del sistema. El resultado guarda los valores de su variante y su propio límite de tiempo. Pruebas:
-`tests/docente10-revision10h.spec.ts` y las del revisor, `tests/revision10h-navegador.spec.ts` (`playwright.revision10h.config.ts`).
+`tests/docente10-revision10h.spec.ts` y las del revisor, `tests/revision10h-navegador.spec.ts` (grupo `revision10h` de `playwright.config.ts`).
 
 ## Más Brilliant, solo con el libro: retos, «por qué no», caminos y repaso espaciado (1.0)
 
@@ -2720,8 +2920,7 @@ y otros dibujos que tocaban su borde, y tapa con el color de la placa los textos
 libro —lecturas, corrientes, resultados—: en un reto darían la respuesta (en la 0.2 se veía «I₁ = 2 A») y en una avería
 mostrarían los valores del circuito sano (1,52 V, 3,34 V… en la 1.3); en una avería las medidas salen solo del
 polímetro. `tests/brilliant10-encuadre.spec.ts` comprueba en todas que ningún texto queda cortado sin tapar ni ninguna
-anotación de color a la vista. Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test
--c playwright.brilliant10.config.ts` (puerto 4631, compilación en `/tmp/claude-0/epa-brilliant10/dist`):
+anotación de color a la vista. Pruebas: `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=brilliant10 npx playwright test` (puerto 4631, compilación en `/tmp/claude-0/epa-brilliant10/dist`):
 `tests/brilliant10-contenido.spec.ts` (sin navegador; con `EPA_SIN_SERVIDOR=1` no compila: cada reto con su cita en el
 libro, su objetivo alcanzado con los valores del libro y no desde el principio, y la pista «hacia dónde» comprobada,
 simulando en Node; cada reto de montar con sus números en el enunciado del libro y su referencia que cumple; soluciones
@@ -2793,8 +2992,7 @@ El contenido está en `web/src/lib/guia/contenido.ts` (va dentro de la aplicaci�
 día**: quien cambie una función o el texto de un botón actualiza la guía; `tests/guia10-contenido.spec.ts` (sin
 navegador) falla si un enlace de la guía no es una ruta de la aplicación, si un «¿Cómo funciona?» lleva a un apartado que
 no existe, si un texto entre «» de la guía ya no está en la aplicación, si una sección del carril no se nombra ni se
-enlaza en la guía o si aparece el tuteo. Pruebas: `EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx
-playwright test -c playwright.guia10.config.ts tests/guia10-contenido.spec.ts` y, con compilación propia (puerto 4721,
+enlaza en la guía o si aparece el tuteo. Pruebas: `EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=guia10 npx playwright test tests/guia10-contenido.spec.ts` y, con compilación propia (puerto 4721,
 `/tmp/claude-0/epa-guia10/dist`), `tests/guia10-navegador.spec.ts` (accesos, cada sección con el foco en su título, los
 enlaces directos, el buscador con teclado, 44 px en el teléfono, axe en claro, sepia y oscuro y sin conexión).
 
@@ -2829,8 +3027,7 @@ node scripts/miniaturas.mjs --figuras | --modelos [--forzar] [--solo tipo1,tipo2
 
 `contenido/generar.py` lo llama al final con `--esquemas --figuras` (solo se rehacen las figuras nuevas o cambiadas);
 después de tocar los modelos 3D hay que ejecutar `--modelos --forzar`, y después de
-`scripts/esquema-auto-precalcular.mjs`, `--esquemas`; después, `node scripts/circuitos-proporciones.mjs` (0.12: el tamaño del dibujo de cada netlist del libro, para que la página del simulador y el banco de instrumentos le guarden exactamente su sitio mientras se dibuja). Pruebas: `npx playwright test -c
-playwright.miniaturas10.config.ts tests/miniaturas10.spec.ts` (puerto 4401): lo que muestra cada lista, carga
+`scripts/esquema-auto-precalcular.mjs`, `--esquemas`; después, `node scripts/circuitos-proporciones.mjs` (0.12: el tamaño del dibujo de cada netlist del libro, para que la página del simulador y el banco de instrumentos le guarden exactamente su sitio mientras se dibuja). Pruebas: `npx playwright test tests/miniaturas10.spec.ts` (puerto 4401): lo que muestra cada lista, carga
 perezosa, sin saltos, contextos WebGL, tareas largas al desplazar con la CPU ×4 (`rendimiento.json`) y capturas en
 `tests/capturas/miniaturas10/`.
 
@@ -2868,8 +3065,7 @@ Desde la 0.9 cada prueba deja **migas** en el almacenamiento local al empezar ca
 aplicación, al volver a abrir el diagnóstico aparece arriba «La última prueba se quedó en: … tras N s», también en
 «Copiar resultados» (el sistema guarda el almacenamiento a los pocos segundos de cada cambio, así que conviene esperar
 un poco antes de cerrar a la fuerza una aplicación colgada). Las pruebas de la 0.9 (geometría de las piezas de la
-Neo Geo, la Mega Drive y el SDR, el interruptor «Componentes» y las migas) se lanzan con `npx playwright test -c
-playwright.neogeo09.config.ts tests/consolas-placas.spec.ts tests/proyectos-kicad.spec.ts tests/diagnostico.spec.ts`
+Neo Geo, la Mega Drive y el SDR, el interruptor «Componentes» y las migas) se lanzan con `npx playwright test tests/consolas-placas.spec.ts tests/proyectos-kicad.spec.ts tests/diagnostico.spec.ts`
 (compilación propia en el puerto 4331).
 
 **Registro de la aplicación** (0.9.2, al final de la página del diagnóstico): la aplicación apunta, con su hora, sus
@@ -2905,15 +3101,14 @@ Si una figura viva, la vista 3D de una placa, los resultados de una simulación 
 dibujarse, en su lugar aparece «No se ha podido mostrar …» con **Reintentar**, y el resto sigue funcionando; si la GPU
 retira el contexto WebGL de una placa en 3D, «Reintentar» la vuelve a montar. Si falta una parte de la aplicación
 (una copia vieja de la página después de actualizarla), se ofrece «Recargar la página». Pruebas: `EPA_SIN_SERVIDOR=1
-npx playwright test -c playwright.rendimiento10.config.ts tests/rendimiento10-unidad.spec.ts` (sin navegador) y
-`npx playwright test -c playwright.rendimiento10.config.ts tests/rendimiento10-navegador.spec.ts` (compilación propia en
+EPA_GRUPO=rendimiento10 npx playwright test tests/rendimiento10-unidad.spec.ts` (sin navegador) y
+`EPA_GRUPO=rendimiento10 npx playwright test tests/rendimiento10-navegador.spec.ts` (compilación propia en
 el puerto 4651).
 
 Para probar a mano otra manera de pintar las caras de las placas o la resolución fija, en la consola de
 desarrollo: `localStorage.setItem('epa-caras', 'directo' | 'trabajador' | 'franjas')` y
 `localStorage.setItem('epa-resolucion', 'fija')` (se quitan con `localStorage.removeItem(…)`). Las pruebas de
-rendimiento de la 0.8 están en `tests/rendimiento.spec.ts` (`npx playwright test -c
-playwright.rendimiento.config.ts`, compilación propia en el puerto 4261).
+rendimiento de la 0.8 están en `tests/rendimiento.spec.ts` (`npx playwright test tests/rendimiento.spec.ts`).
 
 ## Sincronización entre dispositivos y aviso de versión nueva
 
@@ -3024,8 +3219,7 @@ el dispositivo tiene token pero aún no se ha sincronizado, la vista previa acon
 existente en lugar de arrancar un segundo proceso que escribiría también en `lector.json`
 (`tauri-plugin-single-instance`).
 
-Pruebas (0.12), desde `web/`: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c
-playwright.plataforma12.config.ts` (puerto 4511) prueba la comprobación sin token y el límite de GitHub, la interfaz
+Pruebas (0.12), desde `web/`: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_GRUPO=plataforma12 npx playwright test` (puerto 4511) prueba la comprobación sin token y el límite de GitHub, la interfaz
 del actualizador con el lado de Tauri simulado (Windows, macOS, Android, clave de marcador, errores, accesibilidad en
 los tres temas), el icono del recordatorio y la parte de la CI (`latest.json` con el paso real de `compilar.yml`, un
 `gh` simulado y claves de prueba hechas con `tauri signer`); con `EPA_SIN_SERVIDOR=1 … actualizador-ci`, solo la parte
@@ -3074,7 +3268,7 @@ fichero de datos. Quien prefiera dos tokens de permisos mínimos no puede: la ap
 | macOS | `~/Library/Application Support/es.gonzalomejias.electronica/lector.json` |
 | Android | almacenamiento interno de la aplicación (se borra al desinstalarla) |
 | Linux | `~/.local/share/es.gonzalomejias.electronica/lector.json` |
-| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza) y, aparte, `epa-credencial:github` (el token) |
+| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza), `epa:erratas-locales` y `epa:uso-local` (2.3: las notas de «Esto está mal» y los contadores de «Uso de la app»; solo de este dispositivo, no se sincronizan ni van en las copias) y, aparte, `epa-credencial:github` (el token) |
 
 El token de GitHub va en otro fichero de la misma carpeta, `credenciales.json`, para que copiar `lector.json` no
 lo lleve consigo. `lector.json` guarda además el estado de la sincronización (`sinc-*`: ajustes, última versión
@@ -3187,20 +3381,53 @@ con `web/scripts/ngspice-wasm/compilar.sh`, que fija las versiones y sumas de to
 para cambiar de versión de ngspice: GitHub Actions usa el binario versionado. Para comparar los dos motores con
 las 313 netlists: `node scripts/validar-spice.mjs --motor xspice|eecircuit --salida informe.json`. Sus pruebas
 en el navegador (las cuatro netlists XSPICE del libro, las piezas digitales del editor y el motor de reserva):
-`PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.xspice.config.ts`.
+`PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/xspice.spec.ts`.
 
-Pruebas de extremo a extremo con Playwright (compilan la web, la sirven en el puerto 4173 y abren Chromium;
-en esta máquina el navegador ya está instalado en `/opt/pw-browsers`):
+### Pruebas con Playwright: una sola configuración (2.3)
+
+Desde la 2.3 hay **una sola configuración**, `web/playwright.config.ts` (en la 2.2 había 77, una por bloque). Todas
+las pruebas comparten una compilación y un servidor: `EPA_DIST` (por defecto `epa-dist-pruebas` en la carpeta
+temporal del sistema) y `EPA_PUERTO` (por defecto 4173). Cada antigua configuración que daba algo propio a sus
+pruebas (dispositivos, tiempo máximo, idioma, permisos) es ahora un **grupo** con el mismo patrón de ficheros y un
+proyecto por dispositivo, con el nombre que miran las pruebas (`escritorio`, `movil`, `telefono`, `tableta`,
+`apaisada`, `chromium`, `node`); las demás pruebas van al grupo por defecto, `escritorio` (1366 × 900), como en la
+antigua configuración base. Una prueba nueva entra sola: en el grupo cuyo patrón encaja con su nombre o, si no encaja
+ninguno, en `escritorio`. Los puertos y las carpetas de compilación propios que citan los apartados de cada versión
+son historia. En esta máquina el navegador está en `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH`); en otro equipo,
+`npx playwright install chromium` lo descarga.
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npm test
+cd app/web
+npm run pruebas:rapidas      # humo: una o dos pruebas baratas de cada parte, con 2 trabajadores (RAPIDAS en la configuración)
+npm run pruebas:completas    # todo, en 6 partes seguidas, con la mitad de los núcleos (scripts/pruebas-completas.mjs)
+npm test                     # todo de una vez, con 1 trabajador (npm test -- --workers=4 para más)
+npm run pruebas:qa           # el arnés de QA (tests/qa/), ver «Pruebas de QA exhaustivas»
+npm run pruebas:monos        # el mono y el barrido de rutas (tests/monos/)
 ```
 
-Simulan once netlists de todos los tipos de análisis y comparan sus medidas con los valores que da el libro,
-prueban los controles deslizantes, la gráfica (lectura, cursores, zoom), los errores, las netlists XSPICE (y el
-aviso del motor de reserva) y el enlace desde el lector, y dejan capturas de teléfono y de ordenador, en tema claro y oscuro, en
-`web/tests/capturas/` (no se versionan). En otro equipo, `npx playwright install chromium` descarga el
-navegador.
+Una parte de la suite:
+
+```sh
+npx playwright test tests/fnirsi-real-unidad.spec.ts                   # un fichero, en todos los dispositivos de su grupo
+npx playwright test tests/taller21-navegador.spec.ts --project=movil   # en uno solo
+EPA_GRUPO=fnirsi-real npx playwright test                              # lo que corría «-c playwright.fnirsi-real.config.ts»
+EPA_SIN_SERVIDOR=1 npx playwright test tests/sync41-unidad.spec.ts     # pruebas sin navegador: ni compila ni sirve
+EPA_GRUPO=taller21 EPA_PRUEBAS='brymen13-.*\.spec\.ts' npx playwright test   # otras pruebas con los dispositivos de un grupo
+```
+
+`pruebas:completas` compila una vez, sirve esa compilación y lanza `playwright test --shard=k/N` para cada parte,
+cada una con su registro en `web/test-results/completas/` (`parte-k-de-N.log`, `resumen.txt`). Opciones, tras
+`--`: `--partes 8`, `--trabajadores 4` (o `50%`), `--a-la-vez 2` (dos partes a la vez contra el mismo servidor),
+`--seguir` (tras un corte o un arreglo, solo las partes que no pasaron), `--solo 3`; lo demás va tal cual a
+Playwright (`-- --project=movil`). La parte en la que cae `tests/lecciones11-recorrido.spec.ts` es la más larga:
+ese fichero va en serie (832 lecciones) y Playwright no lo parte; `EPA_RECORRER` lo divide a mano (ver su cabecera).
+
+Variables: `EPA_SIN_COMPILAR=1` (sirve `EPA_DIST` tal cual, sin compilar; `QA_SIN_COMPILAR=1` vale lo mismo),
+`EPA_SALIDA` (carpeta de resultados de Playwright, por defecto `test-results`), `EPA_CONJUNTO=rapidas` (lo que hace
+`pruebas:rapidas`), `EPA_ARNES=qa` o `monos` (lo que hacen `pruebas:qa` y `pruebas:monos`), `EPA_PRUEBAS` (o
+`EPA_SPECS`; `TODO=1` son todas) solo junto a `EPA_GRUPO`. Las de cada prueba (`EPA_RECORRER`, `QA_MODO`,
+`MONO_*`…) se explican en ella; la lista entera, en la cabecera de `web/playwright.config.ts`. Las pruebas dejan
+capturas en `web/tests/capturas/` (no se versionan).
 
 Medida de un salto entre capítulos en un «teléfono lento» (CPU ×6, pantalla de 412 × 915), con la web ya
 servida (`npx vite preview --port 4173`):
@@ -3227,11 +3454,11 @@ tacto a 412 y 800 px (con una punta arrastrada) y el «Medir» del editor, y dej
 `web/tests/capturas/instrumentos10/`:
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.protoboard10.config.ts tests/protoboard10.spec.ts
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.protoboard10.config.ts tests/instrumentos10.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/protoboard10.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/instrumentos10.spec.ts
 ```
 
-Protoboard (0.11): `proto11.spec.ts` (`playwright.proto11.config.ts`, puerto 4441, compilación en la carpeta
+Protoboard (0.11): `proto11.spec.ts` (`playwright.config.ts`, compilación en la carpeta
 temporal del sistema) usa gestos táctiles de verdad a 800 × 1280 y 412 px: arrastra una tarjeta de la bandeja a
 la placa (el fantasma enseña sus dos agujeros y sus tiras; una suelta encima de otra pieza se rechaza con el
 motivo; una pieza cortocircuitada por su tira también), tocar tarjeta y luego placa, la barra flotante (girar,
@@ -3244,11 +3471,10 @@ la primera vez, que nada desborda a 412 px y un usuario nuevo cronometrado (LED,
 y simulados con el LED encendido en menos de un minuto); capturas en `web/tests/capturas/proto11/`:
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.proto11.config.ts tests/proto11.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/proto11.spec.ts
 ```
 
-Revisión independiente de la 0.11: `revision11.spec.ts` (`playwright.revision.config.ts`, puerto 4471, compilación en
-`/tmp/epa-dist-revision`) reproduce cada defecto encontrado y comprueba su arreglo: terminar una guía de la protoboard
+Revisión independiente de la 0.11: `revision11.spec.ts` (`playwright.config.ts`) reproduce cada defecto encontrado y comprueba su arreglo: terminar una guía de la protoboard
 no pisa el montaje guardado ni el borrador; el problema del día resuelto en un dispositivo no se pierde frente al mismo
 día sin resolver en otro (con GitHub simulado y, en Node, una simulación de dos dispositivos con las reglas del motor:
 convergen sin ir y venir); la unión de rondas del dominio se guarda en el acto y sobrevive a una sincronización
@@ -3258,7 +3484,7 @@ corte de día del dominio en los cambios de hora; el cambio de día a las 04:00 
 aprendizaje sobreviven a un fallo al cargar sus consumidores; y dos pestañas ya no se pisan los datos:
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.revision.config.ts tests/revision11.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/revision11.spec.ts
 ```
 
 La segunda y la tercera revisión del motor de sincronización tienen su especificación sin navegador,
@@ -3278,7 +3504,7 @@ escritura deja constancia de lo que envió, para que la siguiente no resucite lo
 `b12·21`, prueba 71337):
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.revision.config.ts tests/revision11-motor.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/revision11-motor.spec.ts
 ```
 
 La misma especificación prueba también un solo `Guardado` al azar (`tests/motor-real/guardado-azar.ts`, con un
@@ -3288,7 +3514,7 @@ protoboard avisan (con «Reintentar») cuando no pueden leer o guardar «Mis cir
 el navegador:
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.revision.config.ts tests/revision11-avisos.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/revision11-avisos.spec.ts
 ```
 
 La colocación automática de **todos** los circuitos que tienen el botón (las 313 netlists del libro y los 31
@@ -3326,7 +3552,7 @@ pendiente, que nunca escriben dos a la vez, una pestaña colgada, una cerrada de
 Web Locks y axe en los tres temas:
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.datos10.config.ts tests/datos10.spec.ts tests/datos10-pestanas.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/datos10.spec.ts tests/datos10-pestanas.spec.ts
 node --experimental-transform-types --no-warnings --import ./tests/motor-real/registrar.mjs tests/motor-real/correr.ts casos t10
 node --experimental-transform-types --no-warnings tests/actualizacion/escenario.ts [tauri] [0.11.0|0.10.1]   # de la 0.12.0 (por defecto) a la 1.0 y vuelta
 ```
@@ -3364,20 +3590,21 @@ importado o sincronizado no lo deshace una pestaña desfasada que escribe encima
 90 días no trae registros ya compactados. La actualización desde datos de la **0.11.0** se prueba como la de la 0.10.1:
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.datos12.config.ts tests/datos12.spec.ts tests/datos12-pestanas.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/datos12.spec.ts tests/datos12-pestanas.spec.ts
 node --experimental-transform-types --no-warnings --import ./tests/motor-real/registrar.mjs tests/motor-real/correr.ts azar 130 0   # (de 130 en 130: con muchas más por proceso se queda sin memoria; la 1.0 extrae la 0.12.0 de git)
 ```
 
 ### Pruebas de QA exhaustivas (0.11)
 
 Además de las pruebas de cada función, `web/tests/qa/` recorre **toda** la aplicación como lo haría una persona y
-anota lo que encuentra en vez de pararse en el primer fallo. Tiene su propio puerto (4421) y su carpeta de
-compilación en la carpeta temporal del sistema, así que puede correr a la vez que las demás:
+anota lo que encuentra en vez de pararse en el primer fallo. Se lanza con `npm run pruebas:qa` (es
+`EPA_ARNES=qa npx playwright test`); para que corra a la vez que otra pasada, déle otro puerto y otra carpeta de
+compilación (`EPA_PUERTO=4421 EPA_DIST=/tmp/epa-dist-qa`):
 
 ```sh
 cd app/web
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers nice npx playwright test -c playwright.qa.config.ts                   # completa
-QA_MODO=rapido PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers nice npx playwright test -c playwright.qa.config.ts    # rápida
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_ARNES=qa nice npx playwright test                   # completa
+QA_MODO=rapido PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_ARNES=qa nice npx playwright test    # rápida
 ```
 
 - **Tres perfiles**: la tableta del dueño (Xiaomi Pad 6: 800 × 1280 px, densidad 2,5, WebView de Android, táctil,
@@ -3456,7 +3683,7 @@ pendiente de decisión del dueño) y el informe lo muestra junto a cada grupo; s
 triaje da por corregido, el informe lo avisa arriba (en una compilación con los arreglos es un arreglo incompleto o
 una regresión). Para rehacer el informe sin volver a
 pasar las pruebas: `node tests/qa/informe.ts`. Las pruebas de regresión de lo corregido gracias al arnés están en
-`tests/regresiones11.spec.ts` (`-c playwright.regresiones11.config.ts`, puerto 4422).
+`tests/regresiones11.spec.ts` (`playwright.config.ts`, puerto 4422).
 
 **Desde la 0.12** el arnés pasa también por todo lo nuevo, en los tres perfiles y en las siete variantes de la
 maquetación: la tarjeta «Copia de seguridad» (vista previa, «Sustituir todo», resultado, ficheros dañado, ajeno o de
@@ -3468,11 +3695,10 @@ sustituir y deshacer; Escape, «Cancelar» y «Atrás» en la confirmación; can
 «Entorno del estudio» del diagnóstico; cada placa 3D abierta dos veces para ver que el entorno se calcula una vez y se
 lee la siguiente). Con `QA_SIN_COMPILAR=1` se sirve la compilación ya hecha (una sola para una pasada partida en
 varios comandos) y `QA_VIEJO_NOMBRE=0.11.0` pone el nombre de la versión con la que compara `fase2-visual`. Las
-pruebas de regresión de lo corregido en la 0.12 están en `tests/regresiones12.spec.ts` (`-c
-playwright.regresiones12.config.ts`, puerto 4431).
+pruebas de regresión de lo corregido en la 0.12 están en `tests/regresiones12.spec.ts` (`EPA_GRUPO=regresiones12`, puerto 4431).
 
 **Desde la 1.3.1** hay además un mono de toda la aplicación, reproducible por su semilla, y un barrido de las rutas
-principales (`web/tests/monos/`, `-c playwright.monos.config.ts`, puerto 4436; fuera de la suite normal). El mono
+principales (`web/tests/monos/`, `EPA_ARNES=monos`, puerto 4436; fuera de la suite normal). El mono
 (`monos.spec.ts`) hace cada vez cientos de acciones al azar —toques, pulsaciones largas, deslizar y pellizcar con dos
 dedos por CDP en los perfiles táctiles; clics, arrastres, rueda y teclas en el escritorio; texto en los campos— y
 tareas: ir a una ruta, Atrás y Adelante, girar, el panel «Aa», la búsqueda, una lección, la protoboard, el 3D, el
@@ -3483,7 +3709,7 @@ el montón de JS que crece demasiado. Cada fallo deja `test-results/monos/<perfi
 acciones y, con `MONO_REDUCIR=1`, el rastro mínimo que lo reproduce; `MONO_RASTRO=<fichero>` lo repite:
 
 ```
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers MONO_RUNS=20 MONO_ACCIONES=300 MONO_REDUCIR=1 nice npx playwright test -c playwright.monos.config.ts tests/monos/monos.spec.ts --project=telefono
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers MONO_RUNS=20 MONO_ACCIONES=300 MONO_REDUCIR=1 EPA_ARNES=monos nice npx playwright test tests/monos/monos.spec.ts --project=telefono
 MONO_RASTRO=test-results/monos/telefono-1312.json … tests/monos/monos.spec.ts --project=telefono
 … tests/monos/barrido.spec.ts      # rutas × perfil × tema (axe, 44 px en lo nuevo de la 1.3), cambio de tamaño, Atrás/Adelante, sin conexión, CPU ×6
 ```
@@ -4248,14 +4474,15 @@ app/
                              numeracion.json (números citados en las fuentes curadas) y fuentes/ (Fira Math e Inter, OFL)
   web/                       aplicación (Svelte 5 + TypeScript + Vite)
     index.html
-    package.json             scripts: dev, build, check, tauri, android:preparar
+    package.json             scripts: dev, build, check, tauri, android:preparar, test, pruebas:rapidas, pruebas:completas, pruebas:qa, pruebas:monos
     scripts/tauri.mjs        lanza la CLI de Tauri con src-tauri/ como proyecto nativo
     scripts/android-preparar.mjs  iconos, firma y (1.1) enlaces epa:// del proyecto Android generado (npm run android:preparar)
     scripts/android-enlaces.mjs   el filtro de intención del esquema epa en el manifiesto generado (1.1)
     scripts/version-ci.mjs   en GitHub Actions, toma la versión de la etiqueta vX.Y.Z
     scripts/ngspice.mjs      extrae ngspice (WebAssembly) de eecircuit-engine (antes de dev, build y check)
     scripts/validar-spice.mjs  ejecuta todas las netlists en el motor con Node (lo llama contenido/spice.py)
-    playwright.config.ts, tests/  pruebas de extremo a extremo (npm test) y medida de rendimiento
+    playwright.config.ts, tests/  pruebas de extremo a extremo (una sola configuración con grupos y proyectos, 2.3) y medida de rendimiento
+    scripts/pruebas-completas.mjs  toda la suite en partes (--shard) contra una sola compilación (npm run pruebas:completas)
     public/
       icono.png
       libro/                 CONTENIDO GENERADO (se versiona; ver «Actualizar el contenido del libro»)
