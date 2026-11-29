@@ -4,7 +4,7 @@
 // frame built from the documented layout (protocolo.ts construirPaquete, as in tests/brymen13-unidad.spec.ts), the
 // ones the frame cannot tell apart (VFD V∿ / V∿, dBm of V∿ / mV∿) included, and «no reading» leaves the dial alone.
 // The Brymen model's `seguir` puts the dial there as a hand would.
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.taller21.config.ts tests/taller21-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=taller21 npx playwright test tests/taller21-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { construirPaquete, decodificar, type Simulacion } from '../src/lib/brymen-real/protocolo.ts';
 import { inferirPosicion, claveInferida } from '../src/componentes/instrumentos/brymen/sigueReal.ts';
@@ -69,13 +69,14 @@ test('cada posición y subfunción del selector se reconoce en la trama del Brym
     [{ principal: '0L', unidad: 'MΩ' }, {}, 'ohm/0', ['ohm', null]],
     [{ principal: '12.30', unidad: 'Ω' }, { 10: 0x01 }, 'ohm/1', ['cont', null]],
     [{ principal: '12.34', unidad: 'nS' }, {}, 'ohm/2', ['ns', null]],
-    // A mA (mA and A jacks): DC, DC with AC under it, AC+DC, AC with Hz, the 4–20 mA loop (% on the secondary)
-    [{ principal: '12.530', unidad: 'mA', dc: true }, {}, 'amA/0', ['idc', null]],
-    [{ principal: '2.5301', unidad: 'A', dc: true }, {}, 'amA/0', ['idc', null]],
+    // A mA (mA and A jacks): DC (2.3: with the 4–20 mA % on the secondary on the mA jack), DC with AC under it,
+    // AC+DC, AC with Hz
+    [{ principal: '12.530', unidad: 'mA', dc: true }, {}, 'amA/0', ['idc', 'lazo']],
+    [{ principal: '2.5301', unidad: 'A', dc: true }, {}, 'amA/0', ['idc', 'lazo']],
     [{ principal: '12.530', unidad: 'mA', dc: true, secundaria: '0.10', unidadSecundaria: 'mA', acSecundaria: true }, {}, 'amA/1', ['idc', 'iac']],
     [{ principal: '12.600', unidad: 'mA', ac: true, dc: true, secundaria: '0.10', unidadSecundaria: 'mA', acSecundaria: true }, {}, 'amA/2', ['iacdc', 'iac']],
     [{ principal: '3.200', unidad: 'mA', ac: true, secundaria: '50.0', unidadSecundaria: 'Hz' }, {}, 'amA/3', ['iac', 'hz']],
-    [{ principal: '12.000', unidad: 'mA', dc: true, secundaria: '50.0', unidadSecundaria: '%' }, {}, 'amA/4', ['lazo', 'idc']],
+    [{ principal: '12.000', unidad: 'mA', dc: true, secundaria: '50.0', unidadSecundaria: '%' }, {}, 'amA/0', ['idc', 'lazo']],
     // µA: the same four
     [{ principal: '123.45', unidad: 'µA', dc: true }, {}, 'ua/0', ['idc', null]],
     [{ principal: '123.45', unidad: 'µA', dc: true, secundaria: '1.2', unidadSecundaria: 'µA', acSecundaria: true }, {}, 'ua/1', ['idc', 'iac']],

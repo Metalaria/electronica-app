@@ -8,7 +8,7 @@
 //     stays where it is with no reading; with the real FNIRSI's status stream (fake link, patch 3) the drawn 2C53T
 //     follows its mode, and without the stream (patch 2) says why in one line;
 //   - Consolas (Consola.png): the machine menu in the title, no paragraph under it, «otra placa» said once.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.taller21.config.ts tests/taller21-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=taller21 npx playwright test tests/taller21-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import { construirPaquete, type Simulacion } from '../src/lib/brymen-real/protocolo.ts';
 import { axe, limpio, sinHallazgos } from './accesibilidad10-comun';

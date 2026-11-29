@@ -68,6 +68,7 @@
   import Widget12 from '../leccion12/Widget12.svelte';
   // 1.3 (motor13b): a console's board with a hidden fault
   import AveriaPlaca from '../leccion12/AveriaPlaca.svelte';
+  import Instrumento from '../leccion12/instrumento/Instrumento.svelte';
   import Escalera from '../leccion12/Escalera.svelte';
   import TextoVivo from './TextoVivo.svelte';
   // 1.2.1 (piloto121): the goal of an explore card, reached live (GUIA §13.3)
@@ -133,7 +134,8 @@
   // 1.2 (consolas-A): a lesson of the «Consolas por dentro» course is not a book section: no page to read nor 1.0
   // lesson; it closes to its course, and each card links the sources it cites (the console's data and external pages,
   // and the book sections it relates to: scripts/consolas11.mjs adds them to each citation)
-  const deConsola = $derived(app.indice?.partes[parte]?.tipo === 'consola');
+  // (2.3, brymen23: the instruments' hands-on lessons are not book sections either: lib/partes-extra.ts)
+  const deConsola = $derived(app.indice?.partes[parte]?.tipo === 'consola' || app.indice?.partes[parte]?.tipo === 'instrumento');
   const salida = $derived(deConsola ? `#/cursos/${cursosDeParte(parte)[0]?.id ?? ''}` : `#/${parte}/${encodeURIComponent(seccion)}`);
   const fuentesTarjeta = $derived.by(() => {
     const out: { href: string; texto: string; externo: boolean }[] = [];
@@ -593,6 +595,8 @@
               <GraficaLeccion {leccion} widget={t.widget} valores={evaluadosWidget} propios={nominales} oculto={ocultoWidget} {prefijo} valor={valorWidget} {alMover} {hacer} />
             {:else if t.widget?.tipo === 'averia-placa'}
               <AveriaPlaca {t} w={t.widget} {e} cambiar={cambiarEstado} />
+            {:else if t.widget?.tipo === 'instrumento'}
+              <Instrumento {t} w={t.widget} {e} cambiar={cambiarEstado} />
             {:else if t.widget?.tipo === 'figura' || t.widget?.tipo === 'logica'}
               <Widget12 {t} {e} oculto={ocultoWidget} {prefijo} cambiar={cambiarEstado} />
             {/if}

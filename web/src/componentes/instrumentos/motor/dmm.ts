@@ -168,8 +168,11 @@ const OHM_MODELOS: ModeloDmm[] = [
   { tipo: 'ohmimetro', voc: 1.15, rs: 30e6 },
 ];
 
+// (2.3, brymen23: the AC and VFD cells follow the owner's edition of the manual, 2014 — «BM860s-manual-print1-
+// IEC61010-1-3rd-r2»: 20–45 Hz 1.2 % + 40d; 500 mV 0.3 % + 20d to 5 kHz, 0.5 % + 30d to 20 kHz, 2.5 % + 40d to 100 kHz;
+// VFD 5–20 Hz 3 % + 80d. The 2023 edition has 1.5 %, 0.4 %, 0.6 %, 4.0 % and 10–20 Hz 5.5 % + 80d there.)
 const ACV_5_50: [number, number | null, number][] = [
-  [45, 1.5, 40],
+  [45, 1.2, 40],
   [300, 0.4, 30],
   [5e3, 0.4, 40],
   [20e3, 0.7, 40],
@@ -217,7 +220,7 @@ export const BM_FUNCIONES: Record<string, Funcion> = {
     medida: 'vfd',
     nombre: 'V∿ VFD',
     rangos: [5, 50, 500, 1000].map((m, i) =>
-      rango(m, [1e-4, 1e-3, 1e-2, 0.1][i]!, 'V', 1, bandas([[20, 5.5, 80], [200, 2, 50], [440, 6, 80]], 10)),
+      rango(m, [1e-4, 1e-3, 1e-2, 0.1][i]!, 'V', 1, bandas([[20, 3, 80], [200, 2, 50], [440, 6, 80]], 5)),
     ),
     banda: BANDA_VFD,
     modelo: () => voltimetro(false),
@@ -232,7 +235,7 @@ export const BM_FUNCIONES: Record<string, Funcion> = {
   mvac: {
     medida: 'vac',
     nombre: 'mV∿',
-    rangos: [rango(0.5, 1e-5, 'mV', 1e-3, bandas([[45, 1.5, 40], [300, 0.3, 20], [5e3, 0.4, 20], [20e3, 0.6, 40], [100e3, 4.0, 40]], 20))],
+    rangos: [rango(0.5, 1e-5, 'mV', 1e-3, bandas([[45, 1.2, 40], [300, 0.3, 20], [5e3, 0.3, 20], [20e3, 0.5, 30], [100e3, 2.5, 40]], 20))],
     banda: BANDA_BM,
     modelo: () => voltimetro(true),
     sensibilidad: () => ({ min: 0.1, fMax: 200e3 }),
@@ -375,7 +378,10 @@ export const BM_POSICIONES: Posicion[] = [
   { id: 'temp', rotulo: 'T1 T2', subs: [['temp', null]] },
   { id: 'cap', rotulo: '⊣⊢ ⏵', subs: [['cap', null], ['diodo', null]] },
   { id: 'ohm', rotulo: 'Ω ·)))', subs: [['ohm', null], ['cont', null], ['ns', null]] },
-  { id: 'amA', rotulo: 'A mA', subs: [['idc', null], ['idc', 'iac'], ['iacdc', 'iac'], ['iac', 'hz'], ['lazo', 'idc']], corriente: 'amA' },
+  // (2.3, brymen23: the manual's current functions are DC, DC +AC, DC+AC +AC and AC +Hz; the 4–20 mA % is not a SELECT
+  // step but shown together with the DC mA reading — on the secondary display, as the real meter's packet has it
+  // (lib/brymen-real/protocolo.ts) — so it is the DC function's secondary on the mA jack only: logica.svelte.ts)
+  { id: 'amA', rotulo: 'A mA', subs: [['idc', 'lazo'], ['idc', 'iac'], ['iacdc', 'iac'], ['iac', 'hz']], corriente: 'amA' },
   { id: 'ua', rotulo: 'µA', subs: [['idc', null], ['idc', 'iac'], ['iacdc', 'iac'], ['iac', 'hz']], corriente: 'ua' },
 ];
 

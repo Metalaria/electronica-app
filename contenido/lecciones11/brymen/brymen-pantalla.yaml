@@ -1,0 +1,137 @@
+# «Aprenda a usar el Brymen BM869s» 5 (2.3, brymen23): la pantalla, indicador por indicador (tabla de la pantalla de
+# la sección 55.7, cap53 bloque 229): la principal y la secundaria, la barra, OL con un rango fijo, la referencia de
+# los dBm al encender y los mensajes del autodiagnóstico «rE-O» y «C_Er».
+leccion: brymen/brymen-pantalla
+
+libro:
+  "cap53#229": "La pantalla del Brymen BM869s: lo que puede aparecer y qué significa"
+  "cap53#238": "si aparece «C_Er», algún rango puede estar muy fuera de especificación"
+  "cap53#242": "al encender, se muestra un segundo antes de la primera lectura"
+  "cap53#264": "RANGE fija uno: más rápido y estable, a cambio de OL si la señal lo supera"
+
+modelo:
+  valores:
+    V_s: { sim: "V", nombre: "tensión medida", unidad: V, valor: 40 }
+  calculos:
+    V_c: { expr: "V_s", sim: "V", nombre: "lectura", unidad: V }
+
+tarjetas:
+  - id: explore-secundaria
+    tipo: explorar
+    titulo: "Dos pantallas y una barra"
+    texto: "En V~ la principal da la tensión y la secundaria la frecuencia. Gire a V~ y compruebe que la barra sigue a la principal."
+    libro: ["cap53#229"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: { ac: 2, f: 50 } }
+    objetivo:
+      condiciones:
+        - { instrumento: posicion, valor: vac, rotulo: "Selector en V~" }
+        - { instrumento: lectura2, min: 49, max: 51, rotulo: "Secundaria: la frecuencia" }
+        - { instrumento: marca, valor: barra, rotulo: "La barra, a la vista" }
+      logrado: "La barra va mucho más deprisa que la cifra: contactos que fallan, picos al ajustar."
+      pistas:
+        - { texto: "Gire a V~." }
+    escalera: ["La secundaria es la segunda magnitud de la función."]
+    solucion: "V~: tensión, frecuencia y barra."
+
+  - id: explore-ol-rango
+    tipo: explorar
+    titulo: "OL con el rango fijo"
+    texto: "Mide 40 V en V⎓. Pulse RANGE hasta fijar un rango menor que la lectura y mire qué pasa."
+    libro: ["cap53#264", "cap53#229"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: 40 }
+    objetivo:
+      condiciones:
+        - { instrumento: ajuste, valor: manual, rotulo: "Rango manual" }
+        - { instrumento: marca, valor: OL, rotulo: "Fuera de rango" }
+      logrado: "OL: la señal supera el rango fijado. RANGE mantenido vuelve al automático."
+      pistas:
+        - { texto: "Cada pulsación breve de RANGE pasa al rango siguiente; el de 5 V se queda corto." }
+    escalera: ["El rango manual no se mueve solo aunque la señal no quepa."]
+    solucion: "RANGE hasta el rango de 5 V: OL."
+    comprobar:
+      - { V_c: 40 }
+
+  - id: explore-referencia
+    tipo: explorar
+    titulo: "Un número al encender"
+    texto: "Está en dBm. Gire a OFF y vuelva a V~: antes de la primera lectura aparece un número sin unidad, durante un segundo."
+    libro: ["cap53#229", "cap53#242"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: { ac: 0.775, f: 1000 } }
+      inicial: { posicion: vac, sub: 1 }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: referencia-dbm, rotulo: "El número al encender" }
+      logrado: "Es la impedancia de referencia de los dBm, la que se eligió con RANGE."
+      pistas:
+        - { texto: "OFF es la primera posición; después, de vuelta a V~." }
+    escalera: ["La posición recuerda que estaba en dBm."]
+    solucion: "OFF y otra vez V~."
+
+  - id: explore-cer
+    tipo: explorar
+    titulo: "Un aviso al encender"
+    texto: "Este aparato tiene un aviso guardado. Enciéndalo en V⎓ y lea lo que dice."
+    libro: ["cap53#229", "cap53#238"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: 4 }
+      inicial: { posicion: off, diagnostico: C_Er }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: C_Er, rotulo: "El aviso" }
+      logrado: "«C_Er»: algún rango puede estar muy fuera de especificación. No se usa: se envía a calibrar."
+      pistas:
+        - { texto: "Gire el selector a V⎓." }
+    escalera: ["Es el autodiagnóstico del encendido."]
+    solucion: "Enciéndalo: «C_Er»."
+
+  - id: re-o
+    tipo: pregunta
+    titulo: "«rE-O» al encender"
+    texto: "¿Qué hace?"
+    libro: ["cap53#229"]
+    opciones:
+      - texto: "Dejarlo encendido: vuelve a la normalidad"
+        bien: true
+        porque: "Está reorganizando sus parámetros internos."
+      - texto: "Enviarlo a calibrar"
+        porque: "Eso es con «C_Er»."
+      - texto: "Cambiar la pila"
+        porque: "La pila tiene su propio aviso."
+    escalera: ["Son dos mensajes distintos del encendido."]
+    solucion: "Esperar."
+
+  - id: menos
+    tipo: pregunta
+    titulo: "El signo menos"
+    texto: "En V⎓ aparece un signo menos delante de la cifra. ¿Qué significa?"
+    libro: ["cap53#229"]
+    opciones:
+      - texto: "La roja está en el punto de menor potencial; la medida vale"
+        bien: true
+        porque: "El signo solo dice qué punta está más alta."
+      - texto: "Que la pila está baja"
+        porque: "La pila tiene su aviso, por debajo de unos 7 V."
+      - texto: "Que el borne está mal"
+        porque: "Eso lo dice «InEr» con un pitido."
+    escalera: ["Piense en qué punta está más alta."]
+    solucion: "La roja está más baja; la medida es válida."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["cap53#229", "cap53#238", "cap53#264"]
+    ideas:
+      - { titulo: "Dos pantallas.", texto: "La principal, la secundaria y la barra, que va más deprisa." }
+      - { titulo: "OL.", texto: "Fuera de rango, o abierto en resistencia." }
+      - { titulo: "Al encender.", texto: "La referencia de los dBm; «rE-O», esperar; «C_Er», a calibrar." }

@@ -1,0 +1,145 @@
+# «Aprenda a usar el Brymen BM869s» 7 (2.3, brymen23): las funciones especiales (sección 55.7, cap53 bloques 242, 253,
+# 255, 257, 270 y 271): dBm y su impedancia de referencia, el % del bucle de 4–20 mA, los dos termopares con T1 − T2 y
+# °F, el rango de entrada de V~ VFD y la frecuencia de una señal analógica.
+leccion: brymen/brymen-especiales
+
+libro:
+  "cap53#242": "fijar la impedancia de referencia con RANGE (600 Ω en telecomunicaciones, 8 Ω en altavoces)"
+  "cap53#253": "4 mA es 0 % y 20 mA es 100 %"
+  "cap53#255": "SELECT cambia entre °C y °F"
+  "cap53#257": "Para una señal analógica, la frecuencia está en V~ y mV~ (Hz + V AC)"
+  "cap53#270": "el rango de 5 V es el más sensible y el de 1000 V el menos"
+  "cap53#271": "cambiar la referencia cambia la cifra"
+
+modelo:
+  valores:
+    I_b: { sim: "I", nombre: "corriente del bucle", unidad: A, valor: 0.012 }
+  calculos:
+    p_b: { expr: "(I_b - 0.004)/0.016*100", sim: "%", nombre: "porcentaje del bucle", unidad: "%" }
+
+tarjetas:
+  - id: explore-dbm
+    tipo: explorar
+    titulo: "dBm"
+    texto: "Una señal de audio en V~. Pulse SELECT hasta dBm: la referencia de partida es 600 Ω."
+    libro: ["cap53#242"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: { ac: 0.775, f: 1000 } }
+      inicial: { posicion: vac }
+    objetivo:
+      condiciones:
+        - { instrumento: funcion, valor: dbm, rotulo: "Principal: dBm" }
+      logrado: "dBm sobre 600 Ω, con la frecuencia en la secundaria."
+      pistas:
+        - { texto: "Una pulsación breve de SELECT." }
+    escalera: ["Es la segunda función de V~."]
+    solucion: "SELECT una vez."
+
+  - id: explore-referencia
+    tipo: explorar
+    titulo: "Otra referencia"
+    texto: "Ahora para un altavoz: con RANGE, lleve la referencia a 8 Ω y mire cómo cambia la cifra."
+    libro: ["cap53#242", "cap53#271"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: { ac: 0.775, f: 1000 } }
+      inicial: { posicion: vac, sub: 1 }
+    objetivo:
+      condiciones:
+        - { instrumento: referencia, min: 7.9, max: 8.1, rotulo: "Referencia de 8 Ω" }
+      logrado: "Con la misma tensión, otra referencia da otros dBm: son decibelios sobre un milivatio en esa impedancia."
+      pistas:
+        - { texto: "Cada pulsación breve de RANGE pasa a la siguiente; después de la última vuelve a la primera." }
+    escalera: ["La referencia elegida se ve junto a la cifra."]
+    solucion: "RANGE hasta 8 Ω."
+
+  - id: explore-lazo
+    tipo: explorar
+    titulo: "El bucle de 4–20 mA"
+    texto: "Un transmisor industrial. Roja en mA µA, selector en A mA: la función DC da la corriente y el porcentaje del bucle."
+    libro: ["cap53#253"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { i: 0.012 }
+    objetivo:
+      condiciones:
+        - { instrumento: borne, valor: mA, rotulo: "Roja en mA µA" }
+        - { instrumento: secundaria, valor: lazo, rotulo: "El % del bucle" }
+      logrado: "4 mA es 0 % y 20 mA es 100 %: a mitad de escala, la mitad."
+      pistas:
+        - { cuando: { instrumento: borne, valor: mA, no: true }, texto: "Toque el borne mA µA." }
+        - { texto: "Selector en A mA, en la función DC." }
+    escalera: ["El % sale en la pantalla secundaria."]
+    solucion: "mA µA y A mA en DC."
+    comprobar:
+      - { p_b: 50 }
+
+  - id: explore-temp
+    tipo: explorar
+    titulo: "Dos termopares"
+    texto: "Uno en el componente y otro en el ambiente. Con RANGE, elija la diferencia T1 − T2; con SELECT, páselo a °F."
+    libro: ["cap53#255"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { t1: 60, t2: 25 }
+      inicial: { posicion: temp }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: T1−T2, rotulo: "Diferencia T1 − T2" }
+        - { instrumento: ajuste, valor: fahrenheit, rotulo: "En °F" }
+      logrado: "La diferencia es el salto térmico directo; T2 queda en la secundaria."
+      pistas:
+        - { cuando: { instrumento: marca, valor: T1−T2, no: true }, texto: "RANGE pasa por T1, T2, las dos y la diferencia." }
+        - { texto: "Ahora SELECT, brevemente." }
+    escalera: ["En temperatura, SELECT no cambia de función: cambia la unidad."]
+    solucion: "RANGE tres veces y SELECT una."
+
+  - id: explore-hz
+    tipo: explorar
+    titulo: "La frecuencia de una alterna"
+    texto: "Una alterna pequeña de 1 kHz en V~. Pulse SELECT hasta poner la frecuencia en la principal."
+    libro: ["cap53#257", "cap53#270"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: { ac: 1, f: 1000 } }
+      inicial: { posicion: vac }
+    objetivo:
+      condiciones:
+        - { instrumento: funcion, valor: hz, rotulo: "Principal: Hz" }
+      logrado: "Si no engancha, RANGE cambia el rango y con él el umbral: el de 5 V es el más sensible."
+      pistas:
+        - { texto: "Dos pulsaciones breves de SELECT." }
+    escalera: ["Hz + V AC es la tercera función de V~."]
+    solucion: "SELECT dos veces."
+
+  - id: hz-no-engancha
+    tipo: pregunta
+    titulo: "No engancha"
+    texto: "La frecuencia sale en cero con una señal pequeña. ¿Qué rango prueba?"
+    libro: ["cap53#270"]
+    opciones:
+      - texto: "Uno más bajo, más sensible"
+        bien: true
+        porque: "El de 5 V es el más sensible; si sale cero, falta sensibilidad."
+      - texto: "Uno más alto"
+        porque: "Un rango más alto es menos sensible: se usa cuando la lectura es inestable por ruido."
+      - texto: "Da igual el rango"
+        porque: "La sensibilidad depende del rango de tensión elegido."
+    escalera: ["¿Qué rango es el más sensible?"]
+    solucion: "Uno más bajo."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["cap53#242", "cap53#253", "cap53#255", "cap53#270"]
+    ideas:
+      - { titulo: "dBm.", texto: "SELECT hasta dBm; RANGE elige la referencia." }
+      - { titulo: "4–20 mA.", texto: "DC en mA: la corriente y el % del bucle." }
+      - { titulo: "Temperatura.", texto: "RANGE, T1, T2 o la diferencia; SELECT, °C o °F." }
+      - { titulo: "Frecuencia.", texto: "Su sensibilidad depende del rango." }

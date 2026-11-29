@@ -3,7 +3,7 @@
 // timers itself (every wait of 100 ms or more lasts at least a second, as Chrome does) and checks that the pause
 // between requests runs on the worker's clock, which that does not touch: before 1.4.1 this gave one reading a second.
 // The fake cable (window.__epaBrymenFalso) answers at once. «Diagnóstico» says which clock is in use.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.brymen13.config.ts tests/brymen141-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=brymen13 npx playwright test tests/brymen141-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import { construirPaquete } from '../src/lib/brymen-real/protocolo.ts';
 

@@ -35,7 +35,7 @@
       }).length;
       const num = p.num != null && p.num !== '' && (p.tipo === 'capitulo' || p.tipo === 'apendice') ? String(p.num) : String(i + 1);
       const estado: 'hecho' | 'actual' | 'pendiente' = id === actual ? 'actual' : secs.length > 0 && hechas === secs.length ? 'hecho' : 'pendiente';
-      return [{ id, num, nombre: corto(p.titulo).trim(), secciones: secs.length, leidas, estado, href: p.tipo === 'consola' ? `#/cursos/${curso.id}` : hrefParte(id) }];
+      return [{ id, num, nombre: corto(p.titulo).trim(), secciones: secs.length, leidas, estado, href: p.tipo === 'consola' || p.tipo === 'instrumento' ? `#/cursos/${curso.id}` : hrefParte(id) }];
     });
   });
 

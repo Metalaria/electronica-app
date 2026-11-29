@@ -1,0 +1,162 @@
+# «Aprenda a usar el Brymen BM869s» 8 (2.3, brymen23): las trampas que falsean una medida sin avisar (sección 55.7,
+# cap53 bloques 216, 236, 249, 268, 273 y 275): la caída del rango de mA, la impedancia del rango de mV, el ancho de
+# banda y el factor de cresta, CREST y los pulsos cortos, la continuidad, los 10 A, y el borne olvidado.
+leccion: brymen/brymen-trampas
+
+libro:
+  "cap53#214": "3,3 mV por miliamperio en los de mA y 45 mV por amperio en los de A"
+  "cap53#215": "2,25 mV"
+  "cap53#267": "las dos lecturas de una misma continua no coinciden exactamente"
+  "cap53#216": "A 50 mA, el rango de mA ya le quita a un circuito de 3,3 V un 5 % de su tensión"
+  "cap53#236": "los mantiene hasta unos 3 V y por encima cae: unos 20 kΩ a 10 V"
+  "cap53#249": "Un pulso más corto de 1 ms queda fuera de lo que el manual promete para CREST"
+  "cap53#253": "Si la olvidas en un borne de corriente y eliges una función que no es de corriente, el aparato pita y muestra «InEr»."
+  "cap53#268": "menos de 2,1 a fondo de escala y menos de 4,2 a media escala"
+  "cap53#273": "no distingue un contacto de 0,1 Ω de uno de 20 Ω"
+  "cap53#275": "10 A se pueden medir de forma continua y hasta 20 A durante 30 segundos"
+
+modelo:
+  valores:
+    I_m: { sim: "I", nombre: "corriente medida", unidad: A, valor: 0.05 }
+    k_mA: { sim: "k", nombre: "caída del rango de mA por amperio", unidad: V/A, valor: 3.3 }
+  calculos:
+    V_c: { expr: "I_m*k_mA", sim: "V", nombre: "caída en el instrumento", unidad: V }
+    f_c: { expr: "V_c/3.3*100", sim: "f", nombre: "fracción de 3,3 V", unidad: "%" }
+
+tarjetas:
+  - id: caida-ma
+    tipo: pregunta
+    titulo: "El amperímetro también consume"
+    texto: "Mide 50 mA de un circuito de 3,3 V en el rango de mA. ¿Cuánta tensión le quita el instrumento?"
+    libro: ["cap53#214", "cap53#215", "cap53#216"]
+    opciones:
+      - texto: "Unos 165 mV, un 5 %"
+        bien: true
+        porque: "3,3 mV por miliamperio por 50 mA."
+      - texto: "Nada: el amperímetro es un cable"
+        porque: "El shunt tiene su caída, y se resta del circuito."
+      - texto: "Unos 2,25 mV"
+        porque: "Eso sería en el rango de A, con 45 mV por amperio."
+    escalera: ["Multiplique la corriente por la caída por miliamperio."]
+    solucion: "Unos 165 mV."
+    comprobar:
+      - { V_c: 0.165, f_c: 5, tol: 0.01 }
+
+  - id: explore-borne
+    tipo: explorar
+    titulo: "La punta olvidada"
+    texto: "Acaba de medir corriente. Gire el selector a V⎓ sin mover la roja y escuche."
+    libro: ["cap53#253"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: 4, i: 0.012 }
+      inicial: { posicion: amA, borne: mA }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: InEr, rotulo: "El aviso" }
+      logrado: "Pita y marca «InEr»: antes de medir tensión, la roja vuelve a VΩ."
+      pistas:
+        - { texto: "Gire a V⎓." }
+    escalera: ["La roja sigue en el borne de corriente."]
+    solucion: "Selector en V⎓: «InEr»."
+
+  - id: explore-continuidad
+    tipo: explorar
+    titulo: "Pita, pero ¿cuánto vale?"
+    texto: "Un contacto dudoso. En Ω, pase a continuidad con SELECT: ¿pita? Después vuelva a resistencia y lea la cifra."
+    libro: ["cap53#273"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { r: 15 }
+      inicial: { posicion: ohm }
+    objetivo:
+      condiciones:
+        - { instrumento: accion, valor: select, rotulo: "Ha cambiado de función" }
+        - { instrumento: funcion, valor: ohm, rotulo: "De vuelta en resistencia" }
+      logrado: "El zumbador no distingue un contacto de 0,1 Ω de uno de 20 Ω: para eso, resistencia."
+      pistas:
+        - { texto: "SELECT recorre resistencia, continuidad y nS, y vuelve a empezar." }
+    escalera: ["Tres pulsaciones de SELECT le devuelven a resistencia."]
+    solucion: "SELECT hasta continuidad y otra vez hasta resistencia."
+
+  - id: explore-mv-ol
+    tipo: explorar
+    titulo: "Cinco voltios en mV⎓"
+    texto: "Una pila de unos voltios. Mídala en mV⎓ y mire la pantalla."
+    libro: ["cap53#236"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: 4 }
+    objetivo:
+      condiciones:
+        - { instrumento: posicion, valor: mvdc, rotulo: "Selector en mV⎓" }
+        - { instrumento: marca, valor: OL, rotulo: "La lectura" }
+      logrado: "OL, y además el rango de mV carga el circuito por encima de unos 3 V. Para voltios, V⎓."
+      pistas:
+        - { texto: "mV⎓ es la posición de los milivoltios en continua." }
+    escalera: ["El rango de mV no está hecho para voltios."]
+    solucion: "Selector en mV⎓: OL."
+
+  - id: explore-dos-caminos
+    tipo: explorar
+    titulo: "Dos lecturas de la misma continua"
+    texto: "Lea esta continua en V DC y después, con SELECT, en AC+DC. Compare las dos cifras."
+    libro: ["cap53#267"]
+    widget:
+      tipo: instrumento
+      aparato: brymen
+      senal: { v: 4 }
+    objetivo:
+      condiciones:
+        - { instrumento: accion, valor: select, rotulo: "Ha usado SELECT" }
+        - { instrumento: funcion, valor: vacdc, rotulo: "Lee AC+DC" }
+      logrado: "AC+DC tiene la exactitud de la alterna: las dos lecturas de una misma continua no coinciden exactamente."
+      pistas:
+        - { texto: "Dos pulsaciones breves de SELECT." }
+    escalera: ["V DC es el camino de la continua directa."]
+    solucion: "SELECT hasta AC+DC + V AC."
+
+  - id: factor-cresta
+    tipo: porque
+    titulo: "Pulsos estrechos"
+    texto: "Un tren de pulsos con factor de cresta 4 lee mal a fondo de escala. ¿Por qué?"
+    libro: ["cap53#268"]
+    opciones:
+      - texto: "El True RMS solo admite 2,1 a fondo de escala"
+        bien: true
+        porque: "Y 4,2 a media escala: con factor 4, por debajo de la mitad del rango."
+      - texto: "Por el ancho de banda"
+        porque: "El ancho de banda es otro límite; aquí manda el factor de cresta."
+      - texto: "Por el modo de 500 000 cuentas"
+        porque: "Ese modo es solo de continua; no cambia la alterna."
+    escalera: ["Busque el límite del factor de cresta del manual."]
+    solucion: "El límite del factor de cresta."
+
+  - id: diez-amperios
+    tipo: pregunta
+    titulo: "Más de 10 A"
+    texto: "¿Cuánto tiempo admite el borne de A una corriente de 20 A?"
+    libro: ["cap53#275"]
+    opciones:
+      - texto: "30 segundos, con 5 minutos de descanso después"
+        bien: true
+        porque: "10 A de forma continua; hasta 20 A durante 30 segundos."
+      - texto: "Sin límite"
+        porque: "Sin límite solo 10 A."
+      - texto: "Nada: se funde al instante"
+        porque: "El fusible es de 11 A, pero el manual admite 20 A durante 30 segundos."
+    escalera: ["Repase lo que dice el manual de los 10 A."]
+    solucion: "30 segundos."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["cap53#216", "cap53#236", "cap53#249", "cap53#267", "cap53#273"]
+    ideas:
+      - { titulo: "La caída.", texto: "En mA, 3,3 mV por miliamperio." }
+      - { titulo: "mV⎓.", texto: "No para varios voltios: carga el circuito." }
+      - { titulo: "CREST.", texto: "Lo más corto que 1 ms, al osciloscopio." }
+      - { titulo: "Continuidad.", texto: "Pita igual con 0,1 que con 20 Ω: mida resistencia." }

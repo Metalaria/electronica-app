@@ -19,6 +19,8 @@ import type { Elegir, Instrumento, Leer, Marcar, Medir, Objetivo } from './tipos
 import { buscarObjetivo, condicionLogica } from '../digital/objetivo-logico';
 import { condicionFigura, zonasDelObjetivo } from '../digital/objetivo-figura';
 import { condicionAveriaPlaca } from '../averia-placa';
+import { condicionInstrumento, cumpleAlEmpezar } from '../instrumento/widget';
+import type { WidgetInstrumento } from '../instrumento/tipos';
 import type { WidgetFigura } from '../digital/tipos';
 import { NOMBRE_PIEZA, type CircuitoLogico } from '../digital/logica';
 
@@ -613,6 +615,8 @@ export interface ContextoObjetivo {
   figura?: WidgetFigura;
   /** 1.3 (motor13b): the card shows a console's board with a hidden fault (a goal: the fault found). */
   averiaPlaca?: boolean;
+  /** 2.3 (brymen23): the card shows a bench instrument (a goal on its state: instrumento/widget.ts). */
+  instrumento?: WidgetInstrumento;
 }
 
 /** `objetivo: { condiciones: [...], logrado, pistas? }`: reachable with the card's controls, not reached at the start. */
@@ -630,6 +634,15 @@ export function objetivoDe(x: unknown, c: ContextoObjetivo, t: Tarjeta): { objet
   const rangoDe = (y: unknown, donde: string): Rango | null => {
     if (c.logica && esObjeto(y) && ['led', 'senal', 'contador'].some((q) => y[q] != null)) {
       const r = condicionLogica(y, c.logica);
+      if (typeof r === 'string') {
+        e(`«${donde}»: ${r}`);
+        return null;
+      }
+      return r;
+    }
+    // (2.3, brymen23: on a bench instrument, its state)
+    if (c.instrumento) {
+      const r = condicionInstrumento(y, c.instrumento, donde.includes('pista'));
       if (typeof r === 'string') {
         e(`«${donde}»: ${r}`);
         return null;
@@ -688,7 +701,10 @@ export function objetivoDe(x: unknown, c: ContextoObjetivo, t: Tarjeta): { objet
       });
   }
   const o: Objetivo = { condiciones, logrado, pistas, ...(x.orden === true && c.figura ? { orden: true } : {}) };
-  if (condiciones.length && c.averiaPlaca) {
+  if (condiciones.length && c.instrumento) {
+    // an instrument: reachable with its own controls (they cannot be searched here); not already met at the start
+    if (cumpleAlEmpezar(c.instrumento, condiciones)) e('el objetivo se cumple ya con el estado inicial del instrumento');
+  } else if (condiciones.length && c.averiaPlaca) {
     if (condiciones.some((q) => q.max === 0)) e('«objetivo.condiciones»: { averia: encontrada } («valor: 0», todavía no, solo va en una pista)');
   } else if (condiciones.length && c.figura) {
     // a figure: zones to touch (reachable by touching them, none touched at the start); «todavía no» only in a hint

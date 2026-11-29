@@ -13,6 +13,7 @@ import type { Objetivo } from '../hacer/tipos';
 import { variablesLogica } from './objetivo-logico';
 import type { EstadoWidget12, WidgetFigura } from './tipos';
 import { variablesAveriaPlaca } from '../averia-placa';
+import { variablesInstrumento } from '../instrumento/widget';
 
 /** The touches a figure keeps before compacting them (a walk of an ordered goal is far shorter). */
 export const TOQUES_GUARDADOS = 100;
@@ -88,5 +89,7 @@ export function variablesWidget12(t: Tarjeta, w12: EstadoWidget12 | undefined): 
   if (t.widget?.tipo === 'figura') return variablesFigura(t.widget, w12, t.objetivo);
   // (motor13b: a console's board, the fault found: averia-placa.ts)
   if (t.widget?.tipo === 'averia-placa') return variablesAveriaPlaca(w12);
+  // (2.3, brymen23: a bench instrument, its state: lib/leccion12/instrumento/widget.ts)
+  if (t.widget?.tipo === 'instrumento') return variablesInstrumento(w12);
   return {};
 }

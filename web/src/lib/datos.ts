@@ -7,7 +7,7 @@
 import type { DocBusqueda, EntradaGlosario, Indice, InfoParte, Parte, Refs } from './tipos';
 import { sinFallos } from './errores';
 import { leerMatematicas } from './habla-matematicas';
-import { mezclarPartes } from './partes-extra';
+import { esParteExtra, mezclarPartes } from './partes-extra';
 
 type Modo = 'libro' | 'muestra';
 
@@ -157,7 +157,7 @@ export function ordenLectura(): string[] {
     }
   }
   // (not the console parts of the lessons: they have no page to read, lib/datos.ts mezclarPartes)
-  for (const p of Object.keys(i.partes)) if (!vistos.has(p) && i.partes[p]?.tipo !== 'consola') orden.push(p);
+  for (const p of Object.keys(i.partes)) if (!vistos.has(p) && !esParteExtra(i.partes[p])) orden.push(p);
   return orden;
 }
 
@@ -172,6 +172,7 @@ export function rotuloParte(id: string): string {
   if (p.tipo === 'capitulo' && p.num != null) return `Capítulo ${p.num}`;
   if (p.tipo === 'apendice' && p.num != null) return `Apéndice ${p.num}`;
   if (p.tipo === 'consola') return 'Consola';
+  if (p.tipo === 'instrumento') return 'Instrumento';
   return p.titulo;
 }
 

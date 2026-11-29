@@ -50,7 +50,7 @@ export function activarBanco(b: Banco, activo: () => boolean = () => true): Banc
     const n = b.brymen.beepJack;
     if (n !== ultimoBeep) {
       ultimoBeep = n;
-      pitido(450);
+      if (b.brymen.suena) pitido(450);
     }
   });
 
