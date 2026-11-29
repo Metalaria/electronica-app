@@ -5,7 +5,7 @@
 // everywhere and needs no permission. Checked here: it asks, «Cancelar»/Escape keep the item, the destructive button
 // does it, the default focus is on the safe option, Tab stays inside, the focus returns to the trigger, 44 px targets on
 // touch screens, and axe (contrast included) in the three themes.
-//   PLAYWRIGHT_BROWSERS_PATH=… npx playwright test -c playwright.plataforma12.config.ts confirmacion12
+//   PLAYWRIGHT_BROWSERS_PATH=… EPA_GRUPO=plataforma12 npx playwright test confirmacion12
 import { test, expect, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 

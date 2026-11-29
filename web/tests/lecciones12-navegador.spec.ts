@@ -5,7 +5,7 @@
 // after a wrong suspect (explained from the probe), a control tuned into its band, the optional bench comparison, a
 // drawing compared and overlaid, SQLite in WebAssembly (an error in Spanish, a result table, a filled query), axe
 // (contrast included) on every card; and at 360 px in dark and sepia, no horizontal scroll, 44 px targets and axe.
-//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones12-navegador.spec.ts
+//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones12 npx playwright test tests/lecciones12-navegador.spec.ts
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

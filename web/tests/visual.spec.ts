@@ -1,7 +1,7 @@
 // 0.8 visual improvements end to end: the floating preview of references (mouse, touch, keyboard; figure,
 // table, equation, section, chapter), the glossary's symbols and lazy 3D thumbnails, and the start page
 // (0.9; 2.1: «Su curso» that follows the reading, «Seguir», «Repaso pendiente»), on desktop and phone.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.visual.config.ts tests/visual.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/visual.spec.ts
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
 const ESCRITORIO = { width: 1280, height: 800 };

@@ -2,7 +2,7 @@
 // profiles, each in the light and the dark theme (WCAG 2.0/2.1 A and AA rules plus axe's best practices); and the
 // main flows done with the keyboard only on the desktop: the search dialog, a part from the index, «Simular»,
 // a calculator, a lesson (an answer and «Continuar»), the settings dialog (focus kept inside, back on Escape).
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers nice npx playwright test -c playwright.qa.config.ts tests/qa/fase2-axe.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_ARNES=qa nice npx playwright test tests/qa/fase2-axe.spec.ts
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
 import { Registro, esperarCalma, hacerAccion, prepararPagina, trozos } from './arnes.ts';

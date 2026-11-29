@@ -1,7 +1,7 @@
 // 1.0 accessibility pass, without a browser: the equations of the book read aloud (lib/habla-matematicas.ts). Every
 // equation's text alternative was its Typst source; now it is Spanish words. Checks a few readings exactly and that, for
 // every equation of the book (inline and display), no Typst syntax is left in what a screen reader says.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.accesibilidad10.config.ts tests/accesibilidad10-unidad.spec.ts --project=escritorio
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=accesibilidad10 npx playwright test tests/accesibilidad10-unidad.spec.ts --project=escritorio
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { leerMatematicas, leerUnidades } from '../src/lib/habla-matematicas.ts';

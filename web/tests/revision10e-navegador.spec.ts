@@ -1,6 +1,6 @@
 // Review 10e (1.0 exercises: checking, «Resolver paso a paso», «Teoría que se mueve»): findings that need the browser.
 // Each test FAILS on the reviewed tree and states the expected behaviour.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10e.config.ts tests/revision10e-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10e npx playwright test tests/revision10e-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 async function limpio(page: Page): Promise<void> {

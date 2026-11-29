@@ -8,7 +8,7 @@
 //   board geometry quadratic (the Neo Geo: about 3 s of the page's thread with a 4× slower CPU);
 // - the canvas was resized after the environment's GPU work was queued (the resize checks the drawing buffer
 //   synchronously) and the board's programs were linked while it ran.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.rendimiento12.config.ts tests/rendimiento12.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_GRUPO=rendimiento12 npx playwright test tests/rendimiento12.spec.ts
 // Budgets have a wide margin: this runs WebGL on SwiftShader (the CPU) on a shared 2-core machine.
 import { expect, test, type Page } from '@playwright/test';
 

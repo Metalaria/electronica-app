@@ -4,7 +4,7 @@
 // answering «Borrar» still runs the old page's continuation (PaginaProtoboard.svelte `quitar`: borrarMontaje and
 // `location.hash = '#/protoboard'`, which takes the reader back from wherever they went).
 // Also: a double click on the button that asks lands its second click on the dialog's backdrop, which cancels.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision12r.config.ts revision12r-confirmar-ruta
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision12r npx playwright test revision12r-confirmar-ruta
 import { test, expect, type Page } from '@playwright/test';
 
 async function montajeGuardado(page: Page) {

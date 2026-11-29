@@ -3,7 +3,7 @@
 // (lib/union-ejercicios.ts) and the transition from 0.12 on the real engine (tests/motor-real/escenarios10.ts, with
 // 0.12.0's engine from git, and the randomized simulation with a 0.12 device updated half-way); in the browser, the
 // notice of a migration that failed and the backup of the data from before it.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.datos10.config.ts tests/datos10.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/datos10.spec.ts
 // (the single active tab: tests/datos10-pestanas.spec.ts)
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';

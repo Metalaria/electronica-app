@@ -4,7 +4,7 @@
 // errors), and the reminder notification's own icon. GitHub is always mocked with route().
 // Not testable here (needs the real apps): the plugin's download and signature check, the NSIS/.app replacement,
 // the relaunch, and the single instance (tauri-plugin-single-instance acts before any web page exists).
-//   PLAYWRIGHT_BROWSERS_PATH=… npx playwright test -c playwright.plataforma12.config.ts actualizador12
+//   PLAYWRIGHT_BROWSERS_PATH=… EPA_GRUPO=plataforma12 npx playwright test actualizador12
 import { test, expect, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';

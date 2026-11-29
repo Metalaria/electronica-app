@@ -1,5 +1,5 @@
 // Review 10d in the browser (one targeted run):
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb nice npx playwright test -c playwright.revision10d.config.ts tests/revision10d-navegador.spec.ts --workers=1
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10d nice npx playwright test tests/revision10d-navegador.spec.ts --workers=1
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

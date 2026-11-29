@@ -5,7 +5,7 @@
 // version's own work, the rest are regressions.
 //   The old build: git archive of the 0.10.1 commit, built and served apart, e.g.
 //     npx vite preview --outDir /tmp/epa-dist-v0101 --port 4423 --strictPort
-//   QA_VIEJO=http://localhost:4423/ npx playwright test -c playwright.qa.config.ts tests/qa/fase2-visual.spec.ts --project=tableta
+//   QA_VIEJO=http://localhost:4423/ EPA_ARNES=qa npx playwright test tests/qa/fase2-visual.spec.ts --project=tableta
 import { writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { test, type Browser, type Page } from '@playwright/test';

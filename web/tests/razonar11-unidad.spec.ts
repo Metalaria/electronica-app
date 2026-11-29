@@ -1,7 +1,7 @@
 // 1.1 «razonar» (aprender haciendo): the book's self-assessed exercises whose key reasoning a choice, an order, a
 // matching or a value can check faithfully became self-checked (contenido/ejercicios_curado.txt: «?» questions, «>»
 // literal quotes of the solution, «porque N:» why each wrong option is wrong, «=» values). No browser nor server:
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.razonar11.config.ts tests/razonar11-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=razonar11 npx playwright test tests/razonar11-unidad.spec.ts
 // The browser part (one converted item solved with the keyboard, XP, axe, 360 px) is razonar11-navegador.spec.ts.
 import fs from 'node:fs';
 import path from 'node:path';

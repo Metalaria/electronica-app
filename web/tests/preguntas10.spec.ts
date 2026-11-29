@@ -5,7 +5,7 @@
 // prediction graded against the app's own ngspice run, the breadboard puzzle (a correct fix accepted and a wrong
 // one rejected), the end-of-lesson screen (key ideas and the next lesson), touch at 412 and 800 px, the daily
 // goal, Repaso's «Practicar» and «Practicar con otros valores» in the exercises.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.preguntas10.config.ts tests/preguntas10.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/preguntas10.spec.ts
 // Screenshots (git-ignored): tests/capturas/preguntas10/.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';

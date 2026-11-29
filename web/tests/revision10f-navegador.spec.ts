@@ -1,6 +1,6 @@
 // Review 10f (second review of the teacher mode / failure report block of 1.0): findings of medium or higher severity,
 // each a test that fails with the code as reviewed.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10f.config.ts tests/revision10f-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10f npx playwright test tests/revision10f-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 async function limpio(page: Page): Promise<void> {

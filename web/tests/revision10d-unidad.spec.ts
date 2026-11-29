@@ -1,5 +1,5 @@
 // Review 10d: failing proofs of what the 1.0 «Brilliant» features accept or do wrongly. No browser nor server:
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10d.config.ts tests/revision10d-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10d npx playwright test tests/revision10d-unidad.spec.ts
 // Each test states the scenario; they fail on the reviewed tree and must pass once fixed.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';

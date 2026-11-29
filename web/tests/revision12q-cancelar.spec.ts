@@ -8,7 +8,7 @@
 // second download of that same Update is under way, so the second one can never be installed.
 // The bridge below copies the plugin's Update class (download / install / close) over a fake resource table with
 // the Rust side's lookups. Each download waits until the test releases it (window.__soltar[i]()).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision12q.config.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision12q npx playwright test
 import { test, expect, type Browser, type Route } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

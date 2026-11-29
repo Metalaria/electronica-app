@@ -2,7 +2,7 @@
 // with its own generator (several resets, 0.12-shaped items without vt, partial vt, equal times, extra fields), folds
 // of four versions in every order, and the migration ejercicios 1 → 2 before the merge. Node only (no page); run it with
 // any config whose server is up, e.g.
-//   EPA_DIST=/tmp/claude-0/epa-revision10b/dist EPA_PUERTO=4661 npx playwright test -c playwright.datos10.config.ts tests/revision10b-union.spec.ts
+//   EPA_DIST=/tmp/claude-0/epa-revision10b/dist EPA_PUERTO=4661 npx playwright test tests/revision10b-union.spec.ts
 import { expect, test } from '@playwright/test';
 import { canonico } from '../src/lib/sincronizacion/fusion';
 import { migrarValor } from '../src/lib/esquemas';

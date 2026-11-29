@@ -4,7 +4,7 @@
 // header's byte 1 (CH2's coupling), 22 (trigger channel) and 23 (trigger mode); the 10 ms time base checked; the
 // generator's added entries only as many as the identification says. Single frames built from those values only.
 // No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-22-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-22-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { leerAjustes } from '../src/lib/fnirsi-real/osciloscopio.ts';
 import { decodificarMedidas, leerEstadoMedidas, nombreForma, LARGO_MEDIDAS } from '../src/lib/fnirsi-real/estado.ts';

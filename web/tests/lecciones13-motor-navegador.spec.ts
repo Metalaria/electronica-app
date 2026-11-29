@@ -5,7 +5,7 @@
 // with the keyboard alone (the list of zones). No horizontal scroll. And «repaso haciendo» (GUIA §13.13): a practice
 // session asks a card as one of its variants (catalogue lesson cap01/sec-1.10), the lesson's remembered answer is
 // wrong and the variant's right, recorded under the card's own id.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones13-motor-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/lecciones13-motor-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

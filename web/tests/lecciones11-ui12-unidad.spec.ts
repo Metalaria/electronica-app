@@ -1,6 +1,6 @@
 // 1.2 «Brilliant-style» lesson UI (agent ui12): the pure logic of the shell, the living circuit and the identity.
 // Node only (no browser, no server):
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones11-ui12-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test tests/lecciones11-ui12-unidad.spec.ts
 //   - lib/leccion12/ritmo.ts: missed cards come back once, before the summary; segments; back from the return round;
 //   - lib/aprendizaje/camino.ts dominadaDe: the fourth state of the course map;
 //   - lib/leccion12/identidad.ts + tokens11.css: WCAG AA of the new tokens, the voltage scale and the wires of the six

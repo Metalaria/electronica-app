@@ -1,6 +1,6 @@
 // Review 10g (second review of the 1.0 «Brilliant» and exercises blocks): failing proofs in the browser. Each test
 // states the scenario; they fail on the reviewed tree and must pass once fixed.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10g.config.ts tests/revision10g-navegador.spec.ts --workers=1
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10g npx playwright test tests/revision10g-navegador.spec.ts --workers=1
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { unirEjercicios, type EjercicioUnible } from '../src/lib/union-ejercicios.ts';
 

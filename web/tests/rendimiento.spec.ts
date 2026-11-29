@@ -2,7 +2,7 @@
 // moves on a GPU that cannot keep 60 frames per second, and the full resolution comes back at rest), the board's
 // faces painted progressively (a worker or bands, uploaded in strips) without long tasks on the page's thread,
 // and the component viewer's shaders compiled before its first frame.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.rendimiento.config.ts tests/rendimiento.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/rendimiento.spec.ts
 // Chromium runs WebGL on SwiftShader here (the CPU): frames take hundreds of ms, so the resolution always drops.
 import { expect, test, type Page } from '@playwright/test';
 

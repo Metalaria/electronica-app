@@ -2,7 +2,7 @@
 // on phones, the «Calculadoras» page (search, favourites, numeric solving, the book's example) and the live
 // formula cards; screenshots (phone, 1280 × 800 at DPR 2, tablet portrait; light and dark) in tests/capturas/.
 //   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/calculadoras.spec.ts
-//   (or with -c playwright.calculadoras.config.ts on its own port while :4173 is busy)
+//   (or with on its own port while :4173 is busy)
 import { test, expect, type Page } from '@playwright/test';
 
 /** Opens the calculator of the RC cut-off equation of section 3.6 and returns the calculator. */

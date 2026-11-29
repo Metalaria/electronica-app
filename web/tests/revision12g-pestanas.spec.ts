@@ -4,7 +4,7 @@
 //          it remakes every day's mirror and `rehacerDia` → `grupoDe` scans the whole map for each day — O(days × items).
 //          Measured with two years of three devices' records, with the CPU slowed ×4 (the owner's Xiaomi tablet).
 //   EPA_DIST=/tmp/claude-0/epa-revision12g EPA_PUERTO=4561 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb \
-//     npx playwright test -c playwright.revision12b.config.ts tests/revision12g-pestanas.spec.ts
+//     npx playwright test tests/revision12g-pestanas.spec.ts
 import { expect, test } from '@playwright/test';
 
 function historia(dias: number, ahora: number): Record<string, unknown> {

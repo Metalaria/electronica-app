@@ -3,7 +3,7 @@
 // of the published one, so this runs against any build. Every card: its drawing and graph render (labels inside the
 // drawing), it is operated with the keyboard alone and «Continuar» opens, no page error; axe (contrast included) in
 // the three themes; at 360 px no horizontal scroll and 44 px targets; reduced motion stops the moving current.
-//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones11-catalogo.spec.ts
+//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test tests/lecciones11-catalogo.spec.ts
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

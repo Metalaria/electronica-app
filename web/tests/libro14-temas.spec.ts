@@ -2,7 +2,7 @@
 // «Aa», the calculators' and the simulator's parameters, the lessons' native sliders…) was the light theme's white-grey
 // track, a white bar on the warm page. Now it takes the theme's tone. The dark theme keeps its dark track. Measured on
 // the pixels the browser paints (the track is drawn by the browser, it has no computed style).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.libro14.config.ts tests/libro14-temas.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=libro14 npx playwright test tests/libro14-temas.spec.ts
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 type RGB = [number, number, number];

@@ -2,7 +2,7 @@
 // localStorage, Web Locks and BroadcastChannel). Every page logs its own writes of the reader's data (localStorage
 // `epa:*`, with the time) so the checks can prove that no two tabs ever write in the same interval and that a paused
 // tab writes nothing. Automation switches the gate off unless the page sets `__epaPestanaUnica` (as here).
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.datos10.config.ts tests/datos10-pestanas.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/datos10-pestanas.spec.ts
 import { createRequire } from 'node:module';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 

@@ -3,7 +3,7 @@
 //          that undo, after the reset arrived, raises the undo counter of today above the answers (dr = r + 1), so the
 //          next answer counts 0 for the day (and the next new card is not counted against the daily limit).
 //   EPA_DIST=/tmp/claude-0/epa-revision12f EPA_PUERTO=4559 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb \
-//     npx playwright test -c playwright.revision12b.config.ts tests/revision12f-pestanas.spec.ts
+//     npx playwright test tests/revision12f-pestanas.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 const diario = (p: Page) =>

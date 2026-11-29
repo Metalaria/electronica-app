@@ -1,7 +1,7 @@
 // 1.4 «instrumentos14»: the real FNIRSI 2C53T as a meter (its multimeter in place of the real Brymen in the checks of
 // the practices, the guided lab and the lessons' «En el banco») and next to the simulated FNIRSI (lib/fnirsi-real/
 // comparar.ts), on real captures (fnirsi-real-datos.ts). No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-medidor-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-medidor-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { decodificarMultimetro, type LecturaFnirsi } from '../src/lib/fnirsi-real/multimetro.ts';
 import { compararTraza, explicarDiferenciaFnirsi, pantallaFnirsiPara, porQueNoFnirsi, resolucion, tomarFnirsi, type EstadoFnirsiReal } from '../src/lib/fnirsi-real/comparar.ts';

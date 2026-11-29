@@ -4,7 +4,7 @@
 // data and schematic within the largest of the first seven machines); the architecture decoders; «Un fotograma»'s
 // byte order (the N64's left texel in the high nibble, the PlayStation's in the low one); the registries that hide
 // «Arquitectura» and «Un fotograma» for a machine without a model; and «Busque la avería» on both boards.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.n64ps1.config.ts tests/consolas-n64ps1-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=n64ps1 npx playwright test tests/consolas-n64ps1-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

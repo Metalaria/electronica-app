@@ -2,7 +2,7 @@
 // .tran against hand calculations, undo/redo, pinch zoom that never zooms the page, save and reload, a book
 // netlist opened as a drawing gives the same results as its text, .cir export/import round trip, and the
 // screenshots of tests/capturas/editor/ (Mac 1280×800 DPR 2, tablet portrait, phone; light and dark).
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.editor.config.ts tests/editor.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/editor.spec.ts
 import fs from 'node:fs';
 import { expect, test, type Browser, type CDPSession, type Page } from '@playwright/test';
 

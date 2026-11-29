@@ -2,7 +2,7 @@
 // the authors' markup, the lesson model, the generator's checks (each rule broken on purpose), the engine's rules of a
 // card, the route choice between the new and the 1.0 lesson, and the generator script (idempotent, order-stable,
 // up to date with the committed output, stale outputs removed, nothing written on an error).
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones11-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test tests/lecciones11-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -580,7 +580,11 @@ test.describe('lecciones de consola (consolas11.mjs)', () => {
       expect(info.tipo).toBe('consola');
       for (const s of info.secciones) expect(fs.existsSync(path.join(FUENTES, id, `${s.label}.yaml`)), `${id}/${s.label}`).toBe(true);
     }
-    expect(fs.readFileSync(path.join(libro, 'lecciones11', 'partes.json'), 'utf8')).toBe(`${JSON.stringify(p)}\n`);
+    // (2.3: the published file also carries the instrument parts, tipo «instrumento», after the consoles, as
+    // lecciones11.mjs writes it; tests/lecciones11-instrumento-unidad.spec.ts checks those)
+    const { instrumentos11 } = await import('../scripts/instrumentos11.mjs');
+    const pi = instrumentos11({ fuentes: FUENTES }).partes();
+    expect(fs.readFileSync(path.join(libro, 'lecciones11', 'partes.json'), 'utf8')).toBe(`${JSON.stringify({ version: 1, partes: { ...p.partes, ...pi } })}\n`);
   });
 
   test('una lección de consola publicada está al día y cada cita lleva su fuente', async () => {

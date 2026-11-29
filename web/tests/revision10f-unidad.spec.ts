@@ -1,6 +1,6 @@
 // Review 10f (1.0, the local failure report), without a browser: the redaction of paths that still keep the reader's
 // name — paths outside the system's user folders.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10f.config.ts tests/revision10f-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10f npx playwright test tests/revision10f-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { redactar } from '../src/lib/informe-fallos';
 

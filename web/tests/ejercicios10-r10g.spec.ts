@@ -1,5 +1,5 @@
 // Fix round of review 10g (1.0 exercises): regression tests beyond the reviewer's (tests/revision10g-*.spec.ts).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejercicios10.config.ts tests/ejercicios10-r10g.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejercicios10 npx playwright test tests/ejercicios10-r10g.spec.ts
 // (the tests without «navegador» need no server: EPA_SIN_SERVIDOR=1 … -g "unidad|borrador|motor|otros")
 import { execFile } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';

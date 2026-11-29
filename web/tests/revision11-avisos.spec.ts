@@ -1,7 +1,7 @@
 // Sixth review, finding 2 (the reader's side): when «Mis circuitos» or «Mis montajes» cannot be read from this device,
 // or a save fails, the editor and the breadboard say so (a non-blocking notice with «Reintentar») and never say
 // «Guardado en este dispositivo»; a failed «Guardar» keeps the draft; «Reintentar» reads and writes again.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.revision.config.ts tests/revision11-avisos.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/revision11-avisos.spec.ts
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 type VentanaEditor = { __epaEditor?: { ed: { doc: { componentes: unknown[] } } } };

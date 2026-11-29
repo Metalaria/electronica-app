@@ -11,7 +11,7 @@
 //  2. An «averia» card gave its fault away (label «R₂ 1 GΩ», wires coloured by the faulty voltages): until the fault is
 //     found the drawing shows the nominal values, no voltages, legend or «Ver valores».
 //  3. A course page's title showed a big focus ring after a route change: the heading keeps the focus, no ring.
-//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones12-fix12.spec.ts
+//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones12 npx playwright test tests/lecciones12-fix12.spec.ts
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

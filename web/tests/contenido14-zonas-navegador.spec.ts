@@ -4,7 +4,7 @@
 // (a larger target around the part) and a whole-photo zoom. Each zone's largest rectangle is at least 44 CSS px on
 // the screen, a real tap with the finger on its middle selects it, and the page does not scroll sideways.
 // The unit spec contenido14-zonas-unidad measures every published card the same way, without a browser.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.contenido14.config.ts tests/contenido14-zonas-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=contenido14 npx playwright test tests/contenido14-zonas-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

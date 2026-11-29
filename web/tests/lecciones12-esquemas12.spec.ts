@@ -9,7 +9,7 @@
 // (A₀, rails without wind-up, GBW, slew rate, the DC region the living circuit solves), the power meter the living
 // circuit skips, and the edge tolerance of the comparison. The catalogue lesson (lecciones11-esquemas.spec.ts) checks
 // each one's catalogue card against its model; the browser test (lecciones12-fix12.spec.ts) draws them.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones12-esquemas12.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones12 npx playwright test tests/lecciones12-esquemas12.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

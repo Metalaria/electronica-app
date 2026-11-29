@@ -9,7 +9,7 @@
 //   - the multimeter (rotary selector with the arrows, the display read as text);
 //   - export a backup and restore it (preview heading, «Importar y unir», the result);
 //   - the in-app dialog (Escape, focus back to the button that asked).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb nice npx playwright test -c playwright.accesibilidad10.config.ts tests/accesibilidad10-teclado.spec.ts --project=escritorio --workers=1
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=accesibilidad10 nice npx playwright test tests/accesibilidad10-teclado.spec.ts --project=escritorio --workers=1
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { limpio, asentar } from './accesibilidad10-comun';

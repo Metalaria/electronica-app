@@ -2,7 +2,7 @@
 // actions — taps on controls and on the drawing, drags, pinches, typing in fields, sliders, selects, scrolling,
 // back/forward, rotating the device (portrait ↔ landscape) and Escape. Every uncaught error, console error,
 // failed request or crash is recorded with the seed and the last steps; the page checks run again at the end.
-//   reproduce one:  QA_SEMILLA=<semilla> QA_FILTRO='<id de la página>' npx playwright test -c playwright.qa.config.ts tests/qa/monos.spec.ts --project=<perfil>
+//   reproduce one:  QA_SEMILLA=<semilla> QA_FILTRO='<id de la página>' EPA_ARNES=qa npx playwright test tests/qa/monos.spec.ts --project=<perfil>
 import { test, type CDPSession, type Page } from '@playwright/test';
 import { Registro, esperarCalma, prepararPagina, recogerYComprobar } from './arnes.ts';
 import { MODO } from './perfiles.ts';

@@ -4,7 +4,7 @@
 // Guardado must not take its own write, missing from the storage afterwards, for a deletion by the other tab, nor an
 // older copy of it for the other tab's change — it keeps it and writes it again. The single-threaded storage of the
 // Node harness cannot show this; this test does.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.datos12.config.ts tests/datos12-pestanas.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/datos12-pestanas.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 

@@ -3,7 +3,7 @@
 // hotspot of the console's main photo whose `esquema` holds its reference). The Nintendo 64 and PlayStation boards had
 // been generated before their hotspots were finished: 26 + 31 parts of the board panel had no function or an older one
 // («Diodo LED entre GND y Net-(D3-A).» for the N64's power LED); regenerating them gives the shipped files.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.n64ps1.config.ts tests/consolas20-placas-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/consolas20-placas-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

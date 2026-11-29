@@ -2,7 +2,7 @@
 // hotspots placed from the PCB footprints, address decoding on the A and B buses, PAL/NTSC, schematic ↔ board,
 // the GPL text in «Fuentes», no horizontal overflow on a phone, and screenshots of every tab (tablet portrait
 // 800 × 1280 and phone 412 × 915, light and dark) into tests/capturas/consolas-snes/.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.snes.config.ts tests/consolas-snes.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/consolas-snes.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 async function tema(page: Page, t: 'claro' | 'oscuro'): Promise<void> {

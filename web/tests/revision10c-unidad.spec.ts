@@ -1,6 +1,6 @@
 // Review 10c (1.0, teacher mode and the local error report), without a browser: findings proved in Node with the
 // app's own modules and font files.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10c.config.ts tests/revision10c-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10c npx playwright test tests/revision10c-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { cargarLibro, recursosNode } from './docente10/libro-node';
 import { leerPdf, plano } from './docente10/leer-pdf';

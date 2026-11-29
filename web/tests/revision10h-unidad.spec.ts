@@ -1,7 +1,7 @@
 // Review 10h (1.0, teacher mode and the local failure report, third and last review), without a browser: the PDF
 // checks the review asked for (no answers in the student's paper, the same bytes for the same inputs) and two low
 // findings of the failure report.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10h.config.ts tests/revision10h-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10h npx playwright test tests/revision10h-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { cargarLibro, recursosNode } from './docente10/libro-node';
 import { plano } from './docente10/leer-pdf';

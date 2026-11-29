@@ -4,7 +4,7 @@
 // the automatic drawing (no wire through a piece, every pin wired, junction dots), the generator's checks of the
 // widgets and their steps (each rule broken on purpose) on the catalogue lesson tests/lecciones12-catalogo/cap29/
 // sec-29.2.yaml, and the steps' rules through lib/leccion11/motor.ts (check, retry, gating). Deterministic.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones12-digital-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones12 npx playwright test tests/lecciones12-digital-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -15,7 +15,7 @@
 //   9  the learning events survive a failed load of the consumers chunk (retry in the session, kept across a reload);
 //   10 a guide replaced by another in the same tick reports no step;
 //   11 two browser tabs no longer overwrite each other's XP, mastery, problem of the day and courses.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.revision.config.ts tests/revision11.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/revision11.spec.ts
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';

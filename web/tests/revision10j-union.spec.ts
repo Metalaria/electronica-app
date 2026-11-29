@@ -1,5 +1,5 @@
 // Review 10j (exceptional 4th review, exercises' merge lib/union-ejercicios.ts). Node only:
-//   npx playwright test -c playwright.revision10j.config.ts
+//   EPA_GRUPO=revision10j npx playwright test
 // Findings (each test FAILS while it is open; the property test passes):
 //   r10j·1/1b  one device: «Ocultar solución» / «Ver solución» of an already synchronised problem undone by the next run
 //              (tests/motor-real/revision10j.ts, real engine)

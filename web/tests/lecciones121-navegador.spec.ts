@@ -4,7 +4,7 @@
 // branch; the marker is dragged with a finger and moved with the keyboard; an «elegir» zone is chosen with the
 // keyboard alone; the targets on the drawing are 44 px; no horizontal scroll. (The whole walk of every card, with axe
 // in two themes, is tests/lecciones11-recorrido.spec.ts with EPA_RECORRER_CATALOGO=1.)
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones121-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/lecciones121-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

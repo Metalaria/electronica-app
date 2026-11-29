@@ -2,7 +2,7 @@
 // Every console has between 10 and 16 steps; «Siguiente», «Anterior», the segmented bar, the keys ← → and
 // «Reproducir» / «Pausa» move through them; the step lives in the URL; the chips and wires lit by every step exist in
 // that console's diagram; and on a phone no text leaves the screen.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.fotograma09.config.ts tests/fotograma09.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/fotograma09.spec.ts
 // Screenshots: node tests/fotograma09-capturas.mjs (tests/capturas/fotograma09/).
 import { expect, test, type Page } from '@playwright/test';
 

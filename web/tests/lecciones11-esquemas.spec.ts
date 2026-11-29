@@ -3,7 +3,7 @@
 // tests/lecciones11-catalogo/cap01/sec-1.5.yaml: the initial state, both ends of every control), mistakes in a model
 // caught by that check (a wrong formula, β for β + 1, the ripple at the wrong frequency…), the comparison and its
 // tolerances (lib/leccion11/spice.ts), the generator's rules for circuits and graphs, wright() and numeroAria().
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones11-esquemas.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test tests/lecciones11-esquemas.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';

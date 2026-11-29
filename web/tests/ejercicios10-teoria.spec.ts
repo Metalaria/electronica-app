@@ -3,7 +3,7 @@
 // book's values and gives the book's results, the generation is idempotent), slider keys, and in the browser the
 // reader (discreet button) and a lesson (open), keyboard and pointer, aria-valuenow/valuetext with units, the result
 // and graph following at once, 44 px, reduced motion, axe in light, sepia and dark.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejercicios10.config.ts tests/ejercicios10-teoria.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejercicios10 npx playwright test tests/ejercicios10-teoria.spec.ts
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

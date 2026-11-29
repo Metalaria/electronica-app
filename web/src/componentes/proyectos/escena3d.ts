@@ -16,7 +16,6 @@ import {
   InstancedMesh,
   LinearMipmapLinearFilter,
   LinearFilter,
-  Matrix3,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -26,7 +25,6 @@ import {
   PerspectiveCamera,
   Raycaster,
   SRGBColorSpace,
-  Shape,
   ShapeGeometry,
   Vector2,
   Vector3,
@@ -36,221 +34,31 @@ import {
   type Texture,
   Box3Helper,
 } from 'three';
-import { PAD_NPTH, PAD_PTH, type DatosPlaca, type Huella } from './datos';
+import type { DatosPlaca } from './datos';
 import { crearEstudio, type Estudio } from '../tres/motor/estudio';
 import { estadoEntorno, soltarContexto } from '../tres/motor/entorno';
 import { MAPA, Orbita, type EstadoOrbita } from '../tres/motor/orbita';
-import { ResolucionAdaptable, REPOSO, type EstadoResolucion } from '../tres/motor/resolucion';
+import { ResolucionAdaptable, REPOSO } from '../tres/motor/resolucion';
 import type { Geometria, Lado } from './geometria';
 import { coloresTension, MASCARAS, pintarLado, pintarRed, type Acabado } from './pintar';
 import { datosParaCaras, pintarMapa, type MensajeTrabajador, type PedidoCara, type RespuestaTrabajador, type TipoMapa } from './caras';
 import { fotosAbsolutas } from './fotos-caras';
 import { pintarDirecto, pintarPorBandas, subirPorFranjas, texturaDePixeles, texturaVacia, type Subida } from './texturas-caras';
-import { cargarBiblioteca, claveBiblioteca, CON_MARCADO_FIJO, cuerpoSimple, giroModelo, liberarMateriales, marcadoCoincide } from './modelos3d';
+import { cargarBiblioteca, liberarMateriales } from './modelos3d';
 import { registrar } from '../../lib/registro';
+import { ladoCarasDispositivo, marcarIntento, modoCarasPorDefecto, type AvisosCarga, type CapasEscena, type Estadisticas, type FasesCaras, type MarcoPlaca, type ModoCaras, type RevisionPiezas, type Vista } from './escena3d-tipos';
+import { EPS, formaContorno, paredesNucleo, taladrosNucleo, uvPlaca } from './nucleo3d';
+import { colocarPieza, revisarPieza, unirCopias, type Plantilla } from './piezas3d';
 
-export interface Estadisticas {
-  ms: number[];
-  llamadas: number;
-  triangulos: number;
-  textura: number;
-  piezas: { biblioteca: number; propias: number };
-  /** Whether the core's top and bottom are drawn (only with the layers apart: under the faces they fought
-   *  with them on GPUs with less depth precision). */
-  tapasNucleo?: boolean;
-  /** Face shown by the inclined view (the one with most parts). */
-  ladoComponentes?: 'F' | 'B';
-  /** Where the load time goes (ms): building the models, merging them, the first frame with them (shader
-   *  compilation and uploads), and the whole load of the parts; `modelosUnicos`: models built (equal parts
-   *  share one). */
-  fases?: { modelos: number; fusion: number; compilar: number; primerCuadro: number; piezas: number; modelosUnicos: number; inicio?: number; maxTramo?: number; cuadroEn?: number; esperaEntorno?: number };
-  /** Frames drawn since the view opened. */
-  cuadros: number;
-  /** Shader programs in use after the first frame with the parts (each one is compiled by the GPU driver). */
-  programas?: number;
-  /** ms from the scene's creation to the full-resolution faces (the first pass is a quick low-resolution one). */
-  carasFinas?: number;
-  /** 0.9.2: long side (px) of the full-resolution face maps on this device (ladoCarasDispositivo). */
-  ladoCaras?: number;
-  /** Where the faces' time goes (0.8): see FasesCaras. */
-  fasesCaras?: FasesCaras;
-  /** Adaptive resolution while the view moves (0.8): base and current pixel ratio, lowest used, changes. */
-  resolucion?: EstadoResolucion;
-  /** 0.8: ms compiling the board's own programs (core, faces, barrels, studio) before its first frame, and
-   *  from the scene's creation to that frame. */
-  compilarPlaca?: number;
-  primerCuadroPlaca?: number;
-  /** 0.9: the check of the parts' geometry made while they load (see RevisionPiezas). */
-  revision?: RevisionPiezas;
-  /** 0.9: programs compiled one per task (no KHR_parallel_shader_compile) and the longest of them (ms). */
-  compilacion?: { programas: number; paralela: boolean; maxPrograma: number };
-  /** 0.12: the studio's environment: filtered now ('pmrem') or this device's saved copy ('memoria'). */
-  entorno?: 'pmrem' | 'memoria' | null;
-}
-
-/**
- * What cargarPiezas() found while building the parts (0.9). Templates with a NaN or an infinite coordinate, or an
- * absurd vertex count, are refused (the part gets a simple body); so are library models whose pin count is not
- * the footprint's (a 3-lead TO-220 on a 5-pad footprint) or whose leads land off the footprint's pads. Kept in
- * the stats so the tests (and the diagnostic) can assert a board is clean.
- */
-export interface RevisionPiezas {
-  /** Distinct templates built and the vertices / triangles of the merged meshes. */
-  plantillas: number;
-  vertices: number;
-  triangulos: number;
-  /** References whose template had non-finite positions or normals (refused). */
-  noFinitas: string[];
-  /** References whose template had an absurd size (refused). */
-  enormes: string[];
-  /** «REF (modelo n patillas, huella m pads)»: library models refused for their pin count. */
-  pinesDistintos: string[];
-  /** «REF (x,x mm)»: library models refused because a lead landed that far beyond its pad. */
-  patasFuera: string[];
-  /** Largest distance (mm) a library model's lead lands beyond its footprint pad, over the accepted parts. */
-  maxDesvio: number;
-  /** Non-finite values found in the merged buffers (always 0 once the templates are checked). */
-  fusionNoFinitos: number;
-  /** 0.10: parts and triangles by descriptor type (`m.tipo`), and how many of them are library models. */
-  porTipo?: Record<string, { piezas: number; triangulos: number; biblioteca: number }>;
-  /** 0.10: references drawn as a plain box (a footprint nothing recognised: `caja` or `generico`). */
-  genericos?: string[];
-  /** 0.10: ICs (DIP, SOIC/SOP and QFP with 8 pins or more, SIP with more than four) without a printed marking. */
-  sinRotulo?: string[];
-}
-
-/** Callbacks of cargarPiezas(): progress (parts placed / total) and the phase about to start (diagnostic). */
-export interface AvisosCarga {
-  alProgreso?: (hechas: number, total: number) => void;
-  /** «pieza 237: R1», «uniendo», «compilando 2/9», called before each step starts. */
-  alFase?: (fase: string) => void;
-}
-
-/** A lead this far (mm) beyond its footprint pad means the model does not fit the footprint. */
-const TOLERANCIA_PATA = 0.5;
-/** More vertices than this in one part's template is a broken model, not a component. */
-const MAX_VERTICES_PLANTILLA = 400_000;
-
-/**
- * How the full-resolution faces are painted (0.8). 'directo': as in 0.7 — a canvas of the page per map, uploaded
- * with texImage2D(canvas), one face per task: right where the canvas is rasterised by the GPU and uploaded GPU to
- * GPU (Chromium on the desktop: WebView2), where it costs the page a few ms; Android left it in 0.9.1 (see
- * modoCarasPorDefecto). 'trabajador': painted by a worker
- * (OffscreenCanvas) and uploaded as plain pixels in strips (WebKit: WKWebView, WebKitGTK, where the page's
- * thread rasterised and converted the 4096 px faces for over a second). 'franjas': the same, painted in bands on
- * the page's thread (WebKit without OffscreenCanvas in workers).
- */
-export type ModoCaras = 'directo' | 'trabajador' | 'franjas';
-
-/** The mode for this WebView (the key «epa-caras» of localStorage forces one, for tests and comparisons). */
-export function modoCarasPorDefecto(): ModoCaras {
-  try {
-    const m = globalThis.localStorage?.getItem('epa-caras');
-    if (m === 'directo' || m === 'trabajador' || m === 'franjas') return m;
-  } catch {
-    /* no storage */
-  }
-  // WebKit: the page's thread rasterises and converts a large canvas itself (0.8). Android stays direct: in
-  // 0.9.1 the worker's software canvas closed the app on the Xiaomi Pad 6 already in the quick pass of the Neo
-  // Geo board («caras tras 0,5 s»), while the direct quick pass had always worked there; what closed it in 0.9.0
-  // was the direct pass at 4096 px, so Android paints the full faces at 2048 px instead (ladoCarasDispositivo).
-  return esWebKit() ? 'trabajador' : 'directo';
-}
-
-/** localStorage keys of the faces' size guard (0.9.2): the device's lowered maximum and the pass in flight. */
-const CLAVE_MAX = 'epa-caras-max';
-const CLAVE_INTENTO = 'epa-caras-intento';
-
-/**
- * Long side (px) of the full-resolution face maps on this device: 4096, 2048 on Android (4096 closed the app on
- * the Xiaomi Pad 6 with the Neo Geo and Super Nintendo boards), never above the GPU's maximum. A full pass
- * leaves its size in localStorage while it runs; if the app died in it (the key is still there next time), the
- * device's maximum is halved and remembered, down to 1024 px (the quick pass's size that always worked there).
- */
-export function ladoCarasDispositivo(maxGpu: number): number {
-  let lado = esAndroid() ? 2048 : 4096;
-  try {
-    const ls = globalThis.localStorage;
-    const guardado = Number(ls?.getItem(CLAVE_MAX) ?? 0);
-    if (guardado >= 1024) lado = Math.min(lado, guardado);
-    const intento = Number(ls?.getItem(CLAVE_INTENTO) ?? 0);
-    if (intento >= 1024) {
-      lado = Math.min(lado, Math.max(1024, intento / 2));
-      ls?.setItem(CLAVE_MAX, String(lado));
-      ls?.removeItem(CLAVE_INTENTO);
-      registrar('aviso', 'placa 3D', `la última pasada de caras de ${intento} px no terminó (la aplicación se cerró): desde ahora, caras de ${lado} px en este dispositivo`);
-    }
-  } catch {
-    /* no storage: the default size */
-  }
-  return Math.min(lado, maxGpu);
-}
-
-function marcarIntento(lado: number | null): void {
-  try {
-    if (lado == null) globalThis.localStorage?.removeItem(CLAVE_INTENTO);
-    else globalThis.localStorage?.setItem(CLAVE_INTENTO, String(lado));
-  } catch {
-    /* no storage */
-  }
-}
-
-/** WKWebView, WebKitGTK, Safari (not Chromium-based browsers that say AppleWebKit too). */
-export function esWebKit(): boolean {
-  const ua = globalThis.navigator?.userAgent ?? '';
-  return /AppleWebKit/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|Android/i.test(ua);
-}
-
-/** Android's WebView (and Chrome for Android). */
-export function esAndroid(): boolean {
-  return /Android/i.test(globalThis.navigator?.userAgent ?? '');
-}
-
-/**
- * Phases of the faces (ms). `cuarto`: the quick quarter-resolution pass on the page's thread (both faces: drawing
- * calls, read back, upload). `completa`: the full resolution — `modo` 'trabajador' (painted by a worker) or
- * 'franjas' (bands painted on the page's thread, when the WebView has no OffscreenCanvas in workers; `motivo`
- * says why); `geometria`, `pintar`, `leer` (raster flush and copy of the pixels), `voltear`: painting work (in
- * the worker or on the page); `espera`: from asking the worker to having the first face's pixels; `subir`:
- * page-thread time uploading strips (`franjas` of them), `maxTarea`: longest page-thread slice of all this;
- * `total`: from the start of the pass to both faces on screen.
- */
-export interface FasesCaras {
-  /** The mode used for the full resolution. */
-  modo: ModoCaras;
-  cuarto: { pintar: number; leer: number; subir: number };
-  completa?: {
-    modo: ModoCaras;
-    motivo?: string;
-    geometria: number;
-    pintar: number;
-    leer: number;
-    voltear: number;
-    espera: number;
-    subir: number;
-    /** Waiting, between tasks, for the GPU to take the previous strips (the page is free meanwhile). */
-    gpu: number;
-    franjas: number;
-    maxTarea: number;
-    total: number;
-  };
-}
-
-export interface CapasEscena {
-  F: boolean;
-  B: boolean;
-  mascara: boolean;
-  serigrafia: boolean;
-  componentes: boolean;
-}
-
-export type Vista = 'iso' | 'arriba' | 'abajo' | 'lado';
+// 2.3: the types and the faces' device policy (escena3d-tipos.ts), the core (nucleo3d.ts) and the parts
+// (piezas3d.ts) live in their own modules; what this module exported is still exported from here.
+export { esAndroid, esWebKit, ladoCarasDispositivo, modoCarasPorDefecto } from './escena3d-tipos';
+export type { AvisosCarga, CapasEscena, Estadisticas, FasesCaras, ModoCaras, RevisionPiezas, Vista } from './escena3d-tipos';
+export { padsLocales } from './piezas3d';
 
 /** Slope of the parts' sides in the height field the camera keeps its clearance over (rise per run): the camera
  *  climbs as it comes near a tall part instead of jumping when it gets over it. */
 const PENDIENTE = 2;
-
-const EPS = 0.035;
 
 export class Escena3D {
   readonly renderer: WebGLRenderer;
@@ -400,8 +208,8 @@ export class Escena3D {
     this.estudio.ajustarSombra(this.W * 1.05, this.H * 1.05, -this.t - 0.6);
 
     // faces: flat outline with UVs over the board, holes from the texture's alpha
-    const geoC = new ShapeGeometry(this.formaContorno(), 1);
-    this.uvPlaca(geoC);
+    const geoC = new ShapeGeometry(formaContorno(this.marco()), 1);
+    uvPlaca(this.marco(), geoC);
     this.liberables.push(geoC);
 
     // Core: the walls of the outline and of every hole, built directly. Until 0.8.0 it was the outline with
@@ -410,7 +218,7 @@ export class Escena3D {
     // longer on a tablet, which froze the app on «Preparando la vista 3D…» (0.8.1). Those top and bottom also
     // lay EPS under the faces and fought with them when zooming in on GPUs with less depth precision (the tan
     // core showing through as broken streaks along the tracks).
-    const geoN = this.paredesNucleo();
+    const geoN = paredesNucleo(this.marco());
     this.matNucleo = new MeshStandardMaterial({ color: '#cdbb84', roughness: 0.75, metalness: 0, side: DoubleSide });
     this.nucleo = new Mesh(geoN, this.matNucleo);
     this.placa.add(this.nucleo);
@@ -515,60 +323,9 @@ export class Escena3D {
     return [x / 100 - this.W / 2, this.H / 2 - y / 100];
   }
 
-  /** Holes through the core (plated barrels and unplated drills): centre and radius in board millimetres. */
-  private taladrosNucleo(): [number, number, number][] {
-    const r: [number, number, number][] = [];
-    for (const [x, y, w, h] of this.g.barriles) r.push([...this.p(x, y), Math.max(w, h) / 200]);
-    for (const p of this.d.pads) if (p[11] & 8 && p[9] > 0) r.push([...this.p(p[3], p[4]), p[9] / 200]);
-    return r;
-  }
-
-  /** The core's walls: one band of quads along the outline and around every hole (no caps, no triangulation). */
-  private paredesNucleo(): BufferGeometry {
-    const z0 = -this.t + EPS;
-    const z1 = -EPS;
-    const lazos: number[][] = [];
-    const pts = this.g.contornoPts;
-    const contorno: number[] = [];
-    for (let i = 0; i < pts.length; i += 2) contorno.push(...this.p(pts[i]!, pts[i + 1]!));
-    lazos.push(contorno);
-    for (const [x, y, r] of this.taladrosNucleo()) {
-      const n = r > 1 ? 20 : 10;
-      const l: number[] = [];
-      for (let k = 0; k < n; k++) l.push(x + r * Math.cos((2 * Math.PI * k) / n), y + r * Math.sin((2 * Math.PI * k) / n));
-      lazos.push(l);
-    }
-    let quads = 0;
-    for (const l of lazos) quads += l.length / 2;
-    const pos = new Float32Array(quads * 18);
-    const nor = new Float32Array(quads * 18);
-    let o = 0;
-    for (const l of lazos) {
-      const n = l.length / 2;
-      for (let i = 0; i < n; i++) {
-        const ax = l[2 * i]!;
-        const ay = l[2 * i + 1]!;
-        const bx = l[(2 * i + 2) % l.length]!;
-        const by = l[(2 * i + 3) % l.length]!;
-        // horizontal normal (its sign does not matter: the walls are drawn double-sided)
-        const len = Math.hypot(bx - ax, by - ay) || 1;
-        const nx = (by - ay) / len;
-        const ny = -(bx - ax) / len;
-        for (const [x, y, z] of [[ax, ay, z0], [bx, by, z0], [bx, by, z1], [ax, ay, z0], [bx, by, z1], [ax, ay, z1]] as const) {
-          pos[o] = x;
-          pos[o + 1] = y;
-          pos[o + 2] = z;
-          nor[o] = nx;
-          nor[o + 1] = ny;
-          nor[o + 2] = 0;
-          o += 3;
-        }
-      }
-    }
-    const geo = new BufferGeometry();
-    geo.setAttribute('position', new BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new BufferAttribute(nor, 3));
-    return geo;
+  /** The board's frame for the helpers of nucleo3d.ts and piezas3d.ts (read when they are called). */
+  private marco(): MarcoPlaca {
+    return { d: this.d, g: this.g, W: this.W, H: this.H, t: this.t, stats: this.stats, p: (x, y) => this.p(x, y) };
   }
 
   /** Texture of the core's top and bottom: the laminate's colour with every hole punched out (alpha 0). */
@@ -583,7 +340,7 @@ export class Escena3D {
     x.fillRect(0, 0, c.width, c.height);
     x.globalCompositeOperation = 'destination-out';
     x.beginPath();
-    for (const [X, Y, r] of this.taladrosNucleo()) {
+    for (const [X, Y, r] of taladrosNucleo(this.marco())) {
       // board millimetres (centred, y up) to canvas pixels (y down), as uvPlaca maps the outline
       const px = (X + this.W / 2) * k;
       const py = (this.H / 2 - Y) * k;
@@ -592,28 +349,6 @@ export class Escena3D {
     }
     x.fill();
     return this.textura(c, true);
-  }
-
-  /** The board's outline (the holes are cut by the faces' alpha and drawn by the core's walls). */
-  private formaContorno(): Shape {
-    const pts = this.g.contornoPts;
-    const s = new Shape();
-    for (let i = 0; i < pts.length; i += 2) {
-      const [x, y] = this.p(pts[i]!, pts[i + 1]!);
-      if (i === 0) s.moveTo(x, y);
-      else s.lineTo(x, y);
-    }
-    return s;
-  }
-
-  private uvPlaca(geo: BufferGeometry): void {
-    const pos = geo.getAttribute('position');
-    const uv = new Float32Array(pos.count * 2);
-    for (let i = 0; i < pos.count; i++) {
-      uv[2 * i] = (pos.getX(i) + this.W / 2) / this.W;
-      uv[2 * i + 1] = (pos.getY(i) + this.H / 2) / this.H;
-    }
-    geo.setAttribute('uv', new BufferAttribute(uv, 2));
   }
 
   private construirBarriles(): void {
@@ -1087,9 +822,9 @@ export class Escena3D {
     for (const [h, i] of huellas) {
       alFase?.(`pieza ${hechas + 1}: ${h.r}`);
       const antes = this.stats.piezas.biblioteca;
-      const c = this.colocar(h, lib, rec, disponibles, plantillas, rev);
+      const c = colocarPieza(this.marco(), h, lib, rec, disponibles, plantillas, rev);
       hechas++;
-      this.revisarPieza(h, c?.pl ?? null, this.stats.piezas.biblioteca > antes, rev);
+      revisarPieza(this.d, h, c?.pl ?? null, this.stats.piezas.biblioteca > antes, rev);
       if (c) {
         const caja = c.pl.caja.clone().applyMatrix4(c.m);
         if (!caja.isEmpty()) this.cajas.push({ h: i, caja });
@@ -1104,7 +839,7 @@ export class Escena3D {
     rev.plantillas = [...plantillas.values()].filter(Boolean).length;
     const tC = performance.now();
     alFase?.('uniendo');
-    const grupo = await this.unir(copias, pausa, rev);
+    const grupo = await unirCopias(copias, pausa, rev, () => this.vivo, this.liberables);
     if (!this.vivo) return;
     const tD = performance.now();
     // Shaders before the first frame with the parts: in parallel where KHR_parallel_shader_compile exists, else
@@ -1196,184 +931,6 @@ export class Escena3D {
     return { programas: n, paralela, maxPrograma: max };
   }
 
-  /** The part of a footprint: its template (built once per model and parameters) and its board matrix. */
-  private colocar(
-    h: Huella,
-    lib: Awaited<ReturnType<typeof cargarBiblioteca>>,
-    rec: unknown,
-    disp: Set<string>,
-    plantillas: Map<string, Plantilla | null>,
-    rev?: RevisionPiezas,
-  ): { pl: Plantilla; m: Matrix4 } | null {
-    const [X, Y] = this.p(h.x, h.y);
-    const raiz = new Object3D();
-    raiz.position.set(X, Y, h.lado === 'F' ? 0 : -this.t);
-    // A bottom footprint is the library one mirrored (KiCad keeps its local y flipped and its angle as seen from
-    // above): turned over about x, its model must turn by −a to land on its pads (0.8.2; before, the bottom
-    // parts at 90° and 270° faced the other way and their pad 1 missed by 2·y).
-    raiz.rotation.z = ((h.lado === 'B' ? -h.a : h.a) * Math.PI) / 180;
-    if (h.lado === 'B') raiz.rotation.x = Math.PI;
-    raiz.updateMatrix();
-    const clave = lib ? claveBiblioteca(h) : null;
-    if (lib && clave && (!disp.size || disp.has(clave.tipo))) {
-      // Parts whose marking comes from the library's table also depend on the value printed.
-      const k = `b|${clave.tipo}|${JSON.stringify(clave.p)}${CON_MARCADO_FIJO.has(clave.tipo) ? `|${h.v}` : ''}`;
-      let pl = plantillas.get(k);
-      if (pl === undefined) {
-        pl = null;
-        try {
-          const m = lib.crearModelo(clave.tipo, clave.p, { recursos: rec, detalle: 'bajo', grosorPlaca: this.t });
-          // never show someone else's marking (the library knows a fixed set of discrete parts)
-          if (!CON_MARCADO_FIJO.has(clave.tipo) || marcadoCoincide(m.userData.marcado, h.v)) pl = plantilla(m, m.userData.huella as HuellaModelo | undefined);
-        } catch {
-          pl = null;
-        }
-        if (pl && !this.plantillaSana(pl, h, rev)) pl = null;
-        plantillas.set(k, pl);
-      }
-      // a model with another number of leads than the footprint has pads is another package (0.9: the 3-lead
-      // TO-220 on the Neo Geo's 5-lead LM2576T-5): a simple body instead
-      const pinesModelo = pl?.huella?.pads?.length ? new Set(pl.huella.pads.map((p) => p.n)).size : 0;
-      const pinesHuella = numerosPads(this.d, h).size;
-      if (pl && pinesModelo && pinesModelo !== pinesHuella) {
-        rev?.pinesDistintos.push(`${h.r} (modelo ${pinesModelo} patillas, huella ${pinesHuella} pads)`);
-        pl = null;
-      }
-      if (pl) {
-        const local = new Matrix4();
-        const hu = pl.huella;
-        // 0.10: a console part whose pads do not run along the footprint's x (`giro_k`): the model turned to them
-        const giro = giroModelo(h);
-        if (hu && giro != null) {
-          const [a] = h.pads;
-          const p1 = this.d.pads[a];
-          const m1 = hu.pads?.find((p) => p.n === '1') ?? hu.pads?.[0];
-          if (p1 && m1 && h.pads[1] > 0) {
-            const an = (-h.a * Math.PI) / 180;
-            const dx = p1[3] - h.x;
-            const dy = p1[4] - h.y;
-            const lx = (dx * Math.cos(an) + dy * Math.sin(an)) / 100;
-            const ly = (-dx * Math.sin(an) + dy * Math.cos(an)) / 100;
-            // pad 1 of the turned model on pad 1 of the footprint (model axes: y flipped on the top face)
-            const c = Math.cos(giro);
-            const s = Math.sin(giro);
-            const rx = m1.x * c - m1.y * s;
-            const ry = m1.x * s + m1.y * c;
-            local.makeRotationZ(giro).setPosition(lx - rx, (h.lado === 'B' ? ly : -ly) - ry, 0);
-          }
-        } else if (hu) {
-          // put the model's pad 1 on the footprint's pad 1 (or use its KiCad origin)
-          let ox = hu.origenKicad?.[0] ?? 0;
-          let oy = hu.origenKicad?.[1] ?? 0;
-          const [a] = h.pads;
-          const p1 = this.d.pads[a];
-          const m1 = hu.pads?.find((p) => p.n === '1');
-          if (p1 && m1 && h.pads[1] > 0) {
-            // footprint-local position of pad 1 (u, KiCad axes) from its board position
-            const an = (-h.a * Math.PI) / 180;
-            const dx = p1[3] - h.x;
-            const dy = p1[4] - h.y;
-            const lx = (dx * Math.cos(an) + dy * Math.sin(an)) / 100;
-            const ly = (-dx * Math.sin(an) + dy * Math.cos(an)) / 100;
-            // (the model's y points up: KiCad's local y flipped on top, the file's own local y on the bottom)
-            ox = m1.x - lx;
-            oy = h.lado === 'B' ? m1.y - ly : m1.y + ly;
-          }
-          // a model much smaller or larger than the footprint body (other package size): scale it to fit
-          // (not the console parts sized from their own pads: `escala: false`)
-          const [x0, y0, x1, y1] = h.m.caja;
-          const fw = x1 - x0;
-          const fd = y1 - y0;
-          let f = 1;
-          if (h.m.escala !== false && hu.ancho > 0 && hu.fondo > 0 && fw > 0 && fd > 0) {
-            const k2 = Math.sqrt((fw * fd) / (hu.ancho * hu.fondo));
-            if (k2 > 1.35 || k2 < 0.7) f = k2;
-          }
-          local.makeTranslation(-ox, -oy, 0).multiply(new Matrix4().makeScale(f, f, f));
-        }
-        const m = raiz.matrix.clone().multiply(local);
-        // every lead on its pad (same number): no more than half a millimetre beyond the pad's copper
-        const desvio = hu?.pads?.length ? this.desvioPatas(h, hu, m) : 0;
-        if (desvio <= TOLERANCIA_PATA) {
-          if (rev) rev.maxDesvio = Math.max(rev.maxDesvio, desvio);
-          this.stats.piezas.biblioteca++;
-          return { pl, m };
-        }
-        rev?.patasFuera.push(`${h.r} (${desvio.toFixed(1).replace('.', ',')} mm)`);
-      }
-    }
-    // Simple bodies built here: also one per distinct footprint description.
-    // (the pads' local positions count for the bodies that draw leads, e.g. a 5-lead TO-220)
-    const locales = padsLocales(this.d, h);
-    // (the bodies built from their pads — TO, DIP and, since 0.10, the console parts — also by their pads)
-    const k = `s|${JSON.stringify(h.m)}|${h.v}|${h.l}|${h.mpn ?? ''}|${h.m.tipo === 'to' || h.m.tipo === 'dip' || h.m.clasif || h.m.patas_pads ? JSON.stringify(locales) : ''}`;
-    let pl = plantillas.get(k);
-    if (pl === undefined) {
-      pl = plantilla(cuerpoSimple(h, locales), undefined);
-      if (pl && !this.plantillaSana(pl, h, rev)) pl = null;
-      plantillas.set(k, pl);
-    }
-    this.stats.piezas.propias++;
-    return pl ? { pl, m: raiz.matrix.clone() } : null;
-  }
-
-  /** 0.10: the part in the review's tallies (by type, plain boxes, ICs without a marking). */
-  private revisarPieza(h: Huella, pl: Plantilla | null, biblioteca: boolean, rev: RevisionPiezas): void {
-    const t = h.m.tipo;
-    const e = (rev.porTipo![t] ??= { piezas: 0, triangulos: 0, biblioteca: 0 });
-    e.piezas++;
-    if (biblioteca) e.biblioteca++;
-    if (pl) e.triangulos += pl.piezas.reduce((a, p) => a + p.n / 3, 0);
-    if (t === 'caja' || t === 'generico') rev.genericos!.push(h.r);
-    const pines = numerosPads(this.d, h).size;
-    // (a SOT-23-5 or SC-70 regulator prints a two- or three-letter code, not drawn: not counted)
-    const esCI = t === 'dip' || t === 'soic' || (t === 'sip' && pines > 4) || (t === 'ci' && pines >= 8);
-    // a marking is a textured decal (the library's and the simple bodies' alike)
-    if (esCI && !pl?.piezas.some((p) => !!(p.mat as MeshStandardMaterial).map && p.n <= 6)) rev.sinRotulo!.push(h.r);
-  }
-
-  /** A template with finite numbers and a sane size; else it is recorded and refused. */
-  private plantillaSana(pl: Plantilla, h: Huella, rev?: RevisionPiezas): boolean {
-    let n = 0;
-    let malos = 0;
-    for (const p of pl.piezas) {
-      n += p.n;
-      if (p.n % 3) malos++;
-      for (const a of [p.pos, p.nor]) for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i]!)) malos++;
-    }
-    if (malos) {
-      rev?.noFinitas.push(h.r);
-      return false;
-    }
-    if (n > MAX_VERTICES_PLANTILLA) {
-      rev?.enormes.push(`${h.r} (${n} vértices)`);
-      return false;
-    }
-    return true;
-  }
-
-  /**
-   * How far (mm) a model's leads land beyond the footprint pads with their numbers, once placed by `m`: the
-   * distance from each lead to its pad's centre less the pad's half size (0 when every lead is on its pad).
-   */
-  private desvioPatas(h: Huella, hu: HuellaModelo, m: Matrix4): number {
-    const [a, n] = h.pads;
-    let max = 0;
-    const v = new Vector3();
-    for (const q of hu.pads ?? []) {
-      v.set(q.x, q.y, 0).applyMatrix4(m);
-      let mejor = Infinity;
-      for (let i = a; i < a + n; i++) {
-        const p = this.d.pads[i]!;
-        if (p[1] !== q.n) continue;
-        const [x, y] = this.p(p[3], p[4]);
-        mejor = Math.min(mejor, Math.max(0, Math.hypot(v.x - x, v.y - y) - Math.max(p[5], p[6]) / 200));
-      }
-      if (mejor < Infinity) max = Math.max(max, mejor);
-    }
-    return max;
-  }
-
   /** Shielding cans stay apart: they turn translucent when the selected part is under them. */
   private blindaje(pl: Plantilla, m: Matrix4, caja: Box3): void {
     const mat = new MeshStandardMaterial({ color: '#c9cdd1', roughness: 0.32, metalness: 0.9, transparent: true, opacity: 1 });
@@ -1390,84 +947,6 @@ export class Escena3D {
     this.liberables.push(mat);
     this.blindajes.push({ o, caja, mat });
     this.piezas.add(o);
-  }
-
-  /** One mesh per material for all the copies, written in slices between pauses. */
-  private async unir(copias: { pl: Plantilla; m: Matrix4 }[], pausa: () => Promise<boolean>, rev?: RevisionPiezas): Promise<Group> {
-    const porMat = new Map<Material, { n: number; pos?: Float32Array; nor?: Float32Array; uv?: Float32Array; k: number }>();
-    for (const c of copias)
-      for (const p of c.pl.piezas) {
-        const e = porMat.get(p.mat) ?? { n: 0, k: 0 };
-        e.n += p.n;
-        porMat.set(p.mat, e);
-      }
-    for (const e of porMat.values()) {
-      e.pos = new Float32Array(e.n * 3);
-      e.nor = new Float32Array(e.n * 3);
-      e.uv = new Float32Array(e.n * 2);
-    }
-    const nm = new Matrix3();
-    for (const c of copias) {
-      const m = c.m.elements;
-      nm.getNormalMatrix(c.m);
-      const q = nm.elements;
-      for (const p of c.pl.piezas) {
-        const e = porMat.get(p.mat)!;
-        const P = e.pos!;
-        const N = e.nor!;
-        let o = e.k * 3;
-        for (let i = 0; i < p.n * 3; i += 3, o += 3) {
-          const x = p.pos[i]!;
-          const y = p.pos[i + 1]!;
-          const z = p.pos[i + 2]!;
-          P[o] = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!;
-          P[o + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!;
-          P[o + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
-          const a = p.nor[i]!;
-          const b = p.nor[i + 1]!;
-          const d = p.nor[i + 2]!;
-          let nx = q[0]! * a + q[3]! * b + q[6]! * d;
-          let ny = q[1]! * a + q[4]! * b + q[7]! * d;
-          let nz = q[2]! * a + q[5]! * b + q[8]! * d;
-          const l = Math.hypot(nx, ny, nz) || 1;
-          nx /= l;
-          ny /= l;
-          nz /= l;
-          N[o] = nx;
-          N[o + 1] = ny;
-          N[o + 2] = nz;
-        }
-        if (p.uv) e.uv!.set(p.uv, e.k * 2);
-        e.k += p.n;
-      }
-      if (await pausa()) {
-        if (!this.vivo) break;
-      }
-    }
-    const grupo = new Group();
-    for (const [mat, e] of porMat) {
-      if (!e.n) continue;
-      if (rev) {
-        // the merged buffers once more (a template was checked, but a board matrix could still be broken)
-        let malos = 0;
-        for (const a of [e.pos!, e.nor!]) for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i]!)) malos++;
-        rev.fusionNoFinitos += malos;
-        rev.vertices += e.n;
-        rev.triangulos += e.n / 3;
-        await pausa();
-        if (!this.vivo) break;
-      }
-      const g = new BufferGeometry();
-      g.setAttribute('position', new BufferAttribute(e.pos!, 3));
-      g.setAttribute('normal', new BufferAttribute(e.nor!, 3));
-      g.setAttribute('uv', new BufferAttribute(e.uv!, 2));
-      g.computeBoundingSphere();
-      const me = new Mesh(g, mat);
-      me.matrixAutoUpdate = false;
-      grupo.add(me);
-      this.liberables.push(g);
-    }
-    return grupo;
   }
 
   /** Depth range from the board and its parts (exploded too): precision for mobile GPUs. */
@@ -2008,86 +1487,6 @@ export class Escena3D {
   }
 }
 
-// ---------------------------------------------------------------- templates of equal parts
-
-interface HuellaModelo {
-  ancho: number;
-  fondo: number;
-  origenKicad: [number, number];
-  pads?: { n: string; x: number; y: number }[];
-}
-
-/** A part built once: its triangles per material in the part's own axes (non-indexed), box and footprint. */
-interface Plantilla {
-  piezas: { mat: Material; pos: Float32Array; nor: Float32Array; uv: Float32Array | null; n: number }[];
-  caja: Box3;
-  huella?: HuellaModelo;
-}
-
-/** Flattens a built part (meshes, instanced meshes, multi-material meshes) into a template. */
-function plantilla(o: Object3D, huella: HuellaModelo | undefined): Plantilla | null {
-  o.updateMatrixWorld(true);
-  const inv = new Matrix4().copy(o.matrixWorld).invert();
-  const piezas: Plantilla['piezas'] = [];
-  const tmp = new Matrix4();
-  const rel = new Matrix4();
-  const nm = new Matrix3();
-  const v = new Vector3();
-  const caja = new Box3();
-  o.traverse((x) => {
-    const me = x as Mesh;
-    if (!me.isMesh || !me.visible) return;
-    const geo = me.geometry;
-    const pos = geo.getAttribute('position');
-    if (!pos) return;
-    const nor = geo.getAttribute('normal') ?? (geo.computeVertexNormals(), geo.getAttribute('normal'));
-    const uv = geo.getAttribute('uv');
-    const idx = geo.index;
-    const rangos: [Material, number, number][] = [];
-    const total = idx ? idx.count : pos.count;
-    if (Array.isArray(me.material)) {
-      for (const g of geo.groups) {
-        const m = me.material[g.materialIndex ?? 0];
-        if (m) rangos.push([m, g.start, Math.min(g.count, total - g.start)]);
-      }
-    } else rangos.push([me.material, 0, total]);
-    const im = (me as InstancedMesh).isInstancedMesh ? (me as InstancedMesh) : null;
-    const n = im ? im.count : 1;
-    for (let k = 0; k < n; k++) {
-      rel.multiplyMatrices(inv, me.matrixWorld);
-      if (im) {
-        im.getMatrixAt(k, tmp);
-        rel.multiply(tmp);
-      }
-      nm.getNormalMatrix(rel);
-      for (const [mat, ini, cuenta] of rangos) {
-        const P = new Float32Array(cuenta * 3);
-        const N = new Float32Array(cuenta * 3);
-        const U = uv ? new Float32Array(cuenta * 2) : null;
-        for (let j = 0; j < cuenta; j++) {
-          const i = idx ? idx.getX(ini + j) : ini + j;
-          v.fromBufferAttribute(pos, i).applyMatrix4(rel);
-          P[j * 3] = v.x;
-          P[j * 3 + 1] = v.y;
-          P[j * 3 + 2] = v.z;
-          caja.expandByPoint(v);
-          v.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
-          N[j * 3] = v.x;
-          N[j * 3 + 1] = v.y;
-          N[j * 3 + 2] = v.z;
-          if (U && uv) {
-            U[j * 2] = uv.getX(i);
-            U[j * 2 + 1] = uv.getY(i);
-          }
-        }
-        piezas.push({ mat, pos: P, nor: N, uv: U, n: cuenta });
-      }
-    }
-  });
-  // The template keeps the triangles; the part's own geometries (not shared through Recursos) can go.
-  return piezas.length ? { piezas, caja, huella } : null;
-}
-
 /**
  * A pause every ~12 ms of work (a frame's worth): resolves to true when it did pause, so the caller can report
  * progress. Uses scheduler.yield() where it exists (the task keeps its priority), else a macrotask.
@@ -2122,34 +1521,5 @@ function ceder(): Promise<void> {
 function texturasDe(m: Material): Texture[] {
   const r: Texture[] = [];
   for (const v of Object.values(m)) if (v && (v as Texture).isTexture) r.push(v as Texture);
-  return r;
-}
-
-/** Distinct pad numbers of a footprint (unnumbered pads, such as mounting holes, do not count). */
-function numerosPads(d: DatosPlaca, h: Huella): Set<string> {
-  const r = new Set<string>();
-  for (let i = h.pads[0]; i < h.pads[0] + h.pads[1]; i++) {
-    const p = d.pads[i]!;
-    if (p[1] !== '' && !(p[11] & PAD_NPTH)) r.add(p[1]);
-  }
-  return r;
-}
-
-/**
- * The footprint's pads in its own axes (mm, KiCad's: x right, y down; as the fab outline `m.caja`), with their size
- * along those axes and whether they are through-hole.
- */
-export function padsLocales(d: DatosPlaca, h: Huella): { n: string; x: number; y: number; w: number; h: number; tht: boolean }[] {
-  const an = (-h.a * Math.PI) / 180;
-  const r: { n: string; x: number; y: number; w: number; h: number; tht: boolean }[] = [];
-  for (let i = h.pads[0]; i < h.pads[0] + h.pads[1]; i++) {
-    const p = d.pads[i]!;
-    const dx = p[3] - h.x;
-    const dy = p[4] - h.y;
-    // pad angles are absolute: turned by a quarter in the footprint's axes, its size swaps
-    const giro = Math.round((((p[7] - h.a) % 180) + 180) % 180);
-    const [w, hh] = giro === 90 ? [p[6], p[5]] : [p[5], p[6]];
-    r.push({ n: p[1], x: Math.round(dx * Math.cos(an) + dy * Math.sin(an)) / 100, y: Math.round(-dx * Math.sin(an) + dy * Math.cos(an)) / 100, w: w / 100, h: hh / 100, tht: !!(p[11] & PAD_PTH) });
-  }
   return r;
 }

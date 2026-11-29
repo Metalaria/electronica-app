@@ -4,7 +4,7 @@
 // course's chapters), no greeting and no book index; desktop, tablet (both orientations) and phone, dark and sepia,
 // axe, no horizontal scroll at 360 px. The goal/streak behaviour is in inicio09.spec.ts, «Su curso» against the
 // reading in visual.spec.ts.
-//   EPA_DIST=/tmp/claude-0/epa-21b/dist EPA_PUERTO=4782 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb nice npx playwright test -c playwright.inicio09.config.ts tests/inicio21.spec.ts
+//   EPA_DIST=/tmp/claude-0/epa-21b/dist EPA_PUERTO=4782 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb nice npx playwright test tests/inicio21.spec.ts
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { axe, limpio, asentar, sinHallazgos } from './accesibilidad10-comun';
 

@@ -2,7 +2,7 @@
 // atomic deletions, self-assessments merged question by question, a monotonic exam clock, the variant stored with the
 // result, the result's own time limit, a hand-in of what there is when questions are no longer in the book, a PDF that
 // never prints the book's values for a variant, and a hand-in after an unwritten draft without a question.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.docente10.config.ts tests/docente10-revision10h.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=docente10 npx playwright test tests/docente10-revision10h.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import { unirResultados } from '../src/lib/docente/union';
 import { calificarItem, type ContextoExamen } from '../src/lib/docente/examen';

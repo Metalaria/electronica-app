@@ -2,7 +2,7 @@
 // the reader's button to the summary (steps by subsection, live figures, keys, a numeric question answered wrong
 // and retried, progress stored, section marked read, next lesson, Back leaving the lesson), a section without
 // subsections (5.8), a live schematic (5.3) and the reload / close behaviour.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.leccion09.config.ts tests/leccion09.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/leccion09.spec.ts
 // Screenshots: node tests/leccion09-capturas.mjs (tests/capturas/lavado09/leccion/).
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';

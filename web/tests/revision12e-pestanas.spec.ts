@@ -1,7 +1,7 @@
 // Independent review 12e — real Chromium tabs (one context). Build first:
 //   npx vite build --outDir /tmp/claude-0/epa-revision12e --emptyOutDir
 //   EPA_DIST=/tmp/claude-0/epa-revision12e EPA_PUERTO=4557 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb \
-//     npx playwright test -c playwright.revision12b.config.ts tests/revision12e-pestanas.spec.ts
+//     npx playwright test tests/revision12e-pestanas.spec.ts
 //   12e·1  the 12b·1 burst (two tabs write the daily activity at the same instant, 20 times), under three timings:
 //          as is, with the CPU slowed ×6 (CDP), and with one tab frozen for 5 s right after the burst (what a
 //          background tab's timer throttling does to the truce's delayed write-back). Records WHEN each write of the

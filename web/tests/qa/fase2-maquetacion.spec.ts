@@ -2,7 +2,7 @@
 // turned, a 360 px phone, split screen at 600 and 700 px, the biggest text, the sepia theme, a desktop window at
 // 200 % zoom), with the layout checks of comprobaciones.ts (horizontal scroll, content off screen or clipped,
 // overflowing text, covered or overlapping targets, contrast in sepia). Only the variant projects run this file:
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers nice npx playwright test -c playwright.qa.config.ts tests/qa/fase2-maquetacion.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_ARNES=qa nice npx playwright test tests/qa/fase2-maquetacion.spec.ts
 //   … --project=apaisada (one variant) · QA_MODO=rapido (5 % of the routes) · QA_FILTRO=<text> (route ids)
 import { test } from '@playwright/test';
 import { Registro, prepararPagina, trozos, visitar } from './arnes.ts';

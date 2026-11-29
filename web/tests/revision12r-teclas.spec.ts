@@ -4,7 +4,7 @@
 // «Cancelar») bubbles to the window, where the editor's shortcuts (EditorEsquemas.svelte `<svelte:window
 // onkeydown={teclas}>`, Protoboard.svelte too) act on the drawing behind the modal: Supr deletes the selection,
 // «g» places a ground, Ctrl+Z undoes. Confirmacion.svelte only stops the propagation of Escape.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision12r.config.ts revision12r-teclas
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision12r npx playwright test revision12r-teclas
 import { test, expect, type Page } from '@playwright/test';
 
 type Ed = { __epaEditor: { pantalla: (x: number, y: number) => [number, number]; ed: { doc: { componentes: { tipo: string }[] } } } };

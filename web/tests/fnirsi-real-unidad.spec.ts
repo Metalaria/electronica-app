@@ -1,7 +1,7 @@
 // The real FNIRSI 2C53T through its «stock-link» USB link: the decoders of its reports (web/src/lib/fnirsi-real/)
 // against real captures of the instrument (fnirsi-real-datos.ts: a 10 kΩ resistor, a 9 V battery, every function of
 // the key cycle, and its own generator's 1 kHz square wave on the oscilloscope). No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { textoCampo, textoPantalla } from '../src/lib/brymen-real/lectura.ts';
 import { caracterFnirsi, decodificarMultimetro, esTramaMultimetro, textoTrama } from '../src/lib/fnirsi-real/multimetro.ts';

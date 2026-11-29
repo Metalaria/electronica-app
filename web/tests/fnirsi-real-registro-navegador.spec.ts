@@ -4,7 +4,7 @@
 // trend, its figures and the CSV file it saves; the comparison with both on volts (inside and outside the makers'
 // accuracy), written down in the table and saved; resistance, where the two must not measure at once, with a held
 // reading; and the panel on a phone. Axe on the panel in the three themes.
-//   npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-registro-navegador.spec.ts
+//   EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-registro-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { construirPaquete, type Simulacion } from '../src/lib/brymen-real/protocolo.ts';

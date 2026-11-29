@@ -3,7 +3,7 @@
 // user does it with the real controls, mistakes explained, the final reading right), the oscilloscope on a
 // 555, the generator driving an RC, listening, touch at 412 and 800 px, the editor's «Medir», and screenshots
 // in tests/capturas/instrumentos10/.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.protoboard10.config.ts tests/instrumentos10.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/instrumentos10.spec.ts
 import fs from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 

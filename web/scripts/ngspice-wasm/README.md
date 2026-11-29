@@ -84,7 +84,7 @@ node scripts/ngspice.mjs --force
 node scripts/validar-spice.mjs --motor xspice --salida /tmp/xspice.json
 node scripts/validar-spice.mjs --motor eecircuit --salida /tmp/eecircuit.json
 npm run check && npm run build
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test --config playwright.xspice.config.ts
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test
 ```
 
 Las medidas de las netlists sin XSPICE deben coincidir con las del motor anterior y las de las que usan

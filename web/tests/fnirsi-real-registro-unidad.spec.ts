@@ -2,7 +2,7 @@
 // and their running figures, the thinning of a long record, the settled-reading rule, the CSV files, the FNIRSI's
 // range and accuracy for real captures of the instrument (fnirsi-real-datos.ts) and the comparison's verdicts.
 // No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-registro-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-registro-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { construirPaquete, decodificar, type LecturaReal, type PantallaReal, type Simulacion } from '../src/lib/brymen-real/protocolo.ts';
 import { decodificarMultimetro, type LecturaFnirsi } from '../src/lib/fnirsi-real/multimetro.ts';

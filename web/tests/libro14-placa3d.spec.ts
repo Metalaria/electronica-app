@@ -1,7 +1,7 @@
 // 1.4 (libro14): on the phone the console's 3D board ran under the bottom tab bar (at the top of the page the canvas
 // ended 180 px below the bar's top edge), so a tap near the board's bottom edge landed on «Inicio». Now the view is
 // brought up to end above the bar when it opens. Tablet and desktop keep their layout (no scroll, same height).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.libro14.config.ts tests/libro14-placa3d.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=libro14 npx playwright test tests/libro14-placa3d.spec.ts
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 interface Medidas {

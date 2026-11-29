@@ -1,6 +1,6 @@
 // 1.3.1: the whole-app monkey (tests/monos/mono.ts) over many seeds and device profiles. Not part of the default
 // suite (playwright.config.ts ignores tests/monos/); its own configuration serves a build and runs it:
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.monos.config.ts --project=telefono
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_ARNES=monos npx playwright test --project=telefono
 // Environment:
 //   MONO_SEMILLA    first seed (default 1310); run k uses MONO_SEMILLA + k
 //   MONO_RUNS       number of runs per profile (default 3)

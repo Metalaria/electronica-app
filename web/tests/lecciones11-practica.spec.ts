@@ -5,7 +5,7 @@
 // sections. In the browser: a section that had nothing of 1.0 to answer is practised with its lesson's cards, a
 // wrong and a right check, the mastery rounds and the XP under the lesson's id (once, also when the lesson answers
 // the same card afterwards).
-//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones11-practica.spec.ts
+//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test tests/lecciones11-practica.spec.ts
 // (EPA_SIN_SERVIDOR=1 and -g "sin navegador" for the Node part alone)
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';

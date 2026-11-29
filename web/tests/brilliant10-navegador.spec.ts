@@ -3,7 +3,7 @@
 // accepted); the explanation of a wrong option (Repaso question in a lesson, prediction); the course as a path
 // (locked nodes, «Saltar hasta aquí» with its short check, «Lista»), the review schedule on the path and on the start
 // page; 44 px on a phone and axe (contrast included) in light, sepia and dark.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.brilliant10.config.ts tests/brilliant10-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=brilliant10 npx playwright test tests/brilliant10-navegador.spec.ts
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

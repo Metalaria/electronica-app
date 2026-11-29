@@ -3,7 +3,7 @@
 // memory read (order 0x02) at all, where 2.1 read 0x20000F50, 0x200000F8 and 0x20000208 a couple of times a second.
 // The page's navigator.hid is replaced by a device that answers those two requests as the link does and records
 // every report sent to it.
-//   npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-webhid-navegador.spec.ts
+//   EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-webhid-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import { limpio } from './accesibilidad10-comun';
 

@@ -7,7 +7,7 @@
 //     app loads, reads every store and synchronises without throwing (datos-rotos.ts).
 //   0.12: the same upgrade from 0.11.0 data too, a day studied on an updated and an old device (the daily progress
 //   summed across devices), and the backup made and imported back over damaged data.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.revision.config.ts tests/revision11-actualizacion.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/revision11-actualizacion.spec.ts
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
