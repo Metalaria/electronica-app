@@ -6,7 +6,7 @@
 //   - the printed numbering of web/public/libro/refs.json against the book's figuras/numeros.json (0 differences);
 //   - every QR code the book prints (epa://leccion/<parte>/<sección>) opens a section of the app, and those of 4.0 too.
 // The book checks are skipped when its sources are not on this machine (EPA_FUENTES, contenido/fuentes.py).
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.sync41.config.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=sync41 npx playwright test
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,8 @@ import type { Almacen } from '../src/lib/almacen';
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(WEB, '..');
 const LIBRO = path.join(WEB, 'public', 'libro');
-const FUENTES = process.env.EPA_FUENTES ?? '/home/claude/libro-integra/Fuentes';
+// (2.3 close-out: the book's 4.2 sources, the edicion-4.2 branch; libro-integra kept the 4.1 numbering)
+const FUENTES = process.env.EPA_FUENTES ?? '/home/claude/electronica-libro/Fuentes';
 const HAY_LIBRO = existsSync(path.join(FUENTES, 'libro'));
 const J = <T = any>(f: string): T => JSON.parse(readFileSync(f, 'utf8')) as T; // eslint-disable-line @typescript-eslint/no-explicit-any
 const FIX = J(path.join(WEB, 'tests', 'fixtures', 'perfil-11-capitulos-nuevos.json'));

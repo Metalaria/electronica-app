@@ -2,7 +2,7 @@
 // values of each variant), its grading over every item of the book, and the PDFs — built in Node with the same code
 // and the same font files as the app, then read back with pdf.js: pages, text (every statement), fonts embedded, no
 // character without a glyph, every formula drawn, the same bytes for the same variant.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.docente10.config.ts tests/docente10-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=docente10 npx playwright test tests/docente10-unidad.spec.ts
 // EPA_PDF_SALIDA=<folder> also writes the PDFs there (to look at them).
 import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -40,12 +40,13 @@ const O = { titulo: 'Examen de prueba', notas: 'Conteste en el espacio reservado
 
 // ------------------------------------------------------------------ bank
 
-test('banco: los 637 ejercicios y problemas y las 1118 preguntas, en el orden del libro, con su concepto', () => {
-  // (486 and 1028 in 1.0 and 1.1; book 4.1: 637 as in tests/ejercicios10-contenido.spec.ts)
-  expect(banco.filter((e) => e.k === 'ejercicio')).toHaveLength(637);
+test('banco: los 645 ejercicios y problemas y las 1124 preguntas, en el orden del libro, con su concepto', () => {
+  // (486 and 1028 in 1.0 and 1.1; book 4.1: 637 as in tests/ejercicios10-contenido.spec.ts; 2.3, book 4.2: + the eight
+  // exercises of appendix L and the six questions of its self-assessment)
+  expect(banco.filter((e) => e.k === 'ejercicio')).toHaveLength(645);
   expect(bancoDe(L.banco).filter((e) => e.nuevo)).toHaveLength(0);
   expect(banco.filter((e) => e.tipo === 'problema')).toHaveLength(119);
-  expect(banco.filter((e) => e.k === 'pregunta')).toHaveLength(1118);
+  expect(banco.filter((e) => e.k === 'pregunta')).toHaveLength(1124);
   expect(new Set(banco.map((e) => `${e.k}:${e.ref}`)).size).toBe(banco.length);
   expect([...banco].sort((a, b) => a.orden - b.orden).map((e) => e.ref)).toEqual(banco.map((e) => e.ref));
   // every exercise has its section; the questions too, except a few whose reference the book does not place in one
@@ -54,9 +55,10 @@ test('banco: los 637 ejercicios y problemas y las 1118 preguntas, en el orden de
   expect(banco.filter((e) => e.variable).length).toBe(Object.keys(L.banco.variables).length);
   // final QA 1.0: «auto» = checked by the app entirely (an exercise with a self-assessed part is `mixto`: 125 of 300);
   // 1.1 «razonar»: 181 self-assessed ones became self-checked, 173 entirely and 8 with an optional open part
-  // (175 + 173 and 125 + 8 of 486); 1.2, book 4.1: 632 of 637 checked by the app, 475 entirely and 157 in part
-  expect(banco.filter((e) => e.k === 'ejercicio' && e.auto)).toHaveLength(475);
-  expect(banco.filter((e) => e.k === 'ejercicio' && e.mixto)).toHaveLength(157);
+  // (175 + 173 and 125 + 8 of 486); 1.2, book 4.1: 632 of 637 checked by the app, 475 entirely and 157 in part;
+  // 2.3, book 4.2: appendix L's eight, seven entirely and L.8 in part (482 and 158)
+  expect(banco.filter((e) => e.k === 'ejercicio' && e.auto)).toHaveLength(482);
+  expect(banco.filter((e) => e.k === 'ejercicio' && e.mixto)).toHaveLength(158);
 });
 
 test('filtros: capítulo, concepto, tipo y «solo lo que se corrige solo»', () => {
@@ -68,7 +70,7 @@ test('filtros: capítulo, concepto, tipo y «solo lo que se corrige solo»', () 
   expect(porConcepto.length).toBeGreaterThan(0);
   expect(porConcepto.every((e) => e.concepto === conc)).toBe(true);
   expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['problema'] })).toHaveLength(119);
-  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['ejercicio', 'problema'], soloAuto: true })).toHaveLength(475);
+  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['ejercicio', 'problema'], soloAuto: true })).toHaveLength(482);
   expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['pregunta'], partes: ['cap05', 'cap09'] }).every((e) => e.k === 'pregunta')).toBe(true);
 });
 
@@ -362,7 +364,7 @@ test('PDF del índice de un curso', async () => {
   expect(l.titulo).toBe('Diodos');
 });
 
-test('SVG del libro: las 1076 ecuaciones y las 952 figuras se convierten a vectores (las de tramas o máscaras se rasterizan en la aplicación)', () => {
+test('SVG del libro: las 1079 ecuaciones y las 952 figuras se convierten a vectores (las de tramas o máscaras se rasterizan en la aplicación)', () => {
   const aproximadas: string[] = [];
   let n = 0;
   for (const dir of ['ec', 'fig']) {
@@ -376,7 +378,8 @@ test('SVG del libro: las 1076 ecuaciones y las 952 figuras se convierten a vecto
     }
   }
   // (1.1: the book's 795 + 880 and the expansions' 121 + 55, counted apart; book 4.1 has them all, and its additions)
-  expect(n).toBe(1076 + 952);
+  // (2.3, book 4.2: the three display equations of appendix L)
+  expect(n).toBe(1079 + 952);
   // only figures (never an equation) use patterns or a mask
   expect(aproximadas.every((x) => x.startsWith('fig/'))).toBe(true);
   // (19 of the book's in 1.1; 23 with the four of the 1.1 expansions: inversor-spwm, inversor-trifasico, modbus-trama,

@@ -1,0 +1,167 @@
+# Lección 2.3 de la sección L.4 «Las Trampas, una por una» (apL). Formato: contenido/lecciones11/GUIA.md (§13.3
+# objetivo, §11.3 tocar). Las trampas de la tabla L.6 (bloque 36), por su síntoma: el acoplamiento AC en una gráfica
+# (una cuadrada de 0 a 3 V con su continua; en AC, la respuesta en régimen de un paso alto de primer orden: en cada
+# semiperiodo v = ±V·e^(−t'/τ)/(1 + e^(−T/2τ)); periodo y τ son ilustrativos, el libro no da cifras), el remedio de las
+# del 2C53T en el panel de la figura 20.3 (fig-21.3, las zonas de cap21/sec-21.3) y las del Brymen en su foto
+# (fig-53.9, las de cap53/sec-53.7), y el resto, emparejando síntoma y causa. La fila del aliasing se deja fuera a
+# propósito (pendiente de decisión del propietario, ENCARGO_23: la frecuencia de muestreo interna no está comprobada).
+leccion: apL/sec-L.4
+
+libro:
+  35: "casi todas se reconocen por su síntoma"
+  36: "Trampas de medida del banco: síntoma, causa y remedio"
+  "apL#15": "el aparato va subiendo la escala vertical paso a paso"
+
+modelo:
+  valores:
+    V_c: { sim: "V", nombre: "amplitud de la cuadrada", unidad: V, valor: 3 }
+    T_q: { sim: "T", nombre: "periodo de la cuadrada (ilustrativo)", unidad: s, valor: 0.02 }
+    tau_a: { sim: "τ", nombre: "constante del acoplamiento AC (ilustrativa)", unidad: s, valor: 0.01 }
+    ac: { sim: "acoplamiento", nombre: "acoplamiento en AC", unidad: "", valor: 1 }
+  calculos:
+    V_med: { expr: "(1 - ac)*V_c/2", sim: "V_{media}", nombre: "continua que se ve", unidad: V }
+
+tarjetas:
+  - id: explore-acoplamiento
+    tipo: explorar
+    titulo: "La continua que desaparece"
+    texto: "Una cuadrada lenta de 0 a 3 V: sale centrada en cero y con las mesetas inclinadas. Cambie el acoplamiento hasta verla como es."
+    libro: [36]
+    inicio: { ac: 1 }
+    widget:
+      tipo: grafica
+      x: { id: t, min: 0, max: 0.04, unidad: s, rotulo: "t" }
+      y: { min: -3, max: 4, unidad: V, rotulo: "v" }
+      curvas:
+        - { expr: "(1 - ac)*V_c*(1 - (floor(2*t/T_q) - 2*floor(t/T_q))) + ac*V_c*(1 - 2*(floor(2*t/T_q) - 2*floor(t/T_q)))*exp(-(t - T_q/2*floor(2*t/T_q))/tau_a)/(1 + exp(-T_q/(2*tau_a)))", color: naranja, rotulo: "CH1" }
+      lectura: { valor: V_med, rotulo: "Continua que se ve" }
+      mandos:
+        - { valor: ac, rotulo: "Acoplamiento", lista: [0, 1], nombres: ["DC", "AC"] }
+    objetivo:
+      condiciones:
+        - { valor: ac, max: 0, rotulo: "Continua: {{V_med}}" }
+      logrado: "En DC vuelven la continua y las mesetas planas. AC solo sirve para ver algo pequeño sobre una continua grande."
+      pistas:
+        - { texto: "El acoplamiento AC quita la continua: pruebe el otro." }
+    escalera: ["La continua ha desaparecido: es el acoplamiento."]
+    solucion: "Acoplamiento DC."
+
+  - id: toque-auto
+    tipo: tocar
+    titulo: "Las escalas cambian solas"
+    texto: "Durante unos segundos la escala vertical sube sola, paso a paso. Toque la tecla que lo ha provocado."
+    libro: [36, "apL#15"]
+    widget:
+      tipo: figura
+      figura: fig-21.3
+      zonas:
+        - { id: auto, rotulo: "Izquierda, el tercero", rect: [127, 220, 46, 36] }
+        - { id: select, rotulo: "Arriba, el segundo", rect: [172, 153, 46, 36] }
+        - { id: trigger, rotulo: "Arriba, el tercero", rect: [216, 153, 46, 36] }
+        - { id: prm, rotulo: "Arriba, el cuarto", rect: [261, 153, 46, 36] }
+    tocar:
+      bien: [auto]
+      porque:
+        select: "SELECT cambia lo que hacen las flechas; no cambia ninguna escala por sí solo."
+        trigger: "Abre el menú del disparo; no prueba escalas."
+        prm: "Abre las medidas automáticas; no toca las escalas."
+    exito: "AUTO: una secuencia de pruebas. Espere a que termine antes de leer: lo de esos segundos no es una medida."
+    escalera: ["Una tecla busca escalas y disparo por su cuenta."]
+    solucion: "Izquierda, el tercero: AUTO."
+
+  - id: toque-disparo
+    tipo: tocar
+    titulo: "La traza corre"
+    texto: "La traza corre por la pantalla: el nivel de disparo está fuera de la señal. Toque la tecla que pone las flechas en el modo del nivel de disparo."
+    libro: [36]
+    widget:
+      tipo: figura
+      figura: fig-21.3
+      zonas:
+        - { id: select, rotulo: "Arriba, el segundo", rect: [172, 153, 46, 36] }
+        - { id: move, rotulo: "Arriba, el primero", rect: [127, 153, 46, 36] }
+        - { id: auto, rotulo: "Izquierda, el tercero", rect: [127, 220, 46, 36] }
+        - { id: cruceta, rotulo: "En el centro", rect: [180, 184, 73, 73] }
+    tocar:
+      bien: [select]
+      porque:
+        move: "MOVE elige el canal de las flechas, no su modo."
+        auto: "AUTO buscaría escalas y disparo para usted; aquí el remedio es llevar el nivel al centro de la onda."
+        cruceta: "Las flechas moverán el nivel, pero solo en su tercer modo: antes hay que llegar a él."
+    exito: "SELECT hasta el tercer modo, y con arriba y abajo el nivel al centro de la onda."
+    escalera: ["Las flechas tienen tres modos; el tercero es el del disparo."]
+    solucion: "Arriba, el segundo: SELECT, hasta el tercer modo."
+
+  - id: toque-milivoltios
+    tipo: tocar
+    titulo: "Varios voltios salen bajos"
+    texto: "Mide varios voltios con el Brymen en mV⎓ y la lectura sale baja. Toque el control con el que se arregla."
+    libro: [36]
+    widget:
+      tipo: figura
+      figura: fig-53.9
+      zonas:
+        - { id: selector, rotulo: "La rueda grande", rect: [230, 750, 370, 330] }
+        - { id: select, rotulo: "Botón amarillo", rect: [125, 520, 125, 65] }
+        - { id: range, rotulo: "Segundo botón de arriba", rect: [270, 520, 123, 65] }
+        - { id: bornes, rotulo: "Los cuatro bornes", rect: [110, 1235, 600, 110] }
+    tocar:
+      bien: [selector]
+      porque:
+        select: "SELECT cambia de función dentro de mV⎓; el rango seguiría sin sus 10 MΩ."
+        range: "El problema no es el rango: el de mV pierde los 10 MΩ por encima de unos 3 V."
+        bornes: "Las puntas están bien en COM y VΩ; lo que cambia es la posición."
+    exito: "El selector a V⎓: el rango de mV pierde los 10 MΩ por encima de unos 3 V."
+    escalera: ["Es la posición del selector la que tiene la entrada de 10 MΩ."]
+    solucion: "La rueda: el selector, de mV⎓ a V⎓."
+
+  - id: toque-pitido
+    tipo: tocar
+    titulo: "Un pitido al girar"
+    texto: "Al girar el selector del Brymen a tensión, pita. Toque dónde está el problema."
+    libro: [36]
+    widget:
+      tipo: figura
+      figura: fig-53.9
+      zonas:
+        - { id: bornes, rotulo: "Abajo, del todo", rect: [110, 1235, 600, 110] }
+        - { id: selector, rotulo: "La rueda grande", rect: [230, 750, 370, 330] }
+        - { id: pantalla, rotulo: "Arriba, la pantalla", rect: [120, 95, 580, 350] }
+        - { id: hold, rotulo: "Cuarto botón de arriba", rect: [552, 520, 120, 65] }
+    tocar:
+      bien: [bornes]
+      porque:
+        selector: "La posición está bien: lo que avisa es una punta en un borne de corriente."
+        pantalla: "La pantalla solo muestra lo que pasa en las puntas."
+        hold: "HOLD congela la lectura; no tiene que ver con el pitido."
+    exito: "Los bornes: la roja está en un borne de corriente con una función que no es de corriente. Devuélvala a VΩ."
+    escalera: ["El pitido avisa de dónde está la punta roja."]
+    solucion: "Abajo: la punta roja, de vuelta al borne VΩ."
+
+  - id: empareje-trampas
+    tipo: pregunta
+    fase: "Empareje"
+    titulo: "El síntoma delata la causa"
+    texto: "Empareje cada síntoma con su causa."
+    libro: [35, 36]
+    emparejar:
+      - ["Tensiones diez veces mayores o menores", "El ajuste de sonda no coincide con el conmutador"]
+      - ["Cuadradas con picos o esquinas redondeadas", "Sonda descompensada"]
+      - ["La lectura cambia al pasar de ×1 a ×10", "El instrumento carga al circuito"]
+      - ["La «media» del multímetro del FNIRSI no cuadra", "Es (máx + mín)/2"]
+    exito: "Cada síntoma tiene su causa: por eso conviene reconocerlos antes de dudar de la teoría."
+    pistas:
+      - { texto: "Diez veces exactas es siempre el factor de sonda; lo que depende del nodo es la carga." }
+    escalera:
+      - "Empiece por el de las diez veces: solo una causa da una relación así."
+    solucion: "Diez veces: el factor de sonda. Picos o esquinas: la compensación. Cambio de ×1 a ×10: la carga. La «media»: (máx + mín)/2."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: [35, 36]
+    ideas:
+      - { titulo: "Por el síntoma.", texto: "Casi todas las trampas se reconocen por lo que se ve." }
+      - { titulo: "AC.", texto: "Quita la continua e inclina las cuadradas lentas: DC, salvo para lo pequeño." }
+      - { titulo: "AUTO.", texto: "Unos segundos de pruebas: espere antes de leer." }
+      - { titulo: "El Brymen.", texto: "Varios voltios en V⎓, no en mV⎓; la roja, de vuelta a VΩ." }

@@ -2,7 +2,7 @@
 // of «Practicar con otros valores» / the exams asks is written with the variant's own values; a statement that asks
 // for a standard value is graded against the E12 value; the exam and its PDF say what is asked; the bank's «solo lo que
 // la aplicación corrige sola» leaves out every exercise with a self-assessed part.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejercicios10.config.ts tests/ejercicios10-qa10b.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejercicios10 npx playwright test tests/ejercicios10-qa10b.spec.ts
 // (EPA_LIBRO=<copy of web/public/libro> reads a regenerated copy instead of the tree's content.)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -136,7 +136,8 @@ test('qa10b·a4 «Solo lo que la aplicación corrige sola» deja fuera todo ejer
   // open part left (tests/razonar11-unidad.spec.ts), plus the ones not in the book yet («nuevo» in the bank): the 30 new
   // exercises (ejnuevos11-unidad) and the 55 checkable ones of the book expansions (ampliaciones11-unidad): 348 + 85.
   // 1.2: book 4.0/4.1 took them all in (none «nuevo»): 475 of the book's
-  expect(auto.filter((e) => !e.nuevo)).toHaveLength(475);
+  // (2.3, book 4.2: + 7 of appendix L, ej-L.1 to ej-L.7; ej-L.8 keeps a self-assessed part)
+  expect(auto.filter((e) => !e.nuevo)).toHaveLength(482);
   expect(auto.filter((e) => e.nuevo)).toHaveLength(0);
   // and each of them is graded without a self-assessment: answering nothing leaves no part pending
   // (review 11a: a text alone on one that 1.0 self-assessed is a 1.0 answer, graded as 1.0 did — one self-assessed open
@@ -146,5 +147,6 @@ test('qa10b·a4 «Solo lo que la aplicación corrige sola» deja fuera todo ejer
     expect(calificarItem(m, ctx, { texto: 'algo' }).estado, e.ref).not.toBe('pendiente');
   }
   // (1.1 «razonar»: 8 of the converted self-assessed ones keep an optional open part: 125 + 8; 1.2, book 4.1: 157)
-  expect(banco.filter((e) => e.mixto)).toHaveLength(157);
+  // (2.3, book 4.2: + ej-L.8, with its self-assessed part)
+  expect(banco.filter((e) => e.mixto)).toHaveLength(158);
 });

@@ -1,6 +1,7 @@
 # Lección de la sección 35.8 «Conversores en los Proyectos del Libro» (cap34; etiqueta interna sec-34.8).
 # Formato: contenido/lecciones11/GUIA.md (§10.6, «banco»). El escalón es V_ref/2ⁿ con las dos referencias del Arduino
-# (5 V y la interna de 1,1 V); el osciloscopio, 8 bits con la señal en una de ocho divisiones. El paso de banco es el
+# (5 V y la interna de 1,1 V); el osciloscopio, 8 bits con la señal en una de ocho divisiones (2.3, libro 4.2: 25 niveles
+# por división, 200 en pantalla). El paso de banco es el
 # del libro: la entrada del Arduino a masa, mil muestras, la desviación típica y el ENOB; lo esperado son los 8 o 9 bits
 # que el libro dice que suelen quedar.
 # 1.2.1 («aprender haciendo», GUIA §13): en la figura 35.10 se tocan el convertidor que pide calibración y el
@@ -18,7 +19,7 @@ libro:
   226: "12 bits con mala linealidad miden peor que 10 bien hechos"
   228: "8 bits, que sorprende a quien espera más de un instrumento de medida"
   229: "a cientos de megamuestras por segundo, 8 bits es lo que la tecnología permite a coste razonable"
-  230: "con la señal ocupando una división de las ocho, solo se usan 32 de los 256 niveles"
+  230: "con la señal ocupando una división de las ocho, solo se usan"
   233: "integra durante un múltiplo del periodo de red"
   234: "un multímetro de banco dé lecturas estables donde un osciloscopio muestra ruido"
   225: "calibrar por tabla o usar un convertidor externo"
@@ -37,7 +38,8 @@ modelo:
   calculos:
     LSB: { expr: "V_ref/2^n_p", sim: "LSB", nombre: "escalón", unidad: V }
     N_cod: { expr: "2^n_p", sim: "2ⁿ", nombre: "códigos", unidad: "" }
-    N_u: { expr: "2^n_p*d_v/8", sim: "niveles", nombre: "niveles usados", unidad: "" }
+    N_osc: { expr: "25*d_v", sim: "niveles", nombre: "niveles del 2C53T que usa la señal", unidad: "" }
+    N_pan: { expr: "25*8", sim: "niveles", nombre: "niveles de la pantalla del 2C53T", unidad: "" }
 
 tarjetas:
   - id: explore-plataformas
@@ -140,28 +142,28 @@ tarjetas:
   - id: estime-osciloscopio
     tipo: leer
     titulo: "Una división de ocho"
-    texto: "Un osciloscopio de 8 bits muestra una señal que ocupa una sola de sus ocho divisiones. Escriba cuántos niveles usa."
+    texto: "El 2C53T, de 8 bits, pone 25 niveles por división. Con una señal que ocupa una sola de sus ocho divisiones, escriba cuántos niveles usa."
     libro: [228, 230]
     fijar: { n_p: 8, d_v: 1 }
     widget:
       tipo: grafica
       x: { id: dx, min: 1, max: 8, unidad: "", rotulo: "divisiones ocupadas" }
-      y: { min: 0, max: 260, unidad: "", rotulo: "niveles usados" }
+      y: { min: 0, max: 210, unidad: "", rotulo: "niveles usados" }
       curvas:
-        - { expr: "2^n_p*dx/8", color: azul, rotulo: "niveles" }
+        - { expr: "25*dx", color: azul, rotulo: "niveles" }
       mandos: []
     leer:
-      objetivo: N_u
+      objetivo: N_osc
       unidad: ""
       tol: 0.02
       rotulo: "Niveles usados"
       errores:
-        - { expr: "N_cod", texto: "Esos son todos los niveles: los que usa una señal que llena las ocho divisiones." }
-    exito: "{{N_u}} de {{N_cod}}: escalar bien la señal multiplica por ocho la resolución efectiva."
-    escalera: ["2⁸ = 256 niveles en ocho divisiones."]
-    solucion: "256/8 = 32 niveles."
+        - { expr: "N_pan", texto: "Esos son todos los niveles: los que usa una señal que llena las ocho divisiones." }
+    exito: "{{N_osc}} de {{N_pan}}: escalar bien la señal multiplica por ocho la resolución efectiva."
+    escalera: ["25 niveles en cada división."]
+    solucion: "Una división: 25 niveles de los 200."
     comprobar:
-      - { N_u: 32 }
+      - { N_osc: 25, N_pan: 200 }
 
   - id: porque-ocho-bits
     tipo: porque
@@ -229,4 +231,4 @@ tarjetas:
     ideas:
       - { titulo: "Arduino.", texto: "10 bits, 4,88 mV por paso con 5 V; la referencia, su punto débil." }
       - { titulo: "Bits no es exactitud.", texto: "12 bits con mala linealidad miden peor que 10 bien hechos." }
-      - { titulo: "Escalar.", texto: "Con una división de ocho, el osciloscopio usa 32 de sus 256 niveles." }
+      - { titulo: "Escalar.", texto: "Con una división de ocho, el 2C53T usa 25 de los 200 niveles de su pantalla." }

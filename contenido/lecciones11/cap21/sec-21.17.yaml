@@ -1,6 +1,6 @@
 # Lección 1.2 de la sección 20.17 «Flujo de Trabajo: Medir una Señal Paso a Paso» (cap21; etiqueta interna
 # sec-21.17). Formato: contenido/lecciones11/GUIA.md. Una sección larga de procedimientos: la lección toma el B (medir
-# una señal desconocida), los errores de principiante, el escalón de 8 bits (tabla del bloque 502), la lectura de un
+# una señal desconocida), los errores de principiante, el escalón de 8 bits (tabla del bloque 502; 2.3, libro 4.2: 25 niveles por división, 40 mV a 1 V/div), la lectura de un
 # byte UART (el 0x41 del bloque 511, dibujado en tiempos de bit: reposo, arranque, ocho datos y parada; el nivel alto
 # vale 1) y el noveno pulso de I²C. 1.2.1 (aprender haciendo): ordenar el procedimiento B, tocar la causa de un
 # síntoma, leer el escalón de 8 bits, dibujar la «A», tocar el panel de la frecuencia exacta y la causa del zumbido.
@@ -16,7 +16,7 @@ libro:
   474: "Nivel medio"
   491: "La FFT y sus límites"
   499: "Dos límites que no están en la portada"
-  501: "Ocho bits son 256 niveles por pantalla"
+  501: "Veinticinco niveles por división"
   520: "Ejemplos de medidas automáticas"
   446: "el procedimiento recomendado para medir cualquier señal desconocida"
   447: "Flujo de trabajo completo para medir una señal desconocida"
@@ -24,9 +24,9 @@ libro:
   473: "«No veo nada»"
   475: "sobre diez ciclos y dividir entre diez"
   497: "Solución: medir siempre con la batería"
-  500: "cada nivel es el 0,39 % del fondo de escala"
+  500: "25 niveles en cada división, 200 en toda la altura de la pantalla"
   502: "Escalón mínimo"
-  503: "Un rizado de ±20 mV sobre 5 V, visto a 1 V/div, apenas ocupa uno o dos escalones del convertidor"
+  503: "Un rizado de ±20 mV sobre 5 V, visto a 1 V/div, cabe en un escalón de la traza (40 mV)"
   508: "Un byte UART a 9 600 baudios y una dirección I²C con su noveno pulso"
   509: "La línea reposa en alto. Un byte empieza con un bit de arranque en bajo"
   511: "El byte 0x41 (la letra «A», 01000001 en binario) aparece en línea, tras el arranque, como 1, 0, 0, 0, 0, 0, 1, 0"
@@ -36,7 +36,7 @@ modelo:
   valores:
     v_div: { sim: "V/div", nombre: "escala vertical", unidad: V, valor: 1 }
   calculos:
-    esc: { expr: "8*v_div/256", sim: "escalón", nombre: "escalón mínimo del convertidor", unidad: V }
+    esc: { expr: "8*v_div/200", sim: "escalón", nombre: "escalón mínimo del convertidor", unidad: V }
 
 tarjetas:
   - id: explore-flujo
@@ -97,7 +97,7 @@ tarjetas:
   - id: estime-escalon
     tipo: leer
     titulo: "Ocho bits a 1 V/div"
-    texto: "La pantalla tiene 8 divisiones y 256 niveles. A 1 V/div, lea en la gráfica cuánto vale el escalón mínimo."
+    texto: "El 2C53T pone 25 niveles por división, 200 en las 8 divisiones. A 1 V/div, lea en la gráfica cuánto vale el escalón mínimo."
     libro: [499, 500, 501, 502, 503]
     fijar: { v_div: 1 }
     widget:
@@ -107,20 +107,20 @@ tarjetas:
       curvas:
         - { expr: "5 + 0.02*sin(2*pi*n)", color: tinta, rotulo: "rizado real", discontinua: true }
         - { expr: "esc*round((5 + 0.02*sin(2*pi*n))/esc)", color: naranja, rotulo: "lo que digitaliza" }
-    exito: "8 V / 256 ≈ 31 mV: un rizado de ±20 mV ocupa uno o dos escalones. Por eso se mide en AC."
+    exito: "8 V / 200 = 40 mV: un rizado de ±20 mV cabe en un escalón. Por eso se mide en AC."
     leer:
       objetivo: esc
       unidad: V
       tol: 0.06
       rotulo: "Escalón mínimo"
       errores:
-        - { expr: "v_div/256", texto: "Ha repartido una sola división; el fondo de escala son ocho." }
-        - { expr: "0.04", texto: "Ese es el rizado entero de pico a pico, no un escalón." }
+        - { expr: "v_div/200", texto: "Ha repartido una sola división entre los 200 niveles; el fondo de escala son ocho." }
+        - { expr: "0.02", texto: "Esos 20 mV son la amplitud del rizado, no un escalón." }
     escalera:
       - "Fondo de escala entre niveles."
-    solucion: "8 V / 256 ≈ 31 mV."
+    solucion: "8 V / 200 = 40 mV."
     comprobar:
-      - { esc: 0.03125 }
+      - { esc: 0.04 }
 
   - id: dibuje-uart
     tipo: dibujar
@@ -194,5 +194,5 @@ tarjetas:
     ideas:
       - { titulo: "En orden.", texto: "Masa, AUTO, escalas, disparo, PRM y cursores, guardar." }
       - { titulo: "Lo raro tiene causa.", texto: "Factor diez, la sonda; traza que corre, el disparo; senoide falsa, alias." }
-      - { titulo: "8 bits.", texto: "A 1 V/div, escalones de 31 mV: el rizado se mide en AC." }
+      - { titulo: "8 bits.", texto: "A 1 V/div, escalones de 40 mV: el rizado se mide en AC." }
       - { titulo: "A ojo.", texto: "Un byte UART o el noveno pulso de I²C se leen sin analizador." }

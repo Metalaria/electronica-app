@@ -25,7 +25,7 @@ libro:
   743: "si un electrolítico ha fallado, conviene revisar sus vecinos"
   746: "Salida correcta en vacío y hundida con carga"
   747: "si aparece a 50 Hz, un diodo del puente está abierto"
-  750: "a 1 ms/div el muestreo real baja a unos 83 kS/s"
+  750: "si el convertidor muestrea a ese ritmo, 25 kS/s, una fuente de 300 kHz se ve aliasada"
   751: "B, condensadores de filtro de entrada"
   752: "Los cinco bloques de una fuente conmutada con sus fallos típicos"
   "cap53#962": "La salida de una fuente conmutada muestra 240 mV de rizado con un rizado de corriente en la bobina de 0,8 A"
@@ -47,7 +47,7 @@ modelo:
     R_rl: { sim: "R_{L}", nombre: "carga del rectificador", unidad: Ω, valor: 100 }
     V_rz: { sim: "V_{rizado}", nombre: "rizado de salida", unidad: V, valor: 0.24 }
     I_rz: { sim: "I_{rizado}", nombre: "rizado de corriente en la bobina", unidad: A, valor: 0.8 }
-    n_m: { sim: "N", nombre: "puntos de memoria", unidad: "", valor: 1000 }
+    n_m: { sim: "N", nombre: "muestras por división", unidad: "", valor: 25 }
     n_d: { sim: "div", nombre: "divisiones de la pantalla", unidad: "", valor: 12 }
     t_d: { sim: "t/div", nombre: "base de tiempos", unidad: s, valor: 0.001 }
   calculos:
@@ -64,7 +64,7 @@ modelo:
     tau_r: { expr: "R_rl*C_rf", sim: "τ", nombre: "constante de descarga", unidad: s }
     f_rz: { expr: "2*f_red", sim: "f_{rizado}", nombre: "frecuencia del rizado", unidad: Hz }
     ESR: { expr: "V_rz/I_rz", sim: "ESR", nombre: "resistencia serie equivalente estimada", unidad: Ω }
-    f_s: { expr: "n_m/(n_d*t_d)", sim: "f_{s}", nombre: "muestreo real", unidad: "S/s" }
+    f_s: { expr: "n_m/t_d", sim: "f_{s}", nombre: "muestreo real", unidad: "S/s" }
 
 tarjetas:
   - id: explore-bloques
@@ -233,23 +233,23 @@ tarjetas:
   - id: estime-muestreo
     tipo: simular
     titulo: "La conmutación con la base de tiempos larga"
-    texto: "El FNIRSI reparte 1 000 puntos de memoria en 12 divisiones. A 1 ms/div, ¿a cuánto muestrea de verdad?"
+    texto: "La traza del FNIRSI tiene 25 muestras por división. A 1 ms/div, ¿cuántas por segundo?"
     libro: [750]
-    fijar: { n_m: 1000, n_d: 12, t_d: 0.001 }
-    exito: "Unos 83 kS/s: una fuente de 300 kHz se ve aliasada, con una forma que parece real y no lo es."
+    fijar: { n_m: 25, n_d: 12, t_d: 0.001 }
+    exito: "25 kS/s en la traza. Si el convertidor muestrea a ese ritmo, una fuente de 300 kHz se ve aliasada, con una forma que parece real y no lo es: la prueba de alias dice si su unidad lo hace."
     simular:
       objetivo: f_s
       unidad: S/s
       tol: 0.05
-      rotulo: "puntos / (divisiones · t/div)"
+      rotulo: "muestras por división / (t/div)"
       errores:
-        - { expr: "n_m/t_d", texto: "Falta repartir entre las doce divisiones." }
-        - { expr: "n_m*n_d/t_d", texto: "Ha multiplicado por las divisiones: hay que dividir." }
+        - { expr: "n_m*n_d/t_d", texto: "Ha multiplicado por las 12 divisiones: la cuenta va por división." }
+        - { expr: "1/t_d", texto: "Eso sería una muestra por división; la traza del FNIRSI tiene 25." }
     escalera:
-      - "La pantalla entera dura 12 divisiones por 1 ms."
-    solucion: "1 000 / 12 ms = 83 kS/s: hay que bajar a µs por división."
+      - "Son 25 muestras en cada milisegundo."
+    solucion: "25 / 1 ms = 25 kS/s en la traza: para ver la conmutación, hay que bajar a µs por división."
     comprobar:
-      - { f_s: 83333 }
+      - { f_s: 25000 }
 
   - id: resumen
     tipo: resumen

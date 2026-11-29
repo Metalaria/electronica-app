@@ -2572,7 +2572,7 @@ app). Esto no sustituye su revisión: compruebe también que cada afirmación di
 3. Pruébela: cada opción incorrecta (¿se entiende el porqué?), el reto fallando por cada lado y acertando, la
    estimación pasada y corta, todo con el teclado (Tab, flechas, Intro, 1–5).
 4. Contraste con el libro: cada tarjeta frente a sus bloques citados (botón «Del libro» de la tarjeta).
-5. Pruebas: `EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=… npx playwright test -c playwright.lecciones11.config.ts
+5. Pruebas: `EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=… EPA_GRUPO=lecciones11 npx playwright test
    tests/lecciones11-unidad.spec.ts` (comprueba, entre otras cosas, que la salida publicada está al día con las
    fuentes: vuelva a generar si falla «al día»). Las de navegador de las dos lecciones de referencia:
    `tests/lecciones11-navegador.spec.ts` (carpeta de compilación y puerto los de la configuración; `EPA_DIST` y
@@ -3848,3 +3848,96 @@ buena; cuenta como **haciendo**.
 - Probado: tarjeta `averia-snes` de `web/tests/lecciones12-catalogo/cap02/sec-2.7.yaml`
   (`tests/lecciones13b-montar-unidad.spec.ts`, `tests/lecciones13b-montar-navegador.spec.ts`, el recorrido del catálogo).
 
+## 14. Los instrumentos del banco en una lección: el widget `instrumento` y las partes de instrumento (2.3, brymen23)
+
+Un instrumento simulado del banco (hoy el Brymen BM869s; fnirsi23 añade el FNIRSI 2C53T) puede ir en una tarjeta, sobre
+una señal que fija la tarjeta, con un objetivo que se comprueba en el estado del instrumento: la posición del selector,
+la función, un indicador encendido, un mando usado, una lectura en una banda. Es el aprender haciendo del manejo del
+aparato: el lector gira, pulsa y lee el mismo dibujo del banco.
+
+### 14.1 La tarjeta
+
+```yaml
+  - id: explore-encender
+    tipo: explorar                      # también sorpresa y ajuste (un objetivo, §13.3)
+    titulo: "Enciéndalo con el selector"
+    texto: "No tiene botón de encendido: el selector lo enciende. Gírelo desde OFF hasta V⎓."
+    libro: ["cap53#221"]
+    widget:
+      tipo: instrumento
+      aparato: brymen                   # brymen | fnirsi
+      senal: { v: 4 }                   # lo que hay entre las puntas; su forma la define el aparato (14.3)
+      inicial: { posicion: off }        # opcional: el estado de partida (14.3)
+    objetivo:
+      condiciones:
+        - { instrumento: posicion, valor: vdc, rotulo: "Selector en V⎓" }      # clave de opción: ese valor ahora
+        - { instrumento: marca, valor: OL, rotulo: "La lectura" }               # un indicador encendido ahora
+        - { instrumento: accion, valor: range-larga, rotulo: "RANGE, mantenido" }  # un mando usado alguna vez
+        - { instrumento: lectura, max: 0, rotulo: "Lectura negativa" }          # clave numérica: min, max
+      logrado: "…"
+      pistas:
+        - { cuando: { instrumento: ajuste, valor: encendido, no: true }, texto: "…" }   # «no: true»: todavía no
+        - { texto: "…" }
+```
+
+- El widget no lleva mandos: el instrumento se maneja con los suyos. No hace falta `requiere`.
+- Las variables del estado son `inst:<clave>:<valor>` (1 o 0) para las claves de opción, marca y acción, e
+  `inst:<clave>` para las numéricas (NaN si no hay lectura: ninguna banda se cumple).
+- El generador comprueba cada clave y cada valor contra el aparato (los lista si no existen), que `no: true` vaya solo en
+  el `cuando` de una pista, la señal y el estado inicial, y que el objetivo no se cumpla ya con el estado inicial en
+  lo que se puede saber sin hacer funcionar el aparato. Lo que pide un objetivo se consigue con los mandos del aparato;
+  el generador no lo busca (no puede ejecutar el instrumento).
+- Las cifras del texto siguen la regla de §6: del libro citado o del modelo. Una lección sin cifras propias lleva un
+  `modelo` mínimo (un valor y un cálculo).
+
+### 14.2 El contrato de un aparato
+
+- Puro, en `web/src/lib/leccion12/instrumento/aparatos/<id>.ts`, registrado en `aparatos.ts` (`APARATOS`): un
+  `AparatoLeccion` (`tipos.ts`) con `claves` (qué puede pedir una condición: `opcion`, `marca`, `accion` o `numero`,
+  con sus `valores`), `senal(x, e)` e `inicial(x, e)` (validan y normalizan lo de la tarjeta) y, opcional,
+  `variablesIniciales(inicial)`. La función `variablesDeFoto(aparato, foto)` convierte una foto plana del estado en las
+  variables.
+- La vista, en `web/src/componentes/leccion12/instrumento/<Aparato>Leccion.svelte`, registrada en `vistas.ts`
+  (`VISTAS`), con props `{ w, alCambiar }`: hace funcionar el instrumento simulado sobre `w.senal` y llama a
+  `alCambiar(variables)` cuando cambia. `Instrumento.svelte` las guarda en el estado de la tarjeta
+  (`EstadoWidget12.instrumento`) y el objetivo las lee (`variablesWidget12`).
+
+### 14.3 El Brymen (`aparato: brymen`)
+
+- `senal`: `v` (tensión entre las puntas: un número, continua, o `{ dc, ac (eficaz), f, forma: seno | cuadrada |
+  pulsos, ciclo, caida: { a, ms } }`), `i` (la corriente por los bornes de corriente, igual), `r` (ohmios o `abierto`),
+  `c` (faradios), `diodo` (la caída directa; negativa, en inversa), `t1` y `t2` (°C de los termopares).
+- `inicial`: `posicion` (`off`, `vfd`, `vac`, `vdc`, `mvdc`, `mvac`, `temp`, `cap`, `ohm`, `amA`, `ua`), `sub` (la
+  función de SELECT en esa posición, desde 0), `borne` (`V`, `mA`, `A`), `diagnostico` (`rE-O` o `C_Er`, con
+  `posicion: off`: se ve al encender).
+- Claves: `posicion`; `funcion` y `secundaria` (los id de `motor/dmm.ts`: `vdc`, `vac`, `dbm`, `hzlog`, `ciclo`, `cont`,
+  `ns`, `lazo`…; `secundaria: ninguna`); `borne`; `marca` (`AUTO`, `Δ`, `HOLD`, `R`, `C`, `MAX`, `MIN`, `AVG`, `DC`,
+  `AC`, `AC+DC`, `VFD`, `·)))`, `⏵`, `500000`, `T1`, `T2`, `T1 T2`, `T1−T2`, `°C`, `°F`, `OL`, `InEr`, `rE-O`, `C_Er`,
+  `referencia-dbm`, `pitido`, `luz`, `barra`); `ajuste` (`manual`, `relativo`, `alta`, `rec`, `crest`, `hold`, `luz`,
+  `apo-inhibido`, `pitido-inhibido`, `dormido`, `fahrenheit`, `encendido`); `accion` (`select`, `select-larga`, `range`,
+  `range-larga`, `delta`, `delta-larga`, `hold`, `crest`, `crest-larga`, `rec`, `rec-larga`, `encender-select`,
+  `encender-range`); `lectura`, `lectura2`, `rango` (fondo de escala) y `referencia` (Ω de los dBm), numéricas, en SI.
+- Debajo del dibujo, lo que la mano hace y el puntero no: «Encender con SELECT pulsado», «Encender con RANGE pulsado»,
+  «Dejarlo 17 minutos sin tocar» (el apagado automático) y «Esperar un minuto» (la retroiluminación, que se apaga a los 32 s). Con su Brymen
+  conectado por el cable BU-86X, el selector del dibujo sigue al real (como en el banco): el paso opcional con el
+  aparato de verdad es girar el suyo.
+
+### 14.4 Las partes de instrumento
+
+```
+contenido/lecciones11/instrumentos.yaml            # el manifiesto: partes (brymen, fnirsi), su título y sus lecciones
+contenido/lecciones11/<parte>/<label>.yaml         # una lección: «leccion: brymen/brymen-selector»
+```
+
+- Como las consolas (§12), sus lecciones no son secciones del libro: `scripts/instrumentos11.mjs` crea una parte
+  sintética con un h2 por lección del manifiesto, en su orden y con su título. Citan el libro como siempre
+  (`"cap53#221"`), y los hechos de `externas` del manifiesto, con su fuente, como `"<parte>-fuentes#n"`.
+- Se publican con tipo «instrumento» en `libro/lecciones11/partes.json`; la app los mezcla en el índice
+  (`lib/partes-extra.ts`) y el curso «Taller e instrumentos» los pone tras el capítulo 53 (`cursos.ts`). El `label` es la
+  clave del progreso: no lo cambie una vez publicado.
+- Pruebas: `tests/lecciones11-instrumento-unidad.spec.ts` y `tests/lecciones11-brymen-navegador.spec.ts` (grupo
+  `EPA_GRUPO=lecciones11`).
+- El recorrido genérico de las lecciones (`tests/lecciones11-recorrido.spec.ts`) mueve los mandos de un modelo y no
+  pulsa las teclas de un instrumento dibujado: deja fuera las partes de `PARTES_INSTRUMENTO`. Sus recorridos son
+  `tests/brymen23/logica-node.ts` y `tests/fnirsi23/logica-node.ts` (cada tarjeta de explorar, empezada como la empieza
+  su vista, no está cumplida al principio y su «solucion» la cumple), más las pruebas de navegador de cada parte.

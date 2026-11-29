@@ -358,8 +358,9 @@ test.describe('por qué no (sin navegador)', () => {
       }
     }
     // 2697 in 1.0; 1.1 adds the review questions of the book expansions (contenido/ampliaciones11/*/repaso.json);
-    // 1.2 (book 4.1): those are the book's own, plus the self-assessment of cap55, cap56, cap57, apK and 39.x
-    expect(total).toBe(2865);
+    // 1.2 (book 4.1): those are the book's own, plus the self-assessment of cap55, cap56, cap57, apK and 39.x;
+    // 2.3 (book 4.2): + the three choice questions of appendix L's self-assessment (3 wrong options each)
+    expect(total).toBe(2874);
     expect(libroN).toBeGreaterThan(100);
   });
 
@@ -388,8 +389,9 @@ test.describe('por qué no (sin navegador)', () => {
     // review 10d: 10 more rejected (no subject out of context, or arguing for the option); 5 shown with the one before.
     // 1.2 (book 4.1): the 46 new proposals reviewed, 6 approved (2 with the sentence before) and 40 rejected with an
     // own explanation of the misconception («propio»)
+    // 2.3 (book 4.2): one more proposal, for appendix L (apL-01), rejected with its own explanation
     expect(aprobadas).toBe(135);
-    expect(Object.keys(curado.pares).length).toBe(431);
+    expect(Object.keys(curado.pares).length).toBe(432);
   });
 
   test('1.2: cada explicación propia de la revisión sale tal cual, solo en una frase rechazada', () => {
@@ -412,8 +414,9 @@ test.describe('por qué no (sin navegador)', () => {
       }
     }
     expect(propias).toBe(Object.values(curado.pares).filter((x) => x.propio != null).length);
-    expect(propias).toBe(40);
-    expect(J<{ propio: { repaso: number } }>('porque/indice.json').propio.repaso).toBe(40);
+    // (2.3: + apL-01, option 2)
+    expect(propias).toBe(41);
+    expect(J<{ propio: { repaso: number } }>('porque/indice.json').propio.repaso).toBe(41);
   });
 
   test('ninguna frase aprobada empieza por un pronombre sin su sujeto (salvo con la frase anterior)', () => {

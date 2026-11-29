@@ -1,5 +1,5 @@
 // 1.0 «todos los ejercicios del libro resolubles en la app»: content and checker tests that need no browser.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejercicios10.config.ts tests/ejercicios10-contenido.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejercicios10 npx playwright test tests/ejercicios10-contenido.spec.ts
 // (the configuration builds and serves the app first; these tests only read web/public/libro/ and import lib/ modules)
 //  * every exercise and problem of the book: a statement, a check (numeric fields or structured questions) or a
 //    self-assessment, and a development (the book's solution); every question well formed and its own right answer
@@ -115,8 +115,9 @@ function respuestaMala(p: Pregunta): string {
 test('cada ejercicio y problema del libro tiene enunciado, comprobación o autoevaluación y desarrollo', () => {
   // (the book's own: the new exercises and the expansions' ones, «Aún no en el libro», have their own tests)
   const items = (Object.entries(ej.items) as [string, any][]).filter(([, it]) => !it.nuevo && !it.ampliacion);
-  // 486 in 1.0; 1.2 (book 4.1): 637, with the 1.1 expansions, the 30 new exercises of 4.0 and the 4.1 additions
-  expect(items.length).toBe(637);
+  // 486 in 1.0; 1.2 (book 4.1): 637, with the 1.1 expansions, the 30 new exercises of 4.0 and the 4.1 additions;
+  // 2.3 (book 4.2): 645, with the eight of appendix L
+  expect(items.length).toBe(645);
   expect(ej.version).toBe(2);
   // every exercise block item and every problem of the parts is in ejercicios.json (none forgotten)
   const delLibro = new Set<string>();
@@ -153,7 +154,7 @@ test('cada ejercicio y problema del libro tiene enunciado, comprobación o autoe
     }
   }
   expect(sinAlgo).toEqual([]);
-  expect(auto + autoev).toBe(637);
+  expect(auto + autoev).toBe(645);
   expect(auto).toBeGreaterThanOrEqual(300);
 });
 

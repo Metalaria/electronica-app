@@ -1,0 +1,192 @@
+# Lección 2.3 de la sección L.7 «La Carga del Instrumento» (apL). Formato: contenido/lecciones11/GUIA.md (§13.3
+# objetivo, §10.2 simular con el circuito, §10.6 banco). El ejemplo del libro: el divisor de la práctica 1 con
+# R₁ = R₂ = 1 MΩ y 9 V (4,5 V y 500 kΩ de Thévenin) medido con 1 MΩ (sonda ×1: 3,00 V) y con 10 MΩ (Brymen o sonda
+# ×10: 4,29 V). El instrumento es la carga del esquema `divisor` (pieza `carga`, con su interruptor). La prueba de banco
+# del libro, «si la lectura cambia al pasar de ×1 a ×10, el instrumento está cargando el nodo», se hace con el mando de
+# la sonda, y con el lado del divisor se busca un nodo donde ese cambio ya no se nota (Δ en tanto por ciento, del
+# modelo). La ficha 1 del cuaderno es la misma medida. Una pregunta de opciones: la capacidad en alterna.
+leccion: apL/sec-L.7
+
+libro:
+  55: "Un instrumento conectado a un nodo forma un divisor con la impedancia que el circuito presenta en ese nodo"
+  56: 'V_("leída") = V_("Th")'
+  57: "Impedancia de entrada de los instrumentos del banco"
+  58: "si la lectura cambia al pasar de ×1 a ×10, el instrumento está cargando el nodo"
+  59: "En alterna, la capacidad de la sonda pesa más que su resistencia"
+
+modelo:
+  valores:
+    V_in: { sim: "V_{in}", nombre: "tensión de la pila", unidad: V, valor: 9 }
+    R_d: { sim: "R", nombre: "cada resistencia del divisor", unidad: Ω, valor: 1000000 }
+    R_e: { sim: "R_{ent}", nombre: "resistencia de entrada del instrumento", unidad: Ω, valor: 1000000 }
+    on: { tipo: interruptor, nombre: "instrumento conectado", valor: 0 }
+  calculos:
+    V_th: { expr: "V_in/2", sim: "V_{Th}", nombre: "tensión del nodo sin instrumento", unidad: V }
+    R_th: { expr: "par(R_d, R_d)", sim: "R_{Th}", nombre: "resistencia de Thévenin del nodo", unidad: Ω }
+    V_l: { si: on, entonces: "V_in*par(R_d, R_e)/(R_d + par(R_d, R_e))", sino: "V_in/2", sim: "V_{leída}", nombre: "lectura", unidad: V }
+    I: { si: on, entonces: "V_in/(R_d + par(R_d, R_e))", sino: "V_in/(2*R_d)", sim: "I", nombre: "corriente de la pila", unidad: A }
+    V_x1: { expr: "V_th*1000000/(R_th + 1000000)", sim: "V_{×1}", nombre: "lectura con 1 MΩ", unidad: V }
+    V_x10: { expr: "V_th*10000000/(R_th + 10000000)", sim: "V_{×10}", nombre: "lectura con 10 MΩ", unidad: V }
+    d_pct: { expr: "(V_x10 - V_x1)/V_x10*100", sim: "Δ", nombre: "cambio de la lectura al pasar de ×1 a ×10", unidad: "%", cifras: 2 }
+
+tarjetas:
+  - id: explore-conectar
+    tipo: explorar
+    titulo: "El instrumento forma parte"
+    texto: "El divisor de dos resistencias de 1 MΩ con 9 V: el punto medio tiene 4,5 V. Conecte el 2C53T con la sonda en ×1 y mire la lectura."
+    libro: [55, 58]
+    fijar: { V_in: 9, R_d: 1000000, R_e: 1000000 }
+    widget:
+      tipo: circuito
+      esquema: divisor
+      piezas: { fuente: V_in, arriba: R_d, abajo: R_d, carga: R_e, interruptor: on }
+      lectura: { valor: V_l, rotulo: "Lectura" }
+      corriente: I
+      mide: { salida: V_l, corriente: I }
+      mandos:
+        - { valor: on, tipo: conectar, boton: "Conectar la sonda en ×1" }
+    objetivo:
+      condiciones:
+        - { valor: on, min: 1, rotulo: "Sonda conectada" }
+      logrado: "De 4,5 V a {{V_l}}: el megaohmio de la entrada forma un divisor con los 500 kΩ del nodo."
+      pistas:
+        - { texto: "Conecte la sonda." }
+    escalera: ["Conecte el instrumento con el botón."]
+    solucion: "Conectada, la lectura cae a 3,00 V."
+    comprobar:
+      - { con: { on: 1 }, V_l: 3.0, R_th: 500000 }
+
+  - id: simule-brymen
+    tipo: simular
+    titulo: "Prediga la lectura del Brymen"
+    texto: "En el mismo punto medio mide ahora el Brymen, con 10 MΩ de entrada. ¿Qué lee?"
+    libro: [56, 57]
+    fijar: { V_in: 9, R_d: 1000000, R_e: 10000000, on: 1 }
+    widget:
+      tipo: circuito
+      esquema: divisor
+      piezas: { fuente: V_in, arriba: R_d, abajo: R_d, carga: R_e, interruptor: on }
+      lectura: { valor: V_l, rotulo: "Lectura" }
+      mide: { salida: V_l }
+      ocultar: true
+      mandos: []
+    simular:
+      objetivo: V_l
+      unidad: V
+      tol: 0.01
+      rotulo: "Lectura del Brymen"
+      medida: salida
+      errores:
+        - { expr: "V_th", texto: "Esos 4,5 V son los del nodo sin nadie: el Brymen también toma corriente." }
+        - { expr: "V_x1", texto: "Eso es con 1 MΩ, la sonda en ×1. El Brymen tiene diez veces más." }
+    exito: "4,29 V, un 4,8 % menos que 4,5 V. El 2C53T con la sonda en ×10, también de 10 MΩ, lee lo mismo."
+    escalera:
+      - "El nodo es una fuente de 4,5 V con 500 kΩ; el Brymen, 10 MΩ de carga."
+    solucion: "4,5 × 10/10,5 = 4,29 V."
+    comprobar:
+      - { V_l: 4.286, V_th: 4.5, V_x1: 3.0, tol: 0.002 }
+
+  - id: explore-x1-x10
+    tipo: explorar
+    titulo: "La prueba sin calcular"
+    texto: "Con la sonda conectada, pase de ×1 a ×10 y mire si la lectura cambia."
+    libro: [58]
+    fijar: { V_in: 9, R_d: 1000000, on: 1 }
+    inicio: { R_e: 1000000 }
+    widget:
+      tipo: circuito
+      esquema: divisor
+      piezas: { fuente: V_in, arriba: R_d, abajo: R_d, carga: R_e, interruptor: on }
+      lectura: { valor: V_l, rotulo: "Lectura" }
+      corriente: I
+      mide: { salida: V_l, corriente: I }
+      mandos:
+        - { valor: R_e, rotulo: "Sonda", lista: [1000000, 10000000], nombres: ["En ×1", "En ×10"] }
+    objetivo:
+      condiciones:
+        - { valor: R_e, min: 10000000, rotulo: "Lectura: {{V_l}}" }
+      logrado: "De 3,00 a 4,29 V: la lectura cambia, así que el instrumento carga el nodo. No son diez veces: no es el factor de sonda."
+      pistas:
+        - { texto: "Pase la sonda a ×10." }
+    escalera: ["La entrada pasa de 1 MΩ a 10 MΩ."]
+    solucion: "Sonda en ×10: 4,29 V."
+
+  - id: explore-nodo
+    tipo: explorar
+    titulo: "Un nodo que no se deja cargar"
+    texto: "Cambie las dos resistencias del divisor hasta que pasar de ×1 a ×10 apenas cambie la lectura."
+    libro: [55, 58]
+    fijar: { V_in: 9, on: 1, R_e: 1000000 }
+    inicio: { R_d: 1000000 }
+    widget:
+      tipo: circuito
+      esquema: divisor
+      piezas: { fuente: V_in, arriba: R_d, abajo: R_d, carga: R_e, interruptor: on }
+      lectura: { valor: V_l, rotulo: "Lectura con la sonda en ×1" }
+      datos:
+        - { valor: d_pct, rotulo: "Cambio de ×1 a ×10: {{d_pct}}" }
+      corriente: I
+      mide: { salida: V_l, corriente: I }
+      mandos:
+        - { valor: R_d, rotulo: "Cada resistencia", lista: [10000, 100000, 1000000] }
+    objetivo:
+      condiciones:
+        - { valor: d_pct, max: 1, rotulo: "Cambio de ×1 a ×10: {{d_pct}}" }
+      logrado: "Con {{R_d}} en cada lado, el cambio es de {{d_pct}}: la carga es despreciable frente a todo lo demás."
+      pistas:
+        - { texto: "Aún cambia: baje las resistencias, y con ellas la impedancia del nodo." }
+    escalera: ["Cuanto menor es la impedancia del nodo, menos le pesa el megaohmio de la entrada."]
+    solucion: "Con resistencias de 10 kΩ."
+    comprobar:
+      - { con: { R_d: 10000 }, R_th: 5000 }
+
+  - id: alterna
+    tipo: pregunta
+    titulo: "En alterna"
+    texto: "Una señal de alterna en un nodo de impedancia alta. ¿Qué parte de la sonda pesa más?"
+    libro: [57, 59]
+    widget:
+      tipo: circuito
+      esquema: divisor
+      piezas: { fuente: V_in, arriba: R_d, abajo: R_d, carga: R_e, interruptor: on }
+      lectura: { valor: V_l, rotulo: "Lectura" }
+      mide: { salida: V_l }
+    opciones:
+      - texto: "Su capacidad: forma un paso bajo con el nodo"
+        bien: true
+        porque: "Con la impedancia del nodo da un paso bajo de frecuencia de corte 1/(2π·R·C): las frecuencias altas se pierden."
+      - texto: "Su resistencia de entrada"
+        porque: "En continua manda la resistencia; en alterna pesa más la capacidad."
+      - texto: "Ninguna: en alterna la sonda no carga"
+        porque: "Carga igual: con su capacidad, y más cuanto mayor es la frecuencia."
+    escalera:
+      - "Además de su resistencia, la sonda tiene unos picofaradios de capacidad."
+    solucion: "La capacidad: un paso bajo con la impedancia del nodo."
+
+  - id: banco-carga
+    tipo: banco
+    titulo: "Mídalo en su banco"
+    texto: "Monte el divisor de dos resistencias de 1 MΩ con 9 V y mida el punto medio con el Brymen."
+    libro: [58]
+    fijar: { V_in: 9, R_d: 1000000, R_e: 10000000, on: 1 }
+    banco:
+      piezas: ["Pila de 9 V", "Dos resistencias de 1 MΩ", "Brymen BM869s en V⎓", "FNIRSI 2C53T con su sonda"]
+      medir: "La tensión del punto medio con el Brymen. Luego, con el 2C53T en ×1 y en ×10."
+      esperado: V_l
+      unidad: V
+      tol: 0.07
+      consejos:
+        - { cuando: { valor: desviacion, mayor: 0.07 }, texto: "Más de lo esperado: mida la pila y las dos resistencias; sus tolerancias también cuentan." }
+        - { cuando: { valor: desviacion, menor: -0.07 }, texto: "Menos de lo esperado: ¿la pila está baja? ¿El Brymen está en V⎓?" }
+        - { texto: "Ahora con el 2C53T: si la lectura cambia al pasar de ×1 a ×10, el instrumento carga el nodo." }
+      ficha: { n: 1, titulo: "El voltímetro forma parte del circuito" }
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: [55, 56, 58, 59]
+    ideas:
+      - { titulo: "Un divisor.", texto: "El instrumento y la impedancia del nodo: V_{Th}·R_{ent}/(R_{Th} + R_{ent})." }
+      - { titulo: "La prueba.", texto: "Si la lectura cambia al pasar de ×1 a ×10, el instrumento carga el nodo." }
+      - { titulo: "No es el factor.", texto: "La carga no da diez veces exactas: depende del nodo." }
+      - { titulo: "En alterna.", texto: "Pesa la capacidad de la sonda." }

@@ -2,10 +2,11 @@
 // ordered list of chapters (part ids `capNN` of the generated content — the file numbering, not the printed one: cap15
 // is «Capítulo 14», and the chapters new since 4.0 have the next free numbers, cap55 «Capítulo 31», cap56 «Capítulo 34»,
 // cap57 «Capítulo 54»); its lessons are the sections (h2) of those chapters, in order, each one a lesson. A course may
-// also list an appendix (apK) whose sections are lessons too.
+// also list an appendix (apK, apL) whose sections are lessons too.
 // Pure module (types only): the tests import it to check that every chapter is mapped.
 
 import type { Indice, Seccion } from '../tipos';
+import { PARTES_INSTRUMENTO } from '../partes-extra';
 
 export interface Curso {
   id: string;
@@ -37,7 +38,10 @@ export const CURSOS: Curso[] = [
   { id: 'potencia', nombre: 'Potencia y energía', descripcion: 'Componentes de potencia, convertidores, máquinas eléctricas y accionamientos, baterías y una fuente de alimentación completa.', partes: cap(10, 33, 56, 39, 50) },
   { id: 'senales', nombre: 'Señales, RF y comunicaciones', descripcion: 'Señales y sistemas, control y comunicaciones, radiofrecuencia, optoelectrónica y una radio definida por software.', partes: cap(30, 31, 36, 45, 52) },
   { id: 'sensores', nombre: 'Sensores y microcontroladores', descripcion: 'Arduino, Raspberry Pi, sensores, acondicionamiento de señal y una estación de medida.', partes: cap([17, 20], 35, 49) },
-  { id: 'taller', nombre: 'Taller e instrumentos', descripcion: 'Esquemas, soldadura, protoboard, el osciloscopio, instrumentación y reparación.', partes: cap([11, 13], 15, 21, 22, 47, 53) },
+  // (2.3: appendix L of book 4.2, «Tu Banco de Trabajo» — the bench's two instruments for real, key by key, and what a
+  // reading is worth — closes the workshop course, after diagnosis and repair, as appendix K closes the digital one;
+  // brymen23: before it, the hands-on lessons of the two instruments, parts «brymen» and «fnirsi» — lib/partes-extra.ts)
+  { id: 'taller', nombre: 'Taller e instrumentos', descripcion: 'Esquemas, soldadura, protoboard, el osciloscopio, instrumentación, reparación y su banco de trabajo.', partes: [...cap([11, 13], 15, 21, 22, 47, 53), ...PARTES_INSTRUMENTO, 'apL'] },
   { id: 'placas', nombre: 'Diseño de placas', descripcion: 'Circuito impreso avanzado, integridad de señal y diseño para fabricación.', partes: cap(40, 41, 46) },
   // (1.2: the robotics chapter of 4.1, cap57, printed 54 after the SDR, only here: it is a whole system — arms and
   // mobile robots, kinematics, drives, sensors and programming — rather than power electronics)
@@ -107,7 +111,8 @@ export function verificarCursos(indice: Indice): Verificacion {
   const usados = new Map<string, string[]>();
   // (1.2: a course of parts that are not book chapters, «Consolas por dentro», is checked against its own parts
   // file — lib/partes-extra.ts — not against the book's index)
-  for (const c of CURSOS) if (!c.unidades) for (const p of c.partes) usados.set(p, [...(usados.get(p) ?? []), c.id]);
+  // (2.3: nor the instruments' hands-on parts of «Taller e instrumentos»: lib/partes-extra.ts)
+  for (const c of CURSOS) if (!c.unidades) for (const p of c.partes) if (!PARTES_INSTRUMENTO.includes(p)) usados.set(p, [...(usados.get(p) ?? []), c.id]);
   const capitulos = Object.entries(indice.partes)
     .filter(([, i]) => i.tipo === 'capitulo')
     .map(([id]) => id);

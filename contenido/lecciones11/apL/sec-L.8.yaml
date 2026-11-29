@@ -1,0 +1,191 @@
+# Lección 2.3 de la sección L.8 «Ancho de Banda, Muestreo y Tiempo de Subida» (apL). Formato:
+# contenido/lecciones11/GUIA.md (§13.3 objetivo, §10.2 simular, §10.5 ajuste, §13.5 marcar). Solo el ancho de banda y
+# el tiempo de subida (bloque 62): t_r = 0,35/BW, 7 ns con los 50 MHz del 2C53T, unos 58 ns con la sonda en ×1 (unos
+# 6 MHz), y la suma en cuadratura (un flanco de 10 ns se ve de unos 12 ns en ×10 y de unos 60 ns en ×1). El flanco
+# visto se dibuja como en la práctica 10 (cap22/sec-22.11): una exponencial de primer orden con su t_r (τ = t_r/2,197).
+# La regla de los tres del bloque 65 se trabaja solo en su primera condición (el instrumento tres veces más rápido).
+# Se deja fuera a propósito (pendiente de decisión del propietario, ENCARGO_23) el párrafo del muestreo (bloque 63:
+# la frecuencia de muestreo interna del aparato no está comprobada). Una pregunta de opciones: qué se mide en ×1.
+leccion: apL/sec-L.8
+
+libro:
+  61: "Tres límites del osciloscopio deciden si un flanco o una señal rápida se ven como son"
+  62: "un flanco de 10 ns se ve de √(10² + 7²) ≈ 12 ns con la sonda en ×10 y de unos 60 ns en ×1, donde lo que se mide es ya la sonda"
+  65: "el flanco que se ve es el de la señal solo si el instrumento (con su sonda) es tres veces más rápido"
+  "cap22#269": "cuyo tiempo de subida del 10 al 90 % vale"
+
+modelo:
+  valores:
+    t_s: { sim: "t_{señal}", nombre: "tiempo de subida de la señal", unidad: s, valor: 0.00000001 }
+    x10: { sim: "sonda", nombre: "sonda en ×10", unidad: "", valor: 0 }
+    BW_o: { sim: "BW", nombre: "ancho de banda del 2C53T", unidad: Hz, valor: 50000000 }
+    BW_p: { sim: "BW_{×1}", nombre: "ancho de banda de la sonda en ×1", unidad: Hz, valor: 6000000 }
+    BW_a: { sim: "BW", nombre: "ancho de banda de otro instrumento", unidad: Hz, valor: 50000000 }
+  calculos:
+    t_o: { expr: "0.35/BW_o", sim: "t_{r}", nombre: "tiempo de subida del 2C53T", unidad: s }
+    t_p: { expr: "0.35/BW_p", sim: "t_{×1}", nombre: "tiempo de subida de la sonda en ×1", unidad: s }
+    t_x: { expr: "x10*t_o + (1 - x10)*sqrt(t_p^2 + t_o^2)", sim: "t_{instrumento}", nombre: "tiempo de subida del instrumento con su sonda", unidad: s }
+    t_m: { expr: "sqrt(t_s^2 + t_x^2)", sim: "t_{medido}", nombre: "tiempo de subida que se ve", unidad: s }
+    t_90: { expr: "t_m/2.197*ln(10)", sim: "t_{90}", nombre: "llegada al 90 % del flanco visto", unidad: s }
+    t_a: { expr: "0.35/BW_a", sim: "t_{r}", nombre: "tiempo de subida del otro instrumento", unidad: s }
+    r_3: { expr: "t_s/t_a", sim: "t_{señal}/t_{r}", nombre: "veces que el instrumento es más rápido que el flanco", unidad: "", cifras: 2 }
+
+tarjetas:
+  - id: explore-sonda
+    tipo: explorar
+    titulo: "Un flanco de 10 ns"
+    texto: "Un flanco de 10 ns, visto con el 2C53T. Elija la posición de la sonda con la que lo que se ve se parece a la señal."
+    libro: [61, 62]
+    inicio: { x10: 0 }
+    widget:
+      tipo: grafica
+      x: { id: t, min: 0, max: 0.0000002, unidad: s, rotulo: "t" }
+      y: { min: 0, max: 1.1, unidad: "", rotulo: "fracción del salto" }
+      curvas:
+        - { expr: "1 - exp(-t/(t_s/2.197))", color: tinta, rotulo: "la señal", discontinua: true }
+        - { expr: "1 - exp(-t/(t_m/2.197))", color: naranja, rotulo: "lo que se ve" }
+      lectura: { valor: t_m, rotulo: "Tiempo de subida que se ve" }
+      mandos:
+        - { valor: x10, rotulo: "Sonda", lista: [0, 1], nombres: ["En ×1", "En ×10"] }
+    objetivo:
+      condiciones:
+        - { valor: t_m, max: 0.000000013, rotulo: "Se ve: {{t_m}}" }
+      logrado: "En ×10, unos 12 ns: casi el flanco. En ×1 se veían unos 60 ns: lo que se medía era la sonda."
+      pistas:
+        - { texto: "En ×1 la sonda tiene unos 6 MHz: pruebe la otra posición." }
+    escalera: ["La sonda en ×1 es mucho más lenta que el aparato."]
+    solucion: "Sonda en ×10."
+    comprobar:
+      - { con: { x10: 1 }, t_m: 0.0000000122, tol: 0.01 }
+      - { con: { x10: 0 }, t_m: 0.0000000596, tol: 0.01 }
+
+  - id: simule-x10
+    tipo: simular
+    titulo: "Prediga el flanco en ×10"
+    texto: "El 2C53T, de 50 MHz, tiene un tiempo de subida de 7 ns. ¿De cuánto se verá un flanco de 10 ns con la sonda en ×10?"
+    libro: [62]
+    fijar: { x10: 1, t_s: 0.00000001 }
+    simular:
+      objetivo: t_m
+      unidad: s
+      tol: 0.03
+      rotulo: "Tiempo de subida que se ve"
+      errores:
+        - { expr: "t_s + t_o", texto: "Ha sumado los dos tiempos: se suman en cuadratura, la raíz de la suma de sus cuadrados." }
+        - { expr: "t_o", texto: "Ese es el del instrumento solo: falta el de la señal." }
+        - { expr: "t_s", texto: "Ese es el de la señal: el instrumento también tarda." }
+    exito: "√(10² + 7²) ≈ 12 ns: algo más lento que la señal, pero se reconoce."
+    escalera:
+      - "t_{medido} = √(t_{señal}² + t_{instrumento}²)."
+    solucion: "√(10² + 7²) ≈ 12 ns."
+    comprobar:
+      - { t_o: 0.000000007, t_m: 0.0000000122, tol: 0.01 }
+
+  - id: simule-x1
+    tipo: simular
+    titulo: "Y en ×1"
+    texto: "Con la sonda en ×1, de unos 6 MHz, ¿de cuánto se verá el mismo flanco de 10 ns?"
+    libro: [62]
+    fijar: { x10: 0, t_s: 0.00000001 }
+    simular:
+      objetivo: t_m
+      unidad: s
+      tol: 0.02
+      rotulo: "Tiempo de subida que se ve"
+      errores:
+        - { expr: "sqrt(t_s^2 + t_o^2)", texto: "Eso es con la sonda en ×10: en ×1 manda su ancho de banda, de unos 6 MHz." }
+        - { expr: "t_s + t_p + t_o", texto: "Ha sumado los tiempos: van en cuadratura." }
+    exito: "Unos 60 ns: el flanco de 10 ns ya no se ve; lo que se mide es la sonda."
+    escalera:
+      - "La sonda en ×1 da 0,35/6 MHz, unos 58 ns; súmela en cuadratura con el aparato y con la señal."
+    solucion: "√(58² + 7² + 10²) ≈ 60 ns."
+    comprobar:
+      - { t_p: 0.0000000583, t_m: 0.0000000596, tol: 0.01 }
+
+  - id: marque-90
+    tipo: marcar
+    titulo: "Donde llega al 90 %"
+    texto: "El flanco de 10 ns visto con la sonda en ×1. Marque en la curva dónde llega al 90 % del salto."
+    libro: [62, "cap22#269"]
+    fijar: { x10: 0, t_s: 0.00000001 }
+    widget:
+      tipo: grafica
+      x: { id: t, min: 0, max: 0.0000002, unidad: s, rotulo: "t" }
+      y: { min: 0, max: 1.1, unidad: "", rotulo: "fracción del salto" }
+      curvas:
+        - { expr: "1 - exp(-t/(t_m/2.197))", color: naranja, rotulo: "lo que se ve" }
+        - { expr: "1 - exp(-t/(t_s/2.197))", color: tinta, rotulo: "la señal", discontinua: true }
+      mandos: []
+    marcar:
+      modo: x
+      curva: 0
+      x: "t_90"
+      tol: 0.04
+      inicio: { x: 0.000000015, y: 0.5 }
+      rotulo: "El 90 %"
+    pistas:
+      - { cuando: { valor: marca_x, menor: 0.00000005 }, texto: "Ahí llega la señal, no lo que se ve: más a la derecha." }
+      - { texto: "Ahí ya ha pasado del 90 %: más a la izquierda." }
+    escalera:
+      - "Busque en la curva naranja el 90 % de la altura del salto."
+    solucion: "Hacia los 62 ns: mucho después que la señal."
+    comprobar:
+      - { t_90: 0.0000000625, tol: 0.01 }
+
+  - id: ajuste-tres
+    tipo: ajuste
+    titulo: "Tres veces más rápido"
+    texto: "Para ver el flanco de 10 ns como es, el instrumento con su sonda debe ser tres veces más rápido. Suba el ancho de banda hasta conseguirlo."
+    libro: [65]
+    fijar: { t_s: 0.00000001 }
+    inicio: { BW_a: 50000000 }
+    widget:
+      tipo: grafica
+      x: { id: t, min: 0, max: 0.00000005, unidad: s, rotulo: "t" }
+      y: { min: 0, max: 1.1, unidad: "", rotulo: "fracción del salto" }
+      curvas:
+        - { expr: "1 - exp(-t/(t_s/2.197))", color: tinta, rotulo: "la señal", discontinua: true }
+        - { expr: "1 - exp(-t/(sqrt(t_s^2 + t_a^2)/2.197))", color: naranja, rotulo: "lo que se ve" }
+      lectura: { valor: t_a, rotulo: "Tiempo de subida del instrumento" }
+      mandos:
+        - { valor: BW_a, min: 50000000, max: 200000000, paso: 5000000, rotulo: "Ancho de banda" }
+    ajuste:
+      valor: r_3
+      min: 3
+      rotulo: "Veces más rápido que el flanco"
+      escala: { min: 0, max: 6 }
+      bajo: "Aún no es tres veces más rápido: suba el ancho de banda."
+      dentro: "Tres veces más rápido: lo que se ve es, casi, el flanco de la señal."
+
+  - id: que-se-mide
+    tipo: porque
+    titulo: "¿Qué se mide en ×1?"
+    texto: "Al pasar la sonda de ×10 a ×1, el mismo flanco se ve unas cinco veces más lento. ¿Qué se está midiendo?"
+    libro: [62]
+    widget:
+      tipo: grafica
+      x: { id: t, min: 0, max: 0.0000002, unidad: s, rotulo: "t" }
+      y: { min: 0, max: 1.1, unidad: "", rotulo: "fracción del salto" }
+      curvas:
+        - { expr: "1 - exp(-t/(t_m/2.197))", color: naranja, rotulo: "lo que se ve" }
+      mandos: []
+    opciones:
+      - texto: "La sonda: en ×1 es ella la que limita"
+        bien: true
+        porque: "Con unos 6 MHz, sus 58 ns dominan la suma en cuadratura: el flanco de 10 ns ya no se distingue."
+      - texto: "Que el flanco se ha vuelto más lento"
+        porque: "La señal no ha cambiado: solo la posición de la sonda."
+      - texto: "Un error de la base de tiempos"
+        porque: "La base de tiempos es la misma; lo que cambia es el ancho de banda de la sonda."
+    escalera:
+      - "¿Qué ancho de banda tiene la sonda en ×1?"
+    solucion: "La sonda: en ×1 su ancho de banda limita la medida."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: [61, 62, 65]
+    ideas:
+      - { titulo: "t_{r} = 0,35/BW.", texto: "Con los 50 MHz del 2C53T, 7 ns; con la sonda en ×1, unos 58 ns." }
+      - { titulo: "En cuadratura.", texto: "Un flanco de 10 ns se ve de unos 12 ns en ×10 y de unos 60 ns en ×1." }
+      - { titulo: "Tres veces.", texto: "Lo que se ve es el flanco de la señal si el instrumento es tres veces más rápido." }
