@@ -4,7 +4,7 @@
 // meter in parallel, resistance with the supply on…), and every reading the summary compares is one of the
 // practice's checks (practicas.ts `comprobaciones`, the book's expected values). Tolerances of a typed reading
 // against the simulated instrument follow the instrument: the Brymen shows five digits (three are enough), the
-// 2C53T has 8 bits (a step is 1/32 of a division, plus 1–2 mV of noise), its cursors move by 0,04 div and its
+// 2C53T has 8 bits (a step is 1/25 of a division, plus 1–2 mV of noise), its cursors move by 0,04 div and its
 // FFT is read on a 10 dB/div grid. Ids of labs and steps are stored (progress, XP): never rename them.
 
 import type { Banco } from '../banco.svelte.ts';
@@ -53,7 +53,9 @@ export function cruceS(b: Banco, k: 0 | 1, nivel: number, subida = true, desdeS 
     if (v > max) max = v;
     if (v < min) min = v;
   }
-  const h = 0.1 * (max - min);
+  // (2.3: the hysteresis never reaches the trace's extremes: with a 10 % or 90 % level, arming at exactly the lowest
+  // or highest sample depended on where the noise put that one sample, once the converter has 25 levels a division)
+  const h = Math.min(0.1 * (max - min), Math.abs(nivel - min) / 2, Math.abs(max - nivel) / 2);
   let armado = false;
   for (let i = 1; i < y.length; i++) {
     const a = y[i - 1]!;
@@ -159,15 +161,16 @@ function rBase(min: number, max: number, texto: string): Requisito {
   return r((b) => b.fnirsi.sDiv >= min * 0.999 && b.fnirsi.sDiv <= max * 1.001, `Ajuste la base de tiempos a <strong>${texto}</strong> (◄ ► en el osciloscopio; si no la cambian, pulse SELECT hasta que vuelvan a las escalas).`);
 }
 
-const rPrm = r((b) => b.fnirsi.prm, 'Active las medidas automáticas con <strong>PRM</strong>.');
+// (2.3, FNIRSI's manual: PRM held shows or hides the measurements; short, it opens the grid where they are chosen)
+const rPrm = r((b) => b.fnirsi.prm, 'Muestre las medidas automáticas: <strong>PRM</strong> mantenida (corta, abre la rejilla donde se eligen).');
 const rCorre = r((b) => b.fnirsi.run || b.fnirsi.esperando, 'El osciloscopio está parado (STOP): pulse <strong>RUN/STOP</strong> para que adquiera.');
 const rNoRecorta = (k: 0 | 1) =>
   r((b) => !b.fnirsi.captura?.recortado[k], `La señal de ${nombreCh(k)} se sale de la pantalla y las medidas fallan sin avisar: suba los V/div (▲ ▼) o pulse AUTO.`);
-const rSinMates = r((b) => b.fnirsi.mates === 'no' && !b.fnirsi.xy, 'Quite Math y X-Y (MENU): este paso se mira en la pantalla normal, tensión frente a tiempo.');
+const rSinMates = r((b) => b.fnirsi.mates === 'no' && !b.fnirsi.xy, 'Quite la FFT (fila FFT del panel CH1 o CH2), Math y X-Y (MENU): este paso se mira en la pantalla normal, tensión frente a tiempo.');
 
 function rDisparo(fuente: 0 | 1, subida = true): Requisito[] {
   return [
-    r((b) => b.fnirsi.disparo.fuente === fuente, `El disparo está en ${nombreCh(fuente === 0 ? 1 : 0)}: póngalo en <strong>${nombreCh(fuente)}</strong> (TRIGGER → Fuente) para que la imagen quede quieta en el mismo punto.`),
+    r((b) => b.fnirsi.disparo.fuente === fuente, `El disparo está en ${nombreCh(fuente === 0 ? 1 : 0)}: póngalo en <strong>${nombreCh(fuente)}</strong> (TRIGGER → Canal) para que la imagen quede quieta en el mismo punto.`),
     r((b) => b.fnirsi.disparo.subida === subida, `Dispare con el flanco de <strong>${subida ? 'subida' : 'bajada'}</strong> (TRIGGER → Flanco).`),
   ];
 }
@@ -212,14 +215,14 @@ const rSenal = (k: 0 | 1) => r((b) => !!b.fnirsi.captura?.y[k], `La pantalla aú
 // ------------------------------------------------------------------ readings
 
 const TRES_CIFRAS = 'basta con tres cifras; el Brymen da cinco y la última baila';
-const OCHO_BITS = 'el 2C53T tiene 8 bits: un escalón es 1/32 de división y su ruido mueve uno o dos';
+const OCHO_BITS = 'el 2C53T tiene 8 bits: un escalón es 1/25 de división y su ruido mueve uno o dos';
 
 function lBm(que: string, unidad: string, libro?: string, medir: (b: Banco) => number | null = brymen): LecturaLab {
   return { que, unidad, medir, tol: { rel: 0.005 }, porqueTol: TRES_CIFRAS, libro };
 }
 function lPrm(k: 0 | 1, campo: 'vpp' | 'vmax' | 'vmin' | 'vrms' | 'f' | 'ciclo', que: string, libro?: string): LecturaLab {
   const medir = (b: Banco) => prm(b, k, campo);
-  if (campo === 'f') return { que, unidad: 'Hz', medir, tol: { rel: 0.02 }, porqueTol: 'PRM da cuatro cifras y el recuento de flancos en 1 000 puntos baila un poco', libro };
+  if (campo === 'f') return { que, unidad: 'Hz', medir, tol: { rel: 0.02 }, porqueTol: 'PRM da cuatro cifras y el flanco se sitúa con la resolución de la muestra: baila un poco', libro };
   if (campo === 'ciclo') return { que, unidad: '%', medir, tol: { abs: 1.5 }, porqueTol: 'PRM da una décima y el flanco se sitúa con la resolución de la muestra', libro };
   return { que, unidad: 'V', medir, tol: { rel: 0.03, abs: 0.03 }, porqueTol: OCHO_BITS, libro };
 }
@@ -551,19 +554,18 @@ export const LABORATORIOS: Laboratorio[] = [
       {
         id: 'xy',
         titulo: 'La curva en X-Y',
-        texto: 'Senoide de 50 Hz y 3 V. Pinza de masa en el <strong>cátodo (k)</strong>; CH1 en el ánodo vía el generador (<strong>g</strong>) y CH2 en la masa del circuito, <strong>invertido</strong>; MENU → Pantalla <strong>X-Y</strong>.',
+        texto: 'Senoide de 50 Hz y 3 V. Pinza de masa en el <strong>cátodo (k)</strong>, CH1 en el ánodo vía el generador (<strong>g</strong>) y CH2 en la masa del circuito, que mide −I·R. El 2C53T no invierte canales: la curva sale reflejada. MENU → Pantalla <strong>X-Y</strong>.',
         preparar: { variante: 'p3_xy', alimentado: true, bm: BM_APAGADO },
         requisitos: [
           ...rGen('seno', 50),
           ...rSonda(0, 'g', { masa: 'k', textoMasa: 'cátodo (k)' }),
           ...rSonda(1, '0', { masa: 'k', textoMasa: 'cátodo (k)' }),
-          r((b) => ch(b, 1).invertir, 'Invierta <strong>CH2</strong> (menú de CH2 → Invertir): mide −I·R.'),
           r((b) => b.fnirsi.xy, 'Pase la pantalla a <strong>X-Y</strong> (MENU → Pantalla).'),
         ],
         guia: { fn: { boton: 'select' }, instrumento: 'fnirsi' },
         hazlo: {
           sondas: { ch1: 'g', ch2: '0', masa: 'k' },
-          fn: { modo: 'osc', xy: true, sDiv: 5e-3, ch: [{ on: true, vDiv: 0.1, pos: -3, x10: true }, { on: true, vDiv: 0.5, pos: -3, x10: true, invertir: true }], dds: { forma: 'seno', frecuencia: 50, amplitud: 3, salida: true } },
+          fn: { modo: 'osc', xy: true, sDiv: 5e-3, ch: [{ on: true, vDiv: 0.1, pos: -3, x10: true }, { on: true, vDiv: 0.5, pos: 3, x10: true, invertir: false }], dds: { forma: 'seno', frecuencia: 50, amplitud: 3, salida: true } },
         },
         errores: [{ nombre: 'pinza de masa en la masa del circuito', hacer: { sondas: { masa: '0' } }, pista: 'cátodo' }],
       },
@@ -707,17 +709,17 @@ export const LABORATORIOS: Laboratorio[] = [
       {
         id: 'fft',
         titulo: 'La FFT de la cuadrada',
-        texto: 'Cuadrada de <strong>1 kHz y 3 V</strong> al CH1 (<strong>g</strong>), <strong>1 ms/div</strong> (doce ciclos: resolución de 83 Hz) y MENU → Math → <strong>FFT CH1</strong>.',
+        texto: 'Cuadrada de <strong>1 kHz y 3 V</strong> al CH1 (<strong>g</strong>), <strong>1 ms/div</strong> (doce ciclos) y <strong>CH1 → FFT</strong> en ON. El simulado dibuja dB; el 2C53T real, barras arriba a la izquierda, relativas (la más alta vale 50), sin dB.',
         requisitos: [
           ...rGen('cuadrada', 1000, { textoF: '1 kHz' }),
           ...rSonda(0, 'g'),
           rBase(1e-3, 1e-3, '1 ms/div'),
-          r((b) => b.fnirsi.mates !== 'fft2', 'La FFT es la de CH2, que no tiene señal: elija <strong>FFT CH1</strong>.'),
-          r((b) => b.fnirsi.mates === 'fft1', 'Active la FFT de CH1 (MENU → Math → FFT CH1).'),
+          r((b) => b.fnirsi.mates !== 'fft2', 'La FFT es la de CH2, que no tiene señal: active la de CH1 (<strong>CH1 → FFT</strong>).'),
+          r((b) => b.fnirsi.mates === 'fft1', 'Active la FFT de CH1 (CH1 → FFT en ON).'),
         ],
         guia: { fn: { boton: 'select' }, instrumento: 'fnirsi' },
         hazlo: { sondas: { ch1: 'g', masa: '0' }, fn: { modo: 'osc', ch: [{ on: true, vDiv: 1, pos: -1.5, ac: false, x10: true }, null], sDiv: 1e-3, mates: 'fft1', dds: { forma: 'cuadrada', frecuencia: 1000, amplitud: 3, ciclo: 50, salida: true } } },
-        errores: [{ nombre: 'FFT de CH2', hacer: { fn: { mates: 'fft2' } }, pista: 'FFT CH1' }],
+        errores: [{ nombre: 'FFT de CH2', hacer: { fn: { mates: 'fft2' } }, pista: 'CH1 → FFT' }],
       },
       {
         id: 'h3',
@@ -910,13 +912,13 @@ export const LABORATORIOS: Laboratorio[] = [
       {
         id: 'flanco',
         titulo: 'Un flanco en pantalla',
-        texto: 'CH1 en la salida del 74AC04 (<strong>out</strong>), sonda en <strong>×10</strong>, <strong>10 ns/div</strong>, disparo en CH1 con flanco de subida y nivel a media altura.',
+        texto: 'El Arduino (0 a 5 V) excita el 74AC04. CH1 en su salida (<strong>out</strong>), sonda en <strong>×10</strong>, <strong>10 ns/div</strong>, disparo: flanco de subida, nivel a media altura. El 2C53T real está comprobado de 1 µs a 20 ms/div: a 10 ns/div, esto es el cálculo.',
         requisitos: [
           ...rSonda(0, 'out', { acoplamiento: 'dc' }),
           rX10(0, true),
           rBase(10e-9, 10e-9, '10 ns/div'),
           ...rDisparo(0),
-          r((b) => b.fnirsi.disparo.nivel > 0.5 && b.fnirsi.disparo.nivel < 4.5, 'Ponga el nivel de disparo entre 0,5 y 4,5 V (TRIGGER → Nivel), a media altura del flanco.'),
+          r((b) => b.fnirsi.disparo.nivel > 0.5 && b.fnirsi.disparo.nivel < 4.5, 'Ponga el nivel de disparo entre 0,5 y 4,5 V, a media altura del flanco: SELECT hasta el tercer modo de las flechas y ▲ ▼.'),
           rSinMates,
           rCorre,
           rNoRecorta(0),
@@ -970,10 +972,10 @@ export const LABORATORIOS: Laboratorio[] = [
       {
         id: 'envolvente',
         titulo: 'La portadora y su envolvente',
-        texto: 'CH1 en la señal AM (<strong>am</strong>), CH2 en la salida del demodulador (<strong>o1</strong>), en DC; <strong>200 µs/div</strong> y disparo en <strong>CH2</strong>, el tono, para que la envolvente quede quieta.',
-        requisitos: [...rSonda(0, 'am', { acoplamiento: 'dc' }), ...rSonda(1, 'o1', { acoplamiento: 'dc' }), rBase(200e-6, 200e-6, '200 µs/div'), ...rDisparo(1), rSinMates, rCorre, rNoRecorta(0)],
+        texto: 'CH1 en la señal AM (<strong>am</strong>), CH2 en la salida del demodulador (<strong>o1</strong>), en DC; <strong>100 µs/div</strong> (una muestra de la traza cada 4 µs: la portadora, como un relleno; la envolvente, entera) y disparo en <strong>CH2</strong>, el tono, para que la envolvente quede quieta.',
+        requisitos: [...rSonda(0, 'am', { acoplamiento: 'dc' }), ...rSonda(1, 'o1', { acoplamiento: 'dc' }), rBase(100e-6, 100e-6, '100 µs/div'), ...rDisparo(1), rSinMates, rCorre, rNoRecorta(0)],
         guia: { fn: { boton: 'trigger' }, instrumento: 'fnirsi' },
-        hazlo: { sondas: { ch1: 'am', ch2: 'o1', masa: '0' }, fn: { modo: 'osc', ch: [{ on: true, vDiv: 1, pos: 0, ac: false, x10: true }, { on: true, vDiv: 1, pos: -3, ac: false, x10: true }], sDiv: 200e-6, disparo: { modo: 'auto', fuente: 1, subida: true, nivel: 1.4 }, prm: true } },
+        hazlo: { sondas: { ch1: 'am', ch2: 'o1', masa: '0' }, fn: { modo: 'osc', ch: [{ on: true, vDiv: 1, pos: 0, ac: false, x10: true }, { on: true, vDiv: 1, pos: -3, ac: false, x10: true }], sDiv: 100e-6, disparo: { modo: 'auto', fuente: 1, subida: true, nivel: 1.4 }, prm: true } },
         errores: [{ nombre: 'disparo en la portadora', hacer: { fn: { disparo: { fuente: 0 } } }, pista: 'CH2' }],
       },
       {
@@ -995,26 +997,32 @@ export const LABORATORIOS: Laboratorio[] = [
         hazlo: (b) => { const e = envP11(b); return { fn: { activo: 0, cursores: 'tension', cur: { a: e ? Math.round(divTension(b, e.max, 0) * 25) / 25 : 2, b: e ? Math.round(divTension(b, e.min, 0) * 25) / 25 : -2 } } }; },
       },
       {
-        id: 'bandas',
-        titulo: 'Tres rayas en el espectro',
-        texto: 'MENU → Math → <strong>FFT CH1</strong>: la portadora en 100 kHz y las bandas laterales en 99 y 101 kHz. ¿Cuántos dB por debajo de la portadora están?',
+        // 2.3 (owner's decision): measured in time. The 2C53T's FFT reaches 62,5 kHz at most at the time bases where it
+        // is verified (976,6 Hz a bar at 100 µs/div), so it cannot separate 1 kHz lines around 100 kHz.
+        id: 'periodo',
+        titulo: 'La frecuencia de la moduladora',
+        texto: 'Cursores de <strong>tiempo</strong> en dos máximos consecutivos de la envolvente de CH1: Δt es el periodo de la moduladora y 1/Δt su frecuencia. (La FFT del 2C53T no sirve aquí: en las bases comprobadas llega como mucho a 62,5 kHz.)',
         requisitos: [
           ...rSonda(0, 'am'),
-          r((b) => b.fnirsi.mates === 'fft1', 'Active la FFT de CH1 (MENU → Math → FFT CH1).'),
-          r((b) => b.fnirsi.sDiv >= 200e-6 * 0.999, 'Con tan poco tiempo en pantalla la FFT no separa rayas a 1 kHz: vuelva a <strong>200 µs/div</strong> o más.'),
+          rSinMates,
+          rBase(100e-6, 100e-6, '100 µs/div'),
+          rCursores('tiempo'),
+          r((b) => { const d = deltaCursores(b, 'tiempo'); return d !== null && Math.abs(d - 1e-3) <= 0.1e-3; }, 'Lleve los dos cursores a <strong>dos máximos consecutivos</strong> de la envolvente: entre ellos hay un periodo de la moduladora.'),
         ],
-        lectura: lFft('las bandas laterales', comp(11, 'bandas'), 'bandas', 2.5),
+        lectura: lDeltaT('el periodo de la envolvente', 'periodo'),
+        cursores: true,
         guia: { fn: { boton: 'select' }, instrumento: 'fnirsi' },
-        hazlo: { fn: { mates: 'fft1', cursores: 'no', sDiv: 200e-6 } },
+        hazlo: { fn: { mates: 'no', xy: false, sDiv: 100e-6, cursores: 'tiempo', cur: { a: -5, b: 5 } } },
       },
       {
         id: 'tono',
         titulo: 'El tono recuperado',
-        texto: 'Quite la FFT. El demodulador (diodo y RC de 100 µs) da en CH2 el tono de la moduladora: lea su frecuencia con PRM.',
-        requisitos: [...rSonda(1, 'o1', { acoplamiento: 'dc' }), rSinMates, rPrm, rNoRecorta(1)],
+        texto: 'Quite los cursores y pase a <strong>500 µs/div</strong>: seis periodos del tono, no uno. El demodulador (diodo y RC de 100 µs) da en CH2 el tono de la moduladora: lea su frecuencia con PRM.',
+        // (2.3: at the envelope's 100 µs/div the screen holds 1.2 periods of the tone, too few for a frequency)
+        requisitos: [...rSonda(1, 'o1', { acoplamiento: 'dc' }), rBase(500e-6, 500e-6, '500 µs/div'), rSinMates, rPrm, rNoRecorta(1)],
         lectura: lPrm(1, 'f', 'la frecuencia de CH2', 'tono'),
         guia: { fn: { boton: 'prm' }, instrumento: 'fnirsi' },
-        hazlo: { fn: { mates: 'no', cursores: 'no', prm: true } },
+        hazlo: { fn: { mates: 'no', cursores: 'no', prm: true, sDiv: 500e-6 } },
       },
     ],
   },

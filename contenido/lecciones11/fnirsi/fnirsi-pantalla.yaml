@@ -1,0 +1,140 @@
+# «Aprenda a usar el FNIRSI 2C53T» 4 (2.3, fnirsi23): leer la pantalla del osciloscopio — «H=» y la ventana, RUN y
+# STOP, el disparo en el canal equivocado, la escala que ya lleva la sonda y las medidas «etiqueta:valor» (lo que hay
+# detrás de cada cifra en RUN, en STOP y con un canal apagado). Del libro 4.2: secciones 20.3, 20.4 y 20.22 (tabla
+# 20.2 de la pantalla). Las medidas, en el panel de PRM, ya las elige la lección de los paneles.
+leccion: fnirsi/fnirsi-pantalla
+
+libro:
+  "cap21#52": "En el osciloscopio inicia (RUN) o detiene/congela (STOP) la adquisición"
+  "cap21#67": "con su modo, su flanco y su canal"
+  "cap21#71": "La ventana es doce veces esa cifra: 1,2 ms con «H=100uS»"
+  "cap21#623": "las fotografías de la unidad comprobada muestran, por ejemplo, «Freq:1.00KHz»"
+  "cap21#625": "las de un canal apagado no son medidas"
+  "apL#20": "Con el ajuste de sonda en ×10, las tensiones ya incluyen el factor diez."
+
+modelo:
+  valores:
+    s_d: { sim: "s/div", nombre: "base de tiempos", unidad: s, valor: 0.0001 }
+  calculos:
+    ventana: { expr: "12*s_d", sim: "T", nombre: "tiempo en pantalla", unidad: s }
+
+tarjetas:
+  - id: pregunta-h
+    tipo: pregunta
+    titulo: "«H=100uS»"
+    texto: "Arriba, la pantalla dice «H=100uS». ¿Cuánto tiempo cabe de un borde a otro?"
+    libro: ["cap21#71"]
+    opciones:
+      - texto: "1,2 ms: doce divisiones de 100 µs"
+        bien: true
+        porque: "«H=» es una división horizontal, y hay doce."
+      - texto: "100 µs"
+        porque: "Eso es una división; la pantalla tiene doce."
+      - texto: "Depende de la frecuencia de la señal"
+        porque: "La ventana la fija la base de tiempos, sea cual sea la señal."
+    escalera: ["«H=» es la base de tiempos: el tiempo de una división."]
+    solucion: "1,2 ms: doce veces 100 µs."
+
+  - id: explore-stop
+    tipo: explorar
+    titulo: "RUN y STOP"
+    texto: "Congele la captura que hay en pantalla y mire el rótulo de arriba."
+    libro: ["cap21#52", "cap21#71"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 0.5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: stop, rotulo: "STOP" }
+      logrado: "STOP: la captura queda fija, aunque toque el circuito, y las medidas son las de esa captura. Otra pulsación vuelve a RUN."
+      pistas:
+        - { texto: "La tecla azul del centro de la cruceta es RUN/STOP." }
+    escalera: ["En el osciloscopio, la tecla azul no confirma nada: arranca y detiene."]
+    solucion: "Una pulsación de la tecla azul."
+
+  - id: explore-canal-disparo
+    tipo: explorar
+    titulo: "El disparo, en el canal equivocado"
+    texto: "La señal está en CH2, pero el disparo mira CH1, que no tiene nada. Estabilice la imagen."
+    libro: ["cap21#67", "cap21#71"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: 0, ch2: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 1, pos: 1 }, ch2: { on: true, vDiv: 1, pos: -3 }, disparo: { canal: 1 } }
+    objetivo:
+      condiciones:
+        - { instrumento: canalDisparo, valor: CH2, rotulo: "Disparo en CH2" }
+      logrado: "Si el canal de disparo no es el de la señal, la imagen no se estabiliza. El indicador de disparo dice cuál es."
+      pistas:
+        - { cuando: { instrumento: pantalla, valor: disparo, no: true }, texto: "TRIGGER abre el panel del disparo." }
+        - { texto: "La fila «Canal», con ►." }
+    escalera: ["Mire el indicador de disparo: modo, flanco y canal."]
+    solucion: "TRIGGER, fila «Canal», ►: CH2."
+
+  - id: explore-escala
+    tipo: explorar
+    titulo: "La escala con la sonda"
+    texto: "CH1 está a 5 V por división, con la sonda y el ajuste en X1. Ponga los dos en X10 y mire la escala de CH1."
+    libro: ["cap21#71", "apL#20"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0002, ch1: { x10: false, sonda: false, vDiv: 5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: ch1-x10, rotulo: "Ajuste de CH1 en X10" }
+        - { instrumento: marca, valor: sonda1-x10, rotulo: "Sonda en ×10" }
+        - { instrumento: vDiv1, min: 49, max: 51, rotulo: "La escala dice 50 V" }
+      logrado: "La escala ya lleva aplicado el factor de sonda: 5 V por división pasan a decir 50 V, como en una captura real."
+      pistas:
+        - { cuando: { instrumento: marca, valor: ch1-x10, no: true }, texto: "CH1, ▼ hasta «Sonda» y ►." }
+        - { texto: "El conmutador de la sonda está en la sonda; en el dibujo, en la última fila del panel de CH1." }
+    escalera: ["No hay que multiplicar nada: la pantalla ya lo hace."]
+    solucion: "CH1, fila «Sonda», ►; y el conmutador de la sonda en ×10."
+
+  - id: pregunta-apagado
+    tipo: pregunta
+    titulo: "Un canal apagado"
+    texto: "CH2 está apagado, pero sus medidas siguen en pantalla con cifras. ¿Qué valen?"
+    libro: ["cap21#625"]
+    opciones:
+      - texto: "Nada: no son medidas"
+        bien: true
+        porque: "Comprobado en la unidad: las de un canal apagado no son medidas."
+      - texto: "Son las de la última vez que estuvo encendido"
+        porque: "No: las cifras de un canal apagado no son medidas de nada."
+      - texto: "Son las de CH1"
+        porque: "Cada canal tiene las suyas, y las del apagado no valen."
+    escalera: ["Para medir un canal, enciéndalo."]
+    solucion: "No valen: las de un canal apagado no son medidas."
+
+  - id: banco-freq
+    tipo: banco
+    titulo: "En su FNIRSI"
+    texto: "Opcional: con la cuadrada del generador en CH1 y la base en {{s_d}}/div, lea «Freq:» en las medidas de PRM."
+    libro: ["cap21#623", "cap21#71"]
+    banco:
+      piezas: ["Su FNIRSI 2C53T", "La sonda de CH1, en la salida del generador", "La cuadrada de 1 kHz del generador"]
+      medir: "La medida «Freq:» de CH1, en RUN."
+      esperado: "1"
+      unidad: kHz
+      tol: 0.05
+      consejos:
+        - { cuando: { valor: desviacion, mayor: 0.2 }, texto: "Muy lejos: compruebe que el disparo está en CH1 y que la imagen está quieta." }
+        - { cuando: { valor: desviacion, menor: -0.2 }, texto: "Muy lejos: compruebe que el disparo está en CH1 y que la imagen está quieta." }
+        - { texto: "Como en la fotografía del libro: «Freq:1.00KHz»." }
+      ficha: { n: 24, titulo: "Puesta a punto del FNIRSI: sonda, medidas automáticas y aliasing" }
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["cap21#52", "cap21#67", "cap21#71", "cap21#625"]
+    ideas:
+      - { titulo: "«H=».", texto: "Una división; la ventana es doce veces eso." }
+      - { titulo: "RUN y STOP.", texto: "En STOP, todo es de la captura congelada." }
+      - { titulo: "Disparo.", texto: "En el canal de la señal, o la imagen no se estabiliza." }
+      - { titulo: "Escala y medidas.", texto: "Ya llevan la sonda; las de un canal apagado no valen." }

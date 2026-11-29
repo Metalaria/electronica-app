@@ -17,7 +17,8 @@ import { fft, gauss, interpolar, type Serie } from './senal.ts';
 export const MUESTRAS = 1000;
 export const DIV_H = 12;
 export const DIV_V = 8;
-export const NIVELES_DIV = 32;
+/** Trace levels per vertical division: 25 on the real 2C53T (2.3: the owner's records, 25 counts a division). */
+export const NIVELES_DIV = 25;
 export const F_MUESTREO_MAX = 250e6;
 
 /** 1-2-5 sequences of the instrument. */

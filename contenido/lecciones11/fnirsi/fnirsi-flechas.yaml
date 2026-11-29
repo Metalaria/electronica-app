@@ -1,0 +1,212 @@
+# «Aprenda a usar el FNIRSI 2C53T» 2 (2.3, fnirsi23): el osciloscopio con las manos — el indicador de lo que hacen
+# las flechas, SELECT y sus tres modos, la escala que se encoge con ▲, la base de tiempos, la posición, el nivel de
+# disparo, MOVE con dos canales y AUTO. La señal es la cuadrada de 1 kHz y 3 V del propio generador en CH1 (apéndice
+# L.6). Del libro 4.2: secciones 20.3 y 20.4 (cap21) y el apéndice L.2 y L.6. Complementa la lección de L.2 (que se
+# hace tocando la figura) haciéndolo sobre el FNIRSI dibujado.
+leccion: fnirsi/fnirsi-flechas
+
+libro:
+  "cap21#46": "Con los dos canales encendidos, elige sobre qué canal actúan las flechas arriba y abajo"
+  "cap21#47": "En el osciloscopio cambia lo que hacen las flechas: tres modos que se recorren en ciclo"
+  "cap21#51": "arriba da más voltios por división, así que la traza se encoge"
+  "cap21#53": "La búsqueda dura unos seis o siete segundos"
+  "cap21#71": "Qué hacen las flechas: «V» y «H» en el primer modo de SELECT (escalas); dos flechas pequeñas en el segundo (posiciones)"
+  "apL#10": "Posición vertical del canal; si es el canal de disparo, el nivel de disparo se mueve con ella"
+  "apL#11": "quien pulsa arriba para «agrandar» la señal consigue lo contrario"
+  "apL#12": "Con un solo canal encendido, MOVE no hace nada."
+  "apL#15": "Lo que la pantalla muestra en esos segundos son sus pruebas"
+  "apL#51": "200 µs/div, que muestran 2,4 ciclos"
+  "apL#52": "3,05 V con el ajuste en ×10"
+
+modelo:
+  valores:
+    s_d: { sim: "s/div", nombre: "base de tiempos", unidad: s, valor: 0.0002 }
+    f_g: { sim: "f", nombre: "frecuencia de la cuadrada", unidad: Hz, valor: 1000 }
+  calculos:
+    ciclos: { expr: "12*s_d*f_g", sim: "n", nombre: "ciclos en pantalla", unidad: "", cifras: 2 }
+
+tarjetas:
+  - id: explore-select
+    tipo: explorar
+    titulo: "Lo que hacen las flechas"
+    texto: "Arriba a la derecha, «V H»: las flechas cambian las escalas. Pulse SELECT y mire cómo cambia ese indicador."
+    libro: ["cap21#47", "cap21#71"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+    objetivo:
+      condiciones:
+        - { instrumento: flechas, valor: posiciones, rotulo: "Las flechas, en las posiciones" }
+      logrado: "Dos flechas pequeñas: ahora mueven las posiciones. Un tercer modo mueve el nivel de disparo, y luego se vuelve a las escalas."
+      pistas:
+        - { texto: "SELECT es la segunda tecla de arriba." }
+    escalera: ["Son tres modos en ciclo."]
+    solucion: "Una pulsación de SELECT."
+
+  - id: explore-agrandar
+    tipo: explorar
+    titulo: "Agrandar la traza"
+    texto: "La cuadrada sale pequeña. Con las flechas en las escalas, hágala ocupar más divisiones."
+    libro: ["cap21#51", "apL#11"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 2, pos: -2 } }
+    objetivo:
+      condiciones:
+        - { instrumento: vDiv1, max: 0.6, rotulo: "La traza, más grande" }
+      logrado: "Abajo baja los voltios por división: la traza crece. Arriba la encoge."
+      pistas:
+        - { cuando: { instrumento: accion, valor: arriba }, texto: "Arriba sube los voltios por división: la traza se encoge. Pruebe abajo." }
+        - { texto: "Con las flechas en las escalas («V H»), ▲ ▼ cambian los voltios por división." }
+    escalera: ["Más voltios por división, traza más pequeña."]
+    solucion: "▼ hasta 500 mV/div."
+
+  - id: explore-base
+    tipo: explorar
+    titulo: "La base de tiempos"
+    texto: "La cuadrada es de 1 kHz. Con ◄ ► deje {{s_d}}/div: unos {{ciclos}} ciclos en pantalla."
+    libro: ["apL#51"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.002, ch1: { vDiv: 0.5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: sDiv, min: 0.00019, max: 0.00021, rotulo: "200 µs/div" }
+      logrado: "200 µs/div: 2,4 ciclos de la cuadrada de 1 kHz."
+      pistas:
+        - { cuando: { instrumento: flechas, valor: escalas, no: true }, texto: "Las flechas no están en las escalas: SELECT hasta «V H»." }
+        - { cuando: { instrumento: sDiv, max: 0.00019 }, texto: "Se ha pasado: ◄ hace la base más lenta." }
+        - { texto: "► hace la base de tiempos más rápida." }
+    escalera: ["Es el primer modo de las flechas."]
+    solucion: "► hasta 200 µs/div."
+
+  - id: explore-posicion
+    tipo: explorar
+    titulo: "Subir la traza"
+    texto: "Ahora suba la traza media división, sin cambiar la escala."
+    libro: ["cap21#47", "apL#10"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 0.5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: pos1, min: -2.52, rotulo: "Media división más arriba" }
+        - { instrumento: vDiv1, min: 0.49, max: 0.51, rotulo: "La escala, igual" }
+      logrado: "En el segundo modo, ▲ ▼ mueven la posición del canal; como es el canal de disparo, el nivel la acompaña."
+      pistas:
+        - { cuando: { instrumento: flechas, valor: posiciones, no: true }, texto: "En las escalas, ▲ cambia los voltios por división. Pulse SELECT." }
+        - { texto: "Mantenga ▲: cada pulsación es un paso pequeño." }
+    escalera: ["El segundo modo de SELECT: las posiciones."]
+    solucion: "SELECT una vez y ▲ hasta subirla media división."
+
+  - id: explore-nivel
+    tipo: explorar
+    titulo: "Solo el nivel de disparo"
+    texto: "Mueva el nivel de disparo sin mover la traza."
+    libro: ["apL#10"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 0.5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: flechas, valor: disparo, rotulo: "Las flechas, en el disparo" }
+        - { instrumento: accion, valor: arriba, rotulo: "▲" }
+      logrado: "En el tercer modo, ▲ ▼ mueven el nivel de disparo solo; ◄ ► siguen moviendo la posición horizontal."
+      pistas:
+        - { cuando: { instrumento: flechas, valor: disparo, no: true }, texto: "SELECT hasta el tercer modo." }
+        - { texto: "Pulse ▲." }
+    escalera: ["Dos pulsaciones de SELECT desde las escalas."]
+    solucion: "SELECT dos veces y ▲."
+
+  - id: explore-move
+    tipo: explorar
+    titulo: "Dos canales: MOVE"
+    texto: "CH1 y CH2 están encendidos. Cambie la escala de CH2 sin tocar la de CH1."
+    libro: ["cap21#46", "apL#12"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador, ch2: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 1, pos: 1 }, ch2: { on: true, vDiv: 1, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: canal, valor: CH2, rotulo: "▲ ▼ sobre CH2" }
+        - { instrumento: vDiv2, max: 0.6, rotulo: "CH2, más grande" }
+        - { instrumento: vDiv1, min: 0.9, max: 1.1, rotulo: "CH1, igual" }
+      logrado: "MOVE elige el canal de ▲ ▼; el indicador de arriba toma su color. Con un solo canal encendido, MOVE no hace nada."
+      pistas:
+        - { cuando: { instrumento: canal, valor: CH2, no: true }, texto: "MOVE, la primera tecla de arriba, elige el canal." }
+        - { texto: "Con las flechas en las escalas, ▼." }
+    escalera: ["MOVE solo hace algo con los dos canales encendidos."]
+    solucion: "MOVE y ▼."
+
+  - id: explore-auto
+    tipo: explorar
+    titulo: "AUTO"
+    texto: "Las escalas están muy lejos de la señal. Pulse AUTO."
+    libro: ["cap21#53", "apL#15"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.02, ch1: { vDiv: 10 } }
+    objetivo:
+      condiciones:
+        - { instrumento: accion, valor: auto, rotulo: "AUTO" }
+      logrado: "El simulado lo hace al momento. El real tarda unos seis o siete segundos, probando escalas: hasta que termina, lo que muestra no es una medida."
+      pistas:
+        - { texto: "AUTO está a la izquierda, debajo de CH1." }
+    escalera: ["Es el primer recurso cuando no se ve la señal."]
+    solucion: "AUTO."
+
+  - id: pregunta-auto
+    tipo: pregunta
+    titulo: "Mientras dura AUTO"
+    texto: "En su FNIRSI pulsa AUTO y la escala vertical va cambiando sola. ¿Cuándo lee las medidas?"
+    libro: ["apL#15"]
+    opciones:
+      - texto: "Cuando termina la secuencia"
+        bien: true
+        porque: "Mientras dura, lo que muestra son sus pruebas y las medidas no valen."
+      - texto: "Enseguida, mientras cambia"
+        porque: "Esas escalas son pruebas del aparato: las medidas de ese momento no valen."
+      - texto: "Nunca: AUTO deja las medidas mal"
+        porque: "Al terminar, las escalas son las que ha elegido y las medidas valen."
+    escalera: ["Son unos segundos."]
+    solucion: "Cuando termina la secuencia de AUTO."
+
+  - id: banco-compensada
+    tipo: banco
+    titulo: "En su FNIRSI"
+    texto: "Opcional: con la cuadrada del generador en la sonda en ×10 y el ajuste de CH1 también en ×10, lea el pico a pico con PRM."
+    libro: ["apL#51", "apL#52"]
+    banco:
+      piezas: ["Su FNIRSI 2C53T", "La sonda en ×10, en la salida del generador", "Cuadrada de 1 kHz y 3 V"]
+      medir: "El pico a pico de CH1 con PRM, a 200 µs/div."
+      esperado: "3"
+      unidad: V
+      tol: 0.1
+      consejos:
+        - { cuando: { valor: desviacion, menor: -0.5 }, texto: "Unas diez veces menos: el ajuste de CH1 está en ×1 con la sonda en ×10." }
+        - { cuando: { valor: desviacion, mayor: 0.5 }, texto: "Unas diez veces más: la sonda está en ×1 con el ajuste en ×10." }
+        - { texto: "Coincide: sonda y ajuste, los dos en ×10." }
+      ficha: { n: 24, titulo: "Puesta a punto del FNIRSI: sonda, medidas automáticas y aliasing" }
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["cap21#46", "cap21#47", "cap21#51", "cap21#71"]
+    ideas:
+      - { titulo: "SELECT.", texto: "Escalas, posiciones o nivel de disparo: mírelo en el indicador de arriba." }
+      - { titulo: "Arriba encoge.", texto: "Sube los voltios por división." }
+      - { titulo: "MOVE.", texto: "Con dos canales, el de ▲ ▼." }
+      - { titulo: "AUTO.", texto: "Unos segundos de pruebas en el real: espere antes de leer." }

@@ -140,7 +140,7 @@
       (ok
         ? `La señal de ${si(f, 'Hz', 3)} cumple f_s > 2·f: sus muestras determinan la senoide y se reconstruye exacta.\n`
         : `La señal de ${si(f, 'Hz', 3)} no lo cumple: sus muestras son exactamente las de una senoide de ${si(fa, 'Hz', 3)} = |f − k·f_s|, y una vez dentro es indistinguible de una señal legítima.\n`) +
-      'Al muestrear, el espectro se repite alrededor de cada múltiplo de f_s; si una réplica cae en la banda útil, ningún procesado posterior la separa. Por eso el **filtro antialiasing** va antes del convertidor, es analógico y no tiene sustituto. En el banco: con 1 000 puntos a 1 ms/div el 2C53T muestrea a 83,3 kS/s y una conmutada de 251 kHz parece de 1 kHz.'
+      'Al muestrear, el espectro se repite alrededor de cada múltiplo de f_s; si una réplica cae en la banda útil, ningún procesado posterior la separa. Por eso el **filtro antialiasing** va antes del convertidor, es analógico y no tiene sustituto. En el banco: la traza del 2C53T tiene 25 muestras por división, una cada 40 µs a 1 ms/div; si su convertidor muestrea a ese ritmo (25 kS/s), una conmutada de 251 kHz parece de 1 kHz. La prueba de alias del libro dice si lo hace.'
     );
   });
 

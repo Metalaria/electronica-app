@@ -1,0 +1,166 @@
+# «Aprenda a usar el FNIRSI 2C53T» 5 (2.3, fnirsi23): el multímetro con las manos — las ocho entradas que recorren
+# ◄ ►, MOVE dentro de una entrada (continua y alterna, continuidad y diodo), AUTO que vuelve a la entrada 0, la
+# detección automática que no actúa con tensiones pequeñas (según Baggen), HOLD y las casillas MAX, MEAN y MIN. Del
+# libro 4.2: secciones 20.3, 20.15 y 20.22 (cap21) y el apéndice L.2 (tablas L.4 y el aviso de la «media»).
+leccion: fnirsi/fnirsi-multimetro
+
+libro:
+  "cap21#46": "En el multímetro alterna la variante de la función: continua y alterna en tensión, continuidad y diodo"
+  "cap21#417": "esta función no actúa por debajo de 0,7 V"
+  "cap21#634": "MEAN no es un promedio: según el manual, es la semisuma del máximo y el mínimo"
+  "cap21#635": "En diodo da la tensión directa: 1,811 V en un LED"
+  "apL#22": "recorre una lista de ocho entradas con las flechas izquierda y derecha, en círculo"
+  "apL#23": "Las entradas del multímetro del 2C53T, en el orden en que las recorre la flecha derecha"
+  "apL#24": "AUTO vuelve a la entrada 0 desde cualquier otra; la tecla azul es HOLD, que congela la lectura"
+  "apL#25": "un único pico la desplaza tanto como mil lecturas iguales"
+
+modelo:
+  valores:
+    n_e: { sim: "n", nombre: "entradas del multímetro", unidad: "", valor: 8 }
+  calculos:
+    ultima: { expr: "n_e - 1", sim: "n", nombre: "la última entrada", unidad: "" }
+
+tarjetas:
+  - id: explore-entrada
+    tipo: explorar
+    titulo: "Las entradas"
+    texto: "El multímetro empieza en la entrada 0, la automática. Con ◄ ► pase a la tensión, la entrada 1."
+    libro: ["apL#22", "apL#23", "apL#24"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { dmm: { v: 4 } }
+      inicial: { modo: dmm }
+    objetivo:
+      condiciones:
+        - { instrumento: entrada, valor: tension, rotulo: "Entrada 1: tensión" }
+      logrado: "La tensión entra en continua. Son ocho entradas en círculo: de la última se pasa a la primera."
+      pistas:
+        - { cuando: { instrumento: accion, valor: izq }, texto: "◄ va hacia atrás, y en círculo: desde la 0 salta a la última. Pruebe ►." }
+        - { texto: "► una vez." }
+    escalera: ["▲ ▼ no hacen nada en el multímetro."]
+    solucion: "► una vez."
+
+  - id: explore-alterna
+    tipo: explorar
+    titulo: "Continua y alterna: MOVE"
+    texto: "Entre las puntas hay una alterna y el multímetro está en tensión continua. Mídala en alterna."
+    libro: ["cap21#46", "apL#23"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { dmm: { v: { ac: 2, f: 50 } } }
+      inicial: { modo: dmm, entrada: 1 }
+    objetivo:
+      condiciones:
+        - { instrumento: funcion, valor: vac, rotulo: "Tensión alterna" }
+      logrado: "MOVE cambia la variante dentro de la entrada: continua y alterna en tensión. Otra pulsación vuelve a continua."
+      pistas:
+        - { cuando: { instrumento: accion, valor: der }, texto: "► cambia de entrada; la alterna está dentro de la misma." }
+        - { texto: "MOVE, la primera tecla de arriba." }
+    escalera: ["La alterna no es otra entrada."]
+    solucion: "MOVE."
+
+  - id: explore-diodo
+    tipo: explorar
+    titulo: "Continuidad y diodo"
+    texto: "Entre las puntas hay un LED, con la roja en el ánodo. Lea su tensión directa."
+    libro: ["cap21#46", "cap21#635", "apL#23"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { dmm: { diodo: 1.811 } }
+      inicial: { modo: dmm, entrada: 1 }
+    objetivo:
+      condiciones:
+        - { instrumento: funcion, valor: diodo, rotulo: "Diodo" }
+      logrado: "En diodo da la tensión directa: 1,811 V en el LED del libro. La entrada 2 empieza en continuidad; MOVE pasa a diodo."
+      pistas:
+        - { cuando: { instrumento: entrada, valor: continuidad, no: true }, texto: "► hasta la entrada 2, continuidad y diodo." }
+        - { texto: "Ahora MOVE." }
+    escalera: ["La entrada 2 tiene dos variantes."]
+    solucion: "► hasta continuidad y MOVE."
+
+  - id: explore-auto
+    tipo: explorar
+    titulo: "AUTO, de vuelta"
+    texto: "El multímetro está en capacidad, la entrada 4. Vuelva a la automática con una sola pulsación."
+    libro: ["apL#24"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { dmm: { v: 4 } }
+      inicial: { modo: dmm, entrada: 4 }
+    objetivo:
+      condiciones:
+        - { instrumento: entrada, valor: auto, rotulo: "Entrada 0: automático" }
+        - { instrumento: accion, valor: auto, rotulo: "AUTO" }
+      logrado: "AUTO vuelve a la entrada 0 desde cualquier otra."
+      pistas:
+        - { texto: "AUTO, a la izquierda." }
+    escalera: ["Con ◄ serían cuatro pulsaciones."]
+    solucion: "AUTO."
+
+  - id: explore-pequena
+    tipo: explorar
+    titulo: "Una tensión pequeña"
+    texto: "En automático, esta continua pequeña no se reconoce. Mídala de todos modos."
+    libro: ["cap21#417", "apL#23"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { dmm: { v: 0.3 } }
+      inicial: { modo: dmm }
+    objetivo:
+      condiciones:
+        - { instrumento: funcion, valor: vdc, rotulo: "Tensión continua" }
+      logrado: "Según la prueba de Harry Baggen en Elektor, la detección automática no actúa por debajo de 0,7 V: ahí, elija usted la función."
+      pistas:
+        - { texto: "► a la entrada 1: tensión, en continua." }
+    escalera: ["Es la misma regla para cualquier lectura sospechosa: elegir la función a mano."]
+    solucion: "► una vez."
+
+  - id: explore-hold
+    tipo: explorar
+    titulo: "HOLD"
+    texto: "Congele la lectura para apuntarla con calma."
+    libro: ["apL#24"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { dmm: { v: 4 } }
+      inicial: { modo: dmm, entrada: 1 }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: hold, rotulo: "HOLD" }
+      logrado: "La tecla azul es HOLD en el multímetro. Otra pulsación la suelta."
+      pistas:
+        - { texto: "La tecla azul del centro de la cruceta." }
+    escalera: ["En el osciloscopio esa tecla es RUN/STOP."]
+    solucion: "La tecla azul."
+
+  - id: pregunta-mean
+    tipo: pregunta
+    titulo: "La casilla MEAN"
+    texto: "La tensión es estable, salvo un pico breve al principio. ¿Qué dice MEAN al cabo de un rato?"
+    libro: ["cap21#634", "apL#25"]
+    opciones:
+      - texto: "La mitad entre el pico y la tensión estable"
+        bien: true
+        porque: "MEAN es la semisuma del máximo y el mínimo: un único pico la desplaza tanto como mil lecturas iguales."
+      - texto: "Casi la tensión estable"
+        porque: "Eso sería un promedio de las lecturas; MEAN no lo es."
+      - texto: "El pico"
+        porque: "El pico es MAX; MEAN es la semisuma de MAX y MIN."
+    escalera: ["Según el manual, MEAN = (MAX + MIN)/2."]
+    solucion: "La mitad entre el pico y la tensión estable."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["cap21#46", "cap21#634", "apL#22", "apL#24"]
+    ideas:
+      - { titulo: "◄ ►.", texto: "Ocho entradas, en círculo." }
+      - { titulo: "MOVE.", texto: "Continua o alterna; continuidad o diodo." }
+      - { titulo: "AUTO y HOLD.", texto: "AUTO vuelve a la entrada 0; la tecla azul congela." }
+      - { titulo: "MEAN.", texto: "La semisuma de MAX y MIN, no un promedio." }

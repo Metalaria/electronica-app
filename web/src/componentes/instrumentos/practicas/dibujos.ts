@@ -62,7 +62,7 @@ export const DIBUJOS: Record<string, Esquema> = {
   ),
   p10: construir(
     [
-      { id: 'VP', rol: 'VPULSE', etiqueta: '74AC04 · 1 MHz', de: [0, 0], a: [0, 3], nodos: ['0', 'g'] },
+      { id: 'VP', rol: 'VPULSE', etiqueta: '74AC04 (lo excita el Arduino)', de: [0, 0], a: [0, 3], nodos: ['0', 'g'] },
       { id: 'RO', rol: 'R', etiqueta: 'salida 25 Ω', de: [0, 3], a: [3, 3], nodos: ['g', 'out'] },
     ],
     [{ puntos: [[3, 3], [5, 3]], nodo: 'out' }, masa(0, 5)],

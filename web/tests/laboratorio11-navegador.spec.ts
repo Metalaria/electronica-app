@@ -3,7 +3,7 @@
 // a wrong step answered with its hint; the learning events (XP once per step), the stored progress and the summary after
 // a reload; axe (contrast included) on the lab panel in the three themes; 360 px without horizontal scroll; the
 // links from the chapter, the instruments' page and the «Taller e instrumentos» course path.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.laboratorio11.config.ts tests/laboratorio11-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=laboratorio11 npx playwright test tests/laboratorio11-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import { asentar, axe, limpio, sinHallazgos, type Tema } from './accesibilidad10-comun';
 

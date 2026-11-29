@@ -189,6 +189,33 @@ test('multímetro: ◄ ► recorren las entradas 0 a 7 dando la vuelta, MOVE pas
   expect((await estado(page)).hold).toBe(false);
 });
 
+test('2.3 generador: ajustes en el orden del real (frecuencia, ciclo, amplitud); en una onda sin ciclo, ▼ salta su fila gris; la décima onda es «Continua»', async ({ page }) => {
+  // (owner's key log, 26-11: on a wave whose duty row was grey, level 1 ▼ went 0 → 2 and ▲ 2 → 0; book 4.2, table of
+  // the thirteen waves: the tenth is «Direct current», «Continua»)
+  expect(FORMAS.map((x) => x.nombre)[9]).toBe('Continua');
+  expect(FORMAS).toHaveLength(13);
+  await abrir(page);
+  await aModo(page, 'gen');
+  // the square (the starting wave) uses the duty row: ▼ goes frequency → duty → amplitude
+  expect((await estado(page)).forma).toBe('cuadrada');
+  await tecla(page, 'run').click();
+  expect(await estado(page)).toMatchObject({ nivelGen: 1, itemGen: 1 });
+  await flecha(page, '▼').click();
+  expect((await estado(page)).itemGen).toBe(2);
+  await flecha(page, '▼').click();
+  expect((await estado(page)).itemGen).toBe(3);
+  // the sine: its duty row is grey and the cursor skips it both ways
+  await tecla(page, 'menu').click();
+  await flecha(page, '▲').click();
+  expect((await estado(page)).forma).toBe('seno');
+  await tecla(page, 'run').click();
+  expect(await estado(page)).toMatchObject({ nivelGen: 1, itemGen: 1 });
+  await flecha(page, '▼').click();
+  expect((await estado(page)).itemGen).toBe(3);
+  await flecha(page, '▲').click();
+  expect((await estado(page)).itemGen).toBe(1);
+});
+
 test('generador: la lista de ondas, la de ajustes y la edición; ▲ ▼ ±1 Hz en la frecuencia, MENU vuelve un nivel', async ({ page }) => {
   await abrir(page);
   await aModo(page, 'gen');

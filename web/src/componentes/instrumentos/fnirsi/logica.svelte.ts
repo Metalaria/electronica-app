@@ -47,7 +47,31 @@ export const MODOS_PANTALLA: { id: Modo | 'config'; nombre: string }[] = [
 ];
 /** 2.2 (owner's log, 27-11): the frequency digits ◄ ► move through while editing it (units, tens, hundreds). */
 const DIGITOS_FRECUENCIA = 3;
-export type MenuOsc = null | 'ch1' | 'ch2' | 'disparo' | 'funciones' | 'principal';
+export type MenuOsc = null | 'ch1' | 'ch2' | 'disparo' | 'medidas' | 'funciones' | 'principal';
+
+/**
+ * 2.3 (fnirsi23): the real unit's twelve automatic measurements, as its screen labels them (firmware V1.2.0's label
+ * table; photographs of the owner's unit show «Freq:1.00KHz», «Duty+:50.40%», «Wid-:», «Vp-p:312.0mV»), in the order
+ * of that table. PRM, short, opens the grid where they are chosen per channel (photograph of the grid; FNIRSI's
+ * manual: «parameter selection»); PRM held shows or hides them all (manual).
+ */
+export const MEDIDAS_FNIRSI = [
+  { id: 'freq', etiqueta: 'Freq:' },
+  { id: 'peri', etiqueta: 'Peri:' },
+  { id: 'duty+', etiqueta: 'Duty+:' },
+  { id: 'duty-', etiqueta: 'Duty-:' },
+  { id: 'wid+', etiqueta: 'Wid+:' },
+  { id: 'wid-', etiqueta: 'Wid-:' },
+  { id: 'vmax', etiqueta: 'Vmax:' },
+  { id: 'vmin', etiqueta: 'Vmin:' },
+  { id: 'vpp', etiqueta: 'Vp-p:' },
+  { id: 'amp', etiqueta: 'Amp:' },
+  { id: 'vrms', etiqueta: 'Vrms:' },
+  { id: 'avg', etiqueta: 'Avg:' },
+] as const;
+export type IdMedida = (typeof MEDIDAS_FNIRSI)[number]['id'];
+/** The measurements shown at first on each channel (those the simulated screen showed before 2.3). */
+const MEDIDAS_INICIALES: IdMedida[] = ['freq', 'peri', 'duty+', 'vpp', 'vrms', 'avg', 'vmax', 'vmin'];
 export type Matematica = 'no' | 'suma' | 'resta' | 'producto' | 'fft1' | 'fft2';
 export type Cursores = 'no' | 'tiempo' | 'tension';
 
@@ -99,6 +123,9 @@ export const FN_DMM_LISTA: { id: string; nombre: string }[] = [
   { id: 'iac', nombre: 'ACA' },
 ];
 
+/** PRM held this long shows or hides the measurements (FNIRSI's manual); shorter, PRM opens their grid. */
+export const PRM_LARGO_MS = 1000;
+
 function canalInicial(on: boolean): CanalOsc {
   return { on, vDiv: 1, pos: 0, ac: false, sondaX10: true, menuX10: true, invertir: false };
 }
@@ -108,6 +135,8 @@ export interface ItemMenu {
   valor: string;
   /** Changes the value one step (+1 / −1). */
   cambiar: (d: number) => void;
+  /** 2.3: drawn in grey and skipped by the cursor (the generator's duty row on a wave without one). */
+  inactivo?: boolean;
 }
 
 export class Fnirsi {
@@ -136,6 +165,17 @@ export class Fnirsi {
   esperando = $state(false);
   /** 2.2: what the arrows do with no menu open (SELECT cycles it): 0 scales, 1 positions, 2 trigger level. */
   modoFlechas = $state<ModoFlechas>(0);
+  /** 2.3: the measurements chosen in PRM's grid for CH1 and CH2. */
+  medidasSel = $state<IdMedida[][]>([[...MEDIDAS_INICIALES], [...MEDIDAS_INICIALES]]);
+  /** 2.3: the channel PRM's grid is choosing for. */
+  canalMedidas = $state<0 | 1>(0);
+  /** 2.3 (fnirsi23): how many times each key was pressed («prm», «prm-larga»…), for the lesson widget's goals. */
+  acciones = $state<Record<string, number>>({});
+
+  /** 2.3: counts a key press (the drawn instrument calls it for every key, short or held). */
+  anotar(id: string): void {
+    this.acciones = { ...this.acciones, [id]: (this.acciones[id] ?? 0) + 1 };
+  }
 
   // ---------------------------------------------------------------- generator
   dds = $state<Dds>({ ...DDS_INICIAL });
@@ -156,6 +196,12 @@ export class Fnirsi {
   textoDmm = $state('');
   /** 2.2: HOLD (the blue centre key in the multimeter): the reading stays as it was. */
   holdDmm = $state(false);
+  /**
+   * 2.3 (FNIRSI's manual: the three boxes under the reading are the maximum, the minimum and the «average» of the
+   * current range's readings, the average being (max + min) / 2, its Chinese text says): kept in SI, restarted when the
+   * function or the range changes.
+   */
+  cajasDmm = $state<{ max: number; min: number; unidad: string; clave: string } | null>(null);
 
   // ---------------------------------------------------------------- derived values
   get escalasV(): number[] {
@@ -241,6 +287,12 @@ export class Fnirsi {
       return;
     }
     if (this.modo === 'dmm') return;
+    // 2.3 (owner's key log: after CH1, CH2, TRIGGER or PRM a short MENU brings the link back; FNIRSI's manual: «back»):
+    // a short MENU closes the panel those keys opened
+    if (this.menu === 'ch1' || this.menu === 'ch2' || this.menu === 'disparo' || this.menu === 'medidas') {
+      this.menu = null;
+      return;
+    }
     this.menu = this.menu === 'funciones' ? null : 'funciones';
     this.item = 0;
   }
@@ -279,7 +331,7 @@ export class Fnirsi {
   pulsarTrigger(): void {
     if (!this.encendido || this.modo !== 'osc') return;
     this.menu = this.menu === 'disparo' ? null : 'disparo';
-    this.item = 3;
+    this.item = 0;
   }
 
   pulsarSelect(): void {
@@ -294,8 +346,31 @@ export class Fnirsi {
     this.modoFlechas = ((this.modoFlechas + 1) % 3) as ModoFlechas;
   }
 
+  /** PRM, short (2.3; FNIRSI's manual «parameter selection», a photograph of the grid): the measurements' grid. */
   pulsarPrm(): void {
-    if (this.modo === 'osc') this.prm = !this.prm;
+    if (!this.encendido || this.modo !== 'osc') return;
+    if (this.menu === 'medidas') {
+      this.menu = null;
+      return;
+    }
+    this.menu = 'medidas';
+    this.canalMedidas = this.activo === 1 ? 1 : 0;
+    this.item = 0;
+  }
+
+  /** PRM held (2.3, FNIRSI's manual): shows or hides the measurements. */
+  prmLargo(): void {
+    if (!this.encendido || this.modo !== 'osc') return;
+    this.prm = !this.prm;
+  }
+
+  /**
+   * MOVE, SELECT and TRIGGER held in the oscilloscope (2.3, FNIRSI's manual: quick access to the multimeter, the
+   * oscilloscope and the signal generator). Not tried on the owner's unit.
+   */
+  accesoRapido(m: Modo): void {
+    if (!this.encendido || this.modo !== 'osc' || this.menu === 'principal') return;
+    this.elegirModo(m);
   }
 
   /**
@@ -308,8 +383,9 @@ export class Fnirsi {
     else if (this.modo === 'osc' && !this.menu && this.canales[0]!.on && this.canales[1]!.on) this.activo = this.activo === 0 ? 1 : 0;
   }
 
+  /** MOVE held: in the oscilloscope, the quick access to the multimeter (2.3, FNIRSI's manual). */
   moveLargo(): void {
-    if (this.modo === 'osc') this.mover = !this.mover;
+    this.accesoRapido('dmm');
   }
 
   /**
@@ -349,6 +425,15 @@ export class Fnirsi {
       return;
     }
     this.run = !this.run;
+  }
+
+  /**
+   * The blue key held (2.3, FNIRSI's manual: in the generator a long press starts and stops the output; the wave
+   * drawn in grey means stopped). Elsewhere it does nothing.
+   */
+  azulLarga(): void {
+    if (!this.encendido || this.modo !== 'gen' || this.menu === 'principal') return;
+    this.dds = limitarDds({ ...this.dds, salida: !this.dds.salida });
   }
 
   pulsarAuto(entradas: Entrada[], fBase: number | null): void {
@@ -452,10 +537,15 @@ export class Fnirsi {
       return;
     }
     if (this.nivelGen === 1) {
-      // the cursor up and down the settings rows (the wave is level 0's)
+      // the cursor up and down the settings rows (the wave is level 0's); 2.3 (owner's key log: on a wave whose duty
+      // row is grey, ▼ went from the frequency to the amplitude and ▲ back) it skips a grey row
       const n = items.length - 1;
-      const k = Math.max(1, Math.min(n, this.itemGen)) - 1;
-      this.itemGen = ((k - d + n) % n) + 1;
+      let k = Math.max(1, Math.min(n, this.itemGen)) - 1;
+      for (let paso = 0; paso < n; paso++) {
+        k = (k - d + n) % n;
+        if (!items[k + 1]?.inactivo) break;
+      }
+      this.itemGen = k + 1;
       return;
     }
     const it = items[this.itemGen];
@@ -525,25 +615,30 @@ export class Fnirsi {
     if (m === 'ch1' || m === 'ch2') {
       const k = m === 'ch1' ? 0 : 1;
       const c = this.canales[k]!;
+      // 2.3 (photographs of the owner's unit: «Canal:», «Sonda:», «Acoplamiento:», «FFT:», in this order; English
+      // firmware: «Channel:», «Probe:», «Coupling:», «FFT:»). No inversion and no bandwidth limit: the panel has
+      // neither. The last row is not the instrument's: it is the switch on the probe itself, which the drawing has.
+      const fftK = k === 0 ? 'fft1' : 'fft2';
       return [
         { nombre: 'Canal', valor: c.on ? 'ON' : 'OFF', cambiar: () => (c.on = !c.on) },
-        { nombre: 'Acoplamiento', valor: c.ac ? 'AC' : 'DC', cambiar: () => (c.ac = !c.ac) },
         {
-          nombre: 'Sonda (menú)',
-          valor: c.menuX10 ? '×10' : '×1',
+          nombre: 'Sonda',
+          valor: c.menuX10 ? 'X10' : 'X1',
           cambiar: () => {
             c.menuX10 = !c.menuX10;
             c.vDiv = c.vDiv * (c.menuX10 ? 10 : 0.1);
           },
         },
-        { nombre: 'Conmutador sonda', valor: c.sondaX10 ? '×10' : '×1', cambiar: () => (c.sondaX10 = !c.sondaX10) },
-        { nombre: 'Invertir', valor: c.invertir ? 'Sí' : 'No', cambiar: () => (c.invertir = !c.invertir) },
+        { nombre: 'Acoplamiento', valor: c.ac ? 'AC' : 'DC', cambiar: () => (c.ac = !c.ac) },
+        { nombre: 'FFT', valor: this.mates === fftK ? 'ON' : 'OFF', cambiar: () => (this.mates = this.mates === fftK ? 'no' : fftK) },
+        { nombre: 'Conmutador de la sonda', valor: c.sondaX10 ? '×10' : '×1', cambiar: () => (c.sondaX10 = !c.sondaX10) },
       ];
     }
     if (m === 'disparo') {
+      // 2.3 (photograph of the owner's unit: «Modo:», «Flanco:», «Canal:»): three rows; the level is not in the
+      // panel, it moves with the arrows (SELECT's second and third modes)
       const d = this.disparo;
       const modos = ['auto', 'normal', 'single'] as const;
-      const fuenteC = this.canales[d.fuente]!;
       return [
         {
           nombre: 'Modo',
@@ -554,14 +649,35 @@ export class Fnirsi {
             this.esperando = this.disparo.modo === 'single';
           },
         },
-        { nombre: 'Fuente', valor: d.fuente === 0 ? 'CH1' : 'CH2', cambiar: () => (this.disparo = { ...d, fuente: d.fuente === 0 ? 1 : 0 }) },
         { nombre: 'Flanco', valor: d.subida ? '↑ subida' : '↓ bajada', cambiar: () => (this.disparo = { ...d, subida: !d.subida }) },
-        {
-          nombre: 'Nivel',
-          valor: '',
-          cambiar: (x) => (this.disparo = { ...d, nivel: Math.round((d.nivel + (x * fuenteC.vDiv) / 8) / (fuenteC.vDiv / 32)) * (fuenteC.vDiv / 32) }),
-        },
+        { nombre: 'Canal', valor: d.fuente === 0 ? 'CH1' : 'CH2', cambiar: () => (this.disparo = { ...d, fuente: d.fuente === 0 ? 1 : 0 }) },
       ];
+    }
+    if (m === 'medidas') {
+      // 2.3: PRM's grid, as rows: the channel being chosen for, the twelve measurements, and «A-on» / «A-off»
+      const k = this.canalMedidas;
+      const sel = this.medidasSel[k]!;
+      const filas: ItemMenu[] = [{ nombre: 'Canal', valor: k === 0 ? 'CH1' : 'CH2', cambiar: () => (this.canalMedidas = k === 0 ? 1 : 0) }];
+      for (const md of MEDIDAS_FNIRSI)
+        filas.push({
+          nombre: md.etiqueta.replace(/:$/, ''),
+          valor: sel.includes(md.id) ? 'ON' : 'OFF',
+          cambiar: () => {
+            const lista = this.medidasSel.map((x) => [...x]);
+            lista[k] = sel.includes(md.id) ? sel.filter((x) => x !== md.id) : MEDIDAS_FNIRSI.map((x) => x.id).filter((x) => x === md.id || sel.includes(x));
+            this.medidasSel = lista;
+          },
+        });
+      filas.push({
+        nombre: 'A-on / A-off',
+        valor: sel.length === MEDIDAS_FNIRSI.length ? 'A-on' : sel.length === 0 ? 'A-off' : '',
+        cambiar: (x) => {
+          const lista = this.medidasSel.map((y) => [...y]);
+          lista[k] = x > 0 ? MEDIDAS_FNIRSI.map((y) => y.id) : [];
+          this.medidasSel = lista;
+        },
+      });
+      return filas;
     }
     if (m === 'funciones') {
       const ciclo = <T>(lista: T[], v: T, x: number) => lista[(lista.indexOf(v) + (x > 0 ? 1 : lista.length - 1)) % lista.length]!;
@@ -598,11 +714,14 @@ export class Fnirsi {
         },
       },
       { nombre: 'Frecuencia', valor: '', cambiar: (x) => poner({ frecuencia: pasoFrecuencia(d.frecuencia, x) }) },
-      { nombre: 'Amplitud', valor: '', cambiar: (x) => poner({ amplitud: Math.round((d.amplitud + x * 0.1) * 10) / 10 }) },
     ];
-    if (d.forma === 'cuadrada' || d.forma === 'pulso') items.push({ nombre: 'Ciclo', valor: `${d.ciclo} %`, cambiar: (x) => poner({ ciclo: d.ciclo + x * 5 }) });
-    if (d.forma === 'sierra') items.push({ nombre: 'Simetría', valor: `${d.simetria} %`, cambiar: (x) => poner({ simetria: d.simetria + x * 5 }) });
-    items.push({ nombre: 'Salida', valor: d.salida ? 'ON' : 'OFF', cambiar: () => poner({ salida: !d.salida }) });
+    // 2.3 (book 4.2 and the owner's key log): three settings rows, frequency, duty cycle and amplitude; the duty row
+    // is used by the square and the sawtooth (its symmetry) and is grey on the other waves. The output is started and
+    // stopped with the blue key held (azulLarga), not from a row.
+    if (d.forma === 'cuadrada') items.push({ nombre: 'Ciclo', valor: `${d.ciclo} %`, cambiar: (x) => poner({ ciclo: d.ciclo + x * 5 }) });
+    else if (d.forma === 'sierra') items.push({ nombre: 'Simetría', valor: `${d.simetria} %`, cambiar: (x) => poner({ simetria: d.simetria + x * 5 }) });
+    else items.push({ nombre: 'Ciclo', valor: `${d.ciclo} %`, cambiar: () => {}, inactivo: true });
+    items.push({ nombre: 'Amplitud', valor: '', cambiar: (x) => poner({ amplitud: Math.round((d.amplitud + x * 0.1) * 10) / 10 }) });
     return items;
   }
 
@@ -740,6 +859,12 @@ export class Fnirsi {
     this.rangoDmm = autoRango(fn.rangos, x, this.rangoDmm);
     const r = Math.min(this.rangoDmm, fn.rangos.length - 1);
     this.lecturaDmm = mostrar(`2c53t:${fn.medida}:${r}`, fn.rangos[r]!, x, f, { sinSigno: fn.medida === 'cap' });
+    // (2.3: MAX, MEAN and MIN of the current range's readings)
+    const v = this.lecturaDmm.valor;
+    const clave = `${fn.medida}:${r}`;
+    if (v === null) return;
+    const c = this.cajasDmm;
+    this.cajasDmm = !c || c.clave !== clave ? { max: v, min: v, unidad: this.lecturaDmm.unidad, clave } : { ...c, max: Math.max(c.max, v), min: Math.min(c.min, v) };
   }
 }
 

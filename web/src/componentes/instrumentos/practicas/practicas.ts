@@ -285,7 +285,7 @@ export const PRACTICAS: Practica[] = [
       },
     },
     pasos: [
-      { texto: 'Cuadrada de 1 kHz del generador al CH1, 1 ms/div (doce ciclos en pantalla: resolución de 83 Hz) y <strong>Math → FFT CH1</strong>. Los cursores leen frecuencia y nivel de cada raya.' },
+      { texto: 'Cuadrada de 1 kHz del generador al CH1, 1 ms/div (doce ciclos en pantalla) y la FFT de CH1 (<strong>CH1 → FFT</strong> en ON). Los cursores leen frecuencia y nivel de cada raya. El simulado dibuja el espectro en dB; el 2C53T real muestra barras en la esquina superior izquierda, con alturas relativas (la más alta vale 50) y sin dB.' },
       { texto: '<strong>Onda cuadrada</strong>: solo armónicos impares con amplitud 1/n. El tercero, <strong>9,5 dB</strong> por debajo de la fundamental; el quinto, 14 dB.' },
       { texto: '<strong>Onda triangular</strong> (diente de sierra con simetría al 50 %): también solo impares, con 1/n²: el tercero, 19 dB por debajo.', aplicar: { fn: { dds: { forma: 'sierra', simetria: 50 } } } },
       { texto: '<strong>Diente de sierra</strong> (simetría al 100 %): todos los armónicos, pares e impares, con 1/n: el segundo, 6 dB por debajo.', aplicar: { fn: { dds: { forma: 'sierra', simetria: 100 } } } },
@@ -451,12 +451,12 @@ export const PRACTICAS: Practica[] = [
       },
     },
     pasos: [
-      { texto: 'El generador del 2C53T no sirve aquí (sus flancos son lentos): la fuente es una puerta <strong>74AC04</strong>, con flancos de unos 2,5 ns. Sonda ×10 compensada y 10 ns/div: un solo flanco ocupa la pantalla.' },
-      { texto: 'Con los <strong>cursores de tiempo</strong> marque el <strong>10 % y el 90 %</strong> del salto (0,5 V y 4,5 V). Δt es t<sub>r</sub>; BW = 0,35/t<sub>r</sub>. El 2C53T mostrará unos 7,5 ns: la suma en cuadratura de sus 7 ns y los del flanco.' },
+      { texto: 'El generador del 2C53T no sirve aquí: sus flancos son lentos y su cuadrada llega a 3 V, por debajo de los 3,5 V que pide una entrada CMOS a 5 V. La fuente es una puerta <strong>74AC04</strong>, con flancos de unos 2,5 ns, excitada por el pin 8 de un <strong>Arduino</strong> que conmuta de 0 a 5 V (<code>tone(8, 1000)</code>). Sonda ×10 compensada y 10 ns/div: un solo flanco ocupa la pantalla. En el 2C53T real lo comprobado de la traza va de 1 µs a 20 ms/div; a estas bases el simulado dibuja lo que predice el cálculo.' },
+      { texto: 'Con los <strong>cursores de tiempo</strong> marque el <strong>10 % y el 90 %</strong> del salto (0,5 V y 4,5 V). Δt es t<sub>r</sub>; BW = 0,35/t<sub>r</sub>. Por cálculo, el 2C53T mostraría unos 7,5 ns: la suma en cuadratura de sus 7 ns y los del flanco.' },
       { texto: 'Repita con la sonda en <strong>×1</strong> (conmutador de la sonda y menú del canal) y 50 ns/div: unos 60 ns, el ancho de banda de unos 6 MHz de la propia sonda.', aplicar: { fn: { ch: [{ x10: false }, null], sDiv: 50e-9, cur: { a: -2, b: 2 } } } },
     ],
     comprobaciones: [
-      { id: 'tr10', que: 't<sub>r</sub> con ×10', donde: 'Cursores de tiempo del 10 al 90 %', esperado: 7.3e-9, unidad: 's', tol: { rel: 0.1 }, libro: 'el 2C53T mostrará unos 7,5 ns', medir: (b) => (en(b, 'p10') && b.fnirsi.canales[0]!.sondaX10 ? deltaCursores(b, 'tiempo') : null) },
+      { id: 'tr10', que: 't<sub>r</sub> con ×10', donde: 'Cursores de tiempo del 10 al 90 %', esperado: 7.3e-9, unidad: 's', tol: { rel: 0.1 }, libro: 'por cálculo, unos 7,5 ns', medir: (b) => (en(b, 'p10') && b.fnirsi.canales[0]!.sondaX10 ? deltaCursores(b, 'tiempo') : null) },
       { id: 'tr1', que: 't<sub>r</sub> con ×1', donde: 'Cursores de tiempo del 10 al 90 %', esperado: 58e-9, unidad: 's', tol: { rel: 0.12 }, libro: 'sonda en ×1: unos 60 ns, unos 6 MHz', medir: (b) => (en(b, 'p10') && !b.fnirsi.canales[0]!.sondaX10 ? deltaCursores(b, 'tiempo') : null) },
     ],
     leccion: 'El osciloscopio no muestra la realidad: muestra la realidad filtrada por su ancho de banda.',
@@ -466,7 +466,7 @@ export const PRACTICAS: Practica[] = [
     n: 11,
     label: 'sec-22.12',
     titulo: 'Ver y demodular una señal modulada en AM',
-    objetivo: 'Medir el índice de modulación en la pantalla, ver las tres líneas del espectro y recuperar el tono con un diodo y un RC.',
+    objetivo: 'Medir en la pantalla el índice de modulación y, con los cursores, la frecuencia de la moduladora, y recuperar el tono con un diodo y un RC.',
     variantes: [{ id: 'p11', nombre: 'Portadora de 100 kHz al 50 %', circuito: 'p11', dibujo: 'p11', asentamiento: 0.002 }],
     inicial: {
       variante: 'p11',
@@ -475,7 +475,7 @@ export const PRACTICAS: Practica[] = [
       fn: {
         modo: 'osc',
         ch: [{ on: true, vDiv: 1, pos: 0, ac: false, x10: true }, { on: true, vDiv: 1, pos: -3, ac: false, x10: true }],
-        sDiv: 200e-6,
+        sDiv: 100e-6,
         hpos: 0,
         disparo: { modo: 'auto', fuente: 1, subida: true, nivel: 1.4 },
         cursores: 'tension',
@@ -488,12 +488,12 @@ export const PRACTICAS: Practica[] = [
     pasos: [
       { texto: 'Hace falta un <strong>generador de banco con modulación</strong> (el DDS del 2C53T no pasa de 50 kHz ni modula): portadora de 100 kHz modulada al 50 % por 1 kHz. En la pantalla, la portadora con su envolvente.' },
       { texto: '<strong>Índice de modulación</strong> con los cursores de tensión en el máximo y el mínimo de la envolvente: m = (A<sub>máx</sub> − A<sub>mín</sub>)/(A<sub>máx</sub> + A<sub>mín</sub>). Con 3 V y 1 V, m = 0,5.' },
-      { texto: '<strong>En frecuencia</strong> (Math → FFT CH1): tres líneas, la portadora en 100 kHz y las bandas laterales en 99 y 101 kHz, 12 dB por debajo (m/2 = 0,25).', aplicar: { fn: { mates: 'fft1', cursores: 'tiempo', cur: { a: -6 + 12 * (99e3 / 208333), b: -6 + 12 * (100e3 / 208333) } } } },
+      { texto: '<strong>La moduladora, en el tiempo</strong>: cursores de tiempo en dos máximos consecutivos de la envolvente; Δt = 1 ms y 1/Δt = 1 kHz. (El espectro tiene tres líneas, en 99, 100 y 101 kHz, pero la FFT del 2C53T no llega ahí: en las bases comprobadas alcanza como mucho 62,5 kHz.)', aplicar: { fn: { mates: 'no', cursores: 'tiempo', cur: { a: -5, b: 5 } } } },
       { texto: '<strong>El demodulador</strong> (CH2): diodo y RC con τ = 100 µs, entre los 10 µs de la portadora y el 1 ms de la moduladora: sale el tono de 1 kHz. Cambie C1 a 1 nF (rizado de portadora) y a 100 nF (corte diagonal).', aplicar: { fn: { mates: 'no', cursores: 'no' } } },
     ],
     comprobaciones: [
       { id: 'm', que: 'Índice de modulación', donde: 'Cursores de tensión: (A − B)/(A + B)', esperado: 0.5, unidad: '', tol: { abs: 0.05 }, libro: 'con 3 V de máximo y 1 V de mínimo: m = 0,5', medir: (b) => { const c = en(b, 'p11') ? cursoresTension(b) : null; return c && c[0] + c[1] > 0 ? (c[0] - c[1]) / (c[0] + c[1]) : null; } },
-      { id: 'bandas', que: 'Bandas laterales', donde: 'FFT CH1: nivel medio de 99 y 101 kHz respecto a 100 kHz', esperado: -12, unidad: 'dB', tol: { abs: 3 }, libro: 'tres líneas: 100 kHz y las bandas en 99 y 101 kHz (m/2 = 0,25: −12 dB)', medir: (b) => { if (!en(b, 'p11')) return null; const a = fftRelativo(b, 100e3, 99e3, 0.004); const c = fftRelativo(b, 100e3, 101e3, 0.004); return a !== null && c !== null ? (a + c) / 2 : null; } },
+      { id: 'periodo', que: 'Periodo de la envolvente', donde: 'Cursores de tiempo en dos máximos consecutivos', esperado: 1e-3, unidad: 's', tol: { rel: 0.05 }, libro: 'Δt es el periodo de la moduladora: 1 ms, 1 kHz', medir: (b) => (en(b, 'p11') && b.fnirsi.cursores === 'tiempo' ? deltaCursores(b, 'tiempo') : null) },
       { id: 'tono', que: 'Tono recuperado', donde: 'FNIRSI PRM frecuencia de CH2', esperado: 1000, unidad: 'Hz', tol: { rel: 0.05 }, libro: 'montar el demodulador de diodo y recuperar el tono', medir: (b) => (en(b, 'p11') && b.sondas.ch2 === 'o1' ? prm(b, 1, 'f') : null) },
     ],
     leccion: 'La constante de tiempo del demodulador tiene que ser mucho mayor que el periodo de la portadora y mucho menor que el de la moduladora: esa doble condición es todo el diseño.',
