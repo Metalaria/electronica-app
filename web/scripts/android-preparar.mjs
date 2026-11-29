@@ -13,6 +13,8 @@
 //      USB_DEVICE_ATTACHED intent filter and its device filter, src-tauri/recursos-android/xml/epa_usb.xml (copied in
 //      step 1), so Android keeps the USB permission when the FNIRSI comes back after a change of mode
 //      (web/scripts/android-usb.mjs).
+//   6. (2.3) opts the activity in to Android's predictive back gesture on Android 13–15 too
+//      (android:enableOnBackInvokedCallback="true" on <application>: web/scripts/android-atras.mjs explains why).
 // Idempotent: running it again only refreshes the icons and keystore.properties.
 //
 // Where the signing data comes from:
@@ -27,6 +29,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepararEnlacesAndroid } from './android-enlaces.mjs';
 import { prepararUsbAndroid } from './android-usb.mjs';
+import { prepararAtrasAndroid } from './android-atras.mjs';
 
 const MARKER = 'electronica-firma';
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -133,6 +136,14 @@ try {
   console.log(`android-preparar: instrumentos USB ${u.cambiado ? 'añadidos al' : 'ya estaban en el'} manifiesto.`);
 } catch (e) {
   fail(`no se pudieron declarar los instrumentos USB: ${e instanceof Error ? e.message : String(e)}`);
+}
+
+// 6. Predictive back (2.3): the same back path on Android 13–15 as on 16+.
+try {
+  const a = prepararAtrasAndroid(androidDir);
+  console.log(`android-preparar: gesto «Atrás» predictivo ${a.cambiado ? 'activado en el' : 'ya estaba en el'} manifiesto.`);
+} catch (e) {
+  fail(`no se pudo activar el gesto «Atrás» predictivo: ${e instanceof Error ? e.message : String(e)}`);
 }
 
 const signing = signingFromEnv() ?? signingFromFolder();

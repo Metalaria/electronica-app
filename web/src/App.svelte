@@ -25,6 +25,7 @@
   import { capaProtoboard } from './lib/protoboard.svelte';
   import { enfocarContenido, focoTrasRuta } from './lib/foco-ruta';
   import { iniciarEnlaces } from './lib/enlaces-app';
+  import { iniciarUso } from './lib/uso-local.svelte';
   import { novedades, comprobarNovedades } from './lib/novedades21.svelte';
   import { vigilarVentana } from './lib/ventana';
   import { vigilarEscalaTexto } from './lib/escala-texto';
@@ -166,6 +167,8 @@
     void comprobarNovedades();
     // 1.1: the book's QR links (epa://leccion/…) given by the native shell — at start and while the app runs
     void iniciarEnlaces();
+    // 2.3: «Uso de la app», the per-device counters (lib/uso-local.svelte.ts; never leave the device)
+    iniciarUso();
     // Opening on the start page: fetch its chunk while the index loads.
     if (ruta.vista === 'inicio') void import('./componentes/Inicio.svelte');
     Promise.all([iniciar(), cargarUsuario()])
@@ -413,6 +416,15 @@
           <m.default />
         {:catch e}
           <ErrorCarga grande titulo="No se pudieron abrir las animaciones" error={e} />
+        {/await}
+      {:else if ruta.vista === 'abrir'}
+        <!-- 2.3: a label of the book's QR codes (epa://abrir/<label>), replaced by its route (componentes/enlaces). -->
+        {#await import('./componentes/enlaces/AbrirEtiqueta.svelte')}
+          <div class="cargando" aria-live="polite"><span class="punto"></span> Abriendo el enlace…</div>
+        {:then m}
+          <m.default />
+        {:catch e}
+          <ErrorCarga grande titulo="No se pudo abrir el enlace del libro" error={e} />
         {/await}
       {:else if ruta.vista === 'leccion'}
         <!-- 0.9 «Estudiar por pasos»: a section as a lesson, one screen per step, full screen; loaded on demand.

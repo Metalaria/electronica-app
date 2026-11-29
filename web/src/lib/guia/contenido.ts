@@ -111,6 +111,50 @@ export const GUIA: SeccionGuia[] = [
         ],
       },
       {
+        id: 'codigos',
+        titulo: 'Los códigos QR del libro',
+        bloques: [
+          {
+            t: 'p',
+            texto:
+              'Desde la edición 4.2, el libro lleva un código QR pequeño junto a las figuras que la aplicación simula o deja explorar, junto a las prácticas del banco de instrumentos y junto a los ejercicios que la aplicación corrige. Al escanearlo con el teléfono o la tableta se abre una página web que pasa el enlace a la aplicación, y la aplicación va a ese sitio: la figura, la práctica o los ejercicios.',
+          },
+          {
+            t: 'p',
+            texto:
+              'Junto a cada QR va impreso un código corto que sirve sin cámara: escríbalo en «Buscar» y el primer resultado lleva al mismo sitio. F 5.3 es la figura 5.3, S 12.4 la sección 12.4, E 13.1 el ejercicio 13.1, E 14 los ejercicios del capítulo 14 y P 3 la práctica 3. Los números son los de la edición del libro que trae la aplicación.',
+          },
+          {
+            t: 'consejo',
+            texto:
+              'Si un enlace lleva a algo que esta versión de la aplicación todavía no tiene (un libro más nuevo que la aplicación), verá un aviso con el botón «Buscar en el libro»: actualice la aplicación o busque el código impreso.',
+          },
+        ],
+      },
+      {
+        id: 'erratas',
+        titulo: 'Avisar de una errata: «Esto está mal»',
+        bloques: [
+          {
+            t: 'pasos',
+            items: [
+              'Si quiere citar el texto que está mal, selecciónelo en la sección.',
+              'Pulse la bandera («Esto está mal») junto al título de la sección.',
+              'Compruebe el texto citado, escriba qué está mal y pulse «Guardar».',
+            ],
+          },
+          {
+            t: 'p',
+            texto:
+              'Las notas se ven en «Erratas anotadas» (en esta guía y en «Aa»): con «Exportar» se guarda un fichero para enviárselo al autor, y se pueden borrar de una en una o con «Borrar todas».',
+          },
+          {
+            t: 'aviso',
+            texto: 'Las notas de erratas se guardan solo en este dispositivo: no van en la sincronización ni en las copias de seguridad. Expórtelas antes de borrar la aplicación.',
+          },
+        ],
+      },
+      {
         id: 'aspecto',
         titulo: 'Tema y tamaño del texto',
         bloques: [
@@ -749,6 +793,21 @@ export const GUIA: SeccionGuia[] = [
             t: 'p',
             texto:
               'Todo lo que hace (marcadores, notas, progreso, ejercicios, repaso, exámenes, circuitos) se guarda en el propio dispositivo mientras lo usa. Nada sale de él salvo que configure la sincronización. En Android, desinstalar la aplicación borra esos datos.',
+          },
+        ],
+      },
+      {
+        id: 'uso',
+        titulo: 'Uso de la app',
+        bloques: [
+          {
+            t: 'p',
+            texto:
+              'La página «Uso de la app» (en esta guía y en «Aa») cuenta, en cada dispositivo, cuántas veces abre cada parte de la aplicación y cada sección del libro, cuánto tiempo están en pantalla (redondeado al minuto) y cuándo las usó por última vez, y enseña las más y las menos usadas. «Copiar informe» copia ese resumen como texto para pegarlo donde quiera; «Poner a cero» empieza a contar de nuevo.',
+          },
+          {
+            t: 'aviso',
+            texto: 'Estos contadores no salen nunca del dispositivo: no van en la sincronización, ni en las copias de seguridad, ni en el informe de fallos.',
           },
         ],
       },

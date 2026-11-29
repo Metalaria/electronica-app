@@ -14,12 +14,20 @@
   import Icono from '../Icono.svelte';
   // 2.2: «Recorrido y tutoriales» (#/guia/recorridos): the app's tour and the tools' tutorials, started from here
   import ListaTutoriales from '../recorridos/ListaTutoriales.svelte';
+  // 2.3: «Erratas anotadas» (#/guia/erratas) and «Uso de la app» (#/guia/uso), this device's own data
+  import ErratasAnotadas from './ErratasAnotadas.svelte';
+  import UsoApp from './UsoApp.svelte';
+  import { erratas, cargarErratas } from '../../lib/erratas-locales.svelte';
 
   const partes = $derived(ruta.ancla.split('/'));
   const idSeccion = $derived(partes[0] ?? '');
   const idApartado = $derived(partes[1] ?? '');
   const seccion = $derived(idSeccion ? seccionGuia(idSeccion) : undefined);
   const enRecorridos = $derived(idSeccion === 'recorridos');
+  const enErratas = $derived(idSeccion === 'erratas');
+  const enUso = $derived(idSeccion === 'uso');
+  // (the index row shows how many notes there are)
+  void cargarErratas().catch(() => undefined);
   const posicion = $derived(seccion ? GUIA.indexOf(seccion) : -1);
   const anterior = $derived(posicion > 0 ? GUIA[posicion - 1] : undefined);
   const siguiente = $derived(posicion >= 0 && posicion < GUIA.length - 1 ? GUIA[posicion + 1] : undefined);
@@ -78,8 +86,14 @@
   {/if}
 {/snippet}
 
-<div class="guia" data-guia={seccion?.id ?? (enRecorridos ? 'recorridos' : idSeccion ? 'desconocida' : 'indice')}>
-  {#if enRecorridos}
+<div class="guia" data-guia={seccion?.id ?? (enRecorridos ? 'recorridos' : enErratas ? 'erratas' : enUso ? 'uso' : idSeccion ? 'desconocida' : 'indice')}>
+  {#if enErratas || enUso}
+    <header class="cab">
+      <a class="volver toque-44" href="#/guia"><ArrowLeft size={18} aria-hidden="true" /> Guía de uso</a>
+      <h1 id={enErratas ? 'h-erratas' : 'h-uso'} tabindex="-1" bind:this={titulo}>{enErratas ? 'Erratas anotadas' : 'Uso de la app'}</h1>
+    </header>
+    {#if enErratas}<ErratasAnotadas />{:else}<UsoApp />{/if}
+  {:else if enRecorridos}
     <header class="cab">
       <a class="volver toque-44" href="#/guia"><ArrowLeft size={18} aria-hidden="true" /> Guía de uso</a>
       <h1 id="h-recorridos" tabindex="-1" bind:this={titulo}>Recorrido y tutoriales</h1>
@@ -197,6 +211,24 @@
           <span class="fila21-texto">
             <span class="fila21-titulo">Recorrido y tutoriales</span>
             <span class="fila21-sub">Un paseo de seis pasos por la aplicación y un tutorial de cada herramienta, con los aparatos simulados.</span>
+          </span>
+          <span class="fila21-fin"><Icono nombre="chevron" tam={20} /></span>
+        </a>
+      </li>
+      <li>
+        <a class="fila21" href="#/guia/erratas" data-enlace-erratas>
+          <span class="fila21-texto">
+            <span class="fila21-titulo">Erratas anotadas{erratas.notas.length ? ` (${erratas.notas.length})` : ''}</span>
+            <span class="fila21-sub">Lo que ha marcado con «Esto está mal» en el libro, solo en este dispositivo: exportarlo para el autor o borrarlo.</span>
+          </span>
+          <span class="fila21-fin"><Icono nombre="chevron" tam={20} /></span>
+        </a>
+      </li>
+      <li>
+        <a class="fila21" href="#/guia/uso" data-enlace-uso>
+          <span class="fila21-texto">
+            <span class="fila21-titulo">Uso de la app</span>
+            <span class="fila21-sub">Qué partes usa más y cuáles menos en este dispositivo; «Copiar informe». Los datos no salen del dispositivo.</span>
           </span>
           <span class="fila21-fin"><Icono nombre="chevron" tam={20} /></span>
         </a>

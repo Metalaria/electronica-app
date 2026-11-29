@@ -8,7 +8,7 @@
 //     quotes that are examples;
 //   - every section of the rail (HERRAMIENTAS) is mentioned in the guide and linked from it;
 //   - the filter: accents, prefixes, every subsection found by its own title.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.guia10.config.ts tests/guia10-contenido.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=guia10 npx playwright test tests/guia10-contenido.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -138,8 +138,8 @@ test('cada «¿Cómo funciona?» de la aplicación lleva a un apartado que exist
   const fallos: string[] = [];
   const comprobar = (fichero: string, sec: string, apt: string | undefined) => {
     // (2.2: #/guia/recorridos is the page «Recorrido y tutoriales» of the guide, componentes/recorridos/ListaTutoriales.svelte,
-    // not a section of its content)
-    if (sec === 'recorridos' && !apt) return;
+    // not a section of its content; 2.3: #/guia/erratas and #/guia/uso, «Erratas anotadas» and «Uso de la app», likewise)
+    if (['recorridos', 'erratas', 'uso'].includes(sec) && !apt) return;
     const s = seccionGuia(sec);
     const clave = apt ? `${sec}/${apt}` : sec;
     vistos.push(clave);

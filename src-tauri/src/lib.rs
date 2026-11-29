@@ -7,7 +7,8 @@
 //! (vibration feedback) and notifications (the daily reminder, 0.11). On desktop (0.12)
 //! it keeps a single running instance and provides the signed automatic updates
 //! (updater) and the relaunch after installing one (process).
-//! In 1.1 it opens the book's QR links, epa://leccion/<parte>/<label> (deep-link plugin, module `enlaces`).
+//! In 1.1 it opens the book's QR links, epa://leccion/<parte>/<label> (deep-link plugin, module `enlaces`); in 2.3
+//! also epa://abrir/<label> (edition 4.2's QR codes, through docs/a/index.html).
 //! In 1.0 a panic of the native side is written, before the process ends, to a small file in the
 //! app's log folder (`fallos`), which the front end reads once at the next start into its local
 //! «Informe de fallos» (no new permission: one command of its own, no file path from the page).
@@ -287,7 +288,8 @@ mod fichero {
     }
 }
 
-/// The book's QR links (1.1): `epa://leccion/<parte>/<label>`. The deep-link plugin registers the scheme (the
+/// The book's QR links (1.1): `epa://leccion/<parte>/<label>`; 2.3: `epa://abrir/<label>`, which edition 4.2's QR codes
+/// reach through the web page docs/a/index.html (tauri.conf.json registers both hosts on Android). The deep-link plugin registers the scheme (the
 /// bundler reads `plugins.deep-link` of tauri.conf.json) and gives the links: at a cold start (`get_current`: the
 /// command line on Windows/Linux, the launching intent on Android), and later (`on_open_url`: macOS «open URL»
 /// events, Android new intents, and — through the single-instance callback, `handle_cli_arguments` — a second launch
@@ -447,6 +449,10 @@ mod pruebas {
         assert!(aceptable("EPA://leccion/apA/sec-A.1"));
         // (review 11c: the expansions' new chapters, whose part is not cap<NN>)
         assert!(aceptable("epa://leccion/cap-new-maquinas/sec-new-maquinas.1"));
+        // (2.3: the labels of edition 4.2's QR codes)
+        assert!(aceptable("epa://abrir/fig-5.3"));
+        assert!(aceptable("epa://abrir/ejs-15"));
+        assert!(!aceptable("epa://abrir/fig 5.3"));
         assert!(!aceptable("https://example.com/"));
         assert!(!aceptable("epa:/leccion"));
         assert!(!aceptable("epa://leccion/cap01/sec 1.4"));

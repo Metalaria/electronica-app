@@ -75,6 +75,10 @@ export const ESQUEMAS: Readonly<Record<string, number>> = {
   'componentes-vista': 1,
   'recordatorio-icono': 1,
   'dispositivo-local': 1,
+  // 2.3: device-only, never synchronised nor exported in a backup: the errata notes of «Esto está mal»
+  // (lib/erratas-locales.svelte.ts) and the counters of «Uso de la app» (lib/uso-local.svelte.ts); new keys, no migration
+  'erratas-locales': 1,
+  'uso-local': 1,
   'sinc-ajustes': 1,
   'sinc-estado': 2,
   'sinc-marcas': 2,

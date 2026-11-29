@@ -2,7 +2,7 @@
 // opens with the focus on its heading; the deep links («¿Cómo funciona?») land on their subsection; the filter; the
 // keyboard; 44 px and no horizontal scroll on a phone; axe (contrast included) in light, sepia and dark; and offline:
 // once the guide is open, every section and the filter work with the network cut (the content is in the bundle).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.guia10.config.ts tests/guia10-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=guia10 npx playwright test tests/guia10-navegador.spec.ts
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

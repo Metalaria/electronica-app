@@ -3,7 +3,7 @@
 // classic one otherwise), the history entry is replaced (Atrás does not come back to the link), the case of an
 // appendix is the book's; a part or section the book does not have, or an invalid link, shows «No se encuentra esa
 // lección» with its link to the index (axe in the three themes, 360 px without horizontal scroll), never an error.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.enlaces11.config.ts tests/enlaces11-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=enlaces11 npx playwright test tests/enlaces11-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import { asentar, axe, limpio, sinHallazgos, TEMAS } from './accesibilidad10-comun';
 

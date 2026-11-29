@@ -6,7 +6,7 @@
 //     nodes, POLY, V(a) of a B source) gets a net label on that terminal instead of a dangling one and no warning; the
 //     netlist it writes is the same (the book's 313 netlists: tests/enlaces11-unidad «barrido»);
 //   - deep links: the parser of epa://leccion/<parte>/<label> and its hash route.
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.enlaces11.config.ts tests/enlaces11-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=enlaces11 npx playwright test tests/enlaces11-unidad.spec.ts
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -213,7 +213,9 @@ test('enlaces en Android: el filtro de intención del esquema en el manifiesto g
   expect(actividad).toContain('<category android:name="android.intent.category.BROWSABLE" />');
   expect(actividad).not.toContain('autoVerify');
   expect(actividad.match(/android:launchMode="singleTask"/g)?.length).toBe(1);
-  expect((una.match(/<intent-filter/g) ?? []).length).toBe(2);
+  // (2.3: a second host, «abrir», for edition 4.2's QR codes: tests/enlaces23-unidad.spec.ts)
+  expect(actividad).toContain('<data android:host="abrir" />');
+  expect((una.match(/<intent-filter/g) ?? []).length).toBe(3);
   expect(contenidoBloque(config)).toContain('android:scheme="epa"');
   // the rest of the manifest untouched
   expect(una.replace(new RegExp(`\\s*${marca.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\S]*?${marca.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '')).toBe(plantilla);
@@ -231,7 +233,11 @@ test('enlaces: el esquema registrado en Tauri y el plugin fijado; la app escucha
   const tauri = path.join(WEB, '../src-tauri');
   const conf = JSON.parse(readFileSync(path.join(tauri, 'tauri.conf.json'), 'utf8')) as { plugins: { 'deep-link': { desktop: { schemes: string[] }; mobile: { scheme: string[]; host: string; appLink: boolean }[] } } };
   expect(conf.plugins['deep-link'].desktop.schemes).toEqual(['epa']);
-  expect(conf.plugins['deep-link'].mobile).toEqual([{ scheme: ['epa'], host: 'leccion', appLink: false }]);
+  expect(conf.plugins['deep-link'].mobile).toEqual([
+    { scheme: ['epa'], host: 'leccion', appLink: false },
+    // (2.3: edition 4.2's QR codes, epa://abrir/<label>)
+    { scheme: ['epa'], host: 'abrir', appLink: false },
+  ]);
   expect(readFileSync(path.join(tauri, 'Cargo.toml'), 'utf8')).toMatch(/^tauri-plugin-deep-link = "=2\.6\.3"$/m);
   expect(readFileSync(path.join(tauri, 'Cargo.lock'), 'utf8')).toMatch(/name = "tauri-plugin-deep-link"\nversion = "2\.6\.3"/);
   const lib = readFileSync(path.join(tauri, 'src/lib.rs'), 'utf8');

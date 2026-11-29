@@ -12,6 +12,8 @@
   import Insignia from './Insignia.svelte';
   import MiniaturaLibro from './miniaturas/MiniaturaLibro.svelte';
   import InsigniaNuevo from './aprender/InsigniaNuevo.svelte';
+  import { nombreDestino, resolverConsulta } from '../lib/etiquetas-libro';
+  import { PRACTICA_DE_SECCION } from './instrumentos/practicas/mapa';
 
   let consulta = $state('');
   let resultados = $state<Resultado[]>([]);
@@ -54,12 +56,34 @@
     preparando = true;
     void prepararLugares().then(() => {
       // the projects and the calculators arrived: search again what is typed
-      if (consulta.trim()) lugares = buscarLugares(consulta);
+      if (consulta.trim()) {
+        const c = lugarCodigo(consulta);
+        lugares = [...(c ? [c] : []), ...buscarLugares(consulta)];
+      }
     });
     prepararBuscador()
       .catch(() => undefined)
       .finally(() => (preparando = false));
   });
+
+  /**
+   * 2.3: the book's printed short codes («F 5.3», «S 12.4», «E 13.1», «E 14», «P 3») and its labels («fig-5.3»), with
+   * the numbers of this edition (lib/etiquetas-libro.ts): one place first in the list, the same one the QR opens.
+   */
+  function lugarCodigo(q: string): Lugar | null {
+    const d = resolverConsulta(q, app.refs, PRACTICA_DE_SECCION);
+    if (!d) return null;
+    const p = infoParte(d.parte);
+    const capitulo = p ? (p.num != null ? `${rotuloParte(d.parte)} · ${p.titulo.split(' — ')[0] ?? p.titulo}` : p.titulo) : '';
+    const titulo = (label: string | undefined) => (label ? p?.secciones?.find((x) => x.label === label)?.titulo : undefined);
+    const codigo = d.codigo ? `código ${d.codigo}` : '';
+    if (d.tipo === 'practica') {
+      const t = titulo(d.seccion);
+      return { id: `codigo-${d.label}`, titulo: `${nombreDestino(d)}${t ? ` · ${t}` : ''}`, donde: ['Banco de instrumentos', codigo].filter(Boolean).join(' · '), href: d.ruta, tipo: 'instrumento' };
+    }
+    const t = d.tipo === 'seccion' ? titulo(d.label) : undefined;
+    return { id: `codigo-${d.label}`, titulo: `${nombreDestino(d)}${t ? ` · ${t}` : ''}`, donde: [capitulo, codigo].filter(Boolean).join(' · '), href: d.ruta, tipo: 'seccion' };
+  }
 
   // Debounced search.
   $effect(() => {
@@ -67,7 +91,8 @@
     if (!app.buscador) return;
     const mio = ++turno;
     const t = setTimeout(async () => {
-      const l = q.trim() ? buscarLugares(q) : [];
+      const c = q.trim() ? lugarCodigo(q) : null;
+      const l = q.trim() ? [...(c ? [c] : []), ...buscarLugares(q)] : [];
       const r = q.trim() ? await buscar(q).catch(() => [] as Resultado[]) : [];
       if (mio !== turno) return;
       lugares = l;
@@ -188,6 +213,7 @@
               <li>No importan las tildes ni las mayúsculas: <em>tension zener</em> encuentra «tensión Zener».</li>
               <li>Basta el comienzo de las palabras: <em>rectif</em> encuentra «rectificador».</li>
               <li>Tolera pequeñas erratas en palabras largas.</li>
+              <li>Los códigos impresos junto a los QR del libro llevan a su sitio: <em>F 5.3</em> (figura), <em>S 12.4</em> (sección), <em>E 13.1</em> (ejercicio), <em>E 14</em> (ejercicios del capítulo 14), <em>P 3</em> (práctica 3).</li>
             </ul>
             {#if preparando}<p class="estado">Preparando el índice de búsqueda…</p>{/if}
           </div>
