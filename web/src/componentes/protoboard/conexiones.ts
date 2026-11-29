@@ -47,7 +47,7 @@ export interface ConexionesProto {
   grupo: Map<string, number>;
 }
 
-export const cfgDe = (d: DocumentoProtoboard): ConfigPlaca => ({ placas: d.placas, columnas: d.columnas });
+export const cfgDe = (d: DocumentoProtoboard): ConfigPlaca => ({ placas: d.placas, columnas: d.columnas, ...(d.modelo ? { modelo: d.modelo } : {}) });
 
 /** Key of the conductor at a point: a strip or rail when there is a hole, an equipment terminal, or null. */
 export function conductorEn(doc: DocumentoProtoboard, x: number, y: number, bornes?: Set<string>): string | null {

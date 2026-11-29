@@ -26,6 +26,61 @@ export const Y_EQUIPOS = -16;
 export interface ConfigPlaca {
   placas: number;
   columnas: number;
+  /** 2.3 (montajes23): a real board model (MODELOS_PLACA) with its own rail polarity and rail holes. */
+  modelo?: string;
+}
+
+/**
+ * 2.3 (montajes23): real board models. The owner's breadboard (photo of 28-11 and its box) is an ELEGOO 830-point
+ * board: 63 rows of strips (a–e | f–j) and, on each side, a pair of rails of 50 holes in ten groups of five (rows 3–7,
+ * 9–13 … 57–61). Held upright with row 1 at the top, letters a–e on the left, the left pair is «+» at the edge and «−»
+ * inside, and the right pair «+» inside and «−» at the edge. This file's horizontal picture of it is that board turned
+ * a quarter turn anticlockwise (row 1 on the left, as here): a real turn, not a mirror, so a DIP or a TO-92 placed here
+ * is placed the same way on the real board. Turned so, the right pair is on top (y = 0 «−» at the edge, y = 1 «+»),
+ * the strips read j…f above the channel and e…a below it, and the left pair is at the bottom (y = 16 «−», y = 17 «+»
+ * at the edge). The app's own board (a–e on top, + − − +) is the mirror image of this one. Electrically a rail is a
+ * rail: only the names and the drawing change. The manufacturer's drawing on the box shows each rail as one strip along
+ * the whole board; the real guide still checks the owner's unit end to end.
+ */
+export interface ModeloPlaca {
+  id: string;
+  nombre: string;
+  columnas: number;
+  /** Polarity printed along each rail row (FILAS_RIEL order). */
+  signos: readonly ['+' | '−', '+' | '−', '+' | '−', '+' | '−'];
+  /** Letter of each strip row from the top (y = 3…7, then 10…14). */
+  letras: string;
+  /** Columns with rail holes. */
+  rielCol: readonly number[];
+}
+
+export const MODELOS_PLACA: Record<string, ModeloPlaca> = {
+  elegoo830: {
+    id: 'elegoo830',
+    nombre: 'protoboard ELEGOO de 830 puntos',
+    columnas: 63,
+    signos: ['−', '+', '−', '+'],
+    letras: 'jihgfedcba',
+    rielCol: Array.from({ length: 59 }, (_, i) => i + 3).filter((c) => (c - 3) % 6 < 5),
+  },
+};
+
+/** Polarity printed along rail row `i` (0–3) of a configuration. */
+export function signoRiel(cfg: { modelo?: string } | null | undefined, i: number): '+' | '−' {
+  const m = cfg?.modelo ? MODELOS_PLACA[cfg.modelo] : undefined;
+  return (m?.signos[i] ?? SIGNO_RIEL[i] ?? '+') as '+' | '−';
+}
+
+/** Letters of the strip rows from the top (a–j on the app's own board). */
+export function letrasDe(cfg: { modelo?: string } | null | undefined): string {
+  const m = cfg?.modelo ? MODELOS_PLACA[cfg.modelo] : undefined;
+  return m?.letras ?? LETRAS;
+}
+
+/** Columns with rail holes of a configuration (its model's, or the app's own boards'). */
+export function columnasRielDe(cfg: ConfigPlaca): number[] {
+  const m = cfg.modelo ? MODELOS_PLACA[cfg.modelo] : undefined;
+  return m && m.columnas === cfg.columnas ? [...m.rielCol] : columnasRiel(cfg.columnas);
 }
 
 export interface Agujero {
@@ -47,10 +102,11 @@ export function columnasRiel(n: number): number[] {
   return res;
 }
 
-const cacheRiel = new Map<number, Set<number>>();
-function esColumnaRiel(n: number, x: number): boolean {
-  let s = cacheRiel.get(n);
-  if (!s) cacheRiel.set(n, (s = new Set(columnasRiel(n))));
+const cacheRiel = new Map<string, Set<number>>();
+function esColumnaRiel(cfg: ConfigPlaca, x: number): boolean {
+  const k = `${cfg.columnas}:${cfg.modelo ?? ''}`;
+  let s = cacheRiel.get(k);
+  if (!s) cacheRiel.set(k, (s = new Set(columnasRielDe(cfg))));
   return s.has(x);
 }
 
@@ -63,11 +119,11 @@ export function agujero(cfg: ConfigPlaca, x: number, y: number): Agujero | null 
   if (x < 1 || x > cfg.columnas) return null;
   const ir = (FILAS_RIEL as readonly number[]).indexOf(ry);
   if (ir >= 0) {
-    if (!esColumnaRiel(cfg.columnas, x)) return null;
+    if (!esColumnaRiel(cfg, x)) return null;
     return { x, y, placa, tipo: 'riel', nodo: `R${placa}:${ir}`, fila: String(ir) };
   }
-  if (ry >= 3 && ry <= 7) return { x, y, placa, tipo: 'tira', nodo: `T${placa}:${x}:a`, fila: LETRAS[ry - 3]! };
-  if (ry >= 10 && ry <= 14) return { x, y, placa, tipo: 'tira', nodo: `T${placa}:${x}:b`, fila: LETRAS[ry - 5]! };
+  if (ry >= 3 && ry <= 7) return { x, y, placa, tipo: 'tira', nodo: `T${placa}:${x}:a`, fila: letrasDe(cfg)[ry - 3]! };
+  if (ry >= 10 && ry <= 14) return { x, y, placa, tipo: 'tira', nodo: `T${placa}:${x}:b`, fila: letrasDe(cfg)[ry - 5]! };
   return null;
 }
 
@@ -76,7 +132,7 @@ export function nombreAgujero(cfg: ConfigPlaca, x: number, y: number): string {
   const a = agujero(cfg, x, y);
   if (!a) return `(${x}, ${y})`;
   const pl = cfg.placas > 1 ? ` de la placa ${a.placa + 1}` : '';
-  if (a.tipo === 'riel') return `carril ${SIGNO_RIEL[Number(a.fila)]} ${Number(a.fila) < 2 ? 'superior' : 'inferior'}${pl}`;
+  if (a.tipo === 'riel') return `carril ${signoRiel(cfg, Number(a.fila))} ${Number(a.fila) < 2 ? 'superior' : 'inferior'}${pl}`;
   return `${a.fila}${x}${pl}`;
 }
 
@@ -88,7 +144,7 @@ export function etiquetaHueco(cfg: ConfigPlaca, x: number, y: number): string {
   const a = agujero(cfg, x, y);
   if (!a) return '';
   const pl = cfg.placas > 1 ? ` · placa ${a.placa + 1}` : '';
-  if (a.tipo === 'riel') return `Carril ${SIGNO_RIEL[Number(a.fila)]} ${Number(a.fila) < 2 ? 'superior' : 'inferior'} · columna ${x}${pl}`;
+  if (a.tipo === 'riel') return `Carril ${signoRiel(cfg, Number(a.fila))} ${Number(a.fila) < 2 ? 'superior' : 'inferior'} · columna ${x}${pl}`;
   return `${a.fila.toUpperCase()}${x} · tira ${x} de ${a.nodo.endsWith(':a') ? 'arriba' : 'abajo'}${pl}`;
 }
 
@@ -118,7 +174,7 @@ export function agujerosDe(cfg: ConfigPlaca, nodo: string): Pt[] {
     return filas.map((f) => [x, oy + f] as Pt);
   }
   const y = oy + FILAS_RIEL[Number(m[3])]!;
-  return columnasRiel(cfg.columnas).map((x) => [x, y] as Pt);
+  return columnasRielDe(cfg).map((x) => [x, y] as Pt);
 }
 
 /** Rectangle of a board (world units) as drawn: [x0, y0, x1, y1]. */

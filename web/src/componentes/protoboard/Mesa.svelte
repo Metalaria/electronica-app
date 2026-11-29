@@ -126,7 +126,7 @@
   /** 1.3 (averias13): a tray part dragged in by a finger — the lifted point the loupe looks at. */
   let colocandoFant = $state<{ x: number; y: number } | null>(null);
 
-  const cfg = $derived({ placas: pb.doc.placas, columnas: pb.doc.columnas });
+  const cfg = $derived({ placas: pb.doc.placas, columnas: pb.doc.columnas, ...(pb.doc.modelo ? { modelo: pb.doc.modelo } : {}) });
   const placasSvg = $derived(svgPlacas(cfg));
   const externos = $derived(pb.doc.piezas.filter((p) => EXTERNOS.has(p.enc)));
   const enPlaca = $derived(pb.doc.piezas.filter((p) => !EXTERNOS.has(p.enc)));

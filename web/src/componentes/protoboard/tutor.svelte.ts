@@ -484,7 +484,7 @@ export class Tutor {
       pasos.push({
         id: 'auto',
         texto: 'Pulse AUTO: elige la base de tiempos, los voltios por división y el disparo para que la señal quede quieta.',
-        porque: 'Luego puede afinar a mano con las flechas y TRIGGER; PRM muestra frecuencia, periodo, Vpp y media.',
+        porque: 'Luego puede afinar a mano con las flechas y TRIGGER; las medidas de abajo (frecuencia, periodo, Vpp, media…) se eligen con PRM.',
         fn: { boton: 'auto' },
         hecho: () => this.autoPulsado,
         hacer: null,
@@ -570,7 +570,7 @@ export function erroresMedida(m: MedidaProtoboard, acciones: { enSerie: (pieza: 
   const res: ErrorMedida[] = [];
   if (bm.errorBorne)
     res.push({
-      texto: `La punta roja del Brymen está en el borne ${bm.borne === 'A' ? 'A' : 'mA µA'}, pero el selector está en ${bm.posicion.rotulo}: por ahí el polímetro es un amperímetro (casi un cable), no puede medir eso. Por eso pita y marca «InErr». Pase la punta roja al borne ΩV o gire el selector a una posición de corriente.`,
+      texto: `La punta roja del Brymen está en el borne ${bm.borne === 'A' ? 'A' : 'mA µA'}, pero el selector está en ${bm.posicion.rotulo}: por ahí el polímetro es un amperímetro (casi un cable), no puede medir eso. Por eso pita y marca «InEr». Pase la punta roja al borne ΩV o gire el selector a una posición de corriente.`,
       accion: { etiqueta: 'Punta roja a ΩV', hacer: () => bm.ponerBorne('V') },
     });
   if (bm.esCorriente && bm.borne === 'V' && b.bm.rojo && b.bm.negro)

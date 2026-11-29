@@ -7,7 +7,7 @@
 // flag), the first-use tour (once), no sideways overflow at 412 px, a timed first-time user (LED, resistor and
 // supply built and simulated with the LED lit, with visible controls only) and the screenshots of
 // tests/capturas/proto11/ (tablet and phone, light and dark). All with real touch gestures.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.proto11.config.ts tests/proto11.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/proto11.spec.ts
 import fs from 'node:fs';
 import { expect, test, type Browser, type CDPSession, type Page } from '@playwright/test';
 

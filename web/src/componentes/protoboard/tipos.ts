@@ -76,6 +76,8 @@ export interface DocumentoProtoboard {
   /** Boards stacked downwards and columns per board (30 or 63). */
   placas: number;
   columnas: number;
+  /** 2.3 (montajes23): a real board model (placa.ts MODELOS_PLACA: rail polarity and rail holes); none = the app's own. */
+  modelo?: string;
   piezas: Pieza[];
   cables: CableProto[];
   analisis: Analisis;

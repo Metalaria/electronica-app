@@ -46,7 +46,7 @@ function nombrePinPieza(p: Pieza, pin: string): string {
 
 /** Same conductor (strip or rail) for two legs? */
 function mismaTira(doc: DocumentoProtoboard, a: Pt, b: Pt): string | null {
-  const cfg = { placas: doc.placas, columnas: doc.columnas };
+  const cfg = { placas: doc.placas, columnas: doc.columnas, ...(doc.modelo ? { modelo: doc.modelo } : {}) };
   const x = agujero(cfg, a[0], a[1]);
   const y = agujero(cfg, b[0], b[1]);
   return x && y && x.nodo === y.nodo ? (x.tipo === 'riel' ? 'el mismo carril' : `la misma tira (columna ${x.x})`) : null;
@@ -54,7 +54,7 @@ function mismaTira(doc: DocumentoProtoboard, a: Pt, b: Pt): string | null {
 
 export function comprobar(doc: DocumentoProtoboard, con: ConexionesProto, op: PuntoTrabajo | null = null): Observacion[] {
   const res: Observacion[] = [];
-  const cfg = { placas: doc.placas, columnas: doc.columnas };
+  const cfg = { placas: doc.placas, columnas: doc.columnas, ...(doc.modelo ? { modelo: doc.modelo } : {}) };
   const orig = doc.original ?? {};
   const hayOriginal = Object.keys(orig).length > 0;
   const red = (p: Pieza, pin: string) => {
@@ -243,7 +243,7 @@ export function comprobar(doc: DocumentoProtoboard, con: ConexionesProto, op: Pu
  * wires of a T flip-flop (74HC74 + XOR of a 74HC86, D = T ⊕ Q) that are missing (Spanish texts).
  */
 export function chipSinConectar(doc: DocumentoProtoboard, con: ConexionesProto, p: Pieza): { flotantes: number[]; sinVcc: boolean; sinGnd: boolean; rotas: { pata: number; texto: string }[] } {
-  const cfg = { placas: doc.placas, columnas: doc.columnas };
+  const cfg = { placas: doc.placas, columnas: doc.columnas, ...(doc.modelo ? { modelo: doc.modelo } : {}) };
   const mas = new Set(doc.piezas.filter((x) => x.enc === 'alimentacion').map((x) => `${x.id}.end`));
   const res = { flotantes: [] as number[], sinVcc: false, sinGnd: false, rotas: [] as { pata: number; texto: string }[] };
   const grupoDe = (x: Pieza, i: number): number | undefined => {
