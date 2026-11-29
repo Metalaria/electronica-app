@@ -46,6 +46,7 @@
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { explicarDiferenciaFnirsi, tomarFnirsi } from '../../../lib/fnirsi-real/comparar';
   import { simuladoFnirsi } from './fnirsi-simulado';
+  import BandaReal from './BandaReal.svelte';
 
   let { p, lab, b, control }: { p: Practica; lab: Laboratorio; b: Banco; control: ControlLab } = $props();
 
@@ -529,6 +530,8 @@
       {#if veredicto?.estado === 'bien' || hechos.includes(paso.id)}
         <button type="button" class="primario continuar" onclick={() => irA(actual + 1)} data-continuar>{actual + 1 < lab.pasos.length ? 'Continuar' : 'Ver el resumen'}</button>
       {/if}
+      <!-- 2.3: the real reading or trace over the band of the parts' tolerances (under «Continuar», as the cards above) -->
+      {#if pasoBrymen || pasoFnirsi}<BandaReal {p} {b} nivel={4} />{/if}
 
       <details class="pantalla" open={paso.guia?.instrumento === 'fnirsi'}>
         <summary>Lo que muestra la pantalla del FNIRSI</summary>

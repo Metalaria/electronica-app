@@ -4,6 +4,8 @@
   // and its reading next to the simulated meter's. Everything else on the page works the same without the cable.
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
   import { textoPantalla } from '../../../lib/brymen-real/lectura';
+  // 2.3: «Capturar para el libro» (lib/banda-real/captura.ts)
+  import CapturarLibro from './CapturarLibro.svelte';
 
   let {
     simulado = null,
@@ -54,6 +56,7 @@
         {/if}
       </div>
       {#if avisos.length}<p class="br-aviso">{avisos.join(' · ')}.</p>{/if}
+      <CapturarLibro aparato="brymen" />
     {/if}
     {#if c.estado !== 'desconectado'}
       <details class="br-diag">
