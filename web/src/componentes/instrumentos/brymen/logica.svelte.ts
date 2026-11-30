@@ -5,7 +5,8 @@
 // 2.3 (brymen23): brought in line with Brymen's user's manual (BM867s/BM869s, P/N 7M1C-1311-0000 of 2013 and
 // 7M1C-1311-B000 of 2023; page numbers of the 2013 edition):
 //   - every position remembers its last SELECT function, the dBm reference, the temperature mode and °C/°F as the
-//     power-up default (pp. 5–11);
+//     power-up default (pp. 5–11); 2.3.1: the owner's capture of 30-11 shows it on his unit (seven of ten positions
+//     did not start at their first function, and V⎓ and Ω came back in the function they were left in);
 //   - the 4–20 mA % is shown together with the DC mA reading (p. 11), on the secondary display (as the real meter's
 //     packet has it), not as a SELECT step;
 //   - temperature: SELECT toggles °C/°F; RANGE cycles T1, T2, T1 +T2, T1−T2 +T2 (T2 on the secondary) (p. 8);
@@ -520,8 +521,10 @@ export class Brymen {
     }
 
     // Secondary display: the «+» function of the position; in temperature, T2 in the modes T1 +T2 and T1−T2 +T2.
+    // 2.3.1: blank in CREST (the owner's capture of 30-11: CREST leaves the main display at four digits and the
+    // secondary blank).
     let secundaria: Lectura | null = null;
-    const fn2 = this.secundariaFn ?? (fn.medida === 'temp' && this.modoTemp >= 2 ? fn : null);
+    const fn2 = this.crest ? null : (this.secundariaFn ?? (fn.medida === 'temp' && this.modoTemp >= 2 ? fn : null));
     if (fn2) {
       const op2 = { ...opciones, rangoPrimario: fn.medida === 'hz' ? this.rangoSec : this.rango, modoTemp: fn2.medida === 'temp' ? 1 : opciones.modoTemp };
       let { x: x2, f: f2 } = sinCorriente ? { x: 0, f: null } : valorExacto(fn2, senal, op2);

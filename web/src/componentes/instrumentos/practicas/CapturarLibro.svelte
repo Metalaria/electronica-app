@@ -3,6 +3,7 @@
   // JSON file (lib/banda-real/captura.ts, the format the book's figure tool reads). In a practice the file carries the
   // simulated value or curve with its tolerance band too (computed first when there is none for the bench as it is).
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
+  import { noEnVivo } from '../../../lib/brymen-real/lectura';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { pantallaFnirsiPara } from '../../../lib/fnirsi-real/comparar';
   import { bandaPractica, type ResultadoBanda } from '../../../lib/banda-real/calculo.svelte';
@@ -40,6 +41,8 @@
     const contexto = { practica: ctx?.practica ?? null, libro: ctx?.libro ?? null };
     if (aparato === 'brymen') {
       const l = brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
+      // (2.3.1: a CREST peak or a REC MAX/MIN/AVG is not the reading the capture names)
+      if (noEnVivo(l)) return { aviso: noEnVivo(l)! };
       if (!l || l.principal.valor === null || l.principal.ol) return { aviso: 'Su Brymen no muestra ahora un número que se pueda capturar.' };
       const r = await banda();
       const m = r?.medidores.find((x) => x.id === 'bm' && x.unidad === l.principal.unidad) ?? r?.medidores.find((x) => x.unidad === l.principal.unidad) ?? null;

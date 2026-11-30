@@ -83,6 +83,18 @@ r.dbm = { n: DBM_REFERENCIAS.length, primera: DBM_REFERENCIAS[0], ultima: DBM_RE
   r.crest = { max, min, enOhm: o.crest };
 }
 
+// 2.3.1: CREST blanks the secondary display (the owner's capture of 30-11)
+{
+  const { m } = nuevo();
+  m.girar(pos('vac'));
+  const s = { ...vacia, v: onda(0, { ac: 10, f: 50 }) };
+  leer(m, s);
+  const antes = m.pantalla.secundaria !== null;
+  m.pulsarCrest();
+  leer(m, s);
+  r.crestSecundaria = { antes, durante: m.pantalla.secundaria };
+}
+
 // RANGE: no «MANU»; AUTO goes off
 {
   const { m } = nuevo();

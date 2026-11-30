@@ -8,9 +8,23 @@ export function base(u: string): string {
   return u.trim();
 }
 
+/**
+ * 2.3.1: why the main display is not the live reading (the owner's capture of 30-11 has the REC and CREST bits):
+ * CREST shows a 1 ms peak, and REC with MAX, MIN or AVG lit shows a recorded value; null when it is the live reading
+ * (REC with the three lit is the live reading; HOLD is a reading the user froze on purpose and stays usable).
+ */
+export function noEnVivo(l: LecturaReal | null): string | null {
+  if (!l) return null;
+  if (l.crest)
+    return `Su Brymen está en CREST: la pantalla muestra el pico ${l.min ? 'mínimo' : 'máximo'} de 1 ms, no la lectura. Mantenga pulsado CREST para salir.`;
+  if (l.rec && (l.max || l.min || l.media))
+    return `Su Brymen está en REC y muestra el ${l.max ? 'máximo' : l.min ? 'mínimo' : 'promedio'} registrado, no la lectura en vivo. Mantenga pulsado REC para salir.`;
+  return null;
+}
+
 /** The display of the reading that measures in `unidad` (main first), with a value; null when none does. */
 export function pantallaPara(l: LecturaReal | null, unidad: string): PantallaReal | null {
-  if (!l) return null;
+  if (!l || noEnVivo(l)) return null;
   const u = base(unidad);
   for (const p of [l.principal, l.secundaria]) if (p && p.unidad === u && p.valor !== null) return p;
   return null;
@@ -19,6 +33,8 @@ export function pantallaPara(l: LecturaReal | null, unidad: string): PantallaRea
 /** What the meter is measuring, in words, when it is not `unidad` («en Ω», «en OL»). */
 export function porQueNo(l: LecturaReal | null, unidad: string): string {
   if (!l) return 'Su Brymen todavía no ha enviado ninguna lectura.';
+  const aviso = noEnVivo(l);
+  if (aviso) return aviso;
   const p = l.principal;
   if (p.ol) return 'Su Brymen marca OL (fuera de escala): cambie de escala o revise las puntas.';
   if (p.unidad !== base(unidad))

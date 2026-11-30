@@ -116,6 +116,8 @@ test.describe('el Brymen de la lección', () => {
     expect(r.crest.min.marcas).toEqual(['C', 'MIN']);
     expect(r.crest.min.v).toBeCloseTo(3.1, 1);
     expect(r.crest.enOhm).toBeNull();
+    // 2.3.1: the secondary display goes blank in CREST (the owner's capture of 30-11)
+    expect(r.crestSecundaria).toEqual({ antes: true, durante: null });
     // RANGE: AUTO goes off, no «MANU»
     expect(r.range).toEqual({ antes: true, despues: false, manu: false });
     // SELECT held at power-on: no auto power-off; otherwise it sleeps and a short press only wakes it

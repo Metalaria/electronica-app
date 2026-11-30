@@ -14,6 +14,7 @@
   import { lineaValor, textoBanda, type BandaValor } from '../../../lib/banda-real/banda';
   import { simularTexto } from '../../../simulador/cliente.svelte';
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
+  import { noEnVivo } from '../../../lib/brymen-real/lectura';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { leerValor } from '../../editor/valores';
   import { obtenerAlmacen } from '../../../lib/almacen';
@@ -88,7 +89,7 @@
   const lectura = $derived.by((): { l: LecturaMedidor; id: number; de: string } | null => {
     void tic;
     const b = brymenReal.disponible ? brymenReal.vigente() : null;
-    if (b) return { l: { pantalla: b.principal, diodo: b.diodo, continuidad: b.continuidad, hold: b.hold, fiable: true }, id: brymenReal.paquetes, de: 'su Brymen' };
+    if (b) return { l: { pantalla: b.principal, diodo: b.diodo, continuidad: b.continuidad, hold: b.hold, fiable: true, noEnVivo: noEnVivo(b) }, id: brymenReal.paquetes, de: 'su Brymen' };
     const f = fnirsiReal.disponible ? fnirsiReal.multimetroVigente() : null;
     if (f) return { l: { pantalla: f.funcion === 'vac' ? { ...f.pantalla, ac: true } : f.pantalla, diodo: f.pantalla.unidad === 'V' && f.funcion === 'diodo', continuidad: f.continuidad, hold: f.hold, fiable: f.fiable }, id: f.tick, de: 'su FNIRSI' };
     return null;

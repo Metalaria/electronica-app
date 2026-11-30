@@ -3,7 +3,7 @@
   // BU-86X cable: the app on Windows, macOS and Android, or a desktop browser with WebHID), the connection's state,
   // and its reading next to the simulated meter's. Everything else on the page works the same without the cable.
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
-  import { textoPantalla } from '../../../lib/brymen-real/lectura';
+  import { noEnVivo, textoPantalla } from '../../../lib/brymen-real/lectura';
   // 2.3: «Capturar para el libro» (lib/banda-real/captura.ts)
   import CapturarLibro from './CapturarLibro.svelte';
 
@@ -26,7 +26,16 @@
     c.estado === 'conectado' ? `Conectado (${c.nombre}).` : c.estado === 'desconectado' ? sinConectar : c.mensaje,
   );
   const avisos = $derived(
-    l ? [l.hold ? 'HOLD: la pantalla está congelada' : '', l.rel ? 'Δ (REL): muestra la diferencia con una referencia' : '', l.bateriaBaja ? 'pila baja: cámbiela, las lecturas pueden fallar' : ''].filter(Boolean) : [],
+    l
+      ? [
+          l.hold ? 'HOLD: la pantalla está congelada' : '',
+          l.rel ? 'Δ (REL): muestra la diferencia con una referencia' : '',
+          // (2.3.1: the bits of the owner's capture of 30-11)
+          l.vfd ? 'VFD: tensión alterna con el filtro para variadores de frecuencia' : '',
+          noEnVivo(l) ?? (l.rec ? 'REC: registrando; la pantalla da la lectura en vivo' : ''),
+          l.bateriaBaja ? 'pila baja: cámbiela, las lecturas pueden fallar' : '',
+        ].filter(Boolean)
+      : [],
   );
 </script>
 

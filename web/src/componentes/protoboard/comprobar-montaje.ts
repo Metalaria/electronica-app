@@ -283,6 +283,8 @@ export interface LecturaMedidor {
   hold: boolean;
   /** The FNIRSI marks readings around a change of range as not reliable; the Brymen's always are. */
   fiable: boolean;
+  /** 2.3.1: why the display is not the live reading (the Brymen in CREST, or in REC showing MAX, MIN or AVG). */
+  noEnVivo?: string | null;
 }
 
 export type EstadoLectura = 'sin-lectura' | 'funcion' | 'hold' | 'ok' | 'mal';
@@ -324,6 +326,7 @@ export function textoEsperado(e: Esperado): string {
 export function juzgar(e: Esperado, l: LecturaMedidor | null): Juicio {
   if (!l) return { estado: 'sin-lectura', texto: 'Esperando una lectura del aparato…', valor: null };
   if (l.hold) return { estado: 'hold', texto: 'El aparato está en HOLD: la pantalla está congelada. Quite el HOLD.', valor: null };
+  if (l.noEnVivo) return { estado: 'hold', texto: l.noEnVivo, valor: null };
   if (!l.fiable) return { estado: 'sin-lectura', texto: 'El aparato está cambiando de escala…', valor: null };
   const p = l.pantalla;
   const unidadOk = p.unidad === e.unidad && (e.funcion !== 'diodo' || l.diodo) && (e.funcion === 'diodo' || !l.diodo);
@@ -376,6 +379,7 @@ export class Confirmador {
 export function voltiosCC(l: LecturaMedidor | null): { v: number | null; texto: string } {
   if (!l) return { v: null, texto: 'Esperando una lectura del aparato…' };
   if (l.hold) return { v: null, texto: 'El aparato está en HOLD: quítelo.' };
+  if (l.noEnVivo) return { v: null, texto: l.noEnVivo };
   if (!l.fiable) return { v: null, texto: 'El aparato está cambiando de escala…' };
   const p = l.pantalla;
   if (p.unidad !== 'V' || p.ac || l.diodo) return { v: null, texto: 'Ponga el selector en V⎓ (tensión continua).' };
