@@ -123,10 +123,13 @@ test.describe('escritorio', () => {
     await responder(paquete({ principal: '12.30', unidad: 'Ω' }, { 10: 0x01 }));
     await expect(figura).toHaveAttribute('data-sub-brymen', '1');
     await expect(dial).toHaveAttribute('aria-valuetext', 'Ω ·)))');
-    // alternating volts with Hz: V∿, and the line says the frame cannot tell it from VFD V∿
+    // alternating volts with Hz: V∿ (2.3.1: no doubt line any more); with the VFD bit of the owner's capture, VFD V∿
     await responder(paquete({ principal: '230.00', unidad: 'V', ac: true, secundaria: '50.0', unidadSecundaria: 'Hz' }));
     await expect(dial).toHaveAttribute('aria-valuetext', 'V∿');
-    await expect(page.locator('[data-sigue-real]')).toContainText('VFD V∿ y V∿ envían lo mismo');
+    await expect(page.locator('[data-sigue-real]')).toHaveText('Selector como el de su Brymen.');
+    await responder(paquete({ principal: '230.00', unidad: 'V', ac: true, secundaria: '50.0', unidadSecundaria: 'Hz', vfd: true }));
+    await expect(dial).toHaveAttribute('aria-valuetext', 'VFD V∿');
+    await expect(page.locator('[data-sigue-real]')).toHaveText('Selector como el de su Brymen.');
     // microamps, DC with AC under it
     await responder(paquete({ principal: '123.45', unidad: 'µA', dc: true, secundaria: '1.2', unidadSecundaria: 'µA', acSecundaria: true }));
     await expect(dial).toHaveAttribute('aria-valuetext', 'µA');

@@ -12,6 +12,7 @@
   import { formatoSI } from '../../grafica/formato';
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
   import { incertidumbre } from '../../../lib/brymen-real/comparar';
+  import { noEnVivo } from '../../../lib/brymen-real/lectura';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { pantallaFnirsiPara } from '../../../lib/fnirsi-real/comparar';
   import { exactitudFnirsi } from '../../../lib/registro-real/comparar';
@@ -100,7 +101,8 @@
     const paraFnirsi = r.medidores.find((x) => x.id === 'fn') ?? r.medidores[0];
     return r.medidores.map((m) => {
       const cs: (ComparacionValor | { aviso: string })[] = [];
-      if (lb && m === paraBrymen) {
+      if (lb && m === paraBrymen && noEnVivo(lb)) cs.push({ aviso: noEnVivo(lb)! });
+      else if (lb && m === paraBrymen) {
         const t = lecturaPara(m, lb.principal, 'Su Brymen');
         if (t && 'p' in t) cs.push(comparar(m, t.p.valor!, incertidumbre(t.p, lb), 'su Brymen', 'Brymen'));
         else if (t) cs.push(t);

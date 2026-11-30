@@ -3,10 +3,11 @@
 // from what the real display shows: the main display's unit, prefix and AC/DC marks, the secondary display's unit, and
 // the diode («diod») and continuity flags (lib/brymen-real/protocolo.ts). Read-only: nothing is ever sent to the meter.
 //
-// Positions and sub-functions are those of motor/dmm.ts (BM_POSICIONES). What the frame cannot tell apart:
-//   - VFD V∿ and V∿: the protocol has no VFD annunciator, so both send «V, AC» (and «Hz» with «V, AC» under it);
-//     the plain V∿ is chosen.
-//   - dBm at V∿ and at mV∿: both send «dBm» on the main display; the plain V∿ is chosen.
+// Positions and sub-functions are those of motor/dmm.ts (BM_POSICIONES). 2.3.1: the owner's capture of 30-11 (75
+// steps, every position and SELECT function) has a VFD bit (byte 2, 0x40) in every packet of the VFD V∿ position and
+// in no other, so VFD V∿ and V∿ are now told apart. What the frame still cannot tell apart:
+//   - dBm at V∿ and at mV∿: both send «dBm» on the main display, and in that capture only AUTO differs (on at V∿,
+//     off at mV∿), which RANGE also turns off; the plain V∿ is chosen.
 // No reading (OFF, cable silent) or a display with no unit: null, and the drawn selector stays where it was.
 
 import { BM_POSICIONES } from '../motor/dmm.ts';
@@ -21,7 +22,6 @@ export interface PosicionInferida {
   dudosa: string | null;
 }
 
-const DUDA_VFD = 'VFD V∿ y V∿ envían lo mismo: el dibujo se queda en V∿.';
 const DUDA_DBM = 'Los dBm de V∿ y de mV∿ envían lo mismo: el dibujo se queda en V∿.';
 
 function indice(id: string): number {
@@ -59,14 +59,16 @@ export function inferirPosicion(l: LecturaReal | null): PosicionInferida | null 
       // duty cycle on the main display (mV⎓ + SELECT); the 4–20 mA % is on the secondary display (below)
       return en('mvdc', 4);
     case 'Hz':
-      if (secV) return s!.prefijo === 'm' ? en('mvac', 2) : en('vac', 2, DUDA_VFD);
+      if (secV && l.vfd) return en('vfd', 1);
+      if (secV) return s!.prefijo === 'm' ? en('mvac', 2) : en('vac', 2);
       if (s && s.unidad !== '') return null;
       // frequency alone: the line-level counter of mV⎓
       return en('mvdc', 3);
     case 'V':
       if (p.ac && p.dc) return en(mili ? 'mvdc' : 'vdc', 2);
       if (p.dc) return en(mili ? 'mvdc' : 'vdc', secVac ? 1 : 0);
-      if (p.ac) return mili ? en('mvac', 0) : en('vac', 0, DUDA_VFD);
+      if (p.ac && l.vfd) return en('vfd', 0);
+      if (p.ac) return mili ? en('mvac', 0) : en('vac', 0);
       return null;
     case 'A': {
       // (2.3: the 4–20 mA % with the DC mA reading is the DC function of A mA, its first sub-function)

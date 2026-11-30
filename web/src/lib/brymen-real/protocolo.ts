@@ -11,12 +11,19 @@
 //     bytes sent as a class SET_REPORT (bRequest 9) with wValue 0x0300 (feature report 0) to interface 0, and the
 //     24 bytes read from interrupt endpoint 1 IN.
 //   - Brymen, «BM860/BM860s 500000 count dual display DMMs protocol» (the vendor PDF those files cite).
-// No real capture of this meter exists in sigrok-dumps (checked 2026-11-19): the unit tests build packets from the
-// layout below, bit by bit.
+// No real capture of this meter exists in sigrok-dumps (checked 2026-11-19). 2.3.1: the owner's own capture of his
+// BM869s through the BU-86X, function by function (30-11-2026, 75 steps, 450 packets; repository
+// Metalaria/fnirsi-2c53t-link, sessions/2026-11-30_brymen, copied in tests/brymen231/) confirmed the layout below and
+// added the bits marked «registro 30-11»; the unit tests also build packets from the layout, bit by bit.
 //
 // The packet (bytes 0…23):
-//   1: 0x01 AUTO, 0x08 HOLD, 0x10 DC, 0x20 MAX, 0x40 MIN, 0x80 AVG (all three lit together: none of them)
-//   2: 0x01 AC, 0x80 minus sign of the main display, 0x0a temperature
+//   1: 0x01 AUTO, 0x02 REC (registro 30-11), 0x04 CREST (registro 30-11), 0x08 HOLD, 0x10 DC, 0x20 MAX, 0x40 MIN,
+//      0x80 AVG (all three lit together: none of them; in REC that is the live reading)
+//   2: 0x01 AC, 0x40 VFD (registro 30-11), 0x80 minus sign of the main display; temperature: 0x02 T1, 0x08 T2,
+//      0x04 «−» (registro 30-11: RANGE goes 0x02, 0x08, 0x02 with T2 on the secondary, 0x0e with T2 on the secondary,
+//      the manual's order T1, T2, T1 +T2, T1−T2 +T2, p. 8)
+//   Not established (registro 30-11): byte 2 bits 0x10 and 0x20, and byte 20 (0xff in Ω and continuity with the
+//   leads apart, 0 in every other packet); the decoder reads none of them.
 //   3…8: the main display's six digit cells; 3 bit 0 = Δ (REL), 8 bit 0 = V
 //   9: 0x01 µ, 0x02 m, 0x04 A, 0x08 % (4–20 mA), 0x10 minus sign, 0x20 AC, 0x40 temperature (secondary display),
 //      0x80 battery low
@@ -66,6 +73,14 @@ export interface LecturaReal {
   diodo: boolean;
   continuidad: boolean;
   bateriaBaja: boolean;
+  /** 2.3.1: the VFD annunciator (byte 2, 0x40). */
+  vfd: boolean;
+  /** 2.3.1: REC on (byte 1, 0x02); with neither MAX, MIN nor AVG, the display shows the live reading. */
+  rec: boolean;
+  /** 2.3.1: CREST on (byte 1, 0x04); the main display shows the MAX or MIN peak. */
+  crest: boolean;
+  /** 2.3.1: temperature mode, the index into MODOS_TEMP (T1, T2, T1 T2, T1−T2); null outside temperature. */
+  modoTemp: number | null;
 }
 
 // ------------------------------------------------------------------ the digits
@@ -210,7 +225,8 @@ export function decodificar(p: ArrayLike<number>): LecturaReal {
       prefijo: pf2,
       ac: !!(p[9]! & 0x20),
       dc: false,
-      ol: sec.texto.includes('0L'),
+      // (2.3.1: «0.L» too, as on the main display; the owner's capture of 30-11 has it on the secondary, step A35)
+      ol: sec.texto.includes('0L') || sec.texto.includes('0.L'),
       decimales: sec.decimales,
     };
   }
@@ -228,7 +244,21 @@ export function decodificar(p: ArrayLike<number>): LecturaReal {
     diodo,
     continuidad: !!(p[10]! & 0x01),
     bateriaBaja: !!(p[9]! & 0x80),
+    vfd: !!(p[2]! & 0x40),
+    rec: !!(p[1]! & 0x02),
+    crest: !!(p[1]! & 0x04),
+    modoTemp: modoTemperatura(p, unidad),
   };
+}
+
+/** Temperature mode from byte 2 (registro 30-11): T1 alone, T2 alone, T1 with T2 below, T1 − T2 with T2 below. */
+function modoTemperatura(p: ArrayLike<number>, unidad: UnidadReal): number | null {
+  if (unidad !== '°C' && unidad !== '°F') return null;
+  const b = p[2]! & 0x0e;
+  if (b === 0x0e) return 3;
+  if (b === 0x08) return 1;
+  if (b === 0x02) return p[10]! || p[11]! || p[12]! || p[13]! ? 2 : 0;
+  return null;
 }
 
 // ------------------------------------------------------------------ the inverse (tests and the fake transport)
@@ -280,6 +310,15 @@ export interface Simulacion {
   unidadSecundaria?: string;
   acSecundaria?: boolean;
   bateriaBaja?: boolean;
+  /** 2.3.1: the bits of the owner's capture of 30-11. */
+  vfd?: boolean;
+  rec?: boolean;
+  crest?: boolean;
+  max?: boolean;
+  min?: boolean;
+  media?: boolean;
+  /** Temperature mode (0 T1, 1 T2, 2 T1 T2, 3 T1−T2), with a «C» or «F» as the main display's last cell. */
+  modoTemp?: number;
 }
 
 /**
@@ -326,6 +365,13 @@ export function construirPaquete(s: Simulacion): Uint8Array {
   if (pf2 === 'M') p[14]! |= 0x01;
   if (s.acSecundaria) p[9]! |= 0x20;
   if (s.bateriaBaja) p[9]! |= 0x80;
+  if (s.vfd) p[2]! |= 0x40;
+  if (s.rec) p[1]! |= 0x02;
+  if (s.crest) p[1]! |= 0x04;
+  if (s.max) p[1]! |= 0x20;
+  if (s.min) p[1]! |= 0x40;
+  if (s.media) p[1]! |= 0x80;
+  if (s.modoTemp !== undefined) p[2]! |= [0x02, 0x08, 0x02, 0x0e][s.modoTemp]!;
   return p;
 }
 

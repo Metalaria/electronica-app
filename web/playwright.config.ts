@@ -169,6 +169,7 @@ export const RAPIDAS: Rapida[] = [
   { f: 'brymen13-unidad.spec.ts' },
   { f: 'brymen141-unidad.spec.ts' },
   { f: 'brymen141-navegador.spec.ts' },
+  { f: 'brymen231-unidad.spec.ts' },
   { f: 'banco23-navegador.spec.ts' },
   { f: 'recorridos22-unidad.spec.ts' },
   { f: 'recorridos22-fnirsi-menu.spec.ts' },

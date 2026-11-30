@@ -50,7 +50,10 @@ test('cada posición y subfunción del selector se reconoce en la trama del Brym
     [{ principal: '12.400', unidad: 'mV', ac: true, dc: true, secundaria: '1.23', unidadSecundaria: 'mV', acSecundaria: true }, {}, 'mvdc/2', ['mvacdc', 'mvac']],
     [{ principal: '50.00', unidad: 'Hz' }, {}, 'mvdc/3', ['hzlog', null]],
     [{ principal: '55.00', unidad: '%' }, {}, 'mvdc/4', ['ciclo', null]],
-    // V∿ (VFD V∿ sends the same): plain with Hz, dBm with Hz, Hz with V∿
+    // 2.3.1: VFD V∿ (the VFD bit of byte 2, the owner's capture of 30-11): V∿ with Hz, Hz with V∿
+    [{ principal: '230.00', unidad: 'V', ac: true, secundaria: '50.0', unidadSecundaria: 'Hz', vfd: true }, {}, 'vfd/0', ['vfd', 'hz']],
+    [{ principal: '50.00', unidad: 'Hz', secundaria: '230', unidadSecundaria: 'V', acSecundaria: true, vfd: true }, {}, 'vfd/1', ['hz', 'vfd']],
+    // V∿: plain with Hz, dBm with Hz, Hz with V∿
     [{ principal: '230.00', unidad: 'V', ac: true, secundaria: '50.0', unidadSecundaria: 'Hz' }, {}, 'vac/0', ['vac', 'hz']],
     [{ principal: '-2.21', unidad: 'dBm', secundaria: '1000', unidadSecundaria: 'Hz' }, {}, 'vac/1', ['dbm', 'hz']],
     [{ principal: '50.00', unidad: 'Hz', secundaria: '230', unidadSecundaria: 'V', acSecundaria: true }, {}, 'vac/2', ['hz', 'vac']],
@@ -92,18 +95,19 @@ test('cada posición y subfunción del selector se reconoce en la trama del Brym
   }
   // every position and sub-function is reached, except OFF (no frame) and the ones the frame cannot tell apart
   const todas = BM_POSICIONES.flatMap((p) => p.subs.map((_, i) => `${p.id}/${i}`));
-  const imposibles = ['vfd/0', 'vfd/1', 'mvac/1'];
+  const imposibles = ['mvac/1'];
   expect(todas.filter((x) => !vistas.has(x) && !imposibles.includes(x))).toEqual([]);
 });
 
-test('lo que la trama no distingue se dice: VFD V∿ frente a V∿, y los dBm de V∿ frente a los de mV∿', () => {
-  // VFD V∿ sends «V, AC» with Hz under it, as V∿ does: the plain V∿, said in one line
+test('lo que la trama no distingue se dice: los dBm de V∿ frente a los de mV∿ (2.3.1: VFD V∿ ya se distingue)', () => {
+  // 2.3.1: without the VFD bit, V∿ with no doubt line; with it, VFD V∿ (the owner's capture of 30-11)
   const v = donde({ principal: '230.00', unidad: 'V', ac: true, secundaria: '50.0', unidadSecundaria: 'Hz' });
   expect(v?.id).toBe('vac/0');
-  expect(v?.dudosa).toContain('VFD V∿ y V∿');
+  expect(v?.dudosa).toBeNull();
   const hz = donde({ principal: '50.00', unidad: 'Hz', secundaria: '230', unidadSecundaria: 'V', acSecundaria: true });
   expect(hz?.id).toBe('vac/2');
-  expect(hz?.dudosa).toContain('VFD');
+  expect(hz?.dudosa).toBeNull();
+  expect(donde({ principal: '230.00', unidad: 'V', ac: true, secundaria: '50.0', unidadSecundaria: 'Hz', vfd: true })?.id).toBe('vfd/0');
   // V∿ without the secondary display (too small a signal to count): still V∿
   expect(donde({ principal: '0.0012', unidad: 'V', ac: true })?.id).toBe('vac/0');
   // dBm: V∿ and mV∿ send the same

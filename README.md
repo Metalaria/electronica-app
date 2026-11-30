@@ -2490,6 +2490,28 @@ un Arduino) y 11 (la AM en el tiempo, la moduladora medida con los cursores) sig
 `-navegador` (grupo `lecciones11`), `recorridos22-fnirsi-menu` y `recorridos22-fnirsi-paneles23` (grupo
 `recorridos22`), `taller21-*` y `laboratorio11-*`.
 
+### El Brymen real con la primera captura del aparato (2.3.1)
+
+El dueño tomó el 30-11-2026 los primeros paquetes reales de su BM869s por el cable BU-86X, función por función (75
+pasos, 450 paquetes; repositorio `Metalaria/fnirsi-2c53t-link`, `sessions/2026-11-30_brymen/`, copiado en
+`web/tests/brymen231/`). El decodificador (`lib/brymen-real/protocolo.ts`) lee ahora lo que esa captura añade a la
+trama: VFD (byte 2, `0x40`), REC (byte 1, `0x02`) y CREST (byte 1, `0x04`), y en temperatura el modo de RANGE (byte 2,
+`0x02` T1, `0x08` T2, `0x04` «−»: T1, T2, T1 +T2 y T1−T2 +T2, en el orden del manual). Con ello:
+
+- el Brymen dibujado que sigue al real distingue VFD V∿ de V∿ (`sigueReal.ts`); solo los dBm de V∿ y de mV∿ siguen
+  sin distinguirse (en la captura solo difiere AUTO, que RANGE también apaga);
+- una pantalla en CREST (el pico de 1 ms) o en REC con MAX, MIN o AVG (un valor guardado) no se toma como lectura:
+  ni en las comprobaciones de las prácticas, ni en la banda, ni en «Capturar para el libro», ni en el montaje guiado
+  (`lectura.ts`, `noEnVivo`); REC con las tres marcas a la vez es la lectura en vivo y sí vale; HOLD sigue valiendo;
+- el Brymen simulado deja en blanco la pantalla secundaria en CREST, como el real;
+- una pantalla secundaria que marca «0.L» es OL, como ya lo era la principal (en la captura, el primer paquete con el
+  selector en A mA).
+
+Sin establecer en la captura, y sin leer: los bits `0x10` y `0x20` del byte 2, el byte 20 (`0xff` en Ω y continuidad
+con las puntas separadas) y el modo de 500 000 cuentas (mantener Δ un segundo no cambió nada en la trama). Pruebas:
+`tests/brymen231-unidad.spec.ts` (los 450 paquetes; en `pruebas:rapidas`), `taller21-navegador` y
+`lecciones11-instrumento-unidad`.
+
 ### Paratexto del libro (`contenido/paratexto/`)
 
 El paratexto de los capítulos (objetivos, términos clave, correspondencia con el grado, resumen, normas y lecturas,
