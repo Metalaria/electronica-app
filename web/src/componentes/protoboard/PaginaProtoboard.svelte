@@ -27,6 +27,10 @@
   import { miniaturaMontaje } from './miniatura';
   import MiniaturaFigura from '../miniaturas/MiniaturaFigura.svelte';
   import { confirmar } from '../../lib/confirmar';
+  // 2.3 (montajes23): #/protoboard/practica/<n> opens the draft and starts the guide of practice n on the ELEGOO board
+  import { planPractica, MONTAJE } from './montajes';
+  // (2.3 close-out: with its extension; «./guia.svelte» matches Guia.svelte on macOS and Windows)
+  import { empezarGuia } from './guia.svelte.ts';
 
   let { ruta }: { ruta: string } = $props();
 
@@ -45,7 +49,19 @@
 
   async function abrir(r: string) {
     await cargarMontajes();
-    const id = r.split('/')[1] ?? '';
+    const partes = r.split('/');
+    const id = partes[1] ?? '';
+    const practica = id === 'practica' ? Number(partes[2]) : NaN;
+    if (Number.isInteger(practica) && MONTAJE.has(practica)) {
+      // the guide is a sandbox over this device's draft (back to it on «Salir», as any other guide)
+      pb.cargar(leerBorradorMontaje() ?? montajeVacio(), false);
+      idGuardado = null;
+      ultimo = JSON.stringify($state.snapshot(pb.doc));
+      retenido = false;
+      listo = true;
+      empezarGuia(pb, planPractica(practica));
+      return;
+    }
     if (id) {
       const m = montaje(id);
       if (m) {

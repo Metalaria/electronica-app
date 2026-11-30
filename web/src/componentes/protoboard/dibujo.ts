@@ -11,7 +11,7 @@ import { formatoCorto } from '../grafica/formato.ts';
 import { textoValor } from '../editor/catalogo.ts';
 import { bandas, colorLed, COLOR_CODIGO, ORO } from './colores.ts';
 import { cajaExterno, cuerpoDe, direccion, encapsuladoDe, medidasDos, normal, diametroElectrolitico } from './encapsulados.ts';
-import { ALTO_PLACA, columnasRiel, FILAS_ABAJO, FILAS_ARRIBA, FILAS_RIEL, LETRAS, type ConfigPlaca, type Pt } from './placa.ts';
+import { ALTO_PLACA, columnasRielDe, FILAS_ABAJO, FILAS_ARRIBA, FILAS_RIEL, letrasDe, signoRiel, type ConfigPlaca, type Pt } from './placa.ts';
 import type { CableProto, DocumentoProtoboard, Pieza } from './tipos.ts';
 
 const f = (v: number) => (Math.round(v * 1000) / 1000).toString();
@@ -38,7 +38,7 @@ export function defsProtoboard(): string {
 export function svgPlacas(cfg: ConfigPlaca): string {
   const N = cfg.columnas;
   const partes: string[] = [];
-  const rielX = columnasRiel(N);
+  const rielX = columnasRielDe(cfg);
   for (let p = 0; p < cfg.placas; p++) {
     const oy = p * ALTO_PLACA;
     const x0 = -0.9;
@@ -51,12 +51,14 @@ export function svgPlacas(cfg: ConfigPlaca): string {
     // centre channel
     partes.push(`<rect x="${f(x0 + 0.15)}" y="${f(oy + 8.05)}" width="${f(x1 - x0 - 0.3)}" height=".9" rx=".25" fill="#e4e0d4"/>`);
     partes.push(`<rect x="${f(x0 + 0.15)}" y="${f(oy + 8.05)}" width="${f(x1 - x0 - 0.3)}" height=".22" fill="#cfc9b9" opacity=".7"/>`);
-    // rail lines: red outside, blue inside
+    // rail lines: red «+», blue «−» (the app's board: red outside, blue inside; a real model, its own polarity —
+    // 2.3 montajes23: the owner's ELEGOO board has the bottom pair the other way round)
+    const color = (i: number) => (signoRiel(cfg, i) === '+' ? '#d23a2c' : '#2d5bc4');
     const linea = (y: number, c: string) => `<rect x="${f(rielX[0]! - 0.6)}" y="${f(y)}" width="${f(rielX[rielX.length - 1]! - rielX[0]! + 1.2)}" height=".09" fill="${c}"/>`;
-    partes.push(linea(oy - 0.62, '#d23a2c'), linea(oy + 1.52, '#2d5bc4'), linea(oy + 15.4, '#2d5bc4'), linea(oy + 17.52, '#d23a2c'));
+    partes.push(linea(oy - 0.62, color(0)), linea(oy + 1.52, color(1)), linea(oy + 15.4, color(2)), linea(oy + 17.52, color(3)));
     const signo = (x: number, y: number, s: string, c: string) => `<text x="${f(x)}" y="${f(y)}" font-size=".72" font-weight="700" fill="${c}" text-anchor="middle" dominant-baseline="central">${s}</text>`;
-    partes.push(signo(rielX[0]! - 1.25, oy, '+', '#d23a2c'), signo(rielX[0]! - 1.25, oy + 1, '−', '#2d5bc4'), signo(rielX[0]! - 1.25, oy + 16, '−', '#2d5bc4'), signo(rielX[0]! - 1.25, oy + 17, '+', '#d23a2c'));
-    partes.push(signo(rielX[rielX.length - 1]! + 1.25, oy, '+', '#d23a2c'), signo(rielX[rielX.length - 1]! + 1.25, oy + 1, '−', '#2d5bc4'), signo(rielX[rielX.length - 1]! + 1.25, oy + 16, '−', '#2d5bc4'), signo(rielX[rielX.length - 1]! + 1.25, oy + 17, '+', '#d23a2c'));
+    for (const x of [rielX[0]! - 1.25, rielX[rielX.length - 1]! + 1.25])
+      [0, 1, 16, 17].forEach((dy, i) => partes.push(signo(x, oy + dy, signoRiel(cfg, i), color(i))));
     // holes: one path
     let d = '';
     const hueco = (x: number, y: number) => {
@@ -69,7 +71,7 @@ export function svgPlacas(cfg: ConfigPlaca): string {
     const t: string[] = [];
     for (let i = 0; i < 10; i++) {
       const y = oy + (i < 5 ? 3 + i : 5 + i);
-      t.push(`<text x="0" y="${f(y)}">${LETRAS[i]}</text><text x="${N + 1}" y="${f(y)}">${LETRAS[i]}</text>`);
+      t.push(`<text x="0" y="${f(y)}">${letrasDe(cfg)[i]}</text><text x="${N + 1}" y="${f(y)}">${letrasDe(cfg)[i]}</text>`);
     }
     for (let x = 1; x <= N; x++) if (x === 1 || x % 5 === 0) t.push(`<text x="${x}" y="${f(oy + 2.25)}">${x}</text><text x="${x}" y="${f(oy + 15.0)}">${x}</text>`);
     partes.push(`<g font-size=".5" fill="#8b8676" text-anchor="middle" dominant-baseline="central" font-family="Source Sans 3, sans-serif">${t.join('')}</g>`);

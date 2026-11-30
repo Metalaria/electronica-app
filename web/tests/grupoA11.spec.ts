@@ -11,7 +11,7 @@
 //     stubbed: permission, the plugin's notify with a daily schedule, another time, denial, off);
 //   - a guided breadboard circuit gives its XP and achievements; reduced motion turns the animations off;
 //   - screenshots of the new screens (tablet 800 × 1280 and phone 412 px, light and dark) in tests/capturas/grupoA11/.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.grupoA.config.ts tests/grupoA11.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/grupoA11.spec.ts
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { expect, test, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
@@ -228,13 +228,14 @@ test.describe('reglas de XP, niveles y cursos (sin navegador)', () => {
     });
     // (1.2, consolas-A: the 11th course, «Consolas por dentro», one part per console of the explorer)
     // (2.0: «Consolas por dentro» has 7 + the four new machines: GameCube, Nintendo 64, PlayStation and Saturn)
-    expect(CURSOS.map((c) => c.partes.length)).toEqual([7, 4, 8, 8, 5, 5, 6, 8, 3, 8, 11]);
+    // (2.3: appendix L closes «Taller e instrumentos»: 8 + 1; brymen23: plus the two instruments' parts, brymen and fnirsi)
+    expect(CURSOS.map((c) => c.partes.length)).toEqual([7, 4, 8, 8, 5, 5, 6, 11, 3, 8, 11]);
     // 1.1: the expansions' two new chapters, where the book places them (1.2: book 4.1's ids, cap55 and cap56, and
     // appendix K closing the digital course)
     expect(CURSOS.find((c) => c.id === 'digital')!.partes).toEqual(['cap09', 'cap29', 'cap55', 'cap34', 'cap37', 'cap38', 'cap44', 'apK']);
     expect(CURSOS.find((c) => c.id === 'potencia')!.partes).toEqual(['cap10', 'cap33', 'cap56', 'cap39', 'cap50']);
     expect(CURSOS[0]!.partes).toEqual(['cap00', 'cap01', 'cap02', 'cap03', 'cap04', 'cap05', 'cap06']);
-    expect(CURSOS.find((c) => c.id === 'taller')!.partes).toEqual(['cap11', 'cap12', 'cap13', 'cap15', 'cap21', 'cap22', 'cap47', 'cap53']);
+    expect(CURSOS.find((c) => c.id === 'taller')!.partes).toEqual(['cap11', 'cap12', 'cap13', 'cap15', 'cap21', 'cap22', 'cap47', 'cap53', 'brymen', 'fnirsi', 'apL']);
     expect(CURSOS.find((c) => c.id === 'proyectos')!.partes).toEqual(['cap16', 'cap48', 'cap49', 'cap50', 'cap51', 'cap52', 'cap57', 'cap54']);
     for (const c of CURSOS) if (!c.unidades) expect(leccionesDeCurso(c, INDICE).length, c.id).toBeGreaterThan(20);
     // its parts are not in the book: they come from lecciones11/partes.json (lib/partes-extra.ts), each section with its
@@ -596,7 +597,7 @@ test.describe('cursos y prueba de nivel', () => {
     await expect(page.locator('[data-continuar-curso="analisis"]')).toHaveText(/Empezar/);
     await page.locator('[data-curso-tarjeta="taller"] h2 a').click();
     await page.locator('[data-vista="lista"]').click(); // 1.0: a course opens as a path; these checks use the list view
-    await expect(page.locator('[data-curso="taller"] [data-capitulo]')).toHaveCount(8);
+    await expect(page.locator('[data-curso="taller"] [data-capitulo]')).toHaveCount(11); // 2.3: + appendix L and the parts brymen and fnirsi
     // chapter titles come from the content (cap15 is printed «Capítulo 14»)
     await expect(page.locator('[data-capitulo="cap15"] .rot')).toHaveText('Capítulo 14');
     await expect(page.locator('[data-capitulo="cap15"] .nombre')).toHaveText(INDICE.partes.cap15!.titulo.split(' — ')[0]!);

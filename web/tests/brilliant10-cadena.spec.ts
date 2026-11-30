@@ -2,7 +2,7 @@
 // idempotent and keeps one order whichever steps are rerun. retos10 used to remove its items and append them at the
 // end, so running it alone after averias10 put the faults before the challenges in eight part files.
 // Node only, on a copy of web/public/libro (EPA_LIBRO), never on the tree's own files:
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.brilliant10.config.ts \
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=brilliant10 npx playwright test \
 //     tests/brilliant10-cadena.spec.ts --workers=1
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';

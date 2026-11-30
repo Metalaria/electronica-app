@@ -4,7 +4,7 @@
 // the «Consolas» explorer, the generator keeps the zones in the picture's own coordinates, clips a rectangle to the
 // crop, sizes its phone warnings with the crop and the zoom, and refuses what makes no sense (each rule broken on
 // purpose). Deterministic.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones13b-motor-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/lecciones13b-motor-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

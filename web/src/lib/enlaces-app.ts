@@ -5,6 +5,7 @@
 // (taken once: a reload of the page does not open it again) and goes to its lesson route. The listener is set before
 // the first ask, so a link that arrives in between is not lost. In a browser nothing is listened to: the hash form
 // (#epa://leccion/…) is handled by the router (lib/ruta.svelte.ts).
+// 2.3: the same path carries edition 4.2's links, epa://abrir/<label> (lib/enlaces.ts → #/abrir/<label>).
 
 import { enTauri } from './almacen';
 import { rutaDeEnlace } from './enlaces';

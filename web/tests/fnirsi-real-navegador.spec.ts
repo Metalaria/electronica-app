@@ -4,7 +4,7 @@
 // reading appears as the instrument's screen shows it; the oscilloscope's trace with its measurements; a link that
 // leaves the bus for a moment (the instrument changes mode) is taken up again by itself, and one that does not come
 // back is said so. Axe on the panel.
-//   npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-navegador.spec.ts
+//   EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import { axe, limpio, sinHallazgos } from './accesibilidad10-comun';
 import { MEMORIA, MULTIMETRO, REGISTRO_CH1 } from './fnirsi-real-datos.ts';

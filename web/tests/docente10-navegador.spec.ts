@@ -3,7 +3,7 @@
 // self-assessment of an open part, the PDFs downloaded and read back (pages, text, no character without a glyph, every
 // formula; the same bytes as the same exam made in Node), a course played like the thematic ones and its outline,
 // edit / duplicate / delete with the app's dialog, the time running out, keyboard, 44 px and axe in three themes.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.docente10.config.ts tests/docente10-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=docente10 npx playwright test tests/docente10-navegador.spec.ts
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Browser, type Page } from '@playwright/test';

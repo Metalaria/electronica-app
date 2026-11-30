@@ -1,6 +1,6 @@
 // Review 10i (third and last review of the 1.0 «Brilliant» and exercises blocks): failing proofs that need neither a
 // browser nor a server. Each test states the scenario; they fail on the reviewed tree and must pass once fixed.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10i.config.ts tests/revision10i-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10i npx playwright test tests/revision10i-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

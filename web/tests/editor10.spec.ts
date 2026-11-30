@@ -5,7 +5,7 @@
 // distribute / «Ordenar el esquema» / automatic routing, text notes (saved, exported), each rule of the
 // electrical check and the convergence help, the new parts on the breadboard (toggled there) and its tab bar on
 // a 412 px phone, touch at 412 and 800 px, and the screenshots of tests/capturas/editor10/.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.editor10.config.ts tests/editor10.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/editor10.spec.ts
 import fs from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 

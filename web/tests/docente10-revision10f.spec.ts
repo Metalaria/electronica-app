@@ -2,7 +2,7 @@
 // numbers of an attempt's questions never move, an attempt at an exam deleted on another device stays submittable, the
 // delete dialog names an attempt in progress, a draft that cannot be written is said, the paused tab's «Usar aquí»
 // and «Reiniciar para terminar» ask the editor's guard first.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.docente10.config.ts tests/docente10-revision10f.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=docente10 npx playwright test tests/docente10-revision10f.spec.ts
 import fs from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { cargarLibro } from './docente10/libro-node';

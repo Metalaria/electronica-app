@@ -11,7 +11,7 @@
 // that native content: the right values accepted and the wrong ones rejected as before, now with the book's own
 // solution saying them and no «Aviso sobre el libro»; each of the 34 data is in the book's statement (the exam paper
 // prints it), and only 45.A keeps a curated `dato` (the I²C norm's 3 mA at 0,4 V, which its statement does not give).
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.docente10.config.ts tests/erratas11-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/erratas11-unidad.spec.ts
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';

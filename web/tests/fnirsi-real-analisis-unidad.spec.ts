@@ -1,6 +1,6 @@
 // The real FNIRSI's oscilloscope: what the application computes from a record beyond what the instrument's screen
 // shows (lib/fnirsi-real/analisis.ts). No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-analisis-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-analisis-unidad.spec.ts
 // Waves of known shape, built here sample by sample, and one record of the real unit.
 import { test, expect } from '@playwright/test';
 import { ARMONICOS, PUNTOS_ESPECTRO, csvTraza, espectro, medirAmpliado } from '../src/lib/fnirsi-real/analisis.ts';

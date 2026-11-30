@@ -110,6 +110,8 @@ export interface EstadoWidget12 {
   tramo: number;
   /** 1.3 (motor13b): «averia-placa», the faulty part has been named (lib/leccion12/averia-placa.ts). */
   encontrada?: boolean;
+  /** 2.3 (brymen23): «instrumento», the instrument's state as the variables «inst:…» (lib/leccion12/instrumento/). */
+  instrumento?: Record<string, number>;
 }
 
 // ------------------------------------------------------------------ step types

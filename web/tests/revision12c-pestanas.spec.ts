@@ -7,7 +7,7 @@
 //   12c·4  three tabs click different stars at the same instants, add then remove (passes)
 //   12c·5  «Duplicar pestaña» while the original is busy for 1 s: the copy keeps the original's tab id, both write one
 //          record, and simultaneous steps are lost (fails; passes with the original idle)
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision12c.config.ts tests/revision12c-pestanas.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/revision12c-pestanas.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 interface Diario {

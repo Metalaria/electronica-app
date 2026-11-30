@@ -6,7 +6,7 @@
 // devices with tabs and module memory apart from the storage, an 0.10 device, a fresh install, the storage refusing
 // writes, a module that is not atomic, clock skew, interrupted runs, edits during a run, 409s) run in a child Node
 // process, since the harness replaces globals (Date.now, fetch, setTimeout) that Playwright itself needs.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.revision.config.ts tests/revision11-motor.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/revision11-motor.spec.ts
 // By hand (from web/):
 //   node --experimental-transform-types --no-warnings --import ./tests/motor-real/registrar.mjs tests/motor-real/correr.ts casos [filtro]
 //   node --experimental-transform-types --no-warnings --import ./tests/motor-real/registrar.mjs tests/motor-real/correr.ts azar <n> [desde]

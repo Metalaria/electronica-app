@@ -1,7 +1,7 @@
 // The real FNIRSI: a waveform for its own signal generator (link with patch 4). The shapes and the scaling
 // (lib/fnirsi-real/ondas.ts), the request and its response (protocolo.ts) and the send with its read-back through
 // the fake link (conexion.svelte.ts is exercised in the browser tests). No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-ondas-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-ondas-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import {
   FONDO_ONDA, FORMAS_ONDA, PUNTOS_ONDA, formaOnda, guardadas, invertir, leerArmonicos, leerNumeros, muestrasValidas, normalizar, remuestrear,

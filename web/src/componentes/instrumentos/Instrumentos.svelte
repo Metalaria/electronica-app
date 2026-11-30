@@ -5,6 +5,7 @@
   //   #/instrumentos/laboratorio/<n>      1.1: practice n as a guided lab (practicas/PanelLaboratorio.svelte)
   //   #/instrumentos/circuito/<parte>/<nombre>   a netlist of the simulator's catalogue on the bench
   //   #/instrumentos/libre                the free bench (choose any netlist)
+  //   #/instrumentos/montaje/<n>          2.3: practice n built on the owner's real breadboard (practicas/MontajeReal.svelte)
   // Loaded on demand from App.svelte.
   import { ruta } from '../../lib/ruta.svelte';
   import Portada from './Portada.svelte';
@@ -15,6 +16,10 @@
 
 {#if !ruta.ancla}
   <Portada />
+{:else if partes[0] === 'montaje'}
+  {#await import('./practicas/MontajeReal.svelte') then M}
+    {#key ruta.ancla}<M.default n={Number(partes[1])} />{/key}
+  {/await}
 {:else}
   {#key ruta.ancla}
     <VistaBanco tipo={partes[0] ?? ''} id={partes.slice(1).join('/')} />

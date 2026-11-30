@@ -4,7 +4,7 @@
 // curves drawn as paths and the equal-aspect plot, the stems (one per sample), the hidden curves of a prediction and
 // their coming out once answered, the open band on the meter, the «simular» wording without a circuit and the
 // timing diagram's cycle names, and a code listing (a book «codigo» block) as a figure with line zones. axe runs on each of these cards in the dark theme at 360 px.
-//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones12-motor12e-navegador.spec.ts
+//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones12 npx playwright test tests/lecciones12-motor12e-navegador.spec.ts
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

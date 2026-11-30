@@ -4,7 +4,7 @@
 // (public domain). The spec checks the data (sheets, the joined nets, photos, sources and licence), the jumps between
 // photo, schematic, architecture and board, the architecture decoder, «Un fotograma», «Busque la avería» on CN3 and
 // IC34, and that no view overflows on a phone.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.saturn20.config.ts tests/consolas-saturn.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/consolas-saturn.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

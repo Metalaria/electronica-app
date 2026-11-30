@@ -6,7 +6,7 @@
 // the reader's own drawings and follow their edits, and measures long tasks while scrolling each
 // list at 800 px with the CPU throttled ×4 (numbers in tests/capturas/miniaturas10/rendimiento.json);
 // screenshots of every list (tablet 800 and phone 412, light and dark) into tests/capturas/miniaturas10/.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.miniaturas10.config.ts tests/miniaturas10.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/miniaturas10.spec.ts
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

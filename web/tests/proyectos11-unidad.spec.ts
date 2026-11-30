@@ -4,7 +4,7 @@
 // design (or the reference design that meets what the book asks) passes, the accepted alternatives pass, and the
 // typical wrong designs fail on the right condition with the right hint; the value checks before simulating; the
 // progress record and its merge; the data's links (sections, 1.1 lessons, KiCad boards).
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.proyectos11.config.ts tests/proyectos11-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=proyectos11 npx playwright test tests/proyectos11-unidad.spec.ts
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';

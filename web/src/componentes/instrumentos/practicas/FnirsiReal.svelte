@@ -21,6 +21,8 @@
   import CursoresTraza from './CursoresTraza.svelte';
   import ExtrasMultimetro from './ExtrasMultimetro.svelte';
   import OndaGenerador from './OndaGenerador.svelte';
+  // 2.3: «Capturar para el libro» (lib/banda-real/captura.ts)
+  import CapturarLibro from './CapturarLibro.svelte';
   import type { Cursores } from '../../../lib/fnirsi-real/cursores';
   import { ANCHO_PROMEDIO, Promediador, type TrazaPromediada } from '../../../lib/fnirsi-real/promedio';
 
@@ -315,6 +317,7 @@
       <CursoresTraza bind:cursores {ventanas} ancho={ANCHO} minimo={BASE} maximo={BASE + ALTO} />
       <AnalisisTraza {trazas} {promedios} />
     {/if}
+    {#if lectura || trazas.length}<CapturarLibro aparato="fnirsi" />{/if}
     {#if enOsciloscopio && c.enMarcha === false}<p class="fr-tenue" data-marcha-fnirsi>Osciloscopio en STOP: la traza y las medidas son las de la última adquisición.</p>{/if}
     {#each medidas as m (m.canal)}<p class="fr-tenue" data-medidas-fnirsi={m.canal}>{m.texto}</p>{/each}
     <!-- 2.1 (owner, 25-11): the arrows have a mode that SELECT changes; the link does not carry it, so a fixed hint -->

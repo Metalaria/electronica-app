@@ -418,7 +418,7 @@ across the app» below; Source Sans 3 stays for the drawings: schematics, breadb
   the reference, clamped to the window, the top bar and the tab bar. < 600 px: a full-width sheet at the bottom, or
   at the top under the bar when the sheet would cover the reference. `role="dialog"`, `aria-labelledby`, the link
   gets `aria-describedby="vista-previa"` while it is open. Animations only without `prefers-reduced-motion`.
-- Tests: `tests/visual.spec.ts` (`playwright.visual.config.ts`, port 4271).
+- Tests: `tests/visual.spec.ts` (`playwright.config.ts`).
 
 ### Start page (0.9, `Inicio.svelte`, `componentes/inicio/`)
 `Inicio.svelte` is a lazy chunk (App.svelte `{#await import()}`; prefetched at start-up when the route is `#/`).
@@ -446,7 +446,7 @@ Almacen keys: `progreso-diario` (day → `{pasos, preguntas, secciones, cumplido
 new goal never rewrites the history; today always follows the current goal) and `progreso-objetivo`
 (`{tipo, cantidad, t}`; default 3 steps). Streak = consecutive days with `cumplido`, ending today if met, else
 yesterday. Both keys are synchronised (one LWW item per day; the goal as one item). Tests: `tests/inicio09.spec.ts`
-(`playwright.inicio09.config.ts`, port 4301); screenshots: `node tests/inicio09-capturas.mjs` →
+(`playwright.config.ts`); screenshots: `node tests/inicio09-capturas.mjs` →
 `tests/capturas/lavado09/inicio/`.
 
 **1.0 (compatibility with 0.10/0.11 clients dropped; what follows is 0.12's design, with these changes).** No device
@@ -893,7 +893,7 @@ and output — which the GPU driver may already hold: WebKit's ANGLE/Metal and C
 source across WebGL contexts); 300 ms after the first frame the cut's variants (clipped materials and caps) are
 compiled in the background. The boards' `Escena3D` compiles its own programs (core, faces, barrels, studio) the same
 way before its first frame (`stats.compilarPlaca`, `stats.primerCuadroPlaca`), as `cargarPiezas()` already did for
-the parts. Tests: `tests/rendimiento.spec.ts` (own config `playwright.rendimiento.config.ts`, port 4261: the drawing
+the parts. Tests: `tests/rendimiento.spec.ts` (`playwright.config.ts`: the drawing
 buffer narrows while a synthetic drag turns the board and the LQFP, and is the full one again at rest).
 
 **Pages.** `#/componentes` shows the animation gallery or, when the remembered choice is 3D, the catalogue;
@@ -902,7 +902,7 @@ animation page (component collection) the switch replaces the canvas scene by th
 stay and drive it (`compartir3d(() => ({ … }))` in 23 scenes; `escenas3d.ts` maps the values), legend, plot and
 playback are hidden. Without WebGL2 the page stays in 2D and says why. The reader's «Ver en 3D» (`VerEn3D.svelte`,
 next to «Ver animación» in `Seccion`, `Figura`, `Bloques`) appears for the labels in `catalogo3d.ts`.
-Tests: `tests/modelos3d.spec.ts` (`-c playwright.modelos3d.config.ts` serves its own build on :4193),
+Tests: `tests/modelos3d.spec.ts` (`npx playwright test tests/modelos3d.spec.ts`),
 `tests/visor3d-tactil.spec.ts` (pinch on the model and on a label with CDP touch events: `visualViewport.scale`
 stays 1 while the model's distance changes; the camera stays out of the model; far/near < 20; the LDR's label
 changes side at most once over 120° in 2° steps; the SMD's cut draws its caps);
@@ -1192,11 +1192,11 @@ synchronisation's circuits reach the open editor's memory). The unsaved draft is
 «Mis circuitos» before an import replaces it. Export: `.cir` (the generated netlist) and SVG (book palette,
 fonts embedded); on phones through the share sheet when available. Import: `.cir/.net/.sp/.txt`.
 
-Tests: `tests/editor.spec.ts` (`playwright.editor.config.ts`, port 4201): mouse and touch drawing, .op and
+Tests: `tests/editor.spec.ts` (`playwright.config.ts`): mouse and touch drawing, .op and
 .tran against hand calculations, undo/redo, pinch, save/reload/rename/delete, two book rectifiers drawn give
 the same measurements as their text, .cir round trip, «Ver como netlist», screenshots in
 `tests/capturas/editor/`. `node tests/editor-rendimiento.mjs` times pointer moves with ~80 parts (Mac profile,
-CPU ×4). `tests/xspice.spec.ts` (`playwright.xspice.config.ts`, port 4251) builds a digital circuit from the
+CPU ×4). `tests/xspice.spec.ts` (`playwright.config.ts`) builds a digital circuit from the
 palette's parts (clock → toggling D flip-flop, pulse → ADC → NOT → DAC) through `__epaEditor.pines()` and checks
 its simulation; it also runs the book's four XSPICE netlists in the browser against the book's values and the
 fallback engine's «no se puede simular».
@@ -1293,7 +1293,7 @@ is a bar above the bench (Mesa.svelte `.mesa-caja`), so it never covers the equi
 The live schematic of the board (esquema-auto) still draws the `epa_*` and relay subcircuits as boxes and the
 switches as resistors (their netlist lines).
 
-Tests: `tests/editor10.spec.ts` (`playwright.editor10.config.ts`, port 4381): every new part against a hand
+Tests: `tests/editor10.spec.ts` (`playwright.config.ts`): every new part against a hand
 calculation, the book's transformers (two coils, centre tap) and bridge as palette parts with the measurements of
 their text, a switch toggled while simulating (operating point and transient), a pot knob live and on release (one
 history step), a sweep with three labelled curves and their −3 dB frequencies, align / spread / automatic wire /
@@ -1519,9 +1519,9 @@ protoboard» through their netlists.
 Tests: `tests/protoboard10.mjs` (Node: every book netlist and simulable figure schematic placed and verified;
 `--escribir` + `scripts/validar-spice.mjs` + `tests/protoboard10-medidas.mjs` compare measurements: 296 of 297
 netlists identical, the other within numerical noise of a switching transient), `tests/protoboard10.spec.ts`
-(`playwright.protoboard10.config.ts`, port 4351; 74HC chips, the tools-menu entry), screenshots in
+(`playwright.config.ts`; 74HC chips, the tools-menu entry), screenshots in
 `tests/capturas/protoboard10/` (`logica-*`: the chapter 29 OR-with-NAND circuit and the 74HC00 pinout;
-`contador-*`: the ripple counter with 74HC74 + 74HC86 and the XOR chip's pinout); `tests/proto11.spec.ts` (`playwright.proto11.config.ts`, port 4441: the 0.11 redesign with touch gestures, screenshots in `tests/capturas/proto11/`).
+`contador-*`: the ripple counter with 74HC74 + 74HC86 and the XOR chip's pinout); `tests/proto11.spec.ts` (`playwright.config.ts`: the 0.11 redesign with touch gestures, screenshots in `tests/capturas/proto11/`).
 
 ## Consoles (`web/src/componentes/consolas/`, data in `web/public/consolas/`)
 
@@ -1633,7 +1633,7 @@ as signal transition lists in real seconds, sampled by binary search; `nes.ts`, 
 68000/Z80), `notaDecodificador` and `variantes` + `diagramaDe` (machine-wide variant passed to every scenario as
 `op.norma` and shown as a toggle «Norma de vídeo»: the Mega Drive's and the SNES's PAL default and NTSC clocks;
 the SNES decoder has the spaces `a`, the 24-bit CPU address, and `b`, the B bus PA0–PA7); `dibujo.ts` draws the diagram in the shared `Escena`;
-`Analizador.svelte` is the logic-analyser view). Tests: `tests/consolas.spec.ts`; the SNES in `tests/consolas-snes.spec.ts` (`playwright.snes.config.ts`, port 4321).
+`Analizador.svelte` is the logic-analyser view). Tests: `tests/consolas.spec.ts`; the SNES in `tests/consolas-snes.spec.ts` (`playwright.config.ts`).
 
 ### Console boards in 3D and 2D (`consolas/placa/`, data in `web/public/consolas/placas/`)
 
@@ -1744,7 +1744,7 @@ schematic], capas_cobre ['F', 'In1', 'In2', 'B'], tipo, alias? (0.11)}`; `consol
 schematic; nothing is linked, a part offers «Ver en la foto» instead and the panel says how the board was rebuilt); `placa.fotos` (0.11) for photo faces. Sizes: sms 148 kB (plus its faces, 1.2 and 0.7 MB), megadrive 842 kB, neogeo 1094 kB (261 kB gzip;
 320 footprints, 2287 pads, 631 nets, 1498 vias, 107 zones; 317/317 references and 2265 pads on the same net as the
 schematic), gbc-cgb04 ≈ 355 kB, gbc-opengbc ≈ 250 kB, gb-superdmg ≈ 180 kB. Tests: `tests/consolas-placas.spec.ts`
-(`playwright.placas.config.ts`, port 4291); screenshots: `tests/consolas-placas-capturas.mjs`.
+(`playwright.config.ts`); screenshots: `tests/consolas-placas-capturas.mjs`.
 
 **Bodies of the console parts (0.10).** Up to 0.9.2 most footprints of the hobbyist recreations had names of their
 own (Board Folk's «Resistor1-5mm», «CAP3-5mm», «BF-2.5mm», «LSPC2»; nonSNES's «TestPoint_Pad», «SC-59», «CASSETTE»;
@@ -1876,8 +1876,7 @@ schematic reference; the photo of `fotosDe()` that shows most of them), cropped 
 through a mask, the boxes pulsing, and chips linking to `#/consolas/<maquina>/foto/foto:<id>`. Hook for the tests:
 `__epaFotograma {maquina, total, paso, capa, bloques, senales, reproduciendo, duracion}`.
 
-Tests: `tests/fotograma09.spec.ts` (`playwright.fotograma09.config.ts`, port 4341, its own build in the system temp
-folder): 10–16 steps per machine, next/back/segments/keys/URL/reload/out of range, autoplay and pause with Playwright's
+Tests: `tests/fotograma09.spec.ts` (default group of `playwright.config.ts`): 10–16 steps per machine, next/back/segments/keys/URL/reload/out of range, autoplay and pause with Playwright's
 clock, every lit block and wire present and lit in the drawn diagram on every step, and on a 412 px phone no text
 outside the screen on any step. Screenshots: `node tests/fotograma09-capturas.mjs` → `tests/capturas/fotograma09/`.
 
@@ -2145,7 +2144,7 @@ to show its content; tracing showed what the page was waiting for). Causes and c
   (test «la primera vista del dispositivo dibuja la placa antes de leer el entorno»), and the cold first frame is at or
   before 0.11's on all five boards. The warm longest task left is the headless compositor reading back a frame of
   SwiftShader.
-- Tests: `tests/rendimiento12.spec.ts` (`playwright.rendimiento12.config.ts`, port 4531; tablet with the Xiaomi's UA
+- Tests: `tests/rendimiento12.spec.ts` (group `rendimiento12` of `playwright.config.ts`; tablet with the Xiaomi's UA
   and desktop): the first view on a device draws its board before the environment is read back, the second board
   uses the saved environment and looks the same (≤ 0,1 % pixels, in practice 0), a
   reload reads it from IndexedDB, leaving the board at once still saves it and every WebGL context ends lost, CPU ×4
@@ -2153,7 +2152,7 @@ to show its content; tracing showed what the page was waiting for). Causes and c
   `Path2D.closePath` calls opening the Neo Geo in 2D (0.11: 11 641), and the 3D code requested before a delayed board
   JSON arrives. Each failed on the 0.11 build.
 
-Tests: `tests/proyectos-kicad.spec.ts` (own config `playwright.proyectos.config.ts`, port 4189); screenshots of every board
+Tests: `tests/proyectos-kicad.spec.ts` (`playwright.config.ts`); screenshots of every board
 `node tests/proyectos-capturas.mjs --url http://localhost:4189/` → `tests/capturas/proyectos/`; frame cost while
 orbiting `node tests/proyectos-rendimiento.mjs --perfil mac|tableta|movil`.
 
@@ -2354,7 +2353,7 @@ padding and size had pushed it past the card at 360 px), the table's `tabla-lab`
 Tests: `tests/laboratorio11-unidad.spec.ts` (Node; `tests/laboratorio11/banco-node.ts` runs every lab on a real
 `Banco` with the loader `tests/laboratorio11/hooks.mjs` — the app's `hooks-svelte.mjs` plus `motor-node.ts` in place
 of the simulator's worker client —; `xp-node.ts` the XP rule) and `tests/laboratorio11-navegador.spec.ts`
-(`playwright.laboratorio11.config.ts`, port 4684, build in `/tmp/claude-0/epa-practicas11/dist`).
+(group `laboratorio11` of `playwright.config.ts`).
 
 ## Projects by stages «Proyectos por etapas» (1.1, `lib/proyectos11/`, `componentes/proyectos11/`)
 
@@ -2438,7 +2437,7 @@ Tests: `tests/proyectos11-unidad.spec.ts` (Node, WebAssembly ngspice: every stag
 editor opens it with no editor errors or warnings, fails; the reference passes; 2–5 alternatives/mistakes per stage with
 the expected failing conditions and hints; checks before simulating; the stripped netlist; a reader's topology; the
 data's links and the light index; record and merge laws) and `tests/proyectos11-navegador.spec.ts`
-(`playwright.proyectos11.config.ts`, port 4685, build `/tmp/claude-0/epa-proyectos11/dist`: IoT stages 1–2 by keyboard
+(group `proyectos11` of `playwright.config.ts`: IoT stages 1–2 by keyboard
 with a wrong design, its hint, the right one, events, record, the circuit in the editor with its band; entry points;
 axe light/dark with a result and the reference; 360 px with no overflow and 44 px targets).
 
@@ -2604,7 +2603,7 @@ and scaled: 1,3 MB, 1095 days × 3 daily records, 486 exercises, 4 900 XP events
   | challenge, dragging (live simulation) | 0 / 214 | 0 / 0 |
   | 3D boards (`rendimiento12`) | — | all 11 pass (unchanged) |
 - Tests: `tests/rendimiento10-unidad.spec.ts` (Node), `tests/rendimiento10-navegador.spec.ts`
-  (`playwright.rendimiento10.config.ts`, port 4651).
+  (group `rendimiento10` of `playwright.config.ts`).
 
 ## Ejercicios autocomprobables y progreso (`ejercicios.json`, `web/src/componentes/aprender/`)
 
@@ -2795,8 +2794,7 @@ califican como no simulados, nunca como bien; revisión 11a: `ResultadoExamen` o
 (`data-simular-ahora`, mientras `faltaSimular`), guarda las medidas en `valores` —con `autoevalT` nuevo para la unión— y
 recalifica solo ese ítem con `recalificarGuardado`); el PDF del examen imprime cada componente con su serie y el de soluciones
 las condiciones y la referencia. Pruebas: `tests/ejnuevos11-unidad.spec.ts` (Node, ngspice WebAssembly) y
-`tests/ejnuevos11-navegador.spec.ts` (`playwright.ejnuevos11.config.ts`, puerto 4683, compilación
-`/tmp/claude-0/epa-ejnuevos11/dist`). `tests/ejercicios10-contenido.spec.ts`, `docente10-unidad.spec.ts` y
+`tests/ejnuevos11-navegador.spec.ts` (group `ejnuevos11` of `playwright.config.ts`). `tests/ejercicios10-contenido.spec.ts`, `docente10-unidad.spec.ts` y
 `brilliant10-contenido.spec.ts` miran solo los ítems del libro (sin `nuevo` ni `ampliacion`; también `razonar11-unidad` y
 `ejnuevos11-unidad`).
 
@@ -3269,7 +3267,7 @@ the load merges too). Before, the newer `t` won: opening on device B a lesson co
 `tests/revision11a-unidad.spec.ts` C1–C3 (scenario `r11a·1` of `tests/motor-real/escenarios11a.ts`, two real devices;
 the harness loads `lecciones.svelte.ts` with fakes of `datos.ts` and `navegacion.svelte.ts`). Activity: `registrarActividad('paso')` once per step per visit, `('pregunta')` per lesson question
 answered (Repaso answers are counted by `registrarRespuesta`); the summary calls `marcarLeida` (which counts
-`'seccion'`). Tests: `tests/leccion09.spec.ts` (`playwright.leccion09.config.ts`, port 4311; includes the step
+`'seccion'`). Tests: `tests/leccion09.spec.ts` (`playwright.config.ts`; includes the step
 coverage of all 754 sections in Node); screenshots: `node tests/leccion09-capturas.mjs` →
 `tests/capturas/lavado09/leccion/`.
 
@@ -3499,7 +3497,7 @@ route interception in any build: render, keyboard, axe × 3 themes, 360 px; the 
 and checks that each slider keeps the focus after every key — a schematic whose drawing drops a piece at some value
 must keep a stand-in with its `data-pieza`, as «rs485» does at 0 loads, or the piece's handle vanishes under the
 keyboard user), `tests/lecciones11-navegador.spec.ts`
-(`playwright.lecciones11.config.ts`, port 4671, build in `/tmp/claude-0/epa-motor11/dist`) and
+(group `lecciones11` of `playwright.config.ts`) and
 `tests/lecciones11-recorrido.spec.ts`, a parametric walk of every published lesson from its JSON (`EPA_RECORRER`
 regex filter): explore gating, each question wrong then right, challenges solved at a model-found position, estimates,
 order, match, axe per card, and a 360 px dark-theme pass. 1.2 steps are walked from the model too: `simular` (the
@@ -3897,7 +3895,7 @@ checked with `verificarMontaje`), `IdeasClave.svelte`, `PracticaParte.svelte` (`
 `OtrosValores.svelte` (in `aprender/Comprobador.svelte`). Lesson URLs gain `/practica-<n>` (1-based among the
 lesson's items); the stored `u` stays a step index (a practice screen stores the step it follows). Daily goal: a
 practice item's first final answer counts as a lesson question (lessons) or a Repaso answer (Repaso); exercises do
-not count, as before. Tests: `tests/preguntas10.spec.ts` (`playwright.preguntas10.config.ts`, port 4391);
+not count, as before. Tests: `tests/preguntas10.spec.ts` (`playwright.config.ts`);
 screenshots in `tests/capturas/preguntas10/`.
 
 ## Learning events, feedback, XP, achievements, courses and reminder (0.11, `web/src/lib/aprendizaje/`)
@@ -4028,7 +4026,7 @@ tauri-plugin-notification 2 (registered in `lib.rs` under the same cfg), capabil
 (platforms android, iOS: `haptics:allow-*`, `notification:default`). The plugins' Android libraries bring VIBRATE,
 POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED and WAKE_LOCK (manifest merge), so `gen/android` needs no change.
 
-Tests: `tests/grupoA11.spec.ts` (`playwright.grupoA.config.ts`, port 4451; screenshots in `tests/capturas/grupoA11/`).
+Tests: `tests/grupoA11.spec.ts` (`playwright.config.ts`; screenshots in `tests/capturas/grupoA11/`).
 
 ## Mastery, smart practice, problem of the day and explorable figures (0.11 group B, `web/src/lib/aprendizaje/`)
 
@@ -4127,11 +4125,10 @@ runs); reading of `est.op` vs the book's `simulacion.op`, ▲/▼ %, a sentence 
 (`restaurar`). Classes prefixed `ex-` (the reader has a global `.lectura`).
 
 Routes for the QA harness: `progreso:dominio`, `practicar[:…]`, `problema[:ayer]`, `leccion-explora:…` (group
-`aprendizaje`). Tests: `tests/grupoB11.spec.ts` (`playwright.grupoB.config.ts`, port 4461, build `/tmp/epa-dist-grupoB`;
+`aprendizaje`). Tests: `tests/grupoB11.spec.ts` (`playwright.config.ts`;
 screenshots in `tests/capturas/grupoB11/`). The fixes of the independent review of 0.11 (synchronisation of the problem
 of the day and of mastery, the engine's record rule simulated for two devices in Node, guides and saved montages,
-celebrations, day changes, events, tabs): `tests/revision11.spec.ts` (`playwright.revision.config.ts`, port 4471,
-build `/tmp/epa-dist-revision`); the second review's engine scenarios and the randomized simulation of the engine
+celebrations, day changes, events, tabs): `tests/revision11.spec.ts` (`playwright.config.ts`); the second review's engine scenarios and the randomized simulation of the engine
 (three devices, an 0.10 one and a fresh install; offline edits and deletions, failing stores, rejected values, clock
 skew, interrupted runs; no loss, no resurrection, convergence, commits stop): `tests/revision11-motor.spec.ts` (pure,
 Node) with `tests/motor-simulado.ts` (the engine's steps with fusion.ts) and `tests/motor-azar.ts`.
@@ -4289,7 +4286,7 @@ Review 10h (the stores are new in 1.0 and unreleased: their v1 shape changed wit
   is open further route changes only put the address back (`preguntandoSalida`). Tests: `tests/docente10-revision10h.spec.ts`.
 
 Tests: `tests/docente10-unidad.spec.ts`, `tests/docente10-navegador.spec.ts`, `tests/docente10-revision10c.spec.ts`
-(`playwright.docente10.config.ts`, port 4621); helpers `tests/docente10/libro-node.ts` (the book's data and resources from the files) and `leer-pdf.ts`
+(group `docente10` of `playwright.config.ts`); helpers `tests/docente10/libro-node.ts` (the book's data and resources from the files) and `leer-pdf.ts`
 (pdfjs-dist 4.10.38, dev dependency: pages, text, fonts embedded, fill operators).
 
 ## Brilliant 1.0: challenges, «por qué no», course paths and spaced review (`practica/`, `pregunta/`, `cursos/`, `lib/aprendizaje/camino.ts`)
@@ -4433,8 +4430,7 @@ nodes; `inicio/RepasoCamino.svelte` (start page, after «Práctica inteligente»
 first with «Repasar» → `#/practicar/<parte>/<label>`, else the next date).
 
 Tests: `tests/brilliant10-contenido.spec.ts` (Node, ngspice WebAssembly loaded with `compilar`) and
-`tests/brilliant10-navegador.spec.ts` (`playwright.brilliant10.config.ts`, port 4631, build
-`/tmp/claude-0/epa-brilliant10/dist`); stable under `--repeat-each=2 --workers=2`.
+`tests/brilliant10-navegador.spec.ts` (group `brilliant10` of `playwright.config.ts`); stable under `--repeat-each=2 --workers=2`.
 
 ### «Encuentre la avería» (`practica/averias.ts`, `Averia.svelte`, `web/scripts/averias10.mjs`)
 
@@ -4528,7 +4524,7 @@ The in-app guide for the owner and anyone he lends the app to. No stored data, n
   the agreed five disappears, or there are more than six places); a «quoted» text of the guide is not in `web/src`
   outside `lib/guia/` (a label renamed in the UI breaks it; true examples go to `NO_ETIQUETAS` in the test); a rail entry
   of `HERRAMIENTAS` is not named in the guide or not linked from it. `tests/guia10-navegador.spec.ts` (port 4721, build
-  in `/tmp/claude-0/epa-guia10/dist`, `playwright.guia10.config.ts`): the rail «Más», «Aa» and the diagnostic; every
+  in `/tmp/claude-0/epa-guia10/dist`, group `guia10` of `playwright.config.ts`): the rail «Más», «Aa» and the diagnostic; every
   section with its focus, headings, landmarks and neighbours; the deep links (sync page, teacher mode, an avería inside a
   lesson, a typed subsection); the filter with the keyboard; 44 px and no horizontal scroll on a phone; axe in the three
   themes at desktop and phone width; offline (after one online pass that lets the browser fetch the app's own font
@@ -4884,11 +4880,11 @@ pending (`registrarVolcado`); those writes are AWAITED (at most 5 s), then the s
 a fixed 300 ms wait lost a step and a note with a slow store — `tests/actualizacion/salir.ts`, `EPA_IPC_MS=150`).
 Review 0.12 (independent, `tests/motor-real/revision12a.ts` a12·1–3, by the reviewer; a12·4–6 in `escenarios12.ts`;
 `tests/datos12-pestanas.spec.ts`): each failed before its fix. Review 0.12b (`tests/revision12b-pestanas.spec.ts`
-12b·1–4, by the reviewer, two and three real Chromium tabs, `playwright.revision12b.config.ts`; `b12·1–11` in
+12b·1–4, by the reviewer, two and three real Chromium tabs, `playwright.config.ts`; `b12·1–11` in
 `escenarios12.ts`): each failed before its fix (`b12·9` without the prune rule it checks; `b12·5` shows the run no
 longer applies a store whose `sinc-aplicados` cannot be written; `b12·10` and `b12·11` came from random trials 9301 and 557).
 Review 0.12c (`tests/revision12c-pestanas.spec.ts` 12c·1–5, by the reviewer, real Chromium tabs,
-`playwright.revision12c.config.ts`; `b12·5`, `b12·8`, `b12·12–14` in `escenarios12.ts`; the review counts of two devices
+`playwright.config.ts`; `b12·5`, `b12·8`, `b12·12–14` in `escenarios12.ts`; the review counts of two devices
 in `tests/actualizacion/escenario.ts`, steps 17–28, whose `EPA_SRC_NUEVA` runs it on another copy of the sources; the
 undo of «Sustituir todo» in `datos12.spec.ts`): each failed before its fix. Review 0.12d
 (`tests/revision12d-pestanas.spec.ts` 12d·1/12d·4 and `tests/motor-real/revision12d.ts` d12d·2/d12d·3, by the reviewer —
@@ -4900,7 +4896,7 @@ its quiet window after `RETRASO_TREGUA`): each failed before its fix; `datos12.s
 expected failure: the documented limit) and revision12e. Review 0.12f (`tests/motor-real/revision12f.ts` f12·1–2 with
 controls, `tests/revision12f-pestanas.spec.ts` 12f·3, by the reviewer; `b12·18`–`b12·19` on the real repaso module):
 each failed before its fix; `datos12.spec.ts` runs revision12f too.
-Tests (0.12): `tests/datos12.spec.ts` (`playwright.datos12.config.ts`, port 4521, build `/tmp/claude-0/epa-datos12`):
+Tests (0.12): `tests/datos12.spec.ts` (`playwright.config.ts`):
 pure property tests (3000 random record sets: commutative, associative, idempotent, the sum of each device's newest
 record; 2000 random imports: the result is the LWW winner of every item, marks at the merged time, a second import
 changes nothing), the real engine's `d12·1–5` and `c12·1–7` (`tests/motor-real/escenarios12.ts`, added to the cases by
@@ -5253,8 +5249,7 @@ one context on purpose) there is no gate unless the page sets `window.__epaPesta
 it off anywhere; `__epaEsperasPestana` shortens the waits; `__epaEstadoPestana()` and `__epaActivaDesde` are for the
 tests. Tauri (one window) and the Node harnesses (no DOM) have no gate.
 
-**Tests (1.0).** `tests/datos10.spec.ts` (`playwright.datos10.config.ts`, port 4601, build `/tmp/claude-0/epa-datos10/
-dist`): the registry, `migrarAlmacen` on a memory storage (backup once, idempotent, a failing step, no room for the
+**Tests (1.0).** `tests/datos10.spec.ts` (`playwright.config.ts`): the registry, `migrarAlmacen` on a memory storage (backup once, idempotent, a failing step, no room for the
 backup, data of a newer version, the restore), `leerDoc`/`leerCopia` of format 1 and 3, the exercises' merge (5000
 triples), the real engine's `t10·1–11` (`tests/motor-real/escenarios10.ts`; the 0.12.0 engine and modules from git:
 `tests/fuentes-viejas.ts`, `arnes.ts` version '0.12' — '0.11' in the harness means «this tree» —, `cambiarVersion(d,
@@ -5311,9 +5306,46 @@ editor's `geometria()` symbols, wires and `conectividad()` junctions through `Tr
 uses `protoboard/miniatura.ts` (`miniaturaMontaje`: `svgMontaje` without labels, viewBox cropped to the parts and
 hole-to-hole jumpers — not the bench equipment nor rail-to-rail jumpers — at the box's aspect, as an SVG data URL)
 with `MiniaturaFigura src=…`. Both 84 × 52.
-Tests: `tests/miniaturas10.spec.ts` (`playwright.miniaturas10.config.ts`, port 4401).
+Tests: `tests/miniaturas10.spec.ts` (`playwright.config.ts`).
 
-## QA harness (0.11, `web/tests/qa/`, `web/playwright.qa.config.ts`)
+## Tests: one Playwright configuration (2.3, `web/playwright.config.ts`)
+
+Until 2.2 every block added its own `web/playwright.<x>.config.ts` (77 in 2.2) with its own port and build folder.
+Since 2.3 there is one configuration and one build and server for every run (`EPA_DIST`, default
+`<system temp>/epa-dist-pruebas`; `EPA_PUERTO`, default 4173): the app reads no build-time flag, so no former
+configuration needed a build of its own.
+
+- **Groups.** `GRUPOS` in the configuration lists every former configuration that gave its specs something of its
+  own: its id (the old file name), its file pattern (the old `testMatch`, tested against the absolute path), its
+  timeout, its extra options (`locale`, `acceptDownloads`, clipboard permissions, the GC flags) and its devices. Each
+  group becomes one project per device, named as the specs expect (`testInfo.project.name`: `escritorio`, `movil`,
+  `telefono`, `tableta`, `apaisada`, `chromium` for libro14, whose specs open their own contexts, and `node` for the
+  Node-only groups). Project names repeat across groups on purpose; a file is in exactly one group, so it never runs
+  twice under one name. Devices: `MOVIL` (412×915, DPR 3.5, desktop UA), `PIXEL` (the same with the Pixel 7 Android
+  UA: contenido14, n64ps1), `TABLETA` 800×1280 and `APAISADA` 1280×800 (DPR 2.5), `TELEFONO_360` (accesibilidad10)
+  and rendimiento12's tablet with the Xiaomi's WebView UA.
+- **Default group** `escritorio` (1366×900, 120 s): every spec of `tests/` that no group pattern matches (not
+  `tests/qa/`, `tests/monos/`), as the former base configuration ran them. The 32 former configurations that only
+  served that same desktop run on another port (calculadoras, editor, proto11, snes, visual, xspice…) are gone without
+  a group. A new spec is picked up by the same rule: the group whose pattern matches its name, else the default.
+- **Selection.** A file filter (`npx playwright test tests/x.spec.ts`) runs the file in every device of its group;
+  `--project=movil` narrows it; `EPA_GRUPO=a,b` keeps only those groups (exactly what `-c playwright.a.config.ts` ran);
+  `EPA_PRUEBAS` (or `EPA_SPECS`, `TODO=1` = all), only with `EPA_GRUPO`, runs other files with the group's devices.
+- **Harnesses.** `EPA_ARNES=qa` replaces the suite by the QA harness (`tests/qa/`: the profiles of `tests/qa/perfiles.ts`
+  as projects, the global set-up and report); `EPA_ARNES=monos` by the monkey (`tests/monos/`, expect timeout 5 s as
+  before). Without it they never run, as before (`npm run pruebas:qa`, `npm run pruebas:monos`).
+- **Smoke set.** `RAPIDAS` in the configuration (`npm run pruebas:rapidas`, `EPA_CONJUNTO=rapidas`, 2 workers): one or
+  two cheap specs of every area, each in the devices of its group (or those its entry lists), chosen from measured
+  times; every project is narrowed to them and a project left without any is dropped.
+- **Shards.** `web/scripts/pruebas-completas.mjs` (`npm run pruebas:completas`): one build, one `vite preview`, then
+  `playwright test --shard=k/N` per part with `EPA_SIN_SERVIDOR=1`, a log per part and `estado.json` for `--seguir`.
+- Other variables: `EPA_SIN_SERVIDOR=1` (no build, no server), `EPA_SIN_COMPILAR=1` / `QA_SIN_COMPILAR=1` (serve
+  `EPA_DIST` as it is), `EPA_SALIDA` (output folder). Workers: 1 by default as before (`--workers`), 2 for the smoke
+  set, `QA_WORKERS` / `MONO_WORKERS` for the harnesses. Retries: none.
+
+The ports and build folders quoted by the sections of each version are history.
+
+## QA harness (0.11, `web/tests/qa/`, `EPA_ARNES=qa` of `playwright.config.ts`)
 
 A systematic sweep of the whole app that collects findings instead of failing (a test fails only when the harness
 itself breaks). Own port (4421) and build folder (`<tmp>/epa-dist-qa11`); Chromium only (SwiftShader).
@@ -5434,7 +5466,7 @@ again). Caches of content promises must not keep a failure (`sinFallos`, or rese
 `cargarBusqueda`, `cargarBaraja`, `cargarIndiceRepaso` (returns `{ fallo: true }`), `cargarIndiceSpice` (sets
 `spice.fallo`), `cargarCatalogo` (sets `calc.falloRed`), `cargarPractica` (rejects when the practice index failed).
 
-Regression tests of the fixes it led to: `tests/regresiones11.spec.ts` (`playwright.regresiones11.config.ts`, port 4422).
+Regression tests of the fixes it led to: `tests/regresiones11.spec.ts` (`playwright.config.ts`).
 
 **0.12 additions** (`tests/qa/novedades.ts`, `tests/qa/novedades12.spec.ts`). Route actions put every state of the new
 interface under the crawler, `fase2-maquetacion` (seven variants) and `fase2-axe`: groups `copia` (`#/sincronizacion/copia`
@@ -5462,7 +5494,7 @@ environment cache (every 3D board and a model opened twice in a fresh context: `
 (export works, an import must not claim it is kept) and a backup imported in one tab while the other keeps bookmarking.
 `fase2-visual` takes `QA_VIEJO_NOMBRE` (0.12 compares with 0.11.0); `QA_SIN_COMPILAR=1` serves `EPA_DIST` as it is (one
 build for a run split into several commands). Regression tests: `tests/regresiones12.spec.ts`
-(`playwright.regresiones12.config.ts`, port 4431).
+(group `regresiones12` of `playwright.config.ts`).
 
 ### Layout and accessibility rules that came out of it (0.11)
 
@@ -5559,7 +5591,7 @@ Tests: `tests/accesibilidad10-rutas.spec.ts` (axe-core, tags wcag2a/2aa/21a/21aa
 every kind — the route table of `lib/ruta.svelte.ts`, the overlays, the 1.0 practice types — × light/sepia/dark ×
 desktop/360 px phone; plus one `main`, the skip link, a page title, `lang="es"`, an `h1`, no horizontal scroll on the
 phone) and `tests/accesibilidad10-teclado.spec.ts` (keyboard-only critical paths), helpers in
-`tests/accesibilidad10-comun.ts`, config `playwright.accesibilidad10.config.ts` (port 4741; `ACC_FILTRO`, `ACC_TEMAS`,
+`tests/accesibilidad10-comun.ts`, group `accesibilidad10` of `playwright.config.ts` (port 4741; `ACC_FILTRO`, `ACC_TEMAS`,
 `ACC_INFORME=<file>` = audit mode that writes findings instead of failing). axe exceptions, both in the helper:
 `[data-decorativo]` is excluded (incidental text, WCAG 1.4.3: the unlit annunciators of the Brymen LCD drawn at 6 %), and
 a `target-size` node «partially obscured» is kept only if, scrolled to the middle of the view, the target is under

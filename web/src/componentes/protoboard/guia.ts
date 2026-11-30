@@ -9,7 +9,7 @@
 import { textoValor } from '../editor/catalogo.ts';
 import { conductorEn, conexiones, type ConexionesProto } from './conexiones.ts';
 import { encapsuladoDe, EXTERNOS } from './encapsulados.ts';
-import { agujero, ALTO_PLACA, SIGNO_RIEL, type Pt } from './placa.ts';
+import { agujero, ALTO_PLACA, letrasDe, signoRiel, type Pt } from './placa.ts';
 import { clavePin, type CableProto, type DocumentoProtoboard, type Pieza } from './tipos.ts';
 import { GUIADOS, objetivoGuiado, type CircuitoGuiado } from './guiados.ts';
 
@@ -45,7 +45,7 @@ export interface EstadoGuia {
 
 // ------------------------------------------------------------------ words
 
-const cfgDe = (d: DocumentoProtoboard) => ({ placas: d.placas, columnas: d.columnas });
+const cfgDe = (d: DocumentoProtoboard) => ({ placas: d.placas, columnas: d.columnas, ...(d.modelo ? { modelo: d.modelo } : {}) });
 
 /** «la resistencia R1 de 330 Ω», «el LED D1», «el chip 74HC00 (CI1)». */
 export function nombrePieza(p: Pieza): string {
@@ -77,7 +77,8 @@ export function nombreHueco(doc: DocumentoProtoboard, q: Pt): string {
   }
   if (a.tipo === 'riel') {
     const f = Number(a.fila);
-    return `el carril ${SIGNO_RIEL[f]} (${SIGNO_RIEL[f] === '+' ? 'rojo' : 'azul'}) de ${f < 2 ? 'arriba' : 'abajo'}`;
+    const s = signoRiel(cfgDe(doc), f);
+    return `el carril ${s} (${s === '+' ? 'rojo' : 'azul'}) de ${f < 2 ? 'arriba' : 'abajo'}`;
   }
   return `${a.fila}${a.x}`;
 }
@@ -86,7 +87,11 @@ export function nombreHueco(doc: DocumentoProtoboard, q: Pt): string {
 function nombreTira(doc: DocumentoProtoboard, q: Pt): string {
   const a = agujero(cfgDe(doc), q[0], q[1]);
   if (!a || a.tipo === 'riel') return nombreHueco(doc, q);
-  return `la columna ${a.x} (filas ${(a.y % ALTO_PLACA) <= 7 ? 'a–e' : 'f–j'})`;
+  // (2.3: a real board model names the halves with its own letters: the ELEGOO board has f–j on top)
+  const l = letrasDe(cfgDe(doc));
+  const arriba = (a.y % ALTO_PLACA) <= 7;
+  const mitad = arriba ? l.slice(0, 5) : l.slice(5);
+  return `la columna ${a.x} (filas ${[mitad[0], mitad[4]].sort().join('–')})`;
 }
 
 function textoPieza(doc: DocumentoProtoboard, p: Pieza): string {
@@ -137,7 +142,7 @@ function redesDe(con: ConexionesProto, p: Pieza): string[] {
   return [...n];
 }
 
-function crearPlan(id: string, titulo: string, objetivo: DocumentoProtoboard, orden: string[] | null, porQue: (clave: string, paso: SinPorQue<PasoGuia>) => string, final: string, prueba: PlanGuia['prueba']): PlanGuia {
+export function crearPlan(id: string, titulo: string, objetivo: DocumentoProtoboard, orden: string[] | null, porQue: (clave: string, paso: SinPorQue<PasoGuia>) => string, final: string, prueba: PlanGuia['prueba']): PlanGuia {
   const inicio: DocumentoProtoboard = JSON.parse(JSON.stringify(objetivo)) as DocumentoProtoboard;
   inicio.piezas = inicio.piezas.filter((p) => EXTERNOS.has(p.enc));
   inicio.cables = inicio.cables.filter((w) => !w.id.startsWith('g:') && (esPunta(objetivo, w) || esPuente(objetivo, w)));

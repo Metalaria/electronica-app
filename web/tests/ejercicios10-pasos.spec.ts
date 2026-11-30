@@ -3,7 +3,7 @@
 // exercise's result; never offered in a teacher-mode exam), and the flow in the browser (offer after two failed checks,
 // discreet button, numeric and choice steps, «Por qué no», hints, leaving at any time, focus, counted as help, 44 px,
 // axe in light, sepia and dark).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejercicios10.config.ts tests/ejercicios10-pasos.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejercicios10 npx playwright test tests/ejercicios10-pasos.spec.ts
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';

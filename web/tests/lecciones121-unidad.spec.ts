@@ -4,7 +4,7 @@
 // «objetivo» (each rule broken on purpose), their verdicts through lib/leccion11/motor.ts (feedback on what the reader
 // did), the ordered touch of a photo, and the lessons' mix of doing and choosing (the three pilot lessons published
 // with at least 70 % doing cards and at most two of options). Deterministic.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones121-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/lecciones121-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -4,7 +4,7 @@
 // section 17.10, the book's own query, errors in Spanish, comparing results), the generator's checks of each type
 // (each rule broken on purpose) and the engine's rules through lib/leccion11/motor.ts (check, retry, gating, hint
 // ladder, practicable cards, the fault laid over the widget). Every numeric check is deterministic.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones12-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/lecciones12-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

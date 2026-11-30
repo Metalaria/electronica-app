@@ -8,7 +8,7 @@
 // Fixed (0.12 fix round): a stall watchdog (no Progress event for 60 s → error with «Volver a intentarlo», the pending
 // update dropped), a 15-minute total timeout passed to the plugin's download, and «Cancelar». The test shortens the
 // watchdog with globalThis.__epaEsperaDescarga (ms) and checks the way out; the expectations were inverted.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision12p.config.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision12p npx playwright test
 import { test, expect, type Route } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

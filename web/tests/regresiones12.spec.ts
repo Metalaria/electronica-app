@@ -1,6 +1,6 @@
 // Regression tests of the bugs found by the 0.12 QA harness (tests/qa/), each in the profile where it was seen (the
 // owner's tablet: 800×1280, touch, unless said otherwise). One test per fix; each failed before its fix.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.regresiones12.config.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_GRUPO=regresiones12 npx playwright test
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';

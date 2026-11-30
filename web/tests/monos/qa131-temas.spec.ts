@@ -3,7 +3,7 @@
 // applied (data-tema), every axe violation (all rules, color-contrast included), console errors and exceptions, a
 // heuristic of colours that ignore the theme (a light box on the dark page, pure white on sepia, near-black SVG text
 // on the dark page), and a screenshot (the first three screens) to look at. Not part of the default suite:
-//   QA_SIN_COMPILAR=1 EPA_DIST=<build> EPA_PUERTO=<port> TEMAS_SALIDA=<dir> npx playwright test -c playwright.monos.config.ts tests/monos/qa131-temas.spec.ts --project=telefono
+//   QA_SIN_COMPILAR=1 EPA_DIST=<build> EPA_PUERTO=<port> TEMAS_SALIDA=<dir> EPA_ARNES=monos npx playwright test tests/monos/qa131-temas.spec.ts --project=telefono
 // (results in TEMAS_SALIDA/temas.jsonl, one row per route, and a folder of screenshots per profile and theme)
 //   TEMAS=oscuro,sepia (default)   TEMAS_FILTRO=<regex over hashes>   TEMAS_PERFILES=telefono,tableta,escritorio
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';

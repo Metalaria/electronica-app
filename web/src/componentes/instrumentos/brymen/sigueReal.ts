@@ -56,8 +56,8 @@ export function inferirPosicion(l: LecturaReal | null): PosicionInferida | null 
     case 'dBm':
       return en('vac', 1, DUDA_DBM);
     case '%':
-      // duty cycle on the main display (mV⎓ + SELECT); the 4–20 mA loop shows a current with it
-      return s && s.unidad === 'A' ? en('amA', 4) : en('mvdc', 4);
+      // duty cycle on the main display (mV⎓ + SELECT); the 4–20 mA % is on the secondary display (below)
+      return en('mvdc', 4);
     case 'Hz':
       if (secV) return s!.prefijo === 'm' ? en('mvac', 2) : en('vac', 2, DUDA_VFD);
       if (s && s.unidad !== '') return null;
@@ -69,7 +69,8 @@ export function inferirPosicion(l: LecturaReal | null): PosicionInferida | null 
       if (p.ac) return mili ? en('mvac', 0) : en('vac', 0, DUDA_VFD);
       return null;
     case 'A': {
-      if (s && s.unidad === '%') return en('amA', 4);
+      // (2.3: the 4–20 mA % with the DC mA reading is the DC function of A mA, its first sub-function)
+      if (s && s.unidad === '%') return en('amA', 0);
       const pos = p.prefijo === 'µ' ? 'ua' : 'amA';
       if (p.ac && p.dc) return en(pos, 2);
       if (p.dc) return en(pos, s && s.unidad === 'A' && s.ac ? 1 : 0);
@@ -78,7 +79,7 @@ export function inferirPosicion(l: LecturaReal | null): PosicionInferida | null 
     }
     default:
       // the loop's percentage on the secondary display with a blank main unit
-      if (s && s.unidad === '%') return en('amA', 4);
+      if (s && s.unidad === '%') return en('amA', 0);
       return null;
   }
 }

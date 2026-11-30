@@ -310,7 +310,7 @@ export class Protoboard {
       if (p?.enc !== 'alimentacion') continue;
       return p.patas[b.borne] === 'end' ? '+' : '−';
     }
-    const a = agujero({ placas: this.doc.placas, columnas: this.doc.columnas }, q[0], q[1]);
+    const a = agujero({ placas: this.doc.placas, columnas: this.doc.columnas, ...(this.doc.modelo ? { modelo: this.doc.modelo } : {}) }, q[0], q[1]);
     if (a?.tipo === 'riel' && !red) return a.fila === '0' || a.fila === '3' ? '+' : '−';
     return null;
   }

@@ -1,6 +1,6 @@
 // Fix round of review 10e (1.0 exercises): regression tests of the findings fixed here, beyond the reviewer's own
 // (tests/revision10e-*.spec.ts). Unit tests need no browser:
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejercicios10.config.ts tests/ejercicios10-r10e.spec.ts -g unidad
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejercicios10 npx playwright test tests/ejercicios10-r10e.spec.ts -g unidad
 import { expect, test } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

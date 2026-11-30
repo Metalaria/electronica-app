@@ -2,7 +2,7 @@
 // legend and values, a prediction that gives nothing away, reduced motion), direct manipulation on the schematic
 // (keyboard, drag, tap and − / +), the shell (visual on top, transition, the cue of every check), the course map's
 // legend, axe in the dark theme, and the frame rate of the particles on a 4× slower CPU (reported, see README).
-//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones11-ui12-navegador.spec.ts
+//   EPA_DIST=… EPA_PUERTO=… PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test tests/lecciones11-ui12-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { servirCongeladas } from './lecciones11-congeladas';

@@ -3,7 +3,7 @@
 // touch targets under 44 px in the UI 1.3 added (touch profiles), axe violations (serious and critical) — plus
 // back/forward through the main sections, the app offline, and the heaviest pages with the CPU 6× slower (load time
 // and long tasks, written to MONO_SALIDA/rendimiento.jsonl). Not part of the default suite:
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.monos.config.ts tests/monos/barrido.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_ARNES=monos npx playwright test tests/monos/barrido.spec.ts
 //   MONO_TEMAS=claro,oscuro (default)   MONO_FILTRO=<regex over hashes>
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

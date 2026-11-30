@@ -141,7 +141,9 @@ RCU nl n1 20
 C1 n1 n2 100n
 R1 n2 0 100
 `,
-  // Práctica 10 — tiempo de subida (sec-22.11_tiempo_subida.cir): flanco de una puerta 74AC04 (≈ 2,5 ns).
+  // Práctica 10 — tiempo de subida (sec-22.11_tiempo_subida.cir): flanco de una puerta 74AC04 (≈ 2,5 ns). 2.3: on the
+  // bench the gate is driven by an Arduino pin (0 to 5 V, 1 kHz; the montage's VA); the model repeats the gate's edge
+  // every 1 µs only so that the transient resolves it (the edge's shape does not depend on how often it comes).
   p10: `* Práctica 10: flanco rápido de un 74AC04 a 1 MHz
 VP g 0 PULSE(0 5 0 2.5n 2.5n 497.5n 1u)
 RO g out 25

@@ -10,7 +10,7 @@
 //   - in the browser: export (a download without the token), import (file chooser, preview, «Unir», «Sustituir todo»
 //     behind its confirmation and the automatic backup), damaged files, «Aa», the start page's goal with two devices'
 //     records, a 360 px phone, touch targets and axe in the three themes.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.datos12.config.ts tests/datos12.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/datos12.spec.ts
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

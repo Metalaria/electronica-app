@@ -5,11 +5,12 @@
 // challenge failing (a hint) and then solved with the keyboard at a position the model says is a solution, the order
 // put right with «Subir», the pairs placed, axe (contrast included) on every card, and the summary at the end. A second
 // pass at 360 px in the dark theme checks there is no horizontal scroll and runs axe again.
-//   EPA_RECORRER='^cap00/' PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones11.config.ts tests/lecciones11-recorrido.spec.ts
+//   EPA_RECORRER='^cap00/' PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones11 npx playwright test tests/lecciones11-recorrido.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { PARTES_INSTRUMENTO } from '../scripts/instrumentos11.mjs';
 import { fileURLToPath } from 'node:url';
 import { compilarModelo, formatear, objetivoEstimar, posicionesEstimar, posicionMasCercana, puntuarEstimacion, enRango, type Valores } from '../src/lib/leccion11/modelo.ts';
 import { textoPlano } from '../src/lib/leccion11/texto.ts';
@@ -57,7 +58,13 @@ if (process.env.EPA_RECORRER_CATALOGO) {
       CATALOGO.set(r.leccion!.id, r.leccion!);
     }
 }
-const lecciones = (CATALOGO.size ? [...CATALOGO.keys()] : Object.keys(indice.lecciones)).filter((id) => !filtro || filtro.test(id));
+// 2.3 (cierre23): the instruments' hands-on lessons (parts «brymen» and «fnirsi», scripts/instrumentos11.mjs) are done
+// on the drawn instrument's keys, which this walker does not press (it moves a model's controls): their own walkers
+// are tests/brymen23/logica-node.ts and tests/fnirsi23/logica-node.ts (each exploration card, started as its view starts
+// it, is not met at the start and is met by its «solucion»), run by lecciones11-instrumento-unidad and
+// lecciones11-fnirsi-unidad, plus their browser specs (lecciones11-brymen-navegador, lecciones11-fnirsi-navegador)
+const INSTRUMENTO = new RegExp(`^(${PARTES_INSTRUMENTO.join('|')})/`);
+const lecciones = (CATALOGO.size ? [...CATALOGO.keys()] : Object.keys(indice.lecciones)).filter((id) => (!filtro || filtro.test(id)) && !INSTRUMENTO.test(id));
 const cargar = (id: string) => CATALOGO.get(id) ?? (JSON.parse(fs.readFileSync(path.join(DIR, `${id}.json`), 'utf8')) as Leccion11);
 
 type Tema = 'claro' | 'sepia' | 'oscuro';

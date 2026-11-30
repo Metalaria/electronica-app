@@ -1,6 +1,6 @@
 // «Placa en 3D / 2D» of the consoles (contenido/consolas_pcb.py → public/consolas/placas/, drawn by the
 // «Proyectos KiCad» viewer) and its link with the console's schematic.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.placas.config.ts tests/consolas-placas.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/consolas-placas.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 
 interface Vista2D {

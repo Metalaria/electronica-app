@@ -1,0 +1,150 @@
+# «Aprenda a usar el FNIRSI 2C53T» 7 (2.3, fnirsi23): lo que va más allá de mirar — el disparo único (procedimiento
+# D), los cursores de tiempo, X-Y, la FFT desde la fila del panel del canal (procedimiento F, con lo que se ha
+# comprobado de la del aparato real) y el apagado automático en una medida larga. Los cursores y X-Y están en entradas
+# del menú cuya ruta en el aparato real no se ha comprobado (sección 20.22): las tarjetas dicen cómo se llega en el
+# dibujo y no afirman la ruta del real. Del libro 4.2: secciones 20.4, 20.9, 20.14, 20.17 y 20.22.
+leccion: fnirsi/fnirsi-avanzado
+
+libro:
+  "cap21#79": "la pantalla dio dX = 1,00 ms y 1/dX = 1,00 kHz"
+  "cap21#213": "Captura un único disparo y se congela"
+  "cap21#243": "hay que ajustar la base de tiempos antes de armar"
+  "cap21#385": "dos señales iguales y en fase dan en X-Y la diagonal esperada"
+  "cap21#463": "SAVE inmediatamente: la captura se pierde al volver a armar."
+  "cap21#467": "CH1 → fila FFT en ON, y MENU para cerrar el panel"
+  "cap21#619": "Cómo se llega a las otras cuatro entradas no se ha comprobado todavía."
+  "cap21#628": "Las alturas son relativas"
+  "cap21#629": "La FFT del 2C53T en las tres bases de tiempos en que se ha comprobado"
+  "cap21#645": "El apagado automático solo cuenta el tiempo sin pulsar teclas"
+
+modelo:
+  valores:
+    s_d: { sim: "s/div", nombre: "base de tiempos", unidad: s, valor: 0.0001 }
+  calculos:
+    df: { expr: "25/(256*s_d)", sim: "Δf", nombre: "separación entre barras", unidad: Hz, cifras: 4 }
+    alcance: { expr: "64*df", sim: "f", nombre: "alcance de la FFT", unidad: Hz, cifras: 3 }
+
+tarjetas:
+  - id: explore-single
+    tipo: explorar
+    titulo: "Una sola vez"
+    texto: "Ponga el disparo en Single y ármelo, para capturar una sola vez."
+    libro: ["cap21#213", "cap21#243", "cap21#463"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 0.5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: disparo, valor: single, rotulo: "Modo Single" }
+        - { instrumento: accion, valor: run, rotulo: "Armado con la tecla azul" }
+      logrado: "Captura un único disparo y se congela. La base de tiempos, antes de armar; y SAVE enseguida: la captura se pierde al volver a armar."
+      pistas:
+        - { cuando: { instrumento: disparo, valor: single, no: true }, texto: "TRIGGER, fila «Modo», ► hasta Single; MENU para cerrar." }
+        - { texto: "La tecla azul arma el disparo." }
+    escalera: ["Es el procedimiento D: modo, canal y flanco; luego, armar."]
+    solucion: "TRIGGER, Modo ► Single, MENU, tecla azul."
+
+  - id: explore-cursores
+    tipo: explorar
+    titulo: "Los cursores de tiempo"
+    texto: "Mida el periodo de la cuadrada de 1 kHz con los cursores de tiempo: lleve uno a cada flanco de subida."
+    libro: ["cap21#79", "cap21#619"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 0.5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: cursores-tiempo, rotulo: "Cursores de tiempo" }
+        - { instrumento: deltaT, min: 0.00095, max: 0.00105, rotulo: "Un periodo: 1,00 ms" }
+      logrado: "dX = 1,00 ms y 1/dX = 1,00 kHz, como dio la prueba de gam3t3ch en element14 en un aparato real."
+      pistas:
+        - { cuando: { instrumento: marca, valor: cursores-tiempo, no: true }, texto: "En el dibujo, MENU corta abre las funciones: «Cursores», ► hasta Tiempo. En su FNIRSI, esa ruta no se ha comprobado." }
+        - { texto: "Arrastre cada cursor sobre la pantalla del dibujo." }
+    escalera: ["Un periodo, de un flanco de subida al siguiente."]
+    solucion: "Cursores de tiempo, uno en cada flanco de subida."
+
+  - id: explore-xy
+    tipo: explorar
+    titulo: "X-Y"
+    texto: "La misma señal llega a CH1 y a CH2. Pase la pantalla a X-Y."
+    libro: ["cap21#385", "cap21#619"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: { pico: 1, f: 1000 }, ch2: { pico: 1, f: 1000 } }
+      inicial: { sDiv: 0.0002, ch1: { vDiv: 0.5, pos: 0 }, ch2: { on: true, vDiv: 0.5, pos: 0 } }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: xy, rotulo: "X-Y" }
+      logrado: "Una diagonal: dos señales iguales y en fase. Así le salió a gam3t3ch en un aparato real."
+      pistas:
+        - { texto: "En el dibujo, MENU corta abre las funciones: «Pantalla», ►. En su FNIRSI es la entrada «Display Mode», y la ruta no se ha comprobado." }
+    escalera: ["Un canal en cada eje."]
+    solucion: "En el dibujo: MENU corta, «Pantalla», ►."
+
+  - id: explore-fft
+    tipo: explorar
+    titulo: "La FFT"
+    texto: "Con la cuadrada a {{s_d}}/div, active la FFT de CH1 desde su panel y cierre el panel."
+    libro: ["cap21#467", "cap21#628", "cap21#629"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { sDiv: 0.0001, ch1: { vDiv: 0.5, pos: -3 } }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: fft-ch1, rotulo: "FFT de CH1" }
+        - { instrumento: pantalla, valor: normal, rotulo: "El panel, cerrado" }
+      logrado: "Barras cada {{df}}, hasta {{alcance}}. El dibujo da decibelios; el real, barras relativas a la más alta, sin dB."
+      pistas:
+        - { cuando: { instrumento: marca, valor: fft-ch1, no: true }, texto: "CH1, ▼ hasta «FFT» y ►." }
+        - { texto: "MENU corta cierra el panel." }
+    escalera: ["Es la cuarta fila del panel del canal."]
+    solucion: "CH1, fila «FFT», ►, y MENU."
+
+  - id: pregunta-fft
+    tipo: pregunta
+    titulo: "El alcance de la FFT"
+    texto: "A 200 µs/div, ¿hasta qué frecuencia valen las barras?"
+    libro: ["cap21#628", "cap21#629"]
+    opciones:
+      - texto: "31,25 kHz"
+        bien: true
+        porque: "Solo valen las 64 primeras barras, separadas 488,3 Hz a esa base."
+      - texto: "62,5 kHz"
+        porque: "Ese es el alcance a 100 µs/div."
+      - texto: "Hasta el final de la pantalla"
+        porque: "Las barras de más arriba repiten en espejo las de abajo."
+    escalera: ["64 barras por la separación."]
+    solucion: "31,25 kHz."
+
+  - id: pregunta-apagado
+    tipo: pregunta
+    titulo: "Una medida larga"
+    texto: "Va a dejar el osciloscopio midiendo una hora, con el USB conectado y sin tocarlo. ¿Qué hace con el apagado automático?"
+    libro: ["cap21#645"]
+    opciones:
+      - texto: "Lo pone en Off"
+        bien: true
+        porque: "Solo cuenta el tiempo sin pulsar teclas: midiendo y con el USB conectado, la cuenta sigue."
+      - texto: "Nada: midiendo no cuenta"
+        porque: "En la unidad comprobada, la cuenta siguió con el osciloscopio midiendo."
+      - texto: "Nada: con el USB no se apaga"
+        porque: "Con el USB conectado la cuenta también siguió; solo una tecla la pone a cero."
+    escalera: ["Está en la configuración, «Auto Shutdown»."]
+    solucion: "Ponerlo en Off."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["cap21#213", "cap21#467", "cap21#628", "cap21#645"]
+    ideas:
+      - { titulo: "Single.", texto: "Base de tiempos antes de armar; SAVE enseguida." }
+      - { titulo: "Cursores y X-Y.", texto: "En el menú; en el real, su ruta está por comprobar." }
+      - { titulo: "FFT.", texto: "Fila del panel; barras relativas, solo las 64 primeras." }
+      - { titulo: "Medida larga.", texto: "Apagado automático en Off." }

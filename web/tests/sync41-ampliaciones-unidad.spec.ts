@@ -8,7 +8,7 @@
 //   - every netlist of the expansions is in spice.json, validated in the app's ngspice and linked from the book;
 //   - every review question of the expansions keeps its (renamed) id;
 //   - the sections new since 4.0 exist with their printed numbers.
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.sync41.config.ts tests/sync41-ampliaciones-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=sync41 npx playwright test tests/sync41-ampliaciones-unidad.spec.ts
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

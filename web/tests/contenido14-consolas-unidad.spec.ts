@@ -4,7 +4,7 @@
 // Mega Drive's practice uses the 9 V adapter and still cites Sega's 10 V; IC15/IC17 are said to be U15/U17; the NES
 // adapter's label; the Master System II and Game Boy Color faults come from the verified sources (and the Color's
 // headphone jack can be the fault); the earlier fixes stay (GBC +3,3 V from U7; figures 38.16 and 38.22).
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.contenido14.config.ts tests/contenido14-consolas-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=contenido14 npx playwright test tests/contenido14-consolas-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

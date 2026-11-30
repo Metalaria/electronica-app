@@ -2,8 +2,8 @@
 // size class, 48 dp touch targets (the drawn Brymen and FNIRSI included, their drawing unchanged), the Material
 // navigation bar and rail, the pressed state layer and the keyboard focus ring, the system's back closing what is open
 // on top first (lib/encima.ts), the lesson asking only with an unchecked answer, edge to edge and the system's text
-// size. Each test says on which of the owner's devices it runs (projects of playwright.material22.config.ts).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.material22.config.ts
+// size. Each test says on which of the owner's devices it runs (projects of the group material22 in playwright.config.ts).
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=material22 npx playwright test
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 async function abrir(page: Page, ruta: string, tema: 'oscuro' | 'sepia' = 'oscuro'): Promise<void> {

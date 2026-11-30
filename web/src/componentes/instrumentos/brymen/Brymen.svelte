@@ -31,7 +31,8 @@
 
   // Units shown at the right of the main digits.
   const unidad = $derived(pan.principal?.unidad ?? '');
-  const unidad2 = $derived(pan.secundaria?.unidad ?? '');
+  // (the 4–20 mA % is «%4~20mA» on the LCD, as the manual draws it)
+  const unidad2 = $derived(m.ids?.[1] === 'lazo' && pan.secundaria ? '%4~20mA' : (pan.secundaria?.unidad ?? ''));
   // 1.0 accessibility: the display read as one image with its reading (the digits are drawn as segments, so a screen
   // reader had nothing to read); decimal comma as the rest of the app; not live — it changes many times a second.
   const lectura = $derived.by(() => {
@@ -60,7 +61,7 @@
   function girarA(i: number) {
     const antes = m.beepJack;
     m.girar(i);
-    if (m.beepJack !== antes) pitido(400);
+    if (m.beepJack !== antes && m.suena) pitido(400);
   }
   function abajo(ev: PointerEvent) {
     prepararAudio();
@@ -128,6 +129,20 @@
   ];
   const marca = (k: string) => pan.marcas.includes(k);
   const luz = $derived(m.luz && !apagado);
+
+  // 2.3: a short beep on a new MAX or MIN in REC or CREST (the manual, p. 12); none with the beeper disabled
+  let ultimosPitidos: number | null = null;
+  $effect(() => {
+    const n = m.pitidos;
+    if (ultimosPitidos === null) ultimosPitidos = n;
+    else if (n !== ultimosPitidos) {
+      ultimosPitidos = n;
+      if (m.suena) pitido(120);
+    }
+  });
+  // 2.3: SELECT or RANGE held down while the selector leaves OFF is a power-on option (the manual, p. 13): the button
+  // held is the meter's `sostenido` from pointer down to pointer up
+  const sostener = (id: string) => (id === 'select' || id === 'range' ? id : null);
 </script>
 
 <svg
@@ -148,21 +163,25 @@
   <rect x="34" y="36" width="232" height="150" rx="5" fill={luz ? '#bfe3d6' : '#c3c9b6'} />
   <g class="lcd" fill="#1e2420" opacity={apagado ? 0 : 1} role="img" aria-label={lectura} data-lectura-brymen>
     <g font-size="8.5" font-weight="700" font-family="var(--sans)">
+      <!-- 2.3 (brymen23): the annunciators where the LCD drawing of the manual puts them (owner's 2014 edition, p. 3):
+           AUTO; R, C and H in boxes; MAX MIN AVG; the battery, T2, the AC sign and continuity by the secondary; the DC and
+           AC signs, T1-T2, VFD and Δ by the main display. (No «500000» or diode annunciator: the drawing has none.) -->
       <text x="42" y="50" opacity={marca('AUTO') ? 1 : 0.06} data-decorativo={marca('AUTO') ? undefined : true}>AUTO</text>
-      <text x="68" y="50" opacity={marca('MANU') ? 1 : 0.06} data-decorativo={marca('MANU') ? undefined : true}>MANU</text>
-      <text x="98" y="50" opacity={marca('Δ') ? 1 : 0.06} data-decorativo={marca('Δ') ? undefined : true}>Δ</text>
-      <text x="108" y="50" opacity={m.hold ? 1 : 0.06} data-decorativo={m.hold ? undefined : true}>H</text>
-      <text x="118" y="50" opacity={marca('CREST') ? 1 : 0.06} data-decorativo={marca('CREST') ? undefined : true}>C</text>
-      <text x="42" y="62" opacity={marca('MAX') ? 1 : 0.06} data-decorativo={marca('MAX') ? undefined : true}>MAX</text>
-      <text x="62" y="62" opacity={marca('MIN') ? 1 : 0.06} data-decorativo={marca('MIN') ? undefined : true}>MIN</text>
-      <text x="82" y="62" opacity={marca('AVG') ? 1 : 0.06} data-decorativo={marca('AVG') ? undefined : true}>AVG</text>
-      <text x="102" y="62" opacity={marca('REC') || marca('MAX') || marca('MIN') || marca('AVG') ? 1 : 0.06} data-decorativo={marca('REC') || marca('MAX') || marca('MIN') || marca('AVG') ? undefined : true}>R</text>
-      <text x="42" y="74" opacity={marca('DC') || marca('AC+DC') ? 1 : 0.06} data-decorativo={marca('DC') || marca('AC+DC') ? undefined : true}>DC</text>
-      <text x="56" y="74" opacity={marca('AC') || marca('AC+DC') ? 1 : 0.06} data-decorativo={marca('AC') || marca('AC+DC') ? undefined : true}>AC</text>
-      <text x="70" y="74" opacity={marca('VFD') ? 1 : 0.06} data-decorativo={marca('VFD') ? undefined : true}>VFD</text>
-      <text x="89" y="74" opacity={marca('·)))') ? 1 : 0.06} data-decorativo={marca('·)))') ? undefined : true}>·)))</text>
-      <text x="108" y="74" opacity={marca('⏵') ? 1 : 0.06} data-decorativo={marca('⏵') ? undefined : true}>→|</text>
-      <text x="124" y="74" opacity={marca('500000') ? 1 : 0.06} data-decorativo={marca('500000') ? undefined : true} font-size="7">500k</text>
+      <g opacity="0.06" data-decorativo><rect x="108" y="43" width="11" height="7" rx="1" fill="none" stroke="#1e2420" stroke-width="1.2" /><rect x="119" y="45" width="1.6" height="3" /></g>
+      <text x="126" y="50" opacity={pan.marcas.some((x) => x === 'T1 T2' || x === 'T1−T2') ? 1 : 0.06} data-decorativo={pan.marcas.some((x) => x === 'T1 T2' || x === 'T1−T2') ? undefined : true}>T2</text>
+      <text x="140" y="50" opacity={marca('AC2') ? 1 : 0.06} data-decorativo={marca('AC2') ? undefined : true}>∿</text>
+      <text x="142" y="62" opacity={marca('·)))') ? 1 : 0.06} data-decorativo={marca('·)))') ? undefined : true}>·)))</text>
+      <g opacity={marca('R') ? 1 : 0.06} data-decorativo={marca('R') ? undefined : true}><rect x="42" y="54" width="9" height="9.5" rx="1.5" /><text x="46.5" y="62" text-anchor="middle" fill="#c3c9b6">R</text></g>
+      <g opacity={marca('C') ? 1 : 0.06} data-decorativo={marca('C') ? undefined : true}><rect x="54" y="54" width="9" height="9.5" rx="1.5" /><text x="58.5" y="62" text-anchor="middle" fill="#c3c9b6">C</text></g>
+      <g opacity={m.hold ? 1 : 0.06} data-decorativo={m.hold ? undefined : true}><rect x="66" y="54" width="9" height="9.5" rx="1.5" /><text x="70.5" y="62" text-anchor="middle" fill="#c3c9b6">H</text></g>
+      <text x="76" y="62" opacity={marca('MAX') ? 1 : 0.06} data-decorativo={marca('MAX') ? undefined : true}>MAX</text>
+      <text x="98" y="62" opacity={marca('MIN') ? 1 : 0.06} data-decorativo={marca('MIN') ? undefined : true}>MIN</text>
+      <text x="118" y="62" opacity={marca('AVG') ? 1 : 0.06} data-decorativo={marca('AVG') ? undefined : true}>AVG</text>
+      <text x="42" y="74" opacity={marca('DC') || marca('AC+DC') ? 1 : 0.06} data-decorativo={marca('DC') || marca('AC+DC') ? undefined : true}>⎓</text>
+      <text x="52" y="74" opacity={marca('AC') || marca('AC+DC') ? 1 : 0.06} data-decorativo={marca('AC') || marca('AC+DC') ? undefined : true}>∿</text>
+      <text x="64" y="74" opacity={marca('T1−T2') || marca('T1 T2') ? 1 : 0.06} data-decorativo={marca('T1−T2') || marca('T1 T2') ? undefined : true}>T1-T2</text>
+      <text x="92" y="74" opacity={marca('VFD') ? 1 : 0.06} data-decorativo={marca('VFD') ? undefined : true}>VFD</text>
+      <text x="112" y="74" opacity={marca('Δ') ? 1 : 0.06} data-decorativo={marca('Δ') ? undefined : true}>Δ</text>
     </g>
     <!-- secondary display -->
     <g transform="translate(160 44)">
@@ -203,6 +222,7 @@
           {#each [0, 1, 2, 3, 4, 5] as k (k)}<text x={k * 41.6} y="18" text-anchor="middle">{k}</text>{/each}
         </g>
         {#if pan.barra < 0}<rect x="-8" y="3" width="5" height="1.6" />{/if}
+        <polygon points="214,1 214,8 219,4.5" opacity="0.06" data-decorativo />
       </g>
     {/if}
   </g>
@@ -216,6 +236,9 @@
       aria-label={b.ayuda}
       data-recorrido={`brymen-${b.id}`}
       use:pulsacion={{ corta: () => accion(b.id, false), larga: () => accion(b.id, true) }}
+      onpointerdown={() => (m.sostenido = sostener(b.id) as typeof m.sostenido)}
+      onpointerup={() => (m.sostenido = null)}
+      onpointercancel={() => (m.sostenido = null)}
     >
       <title>{b.ayuda}</title>
       {#if b.arriba}<text x={b.x + 29} y={b.y - 4} font-size="7.5" fill="#f2f2f2" text-anchor="middle" font-family="var(--sans)">{b.arriba}</text>{/if}

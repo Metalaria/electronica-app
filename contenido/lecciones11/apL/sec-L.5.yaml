@@ -1,0 +1,210 @@
+# Lección 2.3 de la sección L.5 «Cuánto Vale una Lectura» (apL). Formato: contenido/lecciones11/GUIA.md (§10.2
+# simular sobre el modelo, §13.3 objetivo, §10.6 banco). Tres cuentas del libro, en este orden: el límite del Brymen
+# (2.3, brymen23: según su manual, ± (0,02 % de la lectura + 2 cuentas), 2,88120 V con la cuenta del modo normal,
+# 100 µV: ±0,78 mV, y su típica ÷ √3, 0,45 mV); el
+# medio escalón del 2C53T (la escala ÷ 25: 20 mV a 500 mV/div, ±10 mV, ±0,7 % de 1,5 V); y la banda de tolerancias del
+# divisor de la práctica 1 (10 kΩ y 4,7 kΩ del 5 % con 9 V: de 2,685 a 3,077 V), que el banco compara con la lectura
+# real (tol 0,07, el ±7 % del libro; la ficha 25 del cuaderno). El divisor vivo es el esquema `divisor` (sin carga).
+# Una pregunta de opciones: qué se compara.
+leccion: apL/sec-L.5
+
+libro:
+  38: "Una lectura sin su incertidumbre no permite decidir nada"
+  40: "donde una cuenta es el valor del último dígito en el rango en que se mide"
+  41: '"0,576" + "0,200"'
+  42: "se pasa a incertidumbre típica dividiendo por √3"
+  44: "la escala dividida entre 25: 20 mV a 500 mV/div"
+  46: "10 kΩ y 4,7 kΩ con 9 V, la salida nominal es 2,878 V"
+  47: '"2,685 V"'
+  48: "La comparación honrada no es «la lectura es igual a 2,88 V», sino «la lectura cae dentro de la banda que permiten las tolerancias»"
+
+modelo:
+  valores:
+    V_l: { sim: "lectura", nombre: "lectura del Brymen", unidad: V, valor: 2.8812 }
+    a_p: { sim: "a", nombre: "parte proporcional de la especificación", unidad: "", valor: 0.0002 }
+    b_c: { sim: "b", nombre: "cuentas de la especificación", unidad: "", valor: 2 }
+    q_c: { sim: "cuenta", nombre: "valor de una cuenta", unidad: V, valor: 0.0001 }
+    v_div: { sim: "V/div", nombre: "escala vertical del 2C53T", unidad: V, valor: 1 }
+    V_x: { sim: "V", nombre: "tensión leída en la traza", unidad: V, valor: 1.5 }
+    V_in: { sim: "V_{in}", nombre: "tensión de la pila", unidad: V, valor: 9 }
+    R_1: { sim: "R₁", nombre: "resistencia de arriba", unidad: Ω, valor: 10000 }
+    R_2: { sim: "R₂", nombre: "resistencia de abajo", unidad: Ω, valor: 4700 }
+  calculos:
+    L_l: { expr: "a_p*V_l + b_c*q_c", sim: "límite", nombre: "límite de error del Brymen", unidad: V }
+    u_l: { expr: "L_l/sqrt(3)", sim: "u", nombre: "incertidumbre típica del Brymen", unidad: V }
+    esc: { expr: "v_div/25", sim: "escalón", nombre: "escalón del convertidor", unidad: V }
+    med: { expr: "esc/2", sim: "½ escalón", nombre: "medio escalón", unidad: V }
+    rel: { expr: "med/V_x*100", sim: "error", nombre: "error relativo de la lectura en la traza", unidad: "%", cifras: 2 }
+    V_out: { expr: "V_in*R_2/(R_1 + R_2)", sim: "V_{out}", nombre: "tensión de salida", unidad: V }
+    V_nom: { expr: "9*4700/14700", sim: "V_{nom}", nombre: "salida con los valores nominales", unidad: V }
+    I: { expr: "V_in/(R_1 + R_2)", sim: "I", nombre: "corriente", unidad: A }
+
+tarjetas:
+  - id: simule-limite
+    tipo: simular
+    titulo: "El límite del Brymen"
+    texto: "El Brymen lee 2,88120 V; una cuenta del modo normal vale 100 µV. Con ± (0,02 % de la lectura + 2 cuentas), calcule el límite de error."
+    libro: [38, 40, 41]
+    simular:
+      objetivo: L_l
+      unidad: V
+      tol: 0.03
+      rotulo: "Límite de error"
+      errores:
+        - { expr: "a_p*V_l", texto: "Ese es solo el término proporcional: faltan las 2 cuentas, 0,200 mV." }
+        - { expr: "b_c*q_c", texto: "Esas son solo las 2 cuentas: falta el 0,02 % de la lectura." }
+        - { expr: "100*a_p*V_l + b_c*q_c", texto: "El 0,02 % es 0,0002: ha multiplicado por 0,02." }
+    exito: "±0,78 mV: 0,576 mV de la lectura más 0,200 mV de las cuentas."
+    escalera:
+      - "Son dos términos: un tanto por ciento de la lectura y un número de veces el último dígito."
+    solucion: "0,0002 × 2,88120 V + 2 × 100 µV ≈ 0,78 mV."
+    comprobar:
+      - { L_l: 0.000776, tol: 0.002 }
+
+  - id: simule-tipica
+    tipo: simular
+    titulo: "De límite a incertidumbre típica"
+    texto: "Ese límite de ±0,78 mV no tiene preferencia dentro. Calcule la incertidumbre típica, la que se combina con otras."
+    libro: [42]
+    simular:
+      objetivo: u_l
+      unidad: V
+      tol: 0.03
+      rotulo: "Incertidumbre típica"
+      errores:
+        - { expr: "L_l", texto: "Ese es el límite: para combinarlo hay que pasarlo a típica." }
+        - { expr: "L_l/2", texto: "Ha dividido por dos. Un límite sin preferencia dentro se divide por √3." }
+    exito: "0,45 mV: décimas de milivoltio sobre casi tres voltios."
+    escalera:
+      - "Es un límite rectangular: se divide por √3."
+    solucion: "0,78 mV / √3 ≈ 0,45 mV."
+    comprobar:
+      - { u_l: 0.000448, tol: 0.005 }
+
+  - id: explore-escalon
+    tipo: explorar
+    titulo: "El escalón del osciloscopio"
+    texto: "En el 2C53T, una tensión leída en la traza no es más fina que un escalón: la escala entre 25. Elija la escala con la que el escalón vale 20 mV."
+    libro: [44]
+    inicio: { v_div: 1 }
+    widget:
+      tipo: grafica
+      x: { id: n, min: 0, max: 2, unidad: "", rotulo: "periodos" }
+      y: { min: 1.3, max: 1.7, unidad: V, rotulo: "v" }
+      curvas:
+        - { expr: "1.5 + 0.03*sin(2*pi*n)", color: tinta, rotulo: "la señal", discontinua: true }
+        - { expr: "esc*round((1.5 + 0.03*sin(2*pi*n))/esc)", color: naranja, rotulo: "lo que dibuja" }
+      lectura: { valor: esc, rotulo: "Escalón" }
+      mandos:
+        - { valor: v_div, rotulo: "Escala vertical", lista: [0.1, 0.2, 0.5, 1, 2], nombres: ["100 mV/div", "200 mV/div", "500 mV/div", "1 V/div", "2 V/div"] }
+    objetivo:
+      condiciones:
+        - { valor: esc, objetivo: 0.02, tol: 0.01, rotulo: "Escalón: {{esc}}" }
+      logrado: "A 500 mV/div, 20 mV por escalón: leer un nivel es decidir en qué escalón está."
+      pistas:
+        - { cuando: { valor: esc, mayor: 0.02 }, texto: "El escalón es mayor: baje la escala." }
+        - { texto: "El escalón es menor: suba la escala." }
+    escalera: ["Escalón = escala / 25."]
+    solucion: "500 mV/div: 500 / 25 = 20 mV."
+
+  - id: simule-osciloscopio
+    tipo: simular
+    titulo: "Lo que vale la traza"
+    texto: "A 500 mV/div, una continua de 1,5 V se lee en la traza con un error de hasta medio escalón. Calcule ese error en tanto por ciento."
+    libro: [44]
+    fijar: { v_div: 0.5, V_x: 1.5 }
+    simular:
+      objetivo: rel
+      unidad: "%"
+      tol: 0.06
+      rotulo: "Error de la lectura"
+      errores:
+        - { expr: "esc/V_x*100", texto: "Ha tomado el escalón entero: el error de decidir el nivel es medio escalón." }
+        - { expr: "med/V_x", texto: "Eso es la fracción: pásela a tanto por ciento." }
+    exito: "±0,7 %: unas veinte veces peor que el Brymen con la misma tensión."
+    escalera:
+      - "Medio escalón son 10 mV; divida entre 1,5 V."
+    solucion: "10 mV / 1,5 V ≈ ±0,7 %."
+    comprobar:
+      - { med: 0.01, esc: 0.02 }
+
+  - id: explore-banda
+    tipo: explorar
+    titulo: "Lo que no es el instrumento"
+    texto: "El divisor de la práctica 1, con resistencias del 5 %. Lleve la salida a su extremo más bajo."
+    libro: [46, 47]
+    inicio: { R_1: 10000, R_2: 4700 }
+    widget:
+      tipo: circuito
+      esquema: divisor
+      piezas: { fuente: V_in, arriba: R_1, abajo: R_2 }
+      lectura: { valor: V_out, rotulo: "Salida" }
+      corriente: I
+      mide: { salida: V_out, corriente: I }
+      mandos:
+        - { valor: R_1, lista: [9500, 10000, 10500], rotulo: "R₁" }
+        - { valor: R_2, lista: [4465, 4700, 4935], rotulo: "R₂" }
+    objetivo:
+      condiciones:
+        - { valor: V_out, max: 2.69, rotulo: "Salida: {{V_out}}" }
+      logrado: "2,685 V, y al revés 3,077 V: nada está mal y la salida puede estar en cualquier punto de esa banda."
+      pistas:
+        - { cuando: { valor: V_out, mayor: 2.878 }, texto: "Ha subido: lleve R₂ hacia abajo y R₁ hacia arriba." }
+        - { texto: "Aún no: R₁ a su extremo alto y R₂ al bajo." }
+    escalera: ["La salida baja si R₂ baja y R₁ sube."]
+    solucion: "R₁ = 10 500 Ω y R₂ = 4 465 Ω: 2,685 V."
+    comprobar:
+      - { con: { R_1: 10500, R_2: 4465 }, V_out: 2.685, tol: 0.001 }
+      - { con: { R_1: 9500, R_2: 4935 }, V_out: 3.077, tol: 0.001 }
+      - { V_nom: 2.878, tol: 0.001 }
+
+  - id: honrada
+    tipo: porque
+    titulo: "La comparación honrada"
+    texto: "Mide la salida del divisor con el Brymen y no lee 2,88 V. ¿Qué hay que comparar?"
+    libro: [48]
+    widget:
+      tipo: circuito
+      esquema: divisor
+      piezas: { fuente: V_in, arriba: R_1, abajo: R_2 }
+      lectura: { valor: V_out, rotulo: "Salida" }
+      corriente: I
+      mide: { salida: V_out, corriente: I }
+    opciones:
+      - texto: "Si la lectura cae dentro de la banda de las tolerancias"
+        bien: true
+        porque: "La banda va de 2,69 a 3,08 V; si cae fuera, la causa se busca antes en las trampas que en la ley de Ohm."
+      - texto: "Si la lectura es igual a 2,88 V"
+        porque: "Con resistencias del 5 %, casi nunca lo será, y nada estará mal."
+      - texto: "Si el Brymen está bien calibrado"
+        porque: "Su incertidumbre es de décimas de milivoltio: casi siempre el error está en el circuito."
+    escalera:
+      - "¿Qué pesa más aquí, el multímetro o la tolerancia de las resistencias?"
+    solucion: "Si la lectura cae dentro de la banda que permiten las tolerancias."
+
+  - id: banco-banda
+    tipo: banco
+    titulo: "Su divisor, en la banda"
+    texto: "Monte el divisor de la práctica 1 y mida su salida con el Brymen en V⎓. ¿Cae dentro de la banda?"
+    libro: [46, 48]
+    fijar: { V_in: 9, R_1: 10000, R_2: 4700 }
+    banco:
+      piezas: ["Pila de 9 V", "R₁ = 10 kΩ y R₂ = 4,7 kΩ, del 5 %", "Brymen BM869s en V⎓"]
+      medir: "La tensión entre la salida del divisor y masa, sin nada más conectado."
+      esperado: V_out
+      unidad: V
+      tol: 0.07
+      consejos:
+        - { cuando: { valor: desviacion, mayor: 0.07 }, texto: "Por encima de la banda: mida la pila y las dos resistencias; ¿están bien colocadas?" }
+        - { cuando: { valor: desviacion, menor: -0.07 }, texto: "Por debajo de la banda: ¿hay algo más conectado a la salida? Mida la pila y las resistencias." }
+        - { texto: "Dentro de la banda: la teoría acierta. Para afinar más, mida antes las resistencias." }
+      ficha: { n: 25, titulo: "Práctica 1 · Ley de Ohm y divisor de tensión" }
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: [40, 42, 44, 48]
+    ideas:
+      - { titulo: "El multímetro.", texto: "Un límite de dos términos, ± (a % + b cuentas), que se divide por √3." }
+      - { titulo: "El osciloscopio.", texto: "Medio escalón de la escala entre 25: para ver cómo cambia, no cuánto vale." }
+      - { titulo: "Las tolerancias.", texto: "Casi siempre pesan más que el instrumento: se compara con la banda." }

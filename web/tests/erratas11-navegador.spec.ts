@@ -7,7 +7,7 @@
 // the book's solution says the corrected value (hidden and shown with the solution), the corrected value accepted and
 // the old printed one not; 5.B and 35.B carry the datum in their statement, before «Se pide»; the one data line left
 // (45.A, the I²C norm's 3 mA at 0,4 V) in its panel, also with the solution hidden; axe in the three themes.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.erratas11.config.ts tests/erratas11-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=erratas11 npx playwright test tests/erratas11-navegador.spec.ts
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -2,7 +2,7 @@
 // tapped in the 2D view selects it in every view, a schematic pin selects the same pad, the 3D view builds the
 // board with a few draw calls and its modes, the 2D fallback without WebGL, the simulator links and the DC
 // voltages, the checks page and the reader's «Ver la placa» buttons.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.proyectos.config.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test
 import { expect, test, type Page } from '@playwright/test';
 
 const PLACAS = ['estacion_iot', 'fuente_laboratorio', 'hifi-potencia', 'hifi-preamplificador', 'hifi-fuente', 'hifi-proteccion', 'sdr'];

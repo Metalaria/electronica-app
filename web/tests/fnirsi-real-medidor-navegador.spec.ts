@@ -8,7 +8,7 @@
 //   - the lessons' «En el banco» card: «Medir con el FNIRSI» fills and compares; in oscilloscope mode it says so;
 //   - the free bench: the oscilloscope's trace compared with the simulated FNIRSI's channel;
 //   - the panel on phone, tablet and desktop, dark and sepia: no horizontal scroll, the keyboard connects it, axe.
-//   EPA_DIST=… EPA_PUERTO=… npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-medidor-navegador.spec.ts
+//   EPA_DIST=… EPA_PUERTO=… EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-medidor-navegador.spec.ts
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

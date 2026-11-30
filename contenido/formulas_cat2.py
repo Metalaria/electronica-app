@@ -144,7 +144,7 @@ F('muestras-fft', 'Número de puntos de una captura', 'cap21', 'N = f_("muestreo
   ej={'f_s': '1 MHz', 'T': '100 ms', 'N': '100 000'}, claves='memoria muestras captura')
 F('nyquist-fft', 'Frecuencia máxima de una FFT (Nyquist)', 'cap21', '"frecuencia máxima" = (f_("muestreo"))/("2")',
   'f_max = f_s/2', {'f_max': ('Frecuencia máxima representable', 'Hz', '1 mHz', '100 GHz'), 'f_s': 'Frecuencia de muestreo'},
-  ej={'f_s': '83 kHz', 'f_max': '42 kHz'}, tol=0.02, origen='tabla de la sección @sec-21.20', claves='nyquist aliasing muestreo')
+  ej={'f_s': '25 kHz', 'f_max': '12,5 kHz'}, tol=0.02, origen='tabla de la sección @sec-21.20', claves='nyquist aliasing muestreo')
 F('thd-desde-db', 'THD a partir de los armónicos en dB', 'cap21', '"THD" = sqrt("10"^((A_("2"))\\/("10"))',
   'THD = 100*sqrt(10^(A_2/10) + 10^(A_3/10))',
   {'THD': ('Distorsión armónica total', '%', '0', '100'), 'A_2': {'n': 'Segundo armónico respecto a la fundamental', 'u': 'dB', 'r': ('-150', '0'), 'd': '-60', 'lineal': True},
@@ -161,12 +161,14 @@ F('rizado-porcentaje', 'Rizado en porcentaje', 'cap21', '"Rizado" space lr(( \\%
 F('tiempo-subida-bw', 'Tiempo de subida y ancho de banda', 'cap21', ['t_("r") = ("0,35")/("BW") = ("0,35")/("50 MHz")', ('cap22', 't_("r") = ("0,35")/("BW") $'), ('cap27', 'quad t_("subida") approx ("0,35")/("BW")')],
   't_r = 0.35/BW', {'t_r': ('Tiempo de subida (10–90 %)', 's', '1 ps', '1 s'), 'BW': 'Ancho de banda (−3 dB)'},
   ej={'BW': '50 MHz', 't_r': '7 ns'}, claves='tiempo de subida ancho de banda osciloscopio')
-F('muestreo-real', 'Velocidad de muestreo real con memoria limitada', 'cap21', 'f_("muestreo") = ("puntos de memoria")/("divisiones"',
-  'f_s = N_m/(n_div*t_div)',
-  {'f_s': 'Frecuencia de muestreo real', 'N_m': {'n': 'Puntos de memoria', 'u': '', 'r': ('100', '1e9'), 'd': '1000'},
-   'n_div': {'n': 'Divisiones horizontales', 'u': '', 'r': ('8', '20'), 'd': '12', 'entero': True},
+# 2.3 (book 4.2): only the trace's density is verified (25 samples per division, 1 µs/div to 20 ms/div); the
+# converter's real rate is not, so the calculator gives the time between the trace's samples (the id is kept)
+F('muestreo-real', 'Tiempo entre las muestras de la traza', 'cap21', 'Delta t_("traza") = ("s/div")/("25")',
+  'dt = t_div/N_d',
+  {'dt': {'n': 'Tiempo entre muestras de la traza', 'u': 's', 'r': ('1 ps', '100 s'), 'sim': 'Δt'},
+   'N_d': {'n': 'Muestras de la traza por división', 'u': '', 'r': ('1', '1e6'), 'd': '25'},
    't_div': ('Base de tiempos', 's', '1 ns', '100 s', '1 ms')},
-  ej={'N_m': '1000', 'n_div': '12', 't_div': '1 ms', 'f_s': '83 kHz'}, tol=0.01, claves='muestreo memoria osciloscopio aliasing')
+  ej={'N_d': '25', 't_div': '1 ms', 'dt': '40 µs'}, tol=0.01, claves='muestreo muestras por división traza osciloscopio aliasing')
 F('tiempo-subida-combinado', 'Tiempo de subida medido (combinación en cuadratura)', 'cap22', ['t_("medido") = sqrt(t_("señal")^("2") + t_("instrumento")^("2"))', ('cap47', 't_("medido") = sqrt(t_("señal")^("2") + t_("instrumento")^("2"))')],
   't_m = sqrt(t_s^2 + t_i^2)',
   {'t_m': ('Tiempo de subida medido', 's', '1 ps', '1 s'), 't_s': ('Tiempo de subida de la señal', 's', '1 ps', '1 s', '5 ns'),

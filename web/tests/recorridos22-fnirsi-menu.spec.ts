@@ -27,6 +27,8 @@ interface Teclas {
   nivel: number;
   fuente: 0 | 1;
   activo: number;
+  digitoGen: number;
+  on: [boolean, boolean];
 }
 
 const fnirsi = (page: Page) => page.locator('figure[data-modo-fnirsi]');
@@ -57,8 +59,9 @@ async function abrir(page: Page) {
 async function aModo(page: Page, modo: 'osc' | 'dmm' | 'gen') {
   await mantener(page, 'menu');
   await expect.poll(async () => (await estado(page)).menu).toBe('principal');
-  const quiero = ['osc', 'dmm', 'gen'].indexOf(modo);
-  for (let k = 0; k < 3 && (await estado(page)).item !== quiero; k++) await flecha(page, '►').click();
+  // (the real unit's order, 27-11: Multímetro, Osciloscopio, Generador de señal, Configuración)
+  const quiero = ['dmm', 'osc', 'gen', 'config'].indexOf(modo);
+  for (let k = 0; k < 4 && (await estado(page)).item !== quiero; k++) await flecha(page, '►').click();
   await tecla(page, 'run').click();
   await expect(fnirsi(page)).toHaveAttribute('data-modo-fnirsi', modo);
 }
@@ -76,13 +79,14 @@ test('MENU: corta no abre la pantalla de modos; mantenida un segundo sí, en los
   await tecla(page, 'menu').click();
   // held one second: the mode screen, with Osciloscopio marked
   await mantener(page, 'menu');
-  expect(await estado(page)).toMatchObject({ menu: 'principal', item: 0 });
-  // ▲ ▼ SELECT on the mode screen are kept as they were; ◄ ► change the mode shown, wrapping
+  expect(await estado(page)).toMatchObject({ menu: 'principal', item: 1 });
+  // ▲ ▼ SELECT on the mode screen are kept as they were; ◄ ► change the mode shown among the four, wrapping
   await flecha(page, '◄').click();
-  expect((await estado(page)).item).toBe(2);
+  expect((await estado(page)).item).toBe(0);
+  await flecha(page, '◄').click();
+  expect((await estado(page)).item).toBe(3);
   await flecha(page, '►').click();
-  await flecha(page, '►').click();
-  expect((await estado(page)).item).toBe(1);
+  expect((await estado(page)).item).toBe(0);
   // the blue key enters it
   await tecla(page, 'run').click();
   await expect(fnirsi(page)).toHaveAttribute('data-modo-fnirsi', 'dmm');
@@ -91,13 +95,21 @@ test('MENU: corta no abre la pantalla de modos; mantenida un segundo sí, en los
   await tecla(page, 'menu').click();
   expect((await estado(page)).menu).toBeNull();
   await mantener(page, 'menu');
-  expect(await estado(page)).toMatchObject({ menu: 'principal', item: 1 });
+  expect(await estado(page)).toMatchObject({ menu: 'principal', item: 0 });
+  await flecha(page, '►').click();
   await flecha(page, '►').click();
   await tecla(page, 'run').click();
   await expect(fnirsi(page)).toHaveAttribute('data-modo-fnirsi', 'gen');
-  // generator: held, the mode screen with Generador marked; ► wraps to Osciloscopio
+  // generator: held, the mode screen with Generador de señal marked; ► Configuración, not simulated: the screen stays
   await mantener(page, 'menu');
   expect(await estado(page)).toMatchObject({ menu: 'principal', item: 2 });
+  await flecha(page, '►').click();
+  expect((await estado(page)).item).toBe(3);
+  await tecla(page, 'run').click();
+  expect((await estado(page)).menu).toBe('principal');
+  await expect(fnirsi(page)).toHaveAttribute('data-modo-fnirsi', 'gen');
+  // ► wraps to Multímetro, then Osciloscopio
+  await flecha(page, '►').click();
   await flecha(page, '►').click();
   await tecla(page, 'run').click();
   await expect(fnirsi(page)).toHaveAttribute('data-modo-fnirsi', 'osc');
@@ -177,6 +189,33 @@ test('multímetro: ◄ ► recorren las entradas 0 a 7 dando la vuelta, MOVE pas
   expect((await estado(page)).hold).toBe(false);
 });
 
+test('2.3 generador: ajustes en el orden del real (frecuencia, ciclo, amplitud); en una onda sin ciclo, ▼ salta su fila gris; la décima onda es «Continua»', async ({ page }) => {
+  // (owner's key log, 26-11: on a wave whose duty row was grey, level 1 ▼ went 0 → 2 and ▲ 2 → 0; book 4.2, table of
+  // the thirteen waves: the tenth is «Direct current», «Continua»)
+  expect(FORMAS.map((x) => x.nombre)[9]).toBe('Continua');
+  expect(FORMAS).toHaveLength(13);
+  await abrir(page);
+  await aModo(page, 'gen');
+  // the square (the starting wave) uses the duty row: ▼ goes frequency → duty → amplitude
+  expect((await estado(page)).forma).toBe('cuadrada');
+  await tecla(page, 'run').click();
+  expect(await estado(page)).toMatchObject({ nivelGen: 1, itemGen: 1 });
+  await flecha(page, '▼').click();
+  expect((await estado(page)).itemGen).toBe(2);
+  await flecha(page, '▼').click();
+  expect((await estado(page)).itemGen).toBe(3);
+  // the sine: its duty row is grey and the cursor skips it both ways
+  await tecla(page, 'menu').click();
+  await flecha(page, '▲').click();
+  expect((await estado(page)).forma).toBe('seno');
+  await tecla(page, 'run').click();
+  expect(await estado(page)).toMatchObject({ nivelGen: 1, itemGen: 1 });
+  await flecha(page, '▼').click();
+  expect((await estado(page)).itemGen).toBe(3);
+  await flecha(page, '▲').click();
+  expect((await estado(page)).itemGen).toBe(1);
+});
+
 test('generador: la lista de ondas, la de ajustes y la edición; ▲ ▼ ±1 Hz en la frecuencia, MENU vuelve un nivel', async ({ page }) => {
   await abrir(page);
   await aModo(page, 'gen');
@@ -213,20 +252,32 @@ test('generador: la lista de ondas, la de ajustes y la edición; ▲ ▼ ±1 Hz 
   // MENU: back to level 0
   await tecla(page, 'menu').click();
   expect(await estado(page)).toMatchObject({ nivelGen: 0, itemGen: 0 });
-  // level 2 on the frequency row: ▲ +1 Hz, ▼ −1 Hz; ◄ ► as before (the 1-1.2-1.5-2 steps)
+  // level 2 on the frequency row (owner's log, 27-11): ◄ the more significant digit, ► the less one (units, tens,
+  // hundreds); ▲ ▼ add or take one unit of that digit
   await tecla(page, 'run').click();
   await tecla(page, 'run').click();
-  expect(await estado(page)).toMatchObject({ nivelGen: 2, itemGen: 1 });
+  expect(await estado(page)).toMatchObject({ nivelGen: 2, itemGen: 1, digitoGen: 0 });
   const f0 = (await estado(page)).frecuencia;
   await flecha(page, '▲').click();
   expect((await estado(page)).frecuencia).toBe(f0 + 1);
   await flecha(page, '▼').click();
   await flecha(page, '▼').click();
   expect((await estado(page)).frecuencia).toBe(f0 - 1);
+  await flecha(page, '◄').click();
+  expect((await estado(page)).digitoGen).toBe(1);
+  await flecha(page, '▲').click();
+  expect((await estado(page)).frecuencia).toBe(f0 + 9);
+  await flecha(page, '◄').click();
+  await flecha(page, '◄').click();
+  expect((await estado(page)).digitoGen).toBe(2);
+  await flecha(page, '▲').click();
+  expect((await estado(page)).frecuencia).toBe(f0 + 109);
+  await flecha(page, '▼').click();
+  expect((await estado(page)).frecuencia).toBe(f0 + 9);
   await flecha(page, '►').click();
-  expect((await estado(page)).frecuencia).toBe(f0);
   await flecha(page, '►').click();
-  expect((await estado(page)).frecuencia).toBeGreaterThan(f0);
+  await flecha(page, '►').click();
+  expect((await estado(page)).digitoGen).toBe(0);
   // MENU: level 1, then level 0
   await tecla(page, 'menu').click();
   expect(await estado(page)).toMatchObject({ nivelGen: 1, itemGen: 1 });
@@ -283,8 +334,56 @@ test('osciloscopio: SELECT cambia el modo de las flechas (escalas, posiciones, n
   expect((await estado(page)).run).toBe(false);
   await tecla(page, 'run').click();
   expect((await estado(page)).run).toBe(true);
-  // MOVE (short): nothing
+});
+
+test('osciloscopio con CH1 y CH2: MOVE elige el canal de ▲ ▼ (escala y posición); el nivel de disparo sigue al canal de disparo', async ({ page }) => {
+  await abrir(page);
+  const marca = (e: Teclas) => e.nivel / e.vDiv[e.fuente] + e.pos[e.fuente];
+  // CH2 on (its key opens its menu and makes it the active channel); close the menu
+  await tecla(page, 'ch2').click();
+  await tecla(page, 'ch2').click();
+  const e0 = await estado(page);
+  expect(e0.menu).toBeNull();
+  expect(e0.activo).toBe(1);
+  expect(e0.fuente).toBe(0);
+  // MOVE: CH2 → CH1 → CH2
+  await tecla(page, 'move').click();
+  expect((await estado(page)).activo).toBe(0);
+  await tecla(page, 'move').click();
+  expect((await estado(page)).activo).toBe(1);
+  // mode 0, CH2 chosen: ▲ its scale only; the trigger marker (trigger on CH1) stays
+  await flecha(page, '▲').click();
+  const e1 = await estado(page);
+  expect(e1.vDiv[1]).toBeGreaterThan(e0.vDiv[1]);
+  expect(e1.vDiv[0]).toBe(e0.vDiv[0]);
+  expect(marca(e1)).toBeCloseTo(marca(e0), 9);
+  // mode 1, CH2 chosen: ▲ its position only; the trigger marker stays
+  await tecla(page, 'select').click();
+  await flecha(page, '▲').click();
+  const e2 = await estado(page);
+  expect(e2.pos[1]).toBeCloseTo(e1.pos[1] + 1 / 25, 9);
+  expect(e2.pos[0]).toBe(e1.pos[0]);
+  expect(marca(e2)).toBeCloseTo(marca(e1), 9);
+  // mode 1, CH1 chosen: ▲ CH1's position and the trigger marker with it
+  await tecla(page, 'move').click();
+  await flecha(page, '▲').click();
+  const e3 = await estado(page);
+  expect(e3.pos[0]).toBeCloseTo(e2.pos[0] + 1 / 25, 9);
+  expect(marca(e3)).toBeCloseTo(marca(e2) + 1 / 25, 9);
+  // mode 2, either channel: the trigger level
+  await tecla(page, 'select').click();
+  await tecla(page, 'move').click();
+  await flecha(page, '▼').click();
+  const e4 = await estado(page);
+  expect(e4.pos).toEqual(e3.pos);
+  expect(marca(e4)).toBeCloseTo(marca(e3) - 1 / 25, 9);
+});
+
+test('osciloscopio con un solo canal: MOVE no cambia nada', async ({ page }) => {
+  await abrir(page);
   const antes = await estado(page);
+  // (the free bench starts with CH1 only)
+  expect(antes.on).toEqual([true, false]);
   await tecla(page, 'move').click();
   expect((await estado(page)).activo).toBe(antes.activo);
 });

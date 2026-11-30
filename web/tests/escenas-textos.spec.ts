@@ -4,7 +4,7 @@
 // bundled font has not loaded yet). The boxes come from the test hook of nucleo/dibujo.ts
 // (globalThis.__epaTextos: every text drawn by txt()/txtRico() per canvas, device pixels). Single signs
 // (the «+» and «−» of charges, drawn close together on purpose) are not labels and are left out.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.flecos.config.ts tests/escenas-textos.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/escenas-textos.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 

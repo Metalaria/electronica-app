@@ -33,11 +33,10 @@
   let ayuda = $state<'brymen' | 'fnirsi' | null>(null);
 
   // 2.1: the caption is one line under each instrument: «Brymen BM869s · 3,2060 V ± 840 µV según su manual».
+  // 2.3 (book 4.2): what is verified is the trace's 25 samples per division, not the converter's rate
   const infoOsc = $derived.by(() => {
     const f = b.fnirsi;
-    const W = 12 * f.sDiv;
-    const fs = Math.min(250e6, 1000 / W);
-    return `FNIRSI 2C53T · ${formatoSI(fs, 'S/s', 3)}, sin alias hasta ${formatoSI(fs / 2, 'Hz', 3)}`;
+    return `FNIRSI 2C53T · traza: una muestra cada ${formatoSI(f.sDiv / 25, 's', 3)}`;
   });
   // 2.2: what the keys of the drawn FNIRSI have set, for the tests (tests/recorridos22-fnirsi-menu.spec.ts)
   const teclasFnirsi = $derived.by(() => {
@@ -48,6 +47,7 @@
       item: f.item,
       flechas: f.modoFlechas,
       nivelGen: f.nivelGen,
+      digitoGen: f.digitoGen,
       itemGen: f.itemGen,
       forma: f.dds.forma,
       frecuencia: f.dds.frecuencia,
@@ -60,6 +60,18 @@
       nivel: f.disparo.nivel,
       fuente: f.disparo.fuente,
       activo: f.activo,
+      on: [c[0]!.on, c[1]!.on],
+      // (2.3: the panels' rows, PRM's grid and the generator's output, for the tests)
+      modo: f.modo,
+      prm: f.prm,
+      mates: f.mates,
+      medidas: f.medidasSel,
+      x10: [c[0]!.menuX10, c[1]!.menuX10],
+      ac: [c[0]!.ac, c[1]!.ac],
+      disparo: f.disparo.modo,
+      subida: f.disparo.subida,
+      salida: f.dds.salida,
+      filas: f.menu && f.menu !== 'principal' ? f.itemsMenu().map((x) => x.nombre) : [],
     });
   });
   const infoBm = $derived.by(() => {
@@ -163,14 +175,15 @@
         <button type="button" class="ayuda-boton" aria-expanded={ayuda === 'fnirsi'} aria-label="Ayuda del FNIRSI" onclick={() => (ayuda = ayuda === 'fnirsi' ? null : 'fnirsi')}>?</button>
       {#if ayuda === 'fnirsi'}
         <div class="ayuda">
-          <p><strong>MENU</strong>, mantenida un segundo, elige osciloscopio, multímetro o generador (◄ ► marcan el modo y la tecla azul entra); el botón rojo lo enciende.</p>
-          <p><strong>Muestreo:</strong> 1 000 puntos en las 12 divisiones de la pantalla ({formatoSI(12 * b.fnirsi.sDiv, 's', 3)} ahora); una señal más rápida que la mitad de ese muestreo se ve con alias.</p>
-          <p><strong>Osciloscopio:</strong> la pinza de masa a la masa del circuito y la punta de la sonda en el punto. <strong>AUTO</strong> ajusta base de tiempos, V/div y disparo; las flechas los cambian a mano (◄► tiempo, ▲▼ tensión del canal activo) y SELECT cambia lo que hacen: posición horizontal y de CH1 con el nivel de disparo, o posición horizontal y nivel de disparo. TRIGGER el disparo, PRM muestra frecuencia, periodo, Vpp y media, MENU las funciones (Math, cursores, X-Y) y la tecla azul, RUN/STOP, congela.</p>
+          <p><strong>MENU</strong>, mantenida un segundo, abre la pantalla de modos: multímetro, osciloscopio, generador de señal y configuración, que el simulado no tiene (◄ ► marcan el modo y la tecla azul entra); el botón rojo lo enciende.</p>
+          <!-- 2.3 (book 4.2): only the trace's density is verified; the converter's real rate is not -->
+          <p><strong>Muestreo:</strong> la traza del 2C53T tiene 25 muestras por división: entre dos muestras pasa la base de tiempos dividida entre 25 ({formatoSI(b.fnirsi.sDiv / 25, 's', 3)} ahora). A qué ritmo muestrea de verdad su convertidor no está comprobado; si muestreara a ese mismo ritmo, una señal más rápida que la mitad de 25 muestras por división se vería con alias. La prueba de alias del libro dice si su unidad lo hace.</p>
+          <p><strong>Osciloscopio:</strong> la pinza de masa a la masa del circuito y la punta de la sonda en el punto. <strong>AUTO</strong> ajusta base de tiempos, V/div y disparo; las flechas los cambian a mano (◄► tiempo, ▲▼ tensión del canal activo) y SELECT cambia lo que hacen: posición horizontal y vertical del canal, o posición horizontal y nivel de disparo. Con los dos canales encendidos, MOVE elige a cuál afectan ▲ y ▼. TRIGGER abre el panel del disparo (modo, flanco y canal; el nivel va con las flechas), PRM la rejilla donde se eligen las medidas (mantenida, las muestra u oculta), MENU las funciones (Math, cursores, X-Y) y cierra los paneles, y la tecla azul, RUN/STOP, congela. MOVE, SELECT y TRIGGER mantenidas llevan al multímetro, al osciloscopio y al generador.</p>
           <!-- 2.1 (owner, 25-11): the real 2C53T's arrows have a mode SELECT changes, which the link does not carry -->
           <p data-ayuda-select><strong>En su FNIRSI real:</strong> si las flechas no cambian la base de tiempos, pulse SELECT.</p>
-          <p><strong>CH1 / CH2:</strong> encienden el canal y abren su menú: acoplamiento, ×1/×10 (debe coincidir con el conmutador de la sonda), invertir.</p>
-          <p><strong>Multímetro:</strong> ◄ ► cambian la función, MOVE pasa la tensión de continua a alterna, AUTO vuelve a Automático y la tecla azul retiene el valor (HOLD).</p>
-          <p><strong>Generador:</strong> forma, frecuencia y amplitud (de 0 a la amplitud); sus dos puntas alimentan el circuito. ▲ ▼ eligen la forma; la tecla azul entra en los ajustes y, otra vez, edita la línea marcada; MENU vuelve atrás.</p>
+          <p><strong>CH1 / CH2:</strong> abren el panel del canal, como en el real: canal (ON u OFF), sonda X1 o X10 (debe coincidir con el conmutador de la sonda, la última fila del simulado), acoplamiento y FFT. No hay inversión.</p>
+          <p><strong>Multímetro:</strong> ◄ ► cambian la función, MOVE alterna continua y alterna en la tensión, y continuidad y diodo, AUTO vuelve a Automático y la tecla azul retiene el valor (HOLD).</p>
+          <p><strong>Generador:</strong> forma, frecuencia, ciclo de trabajo y amplitud (de 0 a la amplitud); sus dos puntas alimentan el circuito. ▲ ▼ eligen la forma; la tecla azul entra en los ajustes (frecuencia, ciclo y amplitud; el ciclo, en gris en las ondas que no lo usan) y, otra vez, edita la línea marcada; en la frecuencia, ◄ ► eligen la cifra y ▲ ▼ le suman o restan una unidad. MENU vuelve atrás. La tecla azul mantenida arranca y detiene la salida, como dice el manual (la onda en gris: detenida).</p>
         </div>
       {/if}
       </figcaption>

@@ -49,6 +49,9 @@ const { recursosLibro } = await import('./recursos11.mjs');
 // 1.2 (consolas-A): the «Consolas por dentro» lessons (parts consola-<maquina>, contenido/lecciones11/consolas.yaml):
 // their sections and the consoles' sourced data as synthetic book blocks (scripts/consolas11.mjs, GUIA §12)
 const consolas = await (await import('./consolas11.mjs')).consolas11({ fuentes: FUENTES, publico: path.join(web, 'public'), src });
+// 2.3 (brymen23): the hands-on lessons of the bench instruments (parts brymen, fnirsi; contenido/lecciones11/
+// instrumentos.yaml): their sections as synthetic book blocks, like the consoles (scripts/instrumentos11.mjs, GUIA §14)
+const instrumentos = (await import('./instrumentos11.mjs')).instrumentos11({ fuentes: FUENTES });
 
 const partes = new Map();
 const contexto = {
@@ -57,6 +60,8 @@ const contexto = {
   bloques(p) {
     const c = consolas.bloques(p);
     if (c !== undefined) return c;
+    const ins = instrumentos.bloques(p);
+    if (ins !== undefined) return ins;
     if (!partes.has(p)) {
       const f = path.join(libro, 'partes', `${p}.json`);
       partes.set(p, fs.existsSync(f) ? J(`partes/${p}.json`).bloques : null);
@@ -76,7 +81,8 @@ function fuentes() {
   }
   const posParte = (p) => {
     const k = ordenPartes.indexOf(p);
-    // (the console parts after the book, in the course's order)
+    // (the console parts after the book, in the course's order; the instrument parts after them)
+    if (k < 0 && instrumentos.orden(p) >= 0) return 2e6 + instrumentos.orden(p);
     return k < 0 ? 1e6 + Math.max(0, consolas.orden(p)) : k;
   };
   const posSeccion = (p, l) => {
@@ -159,7 +165,7 @@ if (args.includes('--convertir')) {
   process.exit(0);
 }
 
-const errores = [...consolas.errores];
+const errores = [...consolas.errores, ...instrumentos.errores];
 const avisos = [];
 const hechas = [];
 const lista = fuentes().filter((x) => !solo || `${x.parte}/${x.label}` === solo);
@@ -184,7 +190,7 @@ for (const x of lista) {
   comprobaciones.push(...r.spice);
   // (a console lesson carries its machine and the source of each citation: consolas11.mjs)
   if (r.leccion) {
-    hechas.push(consolas.completar(r.leccion, (p) => contexto.bloques(p)));
+    hechas.push(instrumentos.completar(consolas.completar(r.leccion, (p) => contexto.bloques(p)), (p) => contexto.bloques(p)));
     origenes.set(r.leccion.id, origen);
   }
 }
@@ -283,7 +289,10 @@ if (!solo) {
 // conceptos11.mjs; no file when there are none
 {
   const f = path.join(SALIDA, 'partes.json');
-  const p = consolas.partes();
+  // (2.3: and the instrument parts, tipo «instrumento»)
+  const pc = consolas.partes();
+  const pi = instrumentos.partes();
+  const p = pc || Object.keys(pi).length ? { version: 1, partes: { ...(pc?.partes ?? {}), ...pi } } : null;
   if (p ? escribir(f, `${JSON.stringify(p)}\n`) : fs.existsSync(f) && (fs.rmSync(f), true)) {
     cambios++;
     indiceCambiado = true;

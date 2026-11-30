@@ -4,7 +4,7 @@
 // axe (contrast included) on the block in the light and dark themes.
 // 1.2 (motor12b): book 4.0/4.1 prints them with the same labels, so they are the book's own exercises block of the
 // chapter and nothing says «Aún no en el libro» (tests/ejnuevos11-unidad.spec.ts, the data); the rest, as before.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejnuevos11.config.ts tests/ejnuevos11-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejnuevos11 npx playwright test tests/ejnuevos11-navegador.spec.ts
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 

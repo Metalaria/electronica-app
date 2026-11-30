@@ -1,6 +1,6 @@
 // Screenshots of «Un fotograma» (0.9): three steps of each console on the owner's tablet in portrait (800 × 1280)
 // and phone (412 × 915), light and dark, whole page, into tests/capturas/fotograma09/ (git-ignored). Needs a server
-// with the build (playwright.fotograma09.config.ts starts one on :4341):
+// with the build (e.g. `npx vite preview --outDir <build> --port 4341`):
 //   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/fotograma09-capturas.mjs [--url http://localhost:4341/]
 // The sticky step controls are laid out in place so that they show once, at the end of the page.
 import { chromium } from 'playwright';

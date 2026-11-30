@@ -9,7 +9,7 @@
 // And the schematics' catalogue (task 2 of motor121): every schematic exposes its points, branches and zones, each a
 // node, a 0 V meter, a piece or a drawn part of it, each point marked on its drawing; and a meter on each named point
 // against ground reads in the page exactly what the generator's ngspice gives.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones121-motor-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones12 npx playwright test tests/lecciones121-motor-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

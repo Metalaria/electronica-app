@@ -2,7 +2,7 @@
 // - A display with no figures (blank with the decimal point; the dashes of a range change) reads «— kΩ».
 // - The pause between requests runs on a worker's clock (reloj.ts), which the browser does not slow down when the
 //   window is covered; without a worker, or with one that fails or never answers, the page's own timer does it.
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.brymen13.config.ts tests/brymen141-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=brymen13 npx playwright test tests/brymen141-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import { textoPantalla } from '../src/lib/brymen-real/lectura.ts';
 import type { PantallaReal } from '../src/lib/brymen-real/protocolo.ts';

@@ -7,7 +7,7 @@
 //     cap01/sec-1.4 for divisor and paralelo) with the schematic's own instrument put on every circuit card: each
 //     named point and branch has its target on the drawing (44 px, inside the drawing) and the meter put on each point
 //     against ground, and in each branch, shows what the generator's ngspice gives (formatted as the page does).
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones121-motor-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=lecciones12 npx playwright test tests/lecciones121-motor-navegador.spec.ts
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -15,7 +15,16 @@
 // <parte>-<n>). No query, fragment, escapes, «..» or extra segments; at most LONGITUD_MAXIMA characters. The result
 // is only ever a hash route of this app.
 
+//
+// 2.3: the links of edition 4.2's QR codes, through the web page docs/a/index.html (shared format 1 with the book):
+//   epa://abrir/<label>                  e.g. epa://abrir/fig-5.3, epa://abrir/ejs-15, epa://abrir/prac-3
+// opened as #/abrir/<label> (componentes/enlaces/AbrirEtiqueta.svelte resolves it with lib/etiquetas-libro.ts once the
+// book's references are loaded: the figure, section or exercise in the reader, the practice on the test bench; a label
+// this edition does not have, or an invalid one, gets a plain message and the search). The label is validated here
+// with the same rules (normalizarEtiqueta): one segment, no query or fragment.
+
 import { renombrar41 } from './esquemas';
+import { normalizarEtiqueta } from './etiquetas-libro';
 
 export interface EnlaceLeccion {
   parte: string;
@@ -28,6 +37,22 @@ export const LONGITUD_MAXIMA = 120;
 const SEGMENTO = /^[a-z0-9.-]{1,40}$/;
 const PARTE = /^(cap\d{2}|ap[a-z]|cap-new-[a-z0-9]+)$/;
 const ENLACE = /^epa:\/\/leccion\/([^/]+)\/([^/]+)\/?$/;
+
+const ABRIR = /^epa:\/\/abrir\/([^/?#\s]+)\/?$/;
+
+/** 2.3: the label an epa://abrir/<label> link names (lower case), or null when it is not such a valid link. */
+export function leerEnlaceAbrir(texto: unknown): string | null {
+  if (typeof texto !== 'string') return null;
+  const t = texto.trim();
+  if (!t || t.length > LONGITUD_MAXIMA) return null;
+  const m = ABRIR.exec(t.replace(/^epa:\/\/abrir\//i, 'epa://abrir/'));
+  return m ? normalizarEtiqueta(m[1]) : null;
+}
+
+/** 2.3: an epa://abrir/… link, valid or not (an invalid one opens #/abrir: its message and the search). */
+function esAbrir(texto: unknown): boolean {
+  return typeof texto === 'string' && /^epa:\/\/abrir(\/|$)/i.test(texto.trim());
+}
 
 /** The lesson a deep link names, or null when it is not a valid one (anything else: null, never thrown). */
 export function leerEnlace(texto: unknown): EnlaceLeccion | null {
@@ -67,9 +92,14 @@ export function resolverEnlace(e: EnlaceLeccion, indice: IndiceEnlaces | null | 
 
 /**
  * The hash route a deep link opens: #/leccion/<parte>/<label> (resolved through the index when it is given: the
- * book's spelling), or #/leccion — the lesson page's «no encontrada» — when the link is not valid.
+ * book's spelling), or #/leccion — the lesson page's «no encontrada» — when the link is not valid. 2.3: an
+ * epa://abrir/<label> link opens #/abrir/<label> (#/abrir when its label is not valid).
  */
 export function rutaDeEnlace(texto: unknown, indice?: IndiceEnlaces | null): string {
+  if (esAbrir(texto)) {
+    const label = leerEnlaceAbrir(texto);
+    return label ? `#/abrir/${label}` : '#/abrir';
+  }
   const e = leerEnlace(texto);
   if (!e) return '#/leccion';
   const r = (indice && resolverEnlace(e, indice)) || e;

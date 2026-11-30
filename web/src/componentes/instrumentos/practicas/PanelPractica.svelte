@@ -17,6 +17,8 @@
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { explicarDiferenciaFnirsi, tomarFnirsi } from '../../../lib/fnirsi-real/comparar';
   import { simuladoFnirsi } from './fnirsi-simulado';
+  // 2.3: the real reading or trace over the band of the parts' tolerances
+  import BandaReal from './BandaReal.svelte';
 
   let { p, b }: { p: Practica; b: Banco } = $props();
 
@@ -165,6 +167,9 @@
     <a class="libro" href={`#/cap22/${p.label}`} onclick={volverLibro}>Leer en el libro →</a>
     <!-- 1.1: the same practice done step by step, each step checked on the instruments -->
     <a class="libro" href={`#/instrumentos/laboratorio/${p.n}`} data-laboratorio-enlace>Hacerla como laboratorio guiado →</a>
+    <!-- 2.3 (montajes23): the same practice built step by step, on the virtual board and on the owner's real one -->
+    <a class="libro" href={`#/protoboard/practica/${p.n}`} data-montaje-virtual>Montarla en la protoboard virtual →</a>
+    <a class="libro" href={`#/instrumentos/montaje/${p.n}`} data-montaje-real>Montarla en su protoboard →</a>
   </header>
 
   {#if p.variantes.length > 1}
@@ -197,6 +202,7 @@
 
   <BrymenReal {simulado} />
   <FnirsiReal compacto simulado={simFn} sinConectar="Sin conectar: la práctica usa el FNIRSI simulado." />
+  <BandaReal {p} {b} />
 
   <h3>Su medida frente a lo esperado</h3>
   <div class="tabla-envoltura">

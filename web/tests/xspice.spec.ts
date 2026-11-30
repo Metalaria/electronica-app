@@ -2,7 +2,7 @@
 // browser with the values the book gives, their analog twins are linked both ways, the fallback engine
 // (eecircuit-engine, no XSPICE) still explains why they cannot run, and the schematic editor's digital parts
 // (gates, flip-flops, bridges, clock) generate a netlist that simulates.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.xspice.config.ts tests/xspice.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/xspice.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 async function abrir(page: Page, id: string) {

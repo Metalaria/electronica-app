@@ -19,6 +19,8 @@
   import X from '@lucide/svelte/icons/x';
   import Wand from '@lucide/svelte/icons/wand-sparkles';
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
+  // 2.3 (montajes23): the twelve practices of chapter 22 on the owner's ELEGOO board; at the end, «Ir al banco»
+  import { MONTAJES, planPractica } from './montajes.ts';
 
   let {
     pb,
@@ -44,6 +46,15 @@
   } = $props();
 
   const guia = $derived(pb.guia);
+  /** The practice a guide is (prac-<n>), or null. */
+  const practica = $derived(guia && /^prac-\d+$/.test(guia.plan.id) ? Number(guia.plan.id.slice(5)) : null);
+
+  function empezarPractica(n: number) {
+    salir();
+    eligiendo = false;
+    empezarGuia(pb, planPractica(n));
+    inicio = performance.now();
+  }
   const libro = $derived.by(() => {
     const d = pb.docInicial();
     return d && d.origen?.tipo !== 'propio' && d.piezas.length ? d : null;
@@ -167,10 +178,14 @@
       <div class="confeti" aria-hidden="true">{#each Array.from({ length: 18 }) as _, i (i)}<i style:--k={i}></i>{/each}</div>
       <div class="tarjeta">
         <p class="icono" aria-hidden="true"><Lightbulb size={30} /></p>
-        <h2 id="fiesta-titulo">¡Funciona!</h2>
+        <h2 id="fiesta-titulo">{practica ? '¡Montada!' : '¡Funciona!'}</h2>
         <p>{guia.plan.final}</p>
         <p class="datos">{guia.total} pasos{segundos ? ` en ${segundos < 90 ? `${segundos} s` : `${Math.round(segundos / 60)} min`}` : ''}.</p>
         <div class="botones">
+          {#if practica}
+            <a class="boton primario" href={`#/instrumentos/practica/${practica}`} data-ir-banco>Ir al banco</a>
+            <a class="boton" href={`#/instrumentos/montaje/${practica}`} data-montaje-real>Montarla en su protoboard</a>
+          {/if}
           {#if alGuardar && guia.plan.id !== 'libro'}<button type="button" class="boton primario" onclick={() => { salir(true, true); alGuardar?.(); }}>Guardar en «Mis montajes»</button>{/if}
           <!-- (another guide starts from the board before this one: «Salir» of the next guide brings that back) -->
           <button type="button" class="boton" onclick={() => { salir(); eligiendo = true; }}>Otro circuito</button>
@@ -211,6 +226,13 @@
             <span><b>{g.titulo}</b><small>{g.resumen}</small></span>
           </button>
         </li>
+      {/each}
+    </ul>
+    <h3 class="sub">Las prácticas del capítulo 21</h3>
+    <p class="nota">En una protoboard ELEGOO de 830 puntos como la suya; al terminar, la práctica en el banco.</p>
+    <ul class="practicas">
+      {#each MONTAJES as m (m.n)}
+        <li><button type="button" class="opcion corta" data-guiado={`prac-${m.n}`} onclick={() => empezarPractica(m.n)}><span class="num" aria-hidden="true">{m.n}</span><span><b>{m.titulo}</b></span></button></li>
       {/each}
     </ul>
   </div>
@@ -564,5 +586,25 @@
     color: var(--tinta-suave);
     font-size: 13px;
     line-height: 1.35;
+  }
+  .sub {
+    margin: 16px 0 0;
+    color: var(--titulos);
+    font-size: 16px;
+  }
+  .practicas .opcion.corta {
+    min-height: 48px;
+    padding: 6px 8px;
+  }
+  .practicas .num {
+    display: grid !important;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--acento-tinte);
+    color: var(--acento);
+    font-weight: 700;
   }
 </style>

@@ -2,7 +2,7 @@
 // stages done end to end with the keyboard only (a wrong design first, its hint, the right one, «Siguiente etapa»), the
 // circuit kept in «Mis circuitos» and opened in the editor with the stage's band, the progress record and the XP event;
 // the entry points (chapter card and section chip, course path, editor); axe in light and dark and 360 px.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.proyectos11.config.ts tests/proyectos11-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=proyectos11 npx playwright test tests/proyectos11-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import { asentar, axe, limpio, sinHallazgos, type Tema } from './accesibilidad10-comun';
 

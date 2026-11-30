@@ -39,7 +39,7 @@ export class Leccion {
   }
 
   get cfg() {
-    return { placas: this.pb.doc.placas, columnas: this.pb.doc.columnas };
+    return { placas: this.pb.doc.placas, columnas: this.pb.doc.columnas, ...(this.pb.doc.modelo ? { modelo: this.pb.doc.modelo } : {}) };
   }
 
   get pantalla(): PantallaLeccion {

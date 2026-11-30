@@ -6,7 +6,7 @@
 // the width shown (the crop's, or the whole figure's). Every zone of a figure that starts cropped or zoomed measures at
 // least DEDO_TELEFONO (44 px); any other zone at least 24 px (WCAG 2.5.8). The 412 px phone of the owner is wider,
 // so this also holds there (the browser spec contenido14-zonas-navegador measures the real boxes on it).
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.contenido14.config.ts tests/contenido14-zonas-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=contenido14 npx playwright test tests/contenido14-zonas-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

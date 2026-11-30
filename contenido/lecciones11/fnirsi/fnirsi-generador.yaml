@@ -1,0 +1,125 @@
+# «Aprenda a usar el FNIRSI 2C53T» 6 (2.3, fnirsi23): el generador con las manos — los tres niveles de su menú (la
+# tecla azul baja uno, MENU corta sube uno), la onda en la lista, la frecuencia cifra a cifra, la salida que arranca y
+# se detiene con la pulsación larga (según el manual) y lo que da de 0 a la amplitud. Del libro 4.2: secciones 20.3
+# y 20.22 (cap21) y el apéndice L.2 (tabla L.5).
+leccion: fnirsi/fnirsi-generador
+
+libro:
+  "cap21#52": "en el generador confirma: entra en los ajustes de la onda elegida y, desde ellos, en la edición del valor"
+  "cap21#639": "un dibujo de la onda elegida (en gris si la salida está detenida)"
+  "apL#27": "la tecla azul baja de uno al siguiente mientras MENU, con una pulsación corta, sube uno"
+  "apL#28": "Suma / resta una unidad de la cifra elegida (1 Hz, 10 Hz, 100 Hz…)"
+  "apL#29": "izquierda pasa a la cifra de más peso y derecha a la de menos"
+  "apL#51": "La amplitud, en su máximo, 3 V."
+
+modelo:
+  valores:
+    f_0: { sim: "f", nombre: "frecuencia de partida", unidad: Hz, valor: 1000 }
+    paso: { sim: "Δf", nombre: "la cifra de las centenas", unidad: Hz, valor: 100 }
+  calculos:
+    f_1: { expr: "f_0 + paso", sim: "f", nombre: "frecuencia pedida", unidad: Hz }
+
+tarjetas:
+  - id: explore-onda
+    tipo: explorar
+    titulo: "La lista de ondas"
+    texto: "El generador está en la cuadrada. Elija la senoidal, la primera de la lista."
+    libro: ["apL#28"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { modo: gen }
+    objetivo:
+      condiciones:
+        - { instrumento: forma, valor: seno, rotulo: "Senoidal" }
+      logrado: "En la lista de ondas, ▲ y ▼ dan la anterior y la siguiente."
+      pistas:
+        - { cuando: { instrumento: accion, valor: abajo }, texto: "▼ es la siguiente; la senoidal es la anterior." }
+        - { texto: "▲ una vez." }
+    escalera: ["◄ ► no hacen nada en la lista."]
+    solucion: "▲ una vez."
+
+  - id: explore-cifra
+    tipo: explorar
+    titulo: "La frecuencia, cifra a cifra"
+    texto: "La cuadrada está a {{f_0}}. Déjela en {{f_1}} sin pulsar cien veces."
+    libro: ["cap21#52", "apL#27", "apL#28", "apL#29"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { modo: gen, gen: { forma: cuadrada, frecuencia: 1000 } }
+    objetivo:
+      condiciones:
+        - { instrumento: frecuenciaGen, min: 1099, max: 1101, rotulo: "1100 Hz" }
+      logrado: "Azul a los ajustes, azul a la edición, ◄ a la cifra de más peso y ▲: una unidad de 100 Hz."
+      pistas:
+        - { cuando: { instrumento: nivelGen, valor: edicion, no: true }, texto: "La tecla azul baja un nivel: a los ajustes y, en la fila de la frecuencia, a la edición." }
+        - { cuando: { instrumento: cifraGen, max: 99 }, texto: "◄ pasa a la cifra de más peso: la de 100 Hz." }
+        - { texto: "▲ suma una unidad de la cifra elegida." }
+    escalera: ["◄ ► eligen la cifra; ▲ ▼ la cambian."]
+    solucion: "Azul, azul, ◄ dos veces, ▲."
+    comprobar:
+      - { f_1: 1100 }
+
+  - id: pregunta-subir
+    tipo: pregunta
+    titulo: "Volver a la lista"
+    texto: "Está editando la frecuencia y quiere cambiar de onda. ¿Qué pulsa?"
+    libro: ["apL#27", "apL#28"]
+    opciones:
+      - texto: "MENU corta dos veces: a los ajustes y a la lista"
+        bien: true
+        porque: "MENU corta sube un nivel; desde la edición son dos."
+      - texto: "MENU mantenida"
+        porque: "Eso abre la pantalla de modos."
+      - texto: "La tecla azul"
+        porque: "La tecla azul baja un nivel, no lo sube."
+    escalera: ["Son tres niveles: lista, ajustes y edición."]
+    solucion: "MENU corta dos veces."
+
+  - id: explore-salida
+    tipo: explorar
+    titulo: "La salida"
+    texto: "La onda se dibuja en gris: la salida está detenida. Arránquela."
+    libro: ["cap21#639", "apL#29"]
+    widget:
+      tipo: instrumento
+      aparato: fnirsi
+      senal: { ch1: generador }
+      inicial: { modo: gen, gen: { salida: false } }
+    objetivo:
+      condiciones:
+        - { instrumento: marca, valor: salida, rotulo: "Salida en marcha" }
+      logrado: "Según el manual, una pulsación larga arranca y detiene la salida; en gris, está detenida."
+      pistas:
+        - { texto: "Mantenga la tecla azul." }
+    escalera: ["Corta, la tecla azul baja un nivel; larga, otra cosa."]
+    solucion: "La tecla azul, mantenida."
+
+  - id: pregunta-amplitud
+    tipo: pregunta
+    titulo: "Lo que da la salida"
+    texto: "La amplitud está en su máximo, 3 V. ¿Entre qué tensiones va la salida?"
+    libro: ["apL#29", "apL#51"]
+    opciones:
+      - texto: "De 0 a 3 V"
+        bien: true
+        porque: "La salida va de 0 a la amplitud ajustada, con su continua."
+      - texto: "Centrada en cero"
+        porque: "No: va de 0 a la amplitud, con su continua."
+      - texto: "Depende de la onda elegida"
+        porque: "Para todas va de 0 a la amplitud ajustada."
+    escalera: ["Mire la traza en DC: ¿dónde está el cero?"]
+    solucion: "De 0 a 3 V."
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: ["apL#27", "apL#28", "apL#29", "cap21#639"]
+    ideas:
+      - { titulo: "Tres niveles.", texto: "Azul baja: lista, ajustes, edición. MENU corta sube." }
+      - { titulo: "Cifras.", texto: "◄ más peso, ► menos; ▲ ▼ suman o restan una unidad." }
+      - { titulo: "Salida.", texto: "Larga, según el manual; en gris, detenida." }
+      - { titulo: "De 0 a la amplitud.", texto: "Con su continua." }

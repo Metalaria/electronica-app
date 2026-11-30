@@ -1,7 +1,7 @@
 // The real FNIRSI: what the application adds without touching the instrument, second batch. The average of several
 // acquisitions (lib/fnirsi-real/promedio.ts), the cursors on the trace (cursores.ts) and the multimeter's relative
 // reading and limits (relativo.ts). No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-tanda2-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-tanda2-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import type { PantallaReal } from '../src/lib/brymen-real/protocolo.ts';
 import { espectro, medirAmpliado } from '../src/lib/fnirsi-real/analisis.ts';

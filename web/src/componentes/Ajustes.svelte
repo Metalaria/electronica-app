@@ -175,6 +175,15 @@
     <span class="mas-rotulo">Más:</span>
     {#each MAS as h, i (h.id)}{#if i}<span class="punto" aria-hidden="true">·</span>{/if}<a href={h.ruta} data-mas-enlace={h.id} onclick={cerrar}>{h.etiqueta}</a>{/each}
   </nav>
+  <!-- 2.3: this device's own data, on pages of the Guía de uso (never synchronised) -->
+  <nav class="mas" aria-label="En este dispositivo" data-mas-dispositivo>
+    <span class="mas-rotulo">En este dispositivo:</span>
+    <a href="#/guia/erratas" data-mas-enlace="erratas" onclick={cerrar}>Erratas anotadas</a><span class="punto" aria-hidden="true">·</span><a
+      href="#/guia/uso"
+      data-mas-enlace="uso"
+      onclick={cerrar}>Uso de la app</a
+    >
+  </nav>
 
   <p class="pie">
     {#if app.modo === 'muestra'}

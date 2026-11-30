@@ -4,7 +4,7 @@
 // photo of its face; the address decoders; «Un fotograma»; the 2D board's +12V and +5V where OpeN64's schematic says
 // +3.3V; «Busque la avería» on both boards; «Fuentes» with the licences; and, on the owner's phone (412×915, DPR 3.5,
 // touch) in the dark and sepia themes, no view wider than the screen.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.n64ps1.config.ts tests/consolas-n64ps1.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=n64ps1 npx playwright test tests/consolas-n64ps1.spec.ts
 // (EPA_CAPTURAS=<folder>: screenshots of the phone views)
 import { expect, test, type Page } from '@playwright/test';
 

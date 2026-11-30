@@ -4,7 +4,7 @@
 //          — which dropped `propios` for the items it applied — takes them as another writer's: the deletion is undone
 //          in both tabs, and the next synchronisation keeps the items (their hash is the recorded one)
 //   EPA_DIST=/tmp/claude-0/epa-revision12d EPA_PUERTO=4555 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb \
-//     npx playwright test -c playwright.revision12c.config.ts tests/revision12d-pestanas.spec.ts
+//     npx playwright test tests/revision12d-pestanas.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 interface Diario {

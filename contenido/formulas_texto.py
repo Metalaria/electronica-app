@@ -600,9 +600,9 @@ X('tiempo-subida-bw',
   valores='Un osciloscopio de 50 MHz tiene 7 ns de tiempo de subida.',
   aplica='Ese tiempo «se suma en cuadratura al de la señal»: un flanco real de 5 ns aparece como 8,6 ns.')
 X('muestreo-real',
-  significa='Con memoria limitada, «la velocidad real de muestreo no es la de portada» sino los puntos repartidos en la ventana de tiempo.',
-  valores='Con 1 000 puntos y 12 divisiones, a 1 ms/div se muestrea a 83 kS/s: nada por encima de 42 kHz sin alias.',
-  error='Una conmutación de unos 250 kHz aparece como una onda lenta perfectamente creíble: «el engaño más peligroso del instrumento».')
+  significa='Lo que llega a la pantalla «no es el muestreo de portada» sino las muestras que el instrumento guarda en cada división: en el 2C53T, 25, separadas la base de tiempos dividida entre 25.',
+  valores='A 1 ms/div, una muestra de la traza cada 40 µs. «Lo que no está comprobado es a qué ritmo muestrea de verdad su convertidor»: si muestreara a esa misma densidad (25 kS/s a 1 ms/div), nada por encima de 12,5 kHz saldría sin alias.',
+  error='Si el convertidor muestreara así, a 1 ms/div una conmutación de unos 250 kHz «aparecería como una onda de baja frecuencia perfectamente creíble». La prueba de alias que explica esta sección dice cuál es el caso en cada unidad; cambiar la base de tiempos delata un alias, que cambia de frecuencia.')
 X('ne555-t-alto',
   significa='En el astable el condensador se carga a través de R<sub>A</sub> + R<sub>B</sub> desde 1/3 hasta 2/3 de la alimentación.',
   valores='Con R<sub>A</sub> = 10 kΩ, R<sub>B</sub> = 47 kΩ y C = 1 µF, t<sub>alto</sub> = 39,5 ms.',
@@ -1254,7 +1254,7 @@ X('disipador-necesario',
   aplica='No dimensionar «para el máximo absoluto» de 150 °C, porque la vida del semiconductor depende de la temperatura.')
 X('incertidumbre-multimetro',
   significa='La especificación de un multímetro suma un porcentaje de la lectura y un número de cuentas de la última cifra. Es un límite, no una incertidumbre típica: antes de combinarlo con otras contribuciones se divide por √3.',
-  valores='0,02 % de 5 V más 5 cuentas de 10 µV: 1,05 mV, un 0,021 %; la incertidumbre típica, 1,05/√3 = 0,606 mV.',
+  valores='0,02 % de 4 V más 2 cuentas de 100 µV: 1,0 mV, un 0,025 %; la incertidumbre típica, 1,0/√3 = 0,58 mV.',
   aplica='Con este instrumento «lo dominante pasa a ser el propio circuito».')
 X('vcc-fuente-lineal',
   significa='Tras el puente y el condensador, la continua es el pico del secundario menos dos diodos y medio rizado.',

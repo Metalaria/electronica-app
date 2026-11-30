@@ -1,8 +1,9 @@
 # Lección 1.2 de la sección 20.20 «Ancho de Banda, Frecuencia de Muestreo y Aliasing» (cap21; etiqueta interna
-# sec-21.20). Formato: contenido/lecciones11/GUIA.md. El muestreo real del 2C53T: 1000 puntos en 12 divisiones,
-# f_s = 1000/(12·s/div) (ecuación del bloque 581). Lo que se ve de una senoide de f es otra de frecuencia
-# |f − f_s·round(f/f_s)|: la propia f si f < f_s/2, un alias si no (251 kHz a 1 ms/div dan 1 kHz, figura 20.44; la
-# cuadrada de 10 kHz a 5 ms/div, 6,7 kHz, ficha 24 del cuaderno). El tiempo de subida y su suma en cuadratura los
+# sec-21.20). Formato: contenido/lecciones11/GUIA.md. El muestreo real del 2C53T (2.3, libro 4.2): 25 muestras por
+# división, f_s = 25/(s/div) (ecuación del bloque 581; antes, 1000 puntos en 12 divisiones). Lo que se ve de una senoide de f es otra de frecuencia
+# |f − f_s·round(f/f_s)|: la propia f si f < f_s/2, un alias si no (251 kHz a 1 ms/div dan 1 kHz, figura 20.44). La
+# tarjeta de banco de la cuadrada de 10 kHz a 5 ms/div (ficha 24) se quita en la 2.3: con 25 muestras por división su
+# fundamental caería en 0 Hz, y lo que enseña el aparato real a esa base no está comprobado. El tiempo de subida y su suma en cuadratura los
 # trabaja la Práctica 10 (cap22, sec-22.11): aquí no se repiten. 1.2.1 (aprender haciendo): bajar el muestreo por
 # debajo del doble, calcular el muestreo real y el alias, acortar la base, marcar la regla de los cinco, tocar lo que el
 # muestreo equivalente no reconstruye y el banco. Dos preguntas: detectar el alias y el voltímetro.
@@ -12,7 +13,7 @@ leccion: cap21/sec-21.20
 libro:
   567: "El instrumento tiene tres límites y hay que conocer los tres"
   580: "Y aquí está la clave que se pasa por alto"
-  582: "Con 1 000 puntos y las 12 divisiones horizontales del 2C53T"
+  582: "que la traza tiene 25 muestras por división horizontal"
   591: "Tiempo real frente a muestreo equivalente"
   592: "Para señales repetitivas, algunos instrumentos toman"
   599: "Los tres límites del osciloscopio"
@@ -21,26 +22,27 @@ libro:
   571: "Amplitud mostrada (osciloscopio de 50 MHz)"
   572: "Un instrumento de 50 MHz mide bien hasta unos 10 MHz"
   579: "por debajo de eso, una señal rápida se convierte en una lenta que no existe"
-  581: '"puntos de memoria"'
-  583: "Máxima frecuencia sin alias"
-  584: "Es el engaño más peligroso del instrumento, porque el resultado parece razonable"
+  581: 'Delta t_("traza")'
+  589: "sus 12 divisiones horizontales"
+  583: "Máxima sin alias, si muestrea así"
+  584: "Sería el engaño más peligroso del instrumento, porque el resultado parece razonable"
   585: "Una señal real mantiene su frecuencia; un alias la cambia"
   586: "Resolución vertical: 8 bits"
   590: "un osciloscopio no es un voltímetro"
   593: "solo vale para señales repetitivas y estables"
-  597: "con el generador produciendo una cuadrada de 10 kHz, mirarla a 20 µs/div (se ve bien) y a 5 ms/div"
-  598: "a 1 ms/div, con 1 000 puntos en 12 divisiones, el muestreo cae a 83,3 kS/s y aparece un alias de 1 kHz que no existe"
+  598: "si el convertidor muestrea a ese ritmo (25 kS/s) aparece un alias de 1 kHz que no existe"
 
 modelo:
   valores:
     f_x: { sim: "f", nombre: "frecuencia de la señal", unidad: Hz, valor: 251000 }
-    s_div: { sim: "s/div", nombre: "base de tiempos", unidad: s, valor: 0.000004 }
+    s_div: { sim: "s/div", nombre: "base de tiempos", unidad: s, valor: 0.000005 }
     BW: { sim: "BW", nombre: "ancho de banda", unidad: Hz, valor: 50000000 }
     f_b: { sim: "f", nombre: "frecuencia de la senoide", unidad: Hz, valor: 25000000 }
   calculos:
-    f_s: { expr: "1000/(12*s_div)", sim: "f_{muestreo}", nombre: "muestreo real", unidad: "S/s" }
+    f_s: { expr: "25/s_div", sim: "f_{traza}", nombre: "densidad de la traza", unidad: "S/s" }
     f_a: { expr: "abs(f_x - f_s*round(f_x/f_s))", sim: "f_{aparente}", nombre: "frecuencia que se ve", unidad: Hz }
-    nyq: { expr: "f_s/(2*f_x)", sim: "f_{s}/2f", nombre: "margen de muestreo", unidad: "", cifras: 2 }
+    k_al: { expr: "round(f_x/f_s)", sim: "k", nombre: "múltiplo del muestreo más cercano", unidad: "" }
+    nyq: { expr: "f_s/(2*f_x)", sim: "f_{traza}/2f", nombre: "margen de la traza", unidad: "", cifras: 2 }
     A_b: { expr: "100/sqrt(1 + (f_b/BW)^2)", sim: "A", nombre: "amplitud mostrada", unidad: "%", cifras: 2 }
     f_5: { expr: "BW/5", sim: "f_{máx}", nombre: "frecuencia máxima con la regla de los cinco", unidad: Hz }
 
@@ -48,9 +50,9 @@ tarjetas:
   - id: explore-alias
     tipo: explorar
     titulo: "Una conmutada de 251 kHz"
-    texto: "La misma conmutada a distintas bases de tiempos. Alargue la base hasta que el muestreo real no llegue al doble de la señal."
+    texto: "La misma conmutada a distintas bases de tiempos, si el convertidor muestrea a la densidad de la traza. Alargue la base hasta que esa densidad no llegue al doble de la señal."
     libro: [567, 568, 579, 584, 598]
-    inicio: { s_div: 0.000004 }
+    inicio: { s_div: 0.000005 }
     widget:
       tipo: grafica
       x: { id: d, min: 0, max: 12, unidad: div, rotulo: "horizontal" }
@@ -59,49 +61,49 @@ tarjetas:
         - { expr: "sin(2*pi*f_a*d*s_div)", color: naranja, rotulo: "lo que se ve" }
       lectura: { valor: f_a, rotulo: "Frecuencia que parece tener" }
       datos:
-        - { valor: f_s, rotulo: "Muestreo real: {{f_s}}" }
+        - { valor: f_s, rotulo: "Densidad de la traza: {{f_s}}" }
       mandos:
-        - { valor: s_div, lista: [0.000004, 0.00001, 0.0001, 0.001], rotulo: "TIME/DIV" }
+        - { valor: s_div, lista: [0.000005, 0.00001, 0.0001, 0.001], rotulo: "TIME/DIV" }
     objetivo:
       condiciones:
-        - { valor: nyq, max: 1, rotulo: "Muestreo frente al doble de la señal: {{nyq}}" }
-      logrado: "Por debajo del doble, la conmutación se convierte en una onda lenta perfectamente creíble: un alias."
+        - { valor: nyq, max: 1, rotulo: "Traza frente al doble de la señal: {{nyq}}" }
+      logrado: "Por debajo del doble, si el convertidor muestrea así, la conmutación se convierte en una onda lenta perfectamente creíble: un alias. La prueba de alias dice si su unidad lo hace."
       pistas:
         - { texto: "Siga alargando la base de tiempos." }
     escalera:
-      - "Muestreo real = 1000 puntos / (12 · s/div)."
-    solucion: "1 ms/div."
+      - "Densidad de la traza = 25 muestras / (s/div)."
+    solucion: "100 µs/div o más larga."
     comprobar:
-      - { con: { s_div: 0.001 }, nyq: 0.166, tol: 0.01 }
+      - { con: { s_div: 0.0001 }, nyq: 0.498, tol: 0.01 }
 
   - id: formula-muestreo
     tipo: simular
-    titulo: "El muestreo real"
-    texto: "Los 1000 puntos se reparten en las 12 divisiones. Calcule el muestreo real a 1 ms/div."
-    libro: [580, 581, 582, 583]
+    titulo: "La densidad de la traza"
+    texto: "La traza del 2C53T tiene 25 muestras en cada división. Calcule cuántas por segundo tiene a 1 ms/div."
+    libro: [580, 581, 582, 583, 589]
     fijar: { s_div: 0.001 }
     comprobar:
-      - { con: { s_div: 0.001 }, f_s: 83333 }
+      - { con: { s_div: 0.001 }, f_s: 25000 }
     simular:
       objetivo: f_s
       unidad: "S/s"
       tol: 0.02
-      rotulo: "Muestreo real"
+      rotulo: "Densidad de la traza"
       errores:
-        - { expr: "1000/s_div", texto: "Faltan las 12 divisiones: la ventana es doce veces la base." }
-        - { expr: "1/s_div", texto: "Eso es una muestra por división; hay mil puntos en doce." }
-    exito: "Unas 83 kS/s: muy lejos de la cifra de portada."
+        - { expr: "12*25/s_div", texto: "Ha multiplicado por las 12 divisiones: la fórmula va por división." }
+        - { expr: "1/s_div", texto: "Eso es una muestra por división; el 2C53T guarda 25." }
+    exito: "25 kS/s en la traza: muy lejos de la cifra de portada. A qué ritmo muestrea de verdad el convertidor no está comprobado."
     escalera:
-      - "Muestreo real = puntos / ventana; la ventana son 12 divisiones."
-    solucion: "1000 / (12 · 1 ms) ≈ 83 kS/s."
+      - "Densidad = muestras por división / (s/div)."
+    solucion: "25 / 1 ms = 25 kS/s."
 
   - id: estime-alias
     tipo: simular
     titulo: "¿Qué frecuencia aparece?"
-    texto: "La conmutada de 251 kHz a 1 ms/div: el muestreo cae a 83,3 kS/s. Calcule la frecuencia que parece tener."
+    texto: "La conmutada de 251 kHz a 1 ms/div, si el convertidor muestrea a los 25 kS/s de la traza. Calcule la frecuencia que parecería tener."
     libro: [598]
     fijar: { s_div: 0.001, f_x: 251000 }
-    exito: "251 − 3 × 83,3 ≈ 1 kHz: una señal falsa de baja frecuencia que parece perfectamente real."
+    exito: "251 − 10 × 25 = 1 kHz: una señal falsa de baja frecuencia que parecería perfectamente real."
     simular:
       objetivo: f_a
       unidad: Hz
@@ -109,17 +111,17 @@ tarjetas:
       rotulo: "Frecuencia aparente"
       errores:
         - { expr: "f_x", texto: "Esa es la real: con este muestreo no puede verse." }
-        - { expr: "f_s", texto: "Ese es el muestreo; reste a 251 kHz su múltiplo más cercano." }
+        - { expr: "f_s", texto: "Esa es la densidad de la traza; reste a 251 kHz su múltiplo más cercano." }
     escalera:
-      - "Busque el múltiplo de 83,3 kHz más cercano a 251 kHz."
-    solucion: "251 − 3 × 83,3 ≈ 1 kHz."
+      - "Busque el múltiplo de 25 kHz más cercano a 251 kHz."
+    solucion: "251 − 10 × 25 = 1 kHz."
     comprobar:
-      - { f_a: 1000, tol: 0.01 }
+      - { f_a: 1000, k_al: 10, f_s: 25000, tol: 0.01 }
 
   - id: ajuste-base
     tipo: ajuste
     titulo: "Sin alias"
-    texto: "Acorte la base de tiempos hasta que el muestreo real pase del doble de los 251 kHz."
+    texto: "Acorte la base de tiempos hasta que la densidad de la traza pase del doble de los 251 kHz."
     libro: [579, 583, 585]
     fijar: { f_x: 251000 }
     inicio: { s_div: 0.001 }
@@ -131,16 +133,16 @@ tarjetas:
         - { expr: "sin(2*pi*f_a*d*s_div)", color: naranja, rotulo: "lo que se ve" }
       lectura: { valor: f_a, rotulo: "Frecuencia que parece tener" }
       mandos:
-        - { valor: s_div, lista: [0.001, 0.0005, 0.0002, 0.0001, 0.00005, 0.00002, 0.00001, 0.000004], rotulo: "TIME/DIV" }
+        - { valor: s_div, lista: [0.001, 0.0005, 0.0002, 0.0001, 0.00005, 0.00002, 0.00001, 0.000005], rotulo: "TIME/DIV" }
     ajuste:
       valor: nyq
       min: 1
       max: 100
-      rotulo: "Muestreo frente al doble de la señal"
+      rotulo: "Traza frente al doble de la señal"
       escala: { min: 0, max: 5 }
-      bajo: "Muestreo por debajo del doble: lo que ve puede ser un alias. Acorte la base de tiempos."
+      bajo: "La traza, por debajo del doble: lo que ve puede ser un alias. Acorte la base de tiempos."
       alto: "Margen de sobra."
-      dentro: "Ya no hay alias: la frecuencia que se ve es la de verdad."
+      dentro: "Con la traza por encima del doble, la frecuencia que se ve es la de verdad."
 
   - id: detectar
     tipo: pregunta
@@ -157,7 +159,7 @@ tarjetas:
     opciones:
       - texto: "Cambiando la base de tiempos: un alias cambia de frecuencia"
         bien: true
-        porque: "Una señal real mantiene su frecuencia; un alias la cambia al cambiar el muestreo."
+        porque: "Una señal real mantiene su frecuencia; un alias la cambia al cambiar la base de tiempos."
       - texto: "Mirando si la forma es razonable"
         porque: "Ese es el peligro: un alias parece perfectamente razonable."
       - texto: "Subiendo el disparo"
@@ -208,7 +210,7 @@ tarjetas:
       zonas:
         - { id: limites, rotulo: "Los tres límites", rect: [0, 0, 450, 189] }
     opciones:
-      - texto: "El osciloscopio resuelve, en el mejor caso, una parte en 256"
+      - texto: "El osciloscopio resuelve, en el mejor caso, una parte en 200"
         bien: true
         porque: "Y su ruido lo deja en unos 7 bits reales; el Brymen resuelve una parte en 500 000."
       - texto: "El osciloscopio no mide continua"
@@ -216,29 +218,8 @@ tarjetas:
       - texto: "El multímetro tiene más ancho de banda"
         porque: "Al revés: el osciloscopio es el rápido; el multímetro es el que resuelve."
     escalera:
-      - "¿Cuántos niveles tiene un convertidor de 8 bits?"
-    solucion: "Una parte en 256 frente a una en 500 000: el osciloscopio dice cómo cambia; el multímetro, cuánto vale."
-
-  - id: banco-alias
-    tipo: banco
-    titulo: "Provoque un alias"
-    texto: "La cuadrada de 10 kHz del generador a 5 ms/div. Anote la frecuencia aparente de su fundamental."
-    libro: [597]
-    fijar: { f_x: 10000, s_div: 0.005 }
-    banco:
-      piezas: ["FNIRSI 2C53T con la sonda compensada", "Salida DDS: cuadrada de 10 kHz"]
-      medir: "La frecuencia aparente a 5 ms/div, con cursores o con PRM."
-      esperado: f_a
-      unidad: Hz
-      tol: 0.05
-      consejos:
-        - { cuando: { valor: medida, mayor: 9000 }, texto: "Ve los 10 kHz: ¿está de verdad a 5 ms/div? A 20 µs/div no hay alias." }
-        - { cuando: { valor: desviacion, mayor: 0.05 }, texto: "Mide de más: compruebe la base de tiempos y lea la fundamental, no un armónico." }
-        - { cuando: { valor: desviacion, menor: -0.05 }, texto: "Mide de menos: ¿una base de tiempos aún más larga? El alias cambia con ella." }
-        - { texto: "Ese alias no existe: compruébelo volviendo a 20 µs/div." }
-      ficha: { n: 24, titulo: "Puesta a punto del FNIRSI: sonda, medidas automáticas y aliasing" }
-    comprobar:
-      - { f_s: 16667, f_a: 6667, tol: 0.01 }
+      - "¿Cuántos niveles del convertidor caben en la pantalla?"
+    solucion: "Una parte en 200 frente a una en 500 000: el osciloscopio dice cómo cambia; el multímetro, cuánto vale."
 
   - id: resumen
     tipo: resumen
@@ -246,6 +227,6 @@ tarjetas:
     libro: [568, 572, 581, 585, 586, 591, 592, 593, 599]
     ideas:
       - { titulo: "Ancho de banda.", texto: "Una caída progresiva: para la amplitud, cinco veces la frecuencia." }
-      - { titulo: "Muestreo real.", texto: "1000 puntos en 12 divisiones: baja al alargar la base de tiempos." }
+      - { titulo: "La traza.", texto: "25 muestras por división: menos por segundo al alargar la base de tiempos." }
       - { titulo: "El alias.", texto: "Parece razonable; se delata al cambiar la base de tiempos." }
       - { titulo: "8 bits.", texto: "Un osciloscopio no es un voltímetro." }

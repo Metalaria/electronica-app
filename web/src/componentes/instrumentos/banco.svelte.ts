@@ -267,32 +267,10 @@ export class Banco {
   senalDmm(id: 'bm' | 'fn'): SenalDmm | null {
     const d = this.datos;
     if (!d) return null;
-    const pk = d.plan.nodos[`${id}.p`];
-    const nk = d.plan.nodos[`${id}.n`];
-    const ik = d.plan.nodos[`${id}.i`];
-    if (!pk || !nk || !ik) return null;
     const cache = this.cacheDmm.get(id);
     if (cache && cache.datos === d) return cache.senal;
-    let senal: SenalDmm;
-    const cap = capacidadAc(d, pk, nk);
-    if (d.t && d.tran.get(`v(${pk})`)) {
-      const t = d.t;
-      const vp = d.tran.get(`v(${pk})`)!;
-      const vn = d.tran.get(`v(${nk})`)!;
-      const ii = d.tran.get(ik)!;
-      const v = new Float64Array(t.length);
-      for (let k = 0; k < t.length; k++) v[k] = vp[k]! - vn[k]!;
-      const sv: Serie = { t, y: v };
-      const si: Serie = { t, y: ii };
-      const [a, b] = ventanaEntera(d, sv, si);
-      senal = { v: recortar(sv, a, b), i: recortar(si, a, b), c: cap };
-    } else {
-      const v = (d.op.get(`v(${pk})`) ?? 0) - (d.op.get(`v(${nk})`) ?? 0);
-      senal = { v, i: d.op.get(ik) ?? 0, c: cap };
-    }
-    senal.t1 = this.t1;
-    senal.t2 = this.t2;
-    this.cacheDmm.set(id, { datos: d, senal });
+    const senal = senalDmmDe(d, id, this.t1, this.t2);
+    if (senal) this.cacheDmm.set(id, { datos: d, senal });
     return senal;
   }
   private cacheDmm = new Map<string, { datos: Datos; senal: SenalDmm }>();
@@ -355,6 +333,37 @@ export function leerDatos(sim: Simulacion, plan: PlanSimulacion): Datos {
     }
   }
   return { plan, op, t, tran, ac, ms: sim.ejecucion.ms, errores: sim.salida.errores };
+}
+
+/**
+ * The signal between a multimeter's leads in a run's data (Banco.senalDmm without its cache; 2.3: also for the runs of
+ * the tolerance band, lib/banda-real).
+ */
+export function senalDmmDe(d: Datos, id: 'bm' | 'fn', t1: number, t2: number): SenalDmm | null {
+  const pk = d.plan.nodos[`${id}.p`];
+  const nk = d.plan.nodos[`${id}.n`];
+  const ik = d.plan.nodos[`${id}.i`];
+  if (!pk || !nk || !ik) return null;
+  let senal: SenalDmm;
+  const cap = capacidadAc(d, pk, nk);
+  if (d.t && d.tran.get(`v(${pk})`)) {
+    const t = d.t;
+    const vp = d.tran.get(`v(${pk})`)!;
+    const vn = d.tran.get(`v(${nk})`)!;
+    const ii = d.tran.get(ik)!;
+    const v = new Float64Array(t.length);
+    for (let k = 0; k < t.length; k++) v[k] = vp[k]! - vn[k]!;
+    const sv: Serie = { t, y: v };
+    const si: Serie = { t, y: ii };
+    const [a, b] = ventanaEntera(d, sv, si);
+    senal = { v: recortar(sv, a, b), i: recortar(si, a, b), c: cap };
+  } else {
+    const v = (d.op.get(`v(${pk})`) ?? 0) - (d.op.get(`v(${nk})`) ?? 0);
+    senal = { v, i: d.op.get(ik) ?? 0, c: cap };
+  }
+  senal.t1 = t1;
+  senal.t2 = t2;
+  return senal;
 }
 
 /** Capacitance between the leads from the 1 A small-signal test: C = Im(1/Z)/ω. */

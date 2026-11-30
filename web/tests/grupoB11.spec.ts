@@ -12,7 +12,7 @@
 //     figure is off screen), the mastery markers in the reader, the index and the courses;
 //   - 412 px phone and 800 px tablet without horizontal overflow; screenshots (light and dark) in
 //     tests/capturas/grupoB11/.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.grupoB.config.ts tests/grupoB11.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/grupoB11.spec.ts
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { expect, test, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';

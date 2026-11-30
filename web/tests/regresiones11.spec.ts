@@ -1,6 +1,6 @@
 // Regression tests of the bugs found by the 0.11 QA harness (tests/qa/), each in the profile where it was seen
-// (the owner's tablet: 800×1280, touch). One test per fix; the harness itself is run with playwright.qa.config.ts.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.regresiones11.config.ts tests/regresiones11.spec.ts
+// (the owner's tablet: 800×1280, touch). One test per fix; the harness itself is run with EPA_ARNES=qa.
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/regresiones11.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 const TABLETA = { viewport: { width: 800, height: 1280 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };

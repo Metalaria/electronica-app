@@ -28,6 +28,7 @@
   import Widget12 from '../leccion12/Widget12.svelte';
   // 1.3 (motor13b): a console's board with a hidden fault
   import AveriaPlaca from '../leccion12/AveriaPlaca.svelte';
+  import Instrumento from '../leccion12/instrumento/Instrumento.svelte';
   import Escalera from '../leccion12/Escalera.svelte';
   import TextoVivo from './TextoVivo.svelte';
   import { conVariante, rotuloVariante } from '../../lib/leccion12/variantes';
@@ -173,6 +174,8 @@
     <GraficaLeccion {leccion} widget={t.widget} valores={evaluadosWidget} propios={nominales} oculto={ocultoWidget} {prefijo} valor={valorWidget} {alMover} hacer={{ t, e, cambiar: cambiarEstado }} />
   {:else if t.widget?.tipo === 'averia-placa'}
     <AveriaPlaca {t} w={t.widget} {e} cambiar={cambiarEstado} />
+  {:else if t.widget?.tipo === 'instrumento'}
+    <Instrumento {t} w={t.widget} {e} cambiar={cambiarEstado} />
   {:else if t.widget?.tipo === 'figura' || t.widget?.tipo === 'logica'}
     <Widget12 {t} {e} oculto={ocultoWidget} {prefijo} cambiar={cambiarEstado} />
   {/if}

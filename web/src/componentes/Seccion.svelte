@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Numbered section heading with the reader's bookmark and personal note.
+  // Numbered section heading with the reader's bookmark and personal note. 2.3: «Esto está mal» (an errata note for the
+  // author, with the text selected in the section: componentes/erratas/FormErrata.svelte).
   import { tick } from 'svelte';
   import type { BH2 } from '../lib/tipos';
   import { prepararHtml, textoPlano } from '../lib/datos';
@@ -17,6 +18,9 @@
   import InsigniaNuevo from './aprender/InsigniaNuevo.svelte';
   import Footprints from '@lucide/svelte/icons/footprints';
   import { rutaLeccion } from '../lib/lecciones.svelte';
+  import Flag from '@lucide/svelte/icons/flag';
+  import FormErrata from './erratas/FormErrata.svelte';
+  import { citaDeSeccion, vigilarSeleccion } from '../lib/seleccion-lectura';
 
   let { bloque, parte, indice }: { bloque: BH2; parte: string; indice?: number } = $props();
 
@@ -31,6 +35,7 @@
   let area: HTMLTextAreaElement | undefined = $state();
 
   async function editar() {
+    errata = null;
     borrador = nota?.texto ?? '';
     editando = true;
     await tick();
@@ -40,6 +45,30 @@
   function guardar() {
     guardarNota(datos, borrador);
     editando = false;
+  }
+
+  // 2.3: «Esto está mal»
+  vigilarSeleccion();
+  let errata = $state<{ cita: string } | null>(null);
+  let anotada = $state(false);
+  let relojAnotada: ReturnType<typeof setTimeout> | undefined;
+
+  function abrirErrata() {
+    if (errata) {
+      errata = null;
+      return;
+    }
+    editando = false;
+    anotada = false;
+    errata = { cita: citaDeSeccion(parte, indice) };
+  }
+
+  function cerrarErrata(guardada: boolean) {
+    errata = null;
+    if (!guardada) return;
+    anotada = true;
+    clearTimeout(relojAnotada);
+    relojAnotada = setTimeout(() => (anotada = false), 8000);
   }
 
   function teclas(ev: KeyboardEvent) {
@@ -89,6 +118,15 @@
             onclick={() => alternarMarcador(datos)}
             ><Icono nombre={marcado ? 'marcador-lleno' : 'marcador'} tam={19} /></button
           >
+          <button
+            class="boton-icono"
+            aria-pressed={!!errata}
+            aria-label="Esto está mal: anotar una errata de esta sección"
+            title="Esto está mal"
+            onpointerdown={() => citaDeSeccion(parte, indice)}
+            onclick={abrirErrata}
+            data-esto-esta-mal><Flag size={18} strokeWidth={1.9} aria-hidden="true" /></button
+          >
           <a class="boton-icono por-pasos" href={rutaLeccion(parte, label)} title="Estudiar por pasos" aria-label="Estudiar por pasos" data-por-pasos
             ><Footprints size={18} strokeWidth={1.9} aria-hidden="true" /></a
           >
@@ -102,6 +140,14 @@
     <p class="ampliacion-sec" data-ampliacion><InsigniaNuevo titulo="Sección nueva de la aplicación: estará en la próxima edición del libro" /></p>
   {/if}
 </div>
+
+{#if errata}
+  <FormErrata {label} numero={bloque.num ?? ''} cita={errata.cita} cerrar={cerrarErrata} />
+{:else if anotada}
+  <p class="errata-anotada" role="status" data-errata-anotada>
+    Errata anotada en este dispositivo. Puede verlas y exportarlas en <a href="#/guia/erratas">Guía de uso → Erratas anotadas</a>.
+  </p>
+{/if}
 
 {#if editando}
   <div class="nota-personal">
@@ -140,6 +186,12 @@
   .por-pasos:focus-visible {
     background: var(--acento-tinte);
     color: var(--acento);
+  }
+  .errata-anotada {
+    margin: -0.4em 0 1.2em;
+    color: var(--tinta-suave);
+    font-family: var(--sans);
+    font-size: 0.86em;
   }
   .ampliacion-sec {
     margin: 4px 0 0;

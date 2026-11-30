@@ -6,7 +6,7 @@
 // (tap, drag, pinch at 412 and 800 px), the «Protoboard» entry of the tools menu, logic gates mounted as real
 // 74HC chips (supply and spare inputs tied to the rails, the floating CMOS input warning) and the screenshots
 // of tests/capturas/protoboard10/.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.protoboard10.config.ts tests/protoboard10.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/protoboard10.spec.ts
 // The check over every circuit (313 book netlists, 31 figure schematics) runs in Node: node tests/protoboard10.mjs
 import fs from 'node:fs';
 import { expect, test, type Browser, type CDPSession, type Page } from '@playwright/test';

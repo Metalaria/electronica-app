@@ -3,7 +3,7 @@
 // the self-assessment of open questions (written answer kept after a reload and a navigation, checklist, «¿Lo tenía
 // bien?» counting the same as before); keyboard use; 44 px targets on a touch screen; axe (contrast included) in light,
 // sepia and dark.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejercicios10.config.ts tests/ejercicios10-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejercicios10 npx playwright test tests/ejercicios10-navegador.spec.ts
 import { createRequire } from 'node:module';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 

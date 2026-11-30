@@ -2,8 +2,11 @@
 //
 // What the book says (sections 21.1, 21.14 and 21.16): 1 Hz to 50 kHz in 1 Hz steps, thirteen fixed waveforms,
 // amplitude 0.1 to 3 V and no offset: the output always goes from 0 to the amplitude (so it carries a DC level of
-// half the amplitude), duty cycle for square and pulse, symmetry for the sawtooth (50 % gives a triangle).
+// half the amplitude), duty cycle for the square, symmetry for the sawtooth (50 % gives a triangle).
 // Assumptions (the manual does not publish them): 50 Ω output impedance, edges of about 0.2 µs.
+// 2.3 (book 4.2, table of the thirteen waves, checked one by one on the owner's unit): the tenth wave is «Direct
+// current», «Continua» in the book; it was a pulse here. The level the real one gives is not recorded: the model
+// holds the output at the amplitude (assumed).
 
 import { textoSpice } from '../../../simulador/motor/netlist.ts';
 
@@ -17,7 +20,7 @@ export type FormaDds =
   | 'escalon-bajada'
   | 'exp-subida'
   | 'exp-bajada'
-  | 'pulso'
+  | 'continua'
   | 'multitono'
   | 'sinc'
   | 'lorentz';
@@ -28,7 +31,7 @@ export interface Dds {
   frecuencia: number;
   /** V, 0.1 … 3 (peak-to-peak: the output goes from 0 to this value) */
   amplitud: number;
-  /** %, square and pulse */
+  /** %, square */
   ciclo: number;
   /** %, sawtooth rising part (50 % = triangle) */
   simetria: number;
@@ -45,7 +48,7 @@ export const FORMAS: { id: FormaDds; nombre: string; corto: string }[] = [
   { id: 'escalon-bajada', nombre: 'Escalón negativo', corto: 'Esc. −' },
   { id: 'exp-subida', nombre: 'Subida exponencial', corto: 'Exp. ↑' },
   { id: 'exp-bajada', nombre: 'Bajada exponencial', corto: 'Exp. ↓' },
-  { id: 'pulso', nombre: 'Pulso', corto: 'Pulso' },
+  { id: 'continua', nombre: 'Continua', corto: 'Continua' },
   { id: 'multitono', nombre: 'Multitono', corto: 'Multit.' },
   { id: 'sinc', nombre: 'Sinc', corto: 'Sinc' },
   { id: 'lorentz', nombre: 'Lorentz', corto: 'Lorentz' },
@@ -58,7 +61,7 @@ export const DDS_LIMITES = {
   aMax: 3,
   /** Ω (assumed) */
   rSalida: 50,
-  /** s (assumed edge time of square and pulse) */
+  /** s (assumed edge time of the square) */
   flanco: 0.2e-6,
 };
 
@@ -92,8 +95,9 @@ export function fuenteDds(d: Dds): { tipo: 'V' | 'B'; texto: string } {
   switch (d.forma) {
     case 'seno':
       return { tipo: 'V', texto: `SIN(${n(A / 2)} ${n(A / 2)} ${n(f)} 0 0 -90)` };
-    case 'cuadrada':
-    case 'pulso': {
+    case 'continua':
+      return { tipo: 'V', texto: `DC ${n(A)}` };
+    case 'cuadrada': {
       const pw = Math.max(tr, (d.ciclo / 100) * T - tr);
       return { tipo: 'V', texto: `PULSE(0 ${n(A)} 0 ${n(tr)} ${n(tr)} ${n(pw)} ${n(T)})` };
     }
@@ -137,6 +141,7 @@ export function fuenteDds(d: Dds): { tipo: 'V' | 'B'; texto: string } {
 /** Highest frequency worth resolving in the DDS output (for the simulation step). */
 export function fMaxDds(d: Dds): number {
   if (!d.salida) return 0;
-  const sube = d.forma === 'cuadrada' || d.forma === 'pulso' || d.forma.startsWith('escalon') ? 40 : 10;
+  if (d.forma === 'continua') return 0;
+  const sube = d.forma === 'cuadrada' || d.forma.startsWith('escalon') ? 40 : 10;
   return d.frecuencia * sube;
 }

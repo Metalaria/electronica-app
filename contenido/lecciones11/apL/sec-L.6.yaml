@@ -1,0 +1,219 @@
+# Lección 2.3 de la sección L.6 «Compensar la Sonda con las Teclas del 2C53T» (apL). Formato:
+# contenido/lecciones11/GUIA.md (§13.7 tocar en orden, §13.3 objetivo, §10.5 ajuste, §10.6 banco). La secuencia de
+# teclas se toca en el panel de la figura 20.3 (fig-21.3, las zonas de cap21/sec-21.3): la tecla de cada paso, en
+# orden (MENU para entrar al generador, CH1 para el ajuste de sonda, SELECT para el modo de las escalas, PRM para leer).
+# El factor: lo que lee PRM es V·(ajuste del canal)/(conmutador de la sonda), con la cuadrada de 3 V del generador
+# a 1 000 Hz y 200 µs/div (12 divisiones, 2,4 ms en pantalla); el libro midió 0,31 V con el ajuste en ×1 y 3,05 V en
+# ×10. La compensación es el divisor de la sección 20.5 (esquema sonda-x10, el mismo modelo que cap21/sec-21.5).
+# Una pregunta de opciones: una relación que no es diez no es el factor de sonda.
+leccion: apL/sec-L.6
+
+libro:
+  50: "la secuencia de teclas, que además comprueba de paso el factor de la sonda"
+  51: "Con PRM, el pico a pico debe ser de unos 3 V"
+  52: "la misma cuadrada de 1 kHz dio 0,31 V de pico a pico con el ajuste de sonda del canal en ×1 y 3,05 V con el ajuste en ×10"
+  53: "cada canal tiene su capacidad de entrada y la compensación de uno no vale para el otro"
+  "cap21#86": "el producto R·C debe ser igual en ambas ramas"
+  "cap21#90": "Compensada: la parte plana del cuadrado es realmente plana, con esquinas rectas."
+
+modelo:
+  valores:
+    V_cal: { sim: "V", nombre: "amplitud de la cuadrada del generador", unidad: V, valor: 3 }
+    s_x: { sim: "sonda", nombre: "conmutador de la sonda", unidad: "", valor: 10 }
+    a_x: { sim: "ajuste", nombre: "ajuste de sonda del canal", unidad: "", valor: 1 }
+    T_c: { sim: "T", nombre: "periodo de la cuadrada", unidad: s, valor: 0.001 }
+    c_t: { sim: "C₂/C₂ideal", nombre: "capacidad del trimmer respecto a la que compensa", unidad: "", valor: 1.4 }
+    R1_s: { sim: "R₁", nombre: "resistencia de la punta", unidad: Ω, valor: 9000000 }
+    C1_s: { sim: "C₁", nombre: "condensador de la punta", unidad: F, valor: 11e-12 }
+    R2_s: { sim: "R₂", nombre: "resistencia de entrada del osciloscopio", unidad: Ω, valor: 1000000 }
+  calculos:
+    V_pp: { expr: "V_cal*a_x/s_x", sim: "V_{pp}", nombre: "pico a pico que da PRM", unidad: V }
+    f_s: { expr: "1/T_c", sim: "f", nombre: "frecuencia de la cuadrada", unidad: Hz }
+    V_s: { expr: "V_cal", sim: "V", nombre: "cuadrada de calibración", unidad: V }
+    k_p: { expr: "1/c_t", sim: "k", nombre: "R₁C₁/R₂C₂", unidad: "", cifras: 2 }
+    r_0: { expr: "10*k_p/(k_p + 9)*100", sim: "escalón", nombre: "escalón inicial respecto a la meseta", unidad: "%" }
+    C2_s: { expr: "c_t*R1_s*C1_s/R2_s", sim: "C₂", nombre: "capacidad de entrada con el trimmer", unidad: F }
+    K0_s: { expr: "C1_s/(C1_s + C2_s)", sim: "K₀", nombre: "división en el flanco", unidad: "" }
+    Ki_s: { expr: "R2_s/(R1_s + R2_s)", sim: "K_{∞}", nombre: "división en la meseta", unidad: "" }
+    tau_s: { expr: "par(R1_s, R2_s)*(C1_s + C2_s)", sim: "τ", nombre: "constante de tiempo", unidad: s }
+    vh_s: { expr: "V_s*(Ki_s + (K0_s - Ki_s)*exp(-1/(2*f_s*tau_s)))", sim: "v(T/2)", nombre: "salida al final de la primera mitad", unidad: V }
+
+tarjetas:
+  - id: ordene-teclas
+    tipo: tocar
+    titulo: "La secuencia de teclas"
+    texto: "Toque, en orden, la tecla de cada paso: entrar al generador, poner el ajuste de sonda del canal 1, dejar las flechas en las escalas y leer el pico a pico."
+    libro: [50, 51]
+    widget:
+      tipo: figura
+      figura: fig-21.3
+      zonas:
+        - { id: menu, rotulo: "Abajo a la derecha", rect: [261, 262, 46, 34] }
+        - { id: ch1, rotulo: "Izquierda, el segundo", rect: [127, 187, 46, 36] }
+        - { id: select, rotulo: "Arriba, el segundo", rect: [172, 153, 46, 36] }
+        - { id: prm, rotulo: "Arriba, el cuarto", rect: [261, 153, 46, 36] }
+        - { id: auto, rotulo: "Izquierda, el tercero", rect: [127, 220, 46, 36] }
+        - { id: move, rotulo: "Arriba, el primero", rect: [127, 153, 46, 36] }
+    tocar:
+      bien: [menu, ch1, select, prm]
+      orden: true
+      porque:
+        auto: "AUTO elegiría escalas por su cuenta; el procedimiento las pone a mano: 200 µs/div y 500 mV/div."
+        move: "Con un solo canal encendido, MOVE no hace nada."
+    exito: "MENU mantenido para el generador, CH1 para el ajuste de sonda, SELECT para las escalas y PRM para leer."
+    escalera: ["Al generador se entra por la selección de modo; el ajuste de sonda está en el menú del canal."]
+    solucion: "MENU, CH1, SELECT y PRM, en ese orden."
+
+  - id: explore-factor
+    tipo: explorar
+    titulo: "Los dos en ×10"
+    texto: "La cuadrada de 3 V del generador, con la sonda en ×10. Ponga el conmutador y el ajuste del canal de modo que PRM lea lo que hay."
+    libro: [51, 52]
+    inicio: { s_x: 10, a_x: 1 }
+    widget:
+      tipo: grafica
+      x: { id: t, min: 0, max: 0.0024, unidad: s, rotulo: "t" }
+      y: { min: -0.5, max: 4, unidad: V, rotulo: "v" }
+      curvas:
+        - { expr: "min(4, V_pp*(1 - (floor(2*f_s*t) - 2*floor(f_s*t))))", color: naranja, rotulo: "CH1" }
+      lectura: { valor: V_pp, rotulo: "PRM, pico a pico" }
+      mandos:
+        - { valor: s_x, rotulo: "Conmutador de la sonda", lista: [1, 10], nombres: ["×1", "×10"] }
+        - { valor: a_x, rotulo: "Ajuste de sonda del canal", lista: [1, 10], nombres: ["×1", "×10"] }
+    objetivo:
+      condiciones:
+        - { valor: V_pp, objetivo: 3, tol: 0.02, rotulo: "PRM: {{V_pp}}" }
+        - { valor: s_x, min: 10, rotulo: "Sonda en ×10" }
+      logrado: "Los dos en ×10: PRM lee {{V_pp}}, ya con el factor diez incluido. No hay que multiplicar nada."
+      pistas:
+        - { cuando: { valor: V_pp, menor: 1 }, texto: "Lee diez veces menos: la sonda está en ×10 y el ajuste del canal en ×1." }
+        - { cuando: { valor: V_pp, mayor: 10 }, texto: "Lee diez veces más: el ajuste del canal está en ×10 y la sonda en ×1." }
+        - { texto: "Lee bien, pero con la sonda en ×1: ponga los dos en ×10, siempre a la vez." }
+    escalera: ["El ajuste del canal tiene que decir lo mismo que el conmutador de la sonda."]
+    solucion: "Conmutador de la sonda en ×10 y ajuste del canal en ×10."
+    comprobar:
+      - { con: { s_x: 10, a_x: 10 }, V_pp: 3 }
+
+  - id: ajuste-trimmer
+    tipo: ajuste
+    titulo: "Compense con el trimmer"
+    texto: "Con el destornillador de plástico de la sonda, gire el trimmer hasta que las mesetas queden planas y las esquinas rectas."
+    libro: [51, "cap21#86", "cap21#90"]
+    inicio: { c_t: 1.4 }
+    widget:
+      tipo: circuito
+      esquema: sonda-x10
+      piezas: { entrada: V_s, f: f_s, r1: R1_s, c1: C1_s, r2: R2_s, c2: C2_s }
+      lectura: { valor: r_0, rotulo: "Escalón inicial" }
+      grafica:
+        x: { id: t, min: 0, max: 0.00099, unidad: s, rotulo: "t" }
+        y: { min: -0.2, max: 0.6, unidad: V, rotulo: "v" }
+        curvas:
+          - { expr: "(ceil(t/1e9) - ceil((t - 1/(2*f_s))/1e9))*V_s*(Ki_s + (K0_s - Ki_s)*exp(-t/tau_s)) + ceil((t - 1/(2*f_s))/1e9)*(vh_s - V_s*K0_s)*exp(-max(0, t - 1/(2*f_s))/tau_s)", color: naranja, rotulo: "lo que se ve", mide: salida }
+      mandos:
+        - { valor: c_t, min: 0.5, max: 1.5, paso: 0.01, rotulo: "Trimmer, C₂" }
+    ajuste:
+      valor: r_0
+      objetivo: 100
+      tol: 0.02
+      rotulo: "Escalón inicial"
+      escala: { min: 50, max: 150 }
+      bajo: "Esquinas redondeadas: baje C₂."
+      alto: "Pico al principio de cada semiciclo: suba C₂."
+      dentro: "Mesetas planas y esquinas rectas: compensada."
+
+  - id: prediga-factor
+    tipo: simular
+    titulo: "El ajuste olvidado"
+    texto: "La sonda está en ×10 y el ajuste del canal se quedó en ×1. Con la cuadrada de 3 V, ¿qué pico a pico da PRM?"
+    libro: [52]
+    fijar: { V_cal: 3, s_x: 10, a_x: 1 }
+    simular:
+      objetivo: V_pp
+      unidad: V
+      tol: 0.05
+      rotulo: "PRM, pico a pico"
+      errores:
+        - { expr: "V_cal", texto: "Eso leería con los dos en ×10: aquí el canal no sabe que la sonda divide por diez." }
+        - { expr: "V_cal*10", texto: "Eso es el caso contrario: sonda en ×1 y ajuste en ×10." }
+    exito: "{{V_pp}}: diez veces menos. En la unidad del libro, 0,31 V en ×1 y 3,05 V en ×10, sin tocar nada más."
+    escalera:
+      - "La sonda divide por diez y el canal no lo compensa."
+    solucion: "3 V / 10 = 0,3 V: el libro midió 0,31 V."
+    comprobar:
+      - { V_pp: 0.3 }
+
+  - id: un-tercio
+    tipo: pregunta
+    titulo: "¿Es el factor de sonda?"
+    texto: "Una lectura sale un tercio por debajo de lo que esperaba. ¿Puede ser el ajuste de sonda del canal?"
+    libro: [52]
+    widget:
+      tipo: figura
+      figura: fig-21.3
+      zonas:
+        - { id: ch1, rotulo: "CH1", rect: [127, 187, 46, 36] }
+    opciones:
+      - texto: "No: el ajuste equivocado da diez veces exactas"
+        bien: true
+        porque: "Una relación de diez exacta es la firma de un factor de sonda equivocado; ninguna otra causa la produce."
+      - texto: "Sí: el ajuste está en ×1"
+        porque: "Con el ajuste en ×1 y la sonda en ×10 leería diez veces menos, no un tercio."
+      - texto: "Sí: el conmutador de la sonda está a medias"
+        porque: "El conmutador tiene dos posiciones, ×1 y ×10: el error del factor es siempre de diez veces."
+    escalera:
+      - "¿Cuánto cambia la lectura un ajuste de sonda equivocado?"
+    solucion: "No: un factor de sonda equivocado da diez veces exactas; un tercio tiene otra causa."
+
+  - id: toque-ch2
+    tipo: tocar
+    titulo: "Ahora el otro canal"
+    texto: "Ya compensó y comprobó la sonda en CH1. Toque la tecla con la que empieza a hacer lo mismo con la otra."
+    libro: [53]
+    widget:
+      tipo: figura
+      figura: fig-21.3
+      zonas:
+        - { id: ch1, rotulo: "Izquierda, el segundo", rect: [127, 187, 46, 36] }
+        - { id: ch2, rotulo: "Derecha, el segundo", rect: [261, 187, 46, 36] }
+        - { id: move, rotulo: "Arriba, el primero", rect: [127, 153, 46, 36] }
+        - { id: save, rotulo: "Derecha, el tercero", rect: [261, 220, 46, 36] }
+    tocar:
+      bien: [ch2]
+      porque:
+        ch1: "CH1 ya está: la compensación de un canal no vale para el otro."
+        move: "Elige el canal de las flechas; el ajuste de sonda está en el menú de cada canal."
+        save: "Guarda la captura; no abre ningún ajuste del canal."
+    exito: "CH2: cada canal tiene su capacidad de entrada, y la compensación de uno no vale para el otro."
+    escalera: ["Cada canal tiene su tecla con su menú."]
+    solucion: "Derecha, el segundo: CH2."
+
+  - id: banco-factor
+    tipo: banco
+    titulo: "Compruébelo en su 2C53T"
+    texto: "Haga la secuencia con su aparato: compense cada sonda con la cuadrada del generador y lea el pico a pico con PRM."
+    libro: [51, 52, 53]
+    fijar: { V_cal: 3, s_x: 10, a_x: 10 }
+    banco:
+      piezas: ["FNIRSI 2C53T con sus dos sondas", "Cable del generador con pinzas", "Destornillador de plástico de la sonda"]
+      medir: "El pico a pico de la cuadrada de 1 000 Hz y 3 V, sonda y ajuste del canal en ×10."
+      esperado: V_pp
+      unidad: V
+      tol: 0.1
+      consejos:
+        - { cuando: { valor: desviacion, mayor: 5 }, texto: "Unas diez veces de más: la sonda está en ×1 y el ajuste del canal en ×10." }
+        - { cuando: { valor: desviacion, menor: -0.8 }, texto: "Unas diez veces de menos: el ajuste del canal está en ×1 y la sonda en ×10." }
+        - { cuando: { valor: desviacion, mayor: 0.1 }, texto: "De más: ¿un pico en cada esquina? Compense antes de leer." }
+        - { cuando: { valor: desviacion, menor: -0.1 }, texto: "De menos: ¿esquinas redondeadas, o la amplitud del generador por debajo de su máximo?" }
+        - { texto: "Bien: el factor y la compensación están a punto. Repita con la otra sonda en CH2." }
+      ficha: { n: 24, titulo: "Puesta a punto del FNIRSI: sonda, medidas automáticas y aliasing" }
+
+  - id: resumen
+    tipo: resumen
+    titulo: "Lección completada"
+    libro: [50, 51, 52, 53]
+    ideas:
+      - { titulo: "Las teclas.", texto: "MENU al generador, CH1 al ajuste de sonda, SELECT a las escalas y PRM para leer." }
+      - { titulo: "Los dos en ×10.", texto: "El conmutador y el ajuste del canal, siempre a la vez." }
+      - { titulo: "Diez exactas.", texto: "Una relación de diez exacta es el factor de sonda; ninguna otra causa la da." }
+      - { titulo: "Cada canal.", texto: "La compensación de uno no vale para el otro." }

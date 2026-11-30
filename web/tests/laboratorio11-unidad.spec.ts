@@ -8,7 +8,7 @@
 //     readings tied to the practice's checks, the shared map and step counts;
 //   - progress: the stored record, its merge (commutative, associative, idempotent; two devices synchronised), the
 //     schema key, XP once per step (`pr:cap22-lab<n>-<step>`, 10 / 5 with a hint / none with help).
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.laboratorio11.config.ts tests/laboratorio11-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=laboratorio11 npx playwright test tests/laboratorio11-unidad.spec.ts
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

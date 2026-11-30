@@ -1,7 +1,7 @@
 // Independent review 11c (functional and UI QA of what is new in 1.1): regression tests for the confirmed defects.
 // Each test fails on the version-1.1 tree reviewed on 2026-11-10 and passes with the fixes (fix 11c); the tests after
 // the reviewer's ones are the fix's own (the minor points of the review). Unit-level ones: revision11c-unidad.spec.ts.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision11c.config.ts tests/revision11c-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision11c npx playwright test tests/revision11c-navegador.spec.ts
 // (any config whose baseURL serves a build of web/; light theme, 1366×900 unless the test says otherwise)
 import { expect, test, type Page } from '@playwright/test';
 import { limpio } from './accesibilidad10-comun';

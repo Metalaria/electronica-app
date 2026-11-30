@@ -4,7 +4,7 @@
 // clock and the limit after a failed automatic hand-in, write errors said in the editor and the self-assessment, the
 // editor asks before leaving with unsaved changes, drafts of deleted exams go, an exam deleted meanwhile is offered as
 // a new one, and a PDF with characters no font has says so.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.docente10.config.ts tests/docente10-revision10c.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=docente10 npx playwright test tests/docente10-revision10c.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 async function limpio(page: Page): Promise<void> {

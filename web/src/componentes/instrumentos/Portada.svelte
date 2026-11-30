@@ -23,8 +23,8 @@
   <h1>Instrumentos</h1>
   <p class="intro">
     El <strong>Brymen BM869s</strong> y el <strong>FNIRSI 2C53T</strong> del libro, en virtual, midiendo circuitos que simula
-    ngspice: con sus escalas, su exactitud, la carga que añaden al circuito y las limitaciones del osciloscopio (memoria de
-    1 000 puntos, 8 bits, 50 MHz). Coloque las puntas tocando los nodos del dibujo.
+    ngspice: con sus escalas, su exactitud, la carga que añaden al circuito y las limitaciones del osciloscopio (25
+    muestras y 25 niveles por división en la traza, 8 bits, 50 MHz). Coloque las puntas tocando los nodos del dibujo.
   </p>
 
   <h2>Prácticas del capítulo {app.indice?.partes['cap22']?.num ?? '21'}</h2>

@@ -8,6 +8,17 @@
 
   const ids = $derived(label ? (spice.porRef[label] ?? []) : []);
   let abierto = $state(false);
+  // 2.3: the menu opens to the left of its button (right-aligned); where the button is near the left edge (the
+  // phone's section header) that put the menu, and its thumbnails, off the screen: then it opens to the right.
+  let menu: HTMLUListElement | undefined = $state();
+  let haciaDerecha = $state(false);
+  $effect(() => {
+    if (!menu) {
+      haciaDerecha = false;
+      return;
+    }
+    if (menu.getBoundingClientRect().left < 8) haciaDerecha = true;
+  });
 
   function nombre(id: string): string {
     return id.split('/')[1]?.replace(/_/g, ' ') ?? id;
@@ -24,7 +35,7 @@
       <Icono nombre="simulador" tam={16} /> Simular <span class="n">{ids.length}</span>
     </button>
     {#if abierto}
-      <ul class="menu">
+      <ul class="menu" class:derecha={haciaDerecha} bind:this={menu}>
         {#each ids as id (id)}
           <li><a href={rutaSimulacion(id)} onclick={() => (abierto = false)}><MiniaturaEsquema {id} /><span>{nombre(id)}</span></a></li>
         {/each}
@@ -88,6 +99,10 @@
     background: var(--superficie);
     box-shadow: var(--sombra-alta);
     text-align: left;
+  }
+  .menu.derecha {
+    right: auto;
+    left: 0;
   }
   .menu a {
     /* Each netlist with a small thumbnail of its schematic. */

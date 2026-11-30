@@ -6,7 +6,7 @@
 // 173 × 212, and the circuit's place grew 349 px on the tablet when the drawing came. Now a page's first drawing is laid
 // out «deNuevo» (as on a fresh start: only the precomputed layouts or from scratch), the table is computed the same way,
 // and the two agree whatever was opened before.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.material22.config.ts tests/material22-unidad.spec.ts --project=escritorio
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=material22 npx playwright test tests/material22-unidad.spec.ts --project=escritorio
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

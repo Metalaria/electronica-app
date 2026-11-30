@@ -2,7 +2,7 @@
 // informe/informe.json (machine-readable, every group) and informe/informe.md (readable Spanish summary),
 // grouped by severity and by signature (the same bug on 300 routes is one entry with its routes), with the
 // triage of tests/qa/triaje.json (fixed, reported, false positive, owner's decision).
-// Playwright's global teardown of playwright.qa.config.ts; alone: node tests/qa/informe.ts
+// Playwright's global teardown of the QA harness (EPA_ARNES=qa in playwright.config.ts); alone: node tests/qa/informe.ts
 // No imports from src/: it must run with plain Node (type stripping).
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

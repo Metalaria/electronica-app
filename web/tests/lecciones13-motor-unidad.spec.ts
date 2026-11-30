@@ -7,7 +7,7 @@
 // variants of a card (declared, automatic), deterministic, their texts written again from the model, every one checked
 // by the app's ngspice, chosen by the session's seed, checked with their own values under the card's answer id, and
 // each rule broken on purpose. Deterministic.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.lecciones12.config.ts tests/lecciones13-motor-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/lecciones13-motor-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

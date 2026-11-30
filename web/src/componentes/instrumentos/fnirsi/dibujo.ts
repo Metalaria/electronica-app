@@ -6,7 +6,7 @@
 import type { Fnirsi } from './logica.svelte.ts';
 import { DIV_H, DIV_V, type Espectro } from '../motor/osciloscopio.ts';
 import { FORMAS } from '../motor/generador.ts';
-import { FN_DMM_LISTA, MATES } from './logica.svelte.ts';
+import { FN_DMM_LISTA, MATES, MEDIDAS_FNIRSI, MODOS_PANTALLA, type IdMedida } from './logica.svelte.ts';
 import { aEspanol, prefijo } from '../../grafica/formato';
 
 export const ANCHO = 320;
@@ -34,6 +34,50 @@ export function si(v: number | null | undefined, u: string, cifras = 3): string 
   const x = v / m;
   const dec = Math.max(0, cifras - 1 - Math.floor(Math.log10(Math.abs(x) || 1)));
   return `${aEspanol(x.toFixed(Math.min(dec, 4)))}${p}${u}`;
+}
+
+/**
+ * 2.3: a measurement as the real unit prints it, «Freq:1.00KHz», «Vp-p:312.0mV», «Wid+:504.0uS»: the value in the
+ * unit of its kind that leaves it under 1000 (firmware V1.2.0: Hz, KHz, MHz; nS, uS, mS, S; %; mV, V), with a point,
+ * two decimals under 100 and one from 100 up (every photograph of the owner's unit fits that rule).
+ */
+export function medidaPantalla(v: number | null | undefined, tipo: 'f' | 't' | '%' | 'v'): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '----';
+  const escalas: Record<string, [number, string][]> = {
+    f: [[1, 'Hz'], [1e3, 'KHz'], [1e6, 'MHz']],
+    t: [[1e-9, 'nS'], [1e-6, 'uS'], [1e-3, 'mS'], [1, 'S']],
+    '%': [[1, '%']],
+    v: [[1e-3, 'mV'], [1, 'V']],
+  };
+  const lista = escalas[tipo]!;
+  let [m, u] = lista[lista.length - 1]!;
+  for (const [mm, uu] of lista) {
+    if (Math.abs(v) / mm < 1000) {
+      [m, u] = [mm, uu];
+      break;
+    }
+  }
+  const x = v / m;
+  return `${x.toFixed(Math.abs(x) >= 100 ? 1 : 2)}${u}`;
+}
+
+/** The value of measurement `id` from the simulated channel's measurements, and its kind (2.3). */
+function valorMedida(m: NonNullable<ReturnType<Fnirsi['medidas']>>, id: IdMedida): [number | null, 'f' | 't' | '%' | 'v'] {
+  const ciclo = m.ciclo;
+  switch (id) {
+    case 'freq': return [m.f, 'f'];
+    case 'peri': return [m.periodo, 't'];
+    case 'duty+': return [ciclo, '%'];
+    case 'duty-': return [ciclo === null ? null : 100 - ciclo, '%'];
+    case 'wid+': return [ciclo === null || m.periodo === null ? null : (ciclo / 100) * m.periodo, 't'];
+    case 'wid-': return [ciclo === null || m.periodo === null ? null : (1 - ciclo / 100) * m.periodo, 't'];
+    case 'vmax': return [m.vmax, 'v'];
+    case 'vmin': return [m.vmin, 'v'];
+    // (the real unit's «Amp:» read equal to «Vp-p:» or a few mV under it in the owner's readings)
+    case 'vpp': case 'amp': return [m.vpp, 'v'];
+    case 'vrms': return [m.vrms, 'v'];
+    case 'avg': return [m.vmedia, 'v'];
+  }
 }
 
 function texto(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, color: string, tam = 9, alinear: CanvasTextAlign = 'left', negrita = false) {
@@ -155,7 +199,13 @@ function dibujarOsc(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
   x += pastilla(ctx, estado, x, 3, estado === 'STOP' ? '#c0392b' : estado === 'ESPERA' ? '#c27c0e' : '#2a8f4a', '#fff', 46) + 4;
   const src = f.disparo.fuente === 0 ? COLOR.ch1 : COLOR.ch2;
   texto(ctx, `${f.disparo.subida ? '↑' : '↓'} ${si(f.disparo.nivel, 'V')}`, x + 2, 12, src, 9, 'left', true);
-  if (f.mover) texto(ctx, 'MOVE', 250, 12, '#ffb84d', 8.5, 'left', true);
+  // 2.3: what the arrows do (photographs of the owner's unit: «V» and «H» with the scales, two small arrows with the
+  // positions), in the colour of the channel ▲ ▼ act on (FNIRSI's manual: yellow CH1, blue CH2)
+  const colFlechas = f.activo === 0 ? COLOR.ch1 : COLOR.ch2;
+  const flechas = f.modoFlechas === 0 ? 'V H' : f.modoFlechas === 1 ? '↕ ↔' : '↕T ↔';
+  pastilla(ctx, flechas, 236, 3, '#1b1d20', colFlechas, 30);
+  // 2.3: the generator's icon (FNIRSI's manual: the waveform it gives; grey, its output is stopped)
+  pastilla(ctx, '∿', 270, 3, '#1b1d20', f.dds.salida ? '#7cf47c' : '#777', 20);
   // Battery.
   ctx.strokeStyle = '#cfcfcf';
   ctx.strokeRect(296, 4, 18, 9);
@@ -271,23 +321,21 @@ function dibujarOsc(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
   // Automatic measurements (PRM).
   if (f.prm && !fft) {
     const filas: { k: number; m: ReturnType<Fnirsi['medidas']> }[] = [];
-    for (let k = 0; k < 2; k++) if (f.canales[k]!.on && c?.y[k]) filas.push({ k, m: f.medidas(k) });
+    for (let k = 0; k < 2; k++) if (f.canales[k]!.on && c?.y[k] && f.medidasSel[k]!.length) filas.push({ k, m: f.medidas(k) });
     if (filas.length) {
       const h = filas.length * 22 + 4;
       ctx.fillStyle = 'rgba(0,0,0,0.72)';
       ctx.fillRect(X0 + 1, Y0 + GH - h - 1, GW - 2, h);
+      // 2.3: the measurements chosen with PRM, each as the real unit prints it («Freq:1.00KHz»), four to a line
       filas.forEach(({ k, m }, i) => {
         if (!m) return;
         const col = k === 0 ? COLOR.ch1 : COLOR.ch2;
         const y = Y0 + GH - h + 11 + i * 22;
-        texto(ctx, `Frec:${si(m.f, 'Hz', 4)}`, X0 + 5, y, col, 8.5);
-        texto(ctx, `Vpp:${si(m.vpp, 'V')}`, X0 + 85, y, col, 8.5);
-        texto(ctx, `Vef:${si(m.vrms, 'V')}`, X0 + 155, y, col, 8.5);
-        texto(ctx, `Vmed:${si(m.vmedia, 'V')}`, X0 + 225, y, col, 8.5);
-        texto(ctx, `Per:${si(m.periodo, 's', 4)}`, X0 + 5, y + 10, col, 8.5);
-        texto(ctx, `Ciclo:${m.ciclo === null ? '----' : aEspanol(m.ciclo.toFixed(1)) + '%'}`, X0 + 85, y + 10, col, 8.5);
-        texto(ctx, `Vmáx:${si(m.vmax, 'V')}`, X0 + 155, y + 10, col, 8.5);
-        texto(ctx, `Vmín:${si(m.vmin, 'V')}`, X0 + 225, y + 10, col, 8.5);
+        const sel = MEDIDAS_FNIRSI.filter((x) => f.medidasSel[k]!.includes(x.id)).slice(0, 8);
+        sel.forEach((md, j) => {
+          const [v, tipo] = valorMedida(m, md.id);
+          texto(ctx, `${md.etiqueta}${medidaPantalla(v, tipo)}`, X0 + 5 + (j % 4) * 73, y + Math.floor(j / 4) * 10, col, 8.5);
+        });
       });
     }
   }
@@ -295,7 +343,7 @@ function dibujarOsc(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
   // Bottom bar.
   const info = (k: number) => {
     const ch = f.canales[k]!;
-    return ch.on ? `${si(ch.vDiv, 'V')} ${ch.menuX10 ? 'X10' : 'X1'} ${ch.ac ? 'AC' : 'DC'}${ch.invertir ? ' INV' : ''}` : 'OFF';
+    return ch.on ? `${si(ch.vDiv, 'V')} ${ch.menuX10 ? 'X10' : 'X1'} ${ch.ac ? 'AC' : 'DC'}` : 'OFF';
   };
   texto(ctx, info(0), 4, 233, COLOR.ch1, 9, 'left', true);
   texto(ctx, `T ${{ auto: 'Auto', normal: 'Normal', single: 'Single' }[f.disparo.modo]} ${f.disparo.subida ? '↑' : '↓'} CH${f.disparo.fuente + 1}`, 160, 233, '#e8e8e8', 9, 'center', true);
@@ -354,10 +402,13 @@ function dibujarFft(ctx: CanvasRenderingContext2D, f: Fnirsi, e: Espectro | null
 
 function dibujarMenu(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
   const items = f.itemsMenu();
-  const titulo = f.menu === 'ch1' ? 'CH1' : f.menu === 'ch2' ? 'CH2' : f.menu === 'disparo' ? 'Disparo' : 'Funciones';
+  // (2.3: the titles of the real unit's panels: «Ajustes de CH1», «Ajustes de disparo»; PRM's grid of measurements)
+  const titulo = f.menu === 'ch1' ? 'Ajustes de CH1' : f.menu === 'ch2' ? 'Ajustes de CH2' : f.menu === 'disparo' ? 'Ajustes de disparo' : f.menu === 'medidas' ? 'Medidas (PRM)' : 'Funciones';
   const w = 118;
   const x = ANCHO - w - 4;
-  const h = 18 + items.length * 26;
+  const VISIBLES = 7;
+  const desde = items.length <= VISIBLES ? 0 : Math.max(0, Math.min(items.length - VISIBLES, f.item - 3));
+  const h = 18 + Math.min(VISIBLES, items.length) * 26;
   ctx.fillStyle = 'rgba(20,28,24,0.94)';
   ctx.strokeStyle = COLOR.menu;
   ctx.beginPath();
@@ -366,14 +417,13 @@ function dibujarMenu(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
   ctx.stroke();
   texto(ctx, titulo, x + 6, Y0 + 14, '#9fe8b0', 9, 'left', true);
   items.forEach((it, i) => {
-    const y = Y0 + 18 + i * 26;
+    if (i < desde || i >= desde + VISIBLES) return;
+    const y = Y0 + 18 + (i - desde) * 26;
     const sel = i === f.item;
     ctx.fillStyle = sel ? COLOR.menu : 'rgba(255,255,255,0.06)';
     ctx.fillRect(x + 3, y, w - 6, 24);
     texto(ctx, it.nombre, x + 7, y + 9.5, sel ? '#fff' : '#bcd', 8);
-    let valor = it.valor;
-    if (it.nombre === 'Nivel') valor = si(f.disparo.nivel, 'V');
-    texto(ctx, `◄ ${valor} ►`, x + w - 7, y + 20, '#fff', 9, 'right', true);
+    texto(ctx, `◄ ${it.valor} ►`, x + w - 7, y + 20, '#fff', 9, 'right', true);
     zonas.push({ x: x + 3, y, w: w - 6, h: 24, accion: `item:${i}` });
   });
 }
@@ -382,45 +432,54 @@ function dibujarPrincipal(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillRect(0, 0, ANCHO, ALTO);
   texto(ctx, 'MENU', ANCHO / 2, 30, '#fff', 12, 'center', true);
-  const op = ['Osciloscopio', 'Multímetro', 'Generador'];
-  op.forEach((t, i) => {
-    const x = 16 + i * 100;
+  // (2.2: the real unit's four modes in its order, MODOS_PANTALLA)
+  MODOS_PANTALLA.forEach((m, i) => {
+    const t = m.nombre;
+    const x = 8 + i * 77;
     const y = 60;
     ctx.fillStyle = i === f.item ? COLOR.menu : '#1e2622';
     ctx.strokeStyle = '#4a7a5a';
     ctx.beginPath();
-    ctx.roundRect(x, y, 88, 110, 8);
+    ctx.roundRect(x, y, 72, 110, 8);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    if (i === 0) {
+    if (m.id === 'osc') {
       for (let k = 0; k <= 40; k++) {
-        const px = x + 14 + k * 1.5;
+        const px = x + 6 + k * 1.5;
         const py = y + 45 - 18 * Math.sin((k / 40) * 2 * Math.PI * 1.5);
         if (k === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
-    } else if (i === 1) {
-      ctx.rect(x + 22, y + 22, 44, 46);
-      ctx.moveTo(x + 30, y + 34);
-      ctx.lineTo(x + 58, y + 34);
-    } else {
-      ctx.moveTo(x + 14, y + 60);
+    } else if (m.id === 'dmm') {
+      ctx.rect(x + 14, y + 22, 44, 46);
+      ctx.moveTo(x + 22, y + 34);
+      ctx.lineTo(x + 50, y + 34);
+    } else if (m.id === 'gen') {
+      ctx.moveTo(x + 6, y + 60);
       for (let k = 0; k < 3; k++) {
-        ctx.lineTo(x + 14 + k * 20, y + 30);
-        ctx.lineTo(x + 24 + k * 20, y + 30);
-        ctx.lineTo(x + 24 + k * 20, y + 60);
-        ctx.lineTo(x + 34 + k * 20, y + 60);
+        ctx.lineTo(x + 6 + k * 20, y + 30);
+        ctx.lineTo(x + 16 + k * 20, y + 30);
+        ctx.lineTo(x + 16 + k * 20, y + 60);
+        ctx.lineTo(x + 26 + k * 20, y + 60);
       }
+    } else {
+      // a plain gear-like ring: the settings (not simulated)
+      ctx.arc(x + 36, y + 45, 16, 0, 2 * Math.PI);
+      ctx.moveTo(x + 42, y + 45);
+      ctx.arc(x + 36, y + 45, 6, 0, 2 * Math.PI);
     }
     ctx.stroke();
     ctx.lineWidth = 1;
-    texto(ctx, t, x + 44, y + 96, '#fff', 10, 'center', true);
-    zonas.push({ x, y, w: 88, h: 110, accion: `modo:${['osc', 'dmm', 'gen'][i]}` });
+    // (a long name with a space goes on two lines: «Generador / de señal»)
+    const corte = t.length > 12 ? t.indexOf(' ') : -1;
+    const partes = corte > 0 ? [t.slice(0, corte), t.slice(corte + 1)] : [t];
+    partes.forEach((p, k) => texto(ctx, p, x + 36, y + 90 + k * 12 - (partes.length - 1) * 6, '#fff', 9, 'center', true));
+    zonas.push({ x, y, w: 72, h: 110, accion: `modo:${m.id}` });
   });
-  texto(ctx, '◄ ► o toque para elegir · tecla azul: entrar · MENU: volver', ANCHO / 2, 200, '#aaa', 9, 'center');
+  texto(ctx, f.avisoModos || '◄ ► o toque para elegir · tecla azul: entrar · MENU: volver', ANCHO / 2, 200, f.avisoModos ? '#ffd27a' : '#aaa', 9, 'center');
 }
 
 // ------------------------------------------------------------------ multimeter
@@ -438,6 +497,19 @@ function dibujarDmm(ctx: CanvasRenderingContext2D, f: Fnirsi) {
   if (f.entradaDmm === 1) texto(ctx, 'MOVE: continua o alterna', 160, 186, '#888', 9, 'center');
   texto(ctx, `Punta roja: ${borne}   ·   ◄ ► función   ·   19 999 cuentas`, 160, 200, '#aaa', 9, 'center');
   if (!f.fusibleMA && f.borne === 'mA') texto(ctx, 'Fusible mA fundido', 160, 216, '#ff6b6b', 10, 'center', true);
+  // 2.3: the three boxes (FNIRSI's manual: maximum, minimum and «average» = (max + min) / 2 of the range's readings;
+  // their labels as the firmware V1.2.0 has them, MAX, MEAN and MIN)
+  const cj = f.cajasDmm;
+  if (cj) {
+    const u = cj.unidad.replace(/^[kMmµn]/, '');
+    const cajas: [string, number][] = [['MAX', cj.max], ['MEAN', (cj.max + cj.min) / 2], ['MIN', cj.min]];
+    cajas.forEach(([t, v], i) => {
+      const x = 8 + i * 104;
+      ctx.fillStyle = '#1b1d20';
+      ctx.fillRect(x, 222, 100, 16);
+      texto(ctx, `${t} ${si(v, u, 4)}`, x + 50, 234, '#d8e8ff', 9, 'center', true);
+    });
+  }
 }
 
 // ------------------------------------------------------------------ generator
@@ -453,7 +525,8 @@ function dibujarGen(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
   const h = 70;
   ctx.strokeStyle = '#333';
   ctx.strokeRect(x0, y0, w, h);
-  ctx.strokeStyle = COLOR.ch1;
+  // (2.3, FNIRSI's manual: the waveform is drawn in grey while the output is stopped)
+  ctx.strokeStyle = d.salida ? COLOR.ch1 : '#777';
   ctx.lineWidth = 1.3;
   ctx.beginPath();
   for (let i = 0; i <= 300; i++) {
@@ -472,6 +545,8 @@ function dibujarGen(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
   items.forEach((it, i) => {
     const y = 104 + i * 22;
     const sel = i === marcada;
+    // (2.3, owner: on a wave without a duty cycle its row is drawn in grey, and the cursor skips it)
+    const gris = it.inactivo === true;
     ctx.fillStyle = sel ? COLOR.menu : 'rgba(255,255,255,0.05)';
     ctx.fillRect(14, y, 292, 20);
     if (sel && f.nivelGen === 2) {
@@ -480,20 +555,20 @@ function dibujarGen(ctx: CanvasRenderingContext2D, f: Fnirsi, zonas: Zona[]) {
       ctx.strokeRect(14.75, y + 0.75, 290.5, 18.5);
       ctx.lineWidth = 1;
     }
-    texto(ctx, it.nombre, 22, y + 14, sel ? '#fff' : '#bcd', 10);
+    texto(ctx, it.nombre, 22, y + 14, gris ? '#666' : sel ? '#fff' : '#bcd', 10);
     let v = it.valor;
     if (it.nombre === 'Frecuencia') v = si(d.frecuencia, 'Hz', 5);
     if (it.nombre === 'Amplitud') v = `${aEspanol(d.amplitud.toFixed(2))} V (0 … ${aEspanol(d.amplitud.toFixed(2))} V)`;
-    texto(ctx, `◄ ${v} ►`, 298, y + 14, '#fff', 10, 'right', true);
-    zonas.push({ x: 14, y, w: 292, h: 20, accion: `gen:${i}` });
+    texto(ctx, gris ? v : `◄ ${v} ►`, 298, y + 14, gris ? '#666' : '#fff', 10, 'right', true);
+    if (!gris) zonas.push({ x: 14, y, w: 292, h: 20, accion: `gen:${i}` });
   });
   const ayuda =
     f.nivelGen === 0
-      ? '▲ ▼ forma de onda · tecla azul: ajustes'
+      ? '▲ ▼ forma de onda · tecla azul: ajustes · mantenida: salida'
       : f.nivelGen === 1
         ? '▲ ▼ elegir línea · tecla azul: editar · MENU: formas'
         : marcada === 1
-          ? '▲ ▼ ±1 Hz · ◄ ► a saltos · MENU: volver'
+          ? `▲ ▼ ±${['1', '10', '100'][f.digitoGen] ?? '1'} Hz · ◄ ► otra cifra · MENU: volver`
           : '▲ ▼ ◄ ► cambian el valor · MENU: volver';
   texto(ctx, ayuda, 160, 234, '#aaa', 8.5, 'center');
   void FORMAS;
@@ -505,8 +580,9 @@ export function muestraForma(forma: string, x: number, ciclo: number, sim: numbe
     case 'seno':
       return 0.5 - 0.5 * Math.cos(2 * Math.PI * x);
     case 'cuadrada':
-    case 'pulso':
       return x < ciclo ? 1 : 0;
+    case 'continua':
+      return 1;
     case 'sierra':
       return x < sim ? x / Math.max(sim, 1e-6) : (1 - x) / Math.max(1 - sim, 1e-6);
     case 'media-onda':

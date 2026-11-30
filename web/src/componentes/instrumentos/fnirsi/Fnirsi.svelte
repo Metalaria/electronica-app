@@ -4,7 +4,7 @@
   // CH1, CH2, AUTO, SAVE, MENU, power, the arrow pad and the blue key in its centre (RUN/STOP in the oscilloscope;
   // 2.2: what each key does in each mode follows the owner's key log of his unit, logica.svelte.ts).
   import { onMount } from 'svelte';
-  import { MENU_LARGO_MS, type Fnirsi } from './logica.svelte.ts';
+  import { MENU_LARGO_MS, MODOS_PANTALLA, PRM_LARGO_MS, type Fnirsi } from './logica.svelte.ts';
   import { dibujar, ANCHO, ALTO, type Zona } from './dibujo';
   import { DIV_H, DIV_V } from '../motor/osciloscopio.ts';
   import { pulsacion } from '../ui/pulsacion';
@@ -72,7 +72,11 @@
           const i = Number(valor);
           if (f.item === i) f.itemsMenu()[i]?.cambiar(x > z.x + z.w / 2 ? 1 : -1);
           f.item = i;
-        } else if (tipo === 'modo') f.elegirModo(valor as 'osc' | 'dmm' | 'gen');
+        } else if (tipo === 'modo') {
+          // (2.2: a tap marks the tile and enters it, as the blue key; «Configuración» is not simulated)
+          f.item = MODOS_PANTALLA.findIndex((m) => m.id === valor);
+          f.pulsarRun();
+        }
         else if (tipo === 'gen') {
           const i = Number(valor);
           if (f.itemGen === i) f.itemsGen()[i]?.cambiar(x > z.x + z.w / 2 ? 1 : -1);
@@ -113,30 +117,37 @@
   }
 
   const BOTONES = [
-    { id: 'move', x: 22, y: 288, t: 'MOVE', sub: '', ayuda: 'MOVE: en el multímetro, continua o alterna; mantenida, las flechas mueven las trazas' },
-    { id: 'select', x: 100, y: 288, t: 'SELECT', sub: '', ayuda: 'SELECT: lo que hacen las flechas del osciloscopio (escalas, posición o nivel de disparo)' },
-    { id: 'trigger', x: 178, y: 288, t: 'TRIGGER', sub: '', ayuda: 'TRIGGER: modo, fuente, flanco y nivel del disparo' },
-    { id: 'prm', x: 256, y: 288, t: 'PRM', sub: '', ayuda: 'PRM: medidas automáticas' },
-    { id: 'ch1', x: 22, y: 350, t: 'CH1', sub: '', ayuda: 'CH1: activa el canal 1 y abre su menú' },
+    { id: 'move', x: 22, y: 288, t: 'MOVE', sub: '', ayuda: 'MOVE: con dos canales, el canal de ▲ ▼; en el multímetro, continua o alterna; mantenida, al multímetro' },
+    { id: 'select', x: 100, y: 288, t: 'SELECT', sub: '', ayuda: 'SELECT: lo que hacen las flechas del osciloscopio (escalas, posiciones o nivel de disparo); mantenida, al osciloscopio' },
+    { id: 'trigger', x: 178, y: 288, t: 'TRIGGER', sub: '', ayuda: 'TRIGGER: modo, flanco y canal del disparo; mantenida, al generador' },
+    { id: 'prm', x: 256, y: 288, t: 'PRM', sub: '', ayuda: 'PRM: elegir las medidas automáticas; mantenida, mostrarlas u ocultarlas' },
+    { id: 'ch1', x: 22, y: 350, t: 'CH1', sub: '', ayuda: 'CH1: el panel del canal 1 (canal, sonda, acoplamiento, FFT)' },
     { id: 'auto', x: 22, y: 408, t: 'AUTO', sub: '', ayuda: 'AUTO: ajuste automático de escalas y disparo' },
-    { id: 'ch2', x: 256, y: 350, t: 'CH2', sub: '', ayuda: 'CH2: activa el canal 2 y abre su menú' },
+    { id: 'ch2', x: 256, y: 350, t: 'CH2', sub: '', ayuda: 'CH2: el panel del canal 2 (canal, sonda, acoplamiento, FFT)' },
     { id: 'save', x: 256, y: 408, t: 'SAVE', sub: '', ayuda: 'SAVE: guarda la pantalla como imagen' },
   ];
 
   function accion(id: string, larga = false) {
+    // (2.3: every key press is counted, for the lessons' goals)
+    f.anotar(larga ? `${id}-larga` : id);
     switch (id) {
       case 'move':
         if (larga) f.moveLargo();
         else f.pulsarMove();
         break;
+      // (2.3, FNIRSI's manual: SELECT and TRIGGER held are quick accesses to the oscilloscope and the generator;
+      // PRM held shows or hides the measurements)
       case 'select':
-        f.pulsarSelect();
+        if (larga) f.accesoRapido('osc');
+        else f.pulsarSelect();
         break;
       case 'trigger':
-        f.pulsarTrigger();
+        if (larga) f.accesoRapido('gen');
+        else f.pulsarTrigger();
         break;
       case 'prm':
-        f.pulsarPrm();
+        if (larga) f.prmLargo();
+        else f.pulsarPrm();
         break;
       case 'ch1':
         f.pulsarCanal(0);
@@ -161,7 +172,9 @@
         f.encendido = !f.encendido;
         break;
       case 'run':
-        f.pulsarRun();
+        // (2.3, FNIRSI's manual: in the generator, held, it starts and stops the output; grey = stopped)
+        if (larga) f.azulLarga();
+        else f.pulsarRun();
         break;
       case 'arriba':
         f.vertical(1);
@@ -224,7 +237,7 @@
     <rect x="16" y="44" width="308" height="235" rx="6" fill="#0b0c0e" />
 
     {#each BOTONES as b (b.id)}
-      <g class="boton" role="button" tabindex="0" aria-label={b.ayuda} data-recorrido={`fnirsi-${b.id}`} use:pulsacion={{ corta: () => accion(b.id), larga: b.id === 'move' ? () => accion(b.id, true) : undefined }}>
+      <g class="boton" role="button" tabindex="0" aria-label={b.ayuda} data-recorrido={`fnirsi-${b.id}`} use:pulsacion={{ corta: () => accion(b.id), larga: ['move', 'select', 'trigger', 'prm'].includes(b.id) ? () => accion(b.id, true) : undefined, umbral: b.id === 'prm' ? PRM_LARGO_MS : undefined }}>
         <title>{b.ayuda}</title>
         <rect x={b.x} y={b.y} width="62" height="44" fill="transparent" data-toque />
         <rect class="tecla" x={b.x} y={b.y} width="62" height="44" rx="9" fill="#33373d" stroke="#4b5058" />
@@ -243,7 +256,7 @@
         <path d={fl.d} fill="#f2f2f2" />
       </g>
     {/each}
-    <g class="boton" role="button" tabindex="0" aria-label={azul} data-recorrido="fnirsi-run" use:pulsacion={{ corta: () => accion('run') }}>
+    <g class="boton" role="button" tabindex="0" aria-label={azul} data-recorrido="fnirsi-run" use:pulsacion={{ corta: () => accion('run'), larga: f.modo === 'gen' ? () => accion('run', true) : undefined }}>
       <title>{azul}</title>
       <rect x="144" y="398" width="52" height="54" fill="transparent" data-toque />
       <rect class="tecla" x="144" y="398" width="52" height="54" rx="9" fill="#2aa7e6" />

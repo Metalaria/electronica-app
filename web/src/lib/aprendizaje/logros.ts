@@ -122,7 +122,7 @@ export const LOGROS: Logro[] = [
   { id: 'cien-ejercicios', nombre: 'Cien ejercicios', como: 'Resuelva cien ejercicios o problemas.', icono: 'trofeo', familia: 'ejercicios', progreso: contador((s) => s.ejercicios, 100) },
   // workshop
   { id: 'primer-circuito', nombre: 'Primer montaje', como: 'Monte un circuito guiado en la protoboard y compruébelo simulando.', icono: 'protoboard', familia: 'taller', progreso: contador((s) => s.circuitos.length, 1) },
-  { id: 'todos-los-montajes', nombre: 'Todos los montajes', como: 'Monte los cinco circuitos guiados de la protoboard.', icono: 'protoboard', familia: 'taller', progreso: contador((s) => s.circuitos.filter((c) => c !== 'libro').length, 5) },
+  { id: 'todos-los-montajes', nombre: 'Todos los montajes', como: 'Monte los cinco circuitos guiados de la protoboard.', icono: 'protoboard', familia: 'taller', progreso: contador((s) => s.circuitos.filter((c) => c !== 'libro' && !c.startsWith('prac-')).length, 5) },
   { id: 'primera-simulacion', nombre: 'Primera simulación', como: 'Simule un circuito en el simulador, el editor o la protoboard.', icono: 'onda', familia: 'taller', progreso: contador((s) => s.simulaciones, 1) },
   // consistency
   { id: 'racha-3', nombre: 'Tres días seguidos', como: 'Cumpla el objetivo diario tres días seguidos.', icono: 'llama', familia: 'constancia', progreso: contador((s) => s.rachaMax, 3) },

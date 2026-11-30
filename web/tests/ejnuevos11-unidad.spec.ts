@@ -10,7 +10,7 @@
 // solution; every answer accepted as written and a wrong one rejected; the choice questions with an explanation per
 // wrong option; the design checker (valid designs accepted, invalid ones rejected with a useful hint), the exam grading
 // and the teacher-mode PDFs; the Typst text the 1.1 tool wrote for the book.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.ejnuevos11.config.ts tests/ejnuevos11-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=ejnuevos11 npx playwright test tests/ejnuevos11-unidad.spec.ts
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -115,8 +115,8 @@ test('los 30 ejercicios nuevos de la 1.1 (capítulos 22, 25 y 35) son del libro:
   const orden = L.indice.tomos.flatMap((t) => t.partes);
   const posiciones = datos.capitulos.map((c) => orden.indexOf(c.parte));
   expect(posiciones).toEqual([...posiciones].sort((a, b) => a - b));
-  // all the book's exercises and problems of 4.1: 518 + 119
-  expect(Object.keys(datos.items)).toHaveLength(637);
+  // all the book's exercises and problems of 4.1: 518 + 119 (2.3, book 4.2: + the eight of appendix L)
+  expect(Object.keys(datos.items)).toHaveLength(645);
 });
 
 test('ni la búsqueda ni el banco del modo docente los marcan «Aún no en el libro»', () => {

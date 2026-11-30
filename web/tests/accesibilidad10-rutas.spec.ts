@@ -2,7 +2,7 @@
 // practice types) audited with axe-core — WCAG 2.0/2.1/2.2 A and AA plus best practices, contrast included — in the
 // light, sepia and dark themes, on the desktop and on a 360 px phone; plus the app-wide structure (one main landmark,
 // the «Saltar al contenido» link, page title, lang="es", a level-1 heading) and, on the phone, no horizontal scroll.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb nice npx playwright test -c playwright.accesibilidad10.config.ts tests/accesibilidad10-rutas.spec.ts --workers=1
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=accesibilidad10 nice npx playwright test tests/accesibilidad10-rutas.spec.ts --workers=1
 // ACC_INFORME=<file.json>: audit mode (writes every finding, never fails). ACC_FILTRO, ACC_TEMAS: see the config.
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';

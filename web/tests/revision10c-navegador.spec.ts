@@ -1,5 +1,5 @@
 // Review 10c (1.0, teacher mode) in the browser: findings proved on the real build.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10c.config.ts tests/revision10c-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10c npx playwright test tests/revision10c-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 async function limpio(page: Page): Promise<void> {

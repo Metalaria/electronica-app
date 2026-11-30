@@ -2,7 +2,7 @@
 // tab bar with «Inicio», the two-column / one-column layout and 4.5:1 text contrast in the three themes («Su curso»
 // and «Seguir» are in tests/visual.spec.ts). 2.1: the goal and the streak are the two figures of «Hoy» (no week row,
 // no greeting); the 2.1 layout itself is tested in tests/inicio21.spec.ts.
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.inicio09.config.ts tests/inicio09.spec.ts tests/visual.spec.ts tests/navegacion.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test tests/inicio09.spec.ts tests/visual.spec.ts tests/navegacion.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 const MAC = { width: 1280, height: 800 };

@@ -3,7 +3,7 @@
 // fall back to the photo without an error; the photo, «Fuentes», the board and the architecture say «no schematic»
 // instead of offering links that lead nowhere. Plus the data (hotspots, sources, voltages), the architecture decoder,
 // the inside of Flipper, «Un fotograma», the board's route selection and no horizontal overflow on a phone.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.gamecube20.config.ts tests/consolas-gamecube.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/consolas-gamecube.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

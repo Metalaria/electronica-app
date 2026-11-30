@@ -2,7 +2,7 @@
 // .github/workflows/compilar.yml, run for real (bash) against a fake `gh` (tests/actualizador-ci/gh-falso.mjs)
 // and signatures made with the real Tauri CLI (`tauri signer`) and throwaway keys; and web/scripts/android-preparar.mjs
 // copying the reminder's own notification icon into a fake generated Android project. No browser, no network.
-//   PLAYWRIGHT_BROWSERS_PATH=… npx playwright test -c playwright.plataforma12.config.ts actualizador-ci
+//   PLAYWRIGHT_BROWSERS_PATH=… EPA_GRUPO=plataforma12 npx playwright test actualizador-ci
 import { test, expect } from '@playwright/test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -652,6 +652,8 @@ test.describe('android-preparar.mjs: icono de la notificación del recordatorio'
     fs.copyFileSync(path.join(WEB, 'scripts', 'android-enlaces.mjs'), path.join(raiz, 'web', 'scripts', 'android-enlaces.mjs'));
     // 1.4: and the USB instruments' intent filter (android-usb.mjs, from recursos-android/xml/epa_usb.xml)
     fs.copyFileSync(path.join(WEB, 'scripts', 'android-usb.mjs'), path.join(raiz, 'web', 'scripts', 'android-usb.mjs'));
+    // 2.3: and the predictive back gesture into the manifest (android-atras.mjs)
+    fs.copyFileSync(path.join(WEB, 'scripts', 'android-atras.mjs'), path.join(raiz, 'web', 'scripts', 'android-atras.mjs'));
     fs.cpSync(path.join(RAIZ, 'src-tauri', 'icons', 'android'), path.join(raiz, 'src-tauri', 'icons', 'android'), { recursive: true });
     fs.copyFileSync(path.join(RAIZ, 'src-tauri', 'tauri.conf.json'), path.join(raiz, 'src-tauri', 'tauri.conf.json'));
     if (conRecursos) fs.cpSync(path.join(RAIZ, 'src-tauri', 'recursos-android'), path.join(raiz, 'src-tauri', 'recursos-android'), { recursive: true });

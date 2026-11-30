@@ -4,7 +4,7 @@
 //     device appears on the bus — the FNIRSI leaves it and comes back at every change of mode —, and its dialog has
 //     no «always» box; with it, once the reader ticks that box, the permission holds for that device.
 //   - The Kotlin plugins and the device filter name the same USB ids.
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-plataformas-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-plataformas-unidad.spec.ts
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,8 +55,8 @@ test('Android: la actividad declara USB_DEVICE_ATTACHED con el filtro, sin tocar
   const actividad = /<activity\b[\s\S]*?<\/activity>/.exec(una)![0];
   expect(actividad).toContain('<action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />');
   expect(actividad).toContain('<meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/epa_usb" />');
-  // the links' filter is still there, and the launcher's
-  expect((una.match(/<intent-filter/g) ?? []).length).toBe(3);
+  // the links' filters are still there (2.3: two, hosts «leccion» and «abrir» of tauri.conf.json), and the launcher's
+  expect((una.match(/<intent-filter/g) ?? []).length).toBe(4);
   expect(actividad).toContain('<data android:scheme="epa" />');
   // only the block was added
   const sin = una.replace(new RegExp(`\\s*${marca.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\S]*?${marca.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '');

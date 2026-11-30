@@ -4,7 +4,7 @@
 // reaches the device; and no code of the app builds such a read any more (before, the connection read the
 // generator's settings at 0x20000F50, the oscilloscope's state at 0x200000F8 and its measurements at 0x20000208).
 // No browser nor server:
-//   EPA_SIN_SERVIDOR=1 npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-webhid-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-webhid-unidad.spec.ts
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

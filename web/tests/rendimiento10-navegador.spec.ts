@@ -4,7 +4,7 @@
 // must work: before 1.0 the failed start was kept and every later simulation failed until a reload); a lazy chunk that
 // does not arrive (stale copy after an update: «Recargar la página»); a page that died while in use found at the next
 // start, with the notice, «Ver el informe», «Copiar el informe» and «Borrar»; no token in the report.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.rendimiento10.config.ts tests/rendimiento10-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=rendimiento10 npx playwright test tests/rendimiento10-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 
 interface Entrada {

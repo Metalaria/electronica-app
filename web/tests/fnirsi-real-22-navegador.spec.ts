@@ -6,7 +6,7 @@
 // the negative duty not shown; while byte 47 (the AUTO key's step) is not 0, only «El FNIRSI está ajustándose (AUTO)»;
 // the trigger channel and mode next to the edge; CH2's coupling where CH1's is told; the generator's added entries only
 // as many as the identification says.
-//   npx playwright test -c playwright.fnirsi-real.config.ts tests/fnirsi-real-22-navegador.spec.ts
+//   EPA_GRUPO=fnirsi-real npx playwright test tests/fnirsi-real-22-navegador.spec.ts
 import { test, expect, type Page } from '@playwright/test';
 import { axe, limpio, sinHallazgos } from './accesibilidad10-comun';
 import { MEMORIA, REGISTRO_CH1, REGISTRO_PAR_CH1, REGISTRO_PAR_CH2 } from './fnirsi-real-datos.ts';

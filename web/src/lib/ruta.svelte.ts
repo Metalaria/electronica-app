@@ -34,6 +34,8 @@
 //          #/etapas[/<parte>[/<n>]]  1.1 projects by stages (componentes/proyectos11): the four projects, one, a stage
 //          #epa://leccion/<parte>/<label>  1.1: a deep link of the book's QR codes (lib/enlaces.ts), replaced by
 //                                #/leccion/<parte>/<label> (also #/epa://…; invalid → #/leccion, «no encontrada»)
+//          #/abrir[/<label>]     2.3: a label of the book's QR codes (epa://abrir/<label>, lib/etiquetas-libro.ts),
+//                                replaced by its route once the references are loaded (componentes/enlaces)
 //
 // Each history entry remembers its scroll position (history.state.y), so «Atrás» (the button,
 // the browser or the Android back button) returns exactly where the reader was. Overlays
@@ -45,7 +47,7 @@ import { miga, migaAccion, rutaSegura } from './informe-fallos';
 import { rutaDeHashEnlace } from './enlaces';
 import { destinoRetirado } from './datos';
 
-export type Vista = 'inicio' | 'parte' | 'glosario' | 'marcadores' | 'simulador' | 'componentes' | 'conceptos' | 'consolas' | 'instrumentos' | 'fm7303' | 'repaso' | 'ejercicios' | 'calculadoras' | 'proyectos' | 'sincronizacion' | 'diagnostico' | 'leccion' | 'cursos' | 'progreso' | 'practicar' | 'problema' | 'docente' | 'guia' | 'etapas';
+export type Vista = 'inicio' | 'parte' | 'glosario' | 'marcadores' | 'simulador' | 'componentes' | 'conceptos' | 'consolas' | 'instrumentos' | 'fm7303' | 'repaso' | 'ejercicios' | 'calculadoras' | 'proyectos' | 'sincronizacion' | 'diagnostico' | 'leccion' | 'cursos' | 'progreso' | 'practicar' | 'problema' | 'docente' | 'guia' | 'etapas' | 'abrir';
 
 export interface AnclaLectura {
   /** Index of the top-level block at the top of the screen. */
@@ -176,6 +178,11 @@ function leer(): void {
   } else if (a === 'etapas') {
     // 1.1: the projects by stages; «<parte>[/<n>]» in ruta.ancla (componentes/proyectos11)
     ruta.vista = 'etapas';
+    ruta.parte = '';
+    ruta.ancla = b;
+  } else if (a === 'abrir') {
+    // 2.3: a book label to resolve (componentes/enlaces/AbrirEtiqueta.svelte replaces this entry with its route)
+    ruta.vista = 'abrir';
     ruta.parte = '';
     ruta.ancla = b;
   } else if (a === 'guia') {

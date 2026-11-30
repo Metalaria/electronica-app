@@ -1,6 +1,6 @@
 // Synchronisation through a private GitHub repository and the «Hay una versión nueva» notice.
 // GitHub is never contacted: every request to api.github.com goes to FakeGitHub through route().
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test -c playwright.sincronizacion.config.ts sincronizacion
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers EPA_GRUPO=sincronizacion npx playwright test sincronizacion
 import { test, expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -12,7 +12,7 @@
 // Fixed (0.12 fix round 2): both confirmations use the app's own dialog (src/lib/confirmar.ts, role=alertdialog), so
 // the injected window.confirm is never called. Adapted: the reader answers «Cancelar» in that dialog (and Escape),
 // the breadboard stays, and only its «Borrar» deletes it; no native dialog and no plugin:dialog call at all.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision12q.config.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision12q npx playwright test
 import { test, expect, type Browser } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';

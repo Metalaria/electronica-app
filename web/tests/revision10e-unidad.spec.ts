@@ -1,7 +1,7 @@
 // Review 10e (1.0 exercises: checking, «Resolver paso a paso», «Teoría que se mueve», «Practicar con otros valores»):
 // findings that need neither a browser nor a server. Each test FAILS on the reviewed tree and states the expected
 // behaviour.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision10e.config.ts tests/revision10e-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=revision10e npx playwright test tests/revision10e-unidad.spec.ts
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

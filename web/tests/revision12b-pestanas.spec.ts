@@ -11,7 +11,7 @@
 //          the three-way sum of `unirAportesPestanas` counts this tab's own step twice).
 // Each of 12b·1–4 fails on the 0.12 working tree of 7ca94e4 as reviewed; with the three changes described in the
 // review 12b report (a scratch copy) all pass.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.revision12b.config.ts tests/revision12b-pestanas.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/revision12b-pestanas.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import { RETRASO_TREGUA } from '../src/lib/sincronizacion/tregua';
 

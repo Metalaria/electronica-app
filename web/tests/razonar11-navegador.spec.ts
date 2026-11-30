@@ -2,7 +2,7 @@
 // only — a wrong pick shows «Por qué no …» with the curated explanation, the right ones «Del libro» — and gives the XP
 // of the self-checked rules; a self-assessed problem answered «Sí» with its solution on show (as problems open) gives
 // none (regression: it used to give 15 XP without `verSolucion`); axe (contrast included) in light and dark, 360 px.
-//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.razonar11.config.ts tests/razonar11-navegador.spec.ts
+//   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=razonar11 npx playwright test tests/razonar11-navegador.spec.ts
 import { expect, test, type Page } from '@playwright/test';
 import { axe as axeComun } from './accesibilidad10-comun';
 

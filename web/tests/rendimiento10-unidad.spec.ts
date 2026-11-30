@@ -2,7 +2,7 @@
 // repetitions counted, rate limit, redaction of tokens / user text / paths, no loop when reporting fails or a listener
 // reports again, a broken stored value), the WOFF → sfnt conversion of the PDF fonts (same glyphs, same PDF bytes,
 // fontkit no longer reads a WOFF) and the PDF's time with a generous bound.
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.rendimiento10.config.ts tests/rendimiento10-unidad.spec.ts
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=rendimiento10 npx playwright test tests/rendimiento10-unidad.spec.ts
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';

@@ -1,7 +1,7 @@
 // QA 1.0 (findings 2 and 3): what a challenge («reto») or a fault case («avería») shows of a book figure. The crop
 // used to add a margin that took in pieces of the book's notes («ma», «de l», «I₁ =», «Co») and, at sec 0.2, the
 // challenge's own answer; a fault case showed the healthy circuit's readings (1,52 V, 3,34 V…). Node only:
-//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test -c playwright.brilliant10.config.ts \
+//   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=brilliant10 npx playwright test \
 //     tests/brilliant10-encuadre.spec.ts --workers=1
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
