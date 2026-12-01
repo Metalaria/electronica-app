@@ -34,6 +34,10 @@ export const MULTIMETRO: Record<string, string> = {
   diodoLed: '90000138b9a603005aa500fa0f0a8a00020000fa0e01000013050000000204ffd9cee73f030001010100a50b0000000000000000000000000000c07f0000c07f',
   acvMano: '900001385bf904005aa5a59d4fce0f00020000310d01000013050000000102ff00d012450300020101003100000000000000000000000000295c27406900a73f',
   capacidadPunto: '900001384c1a01005aa5040000102010000000ee0a01000013050000000406ff1283403e030301000500a50b000000000000000000000000f6289242f6281242',
+  // 2.3.2: Auto measuring direct voltage (1.5051 V) with the event's function word saying AC V (0x0d) and a stale
+  // 3243 Hz in the state (Metalaria/fnirsi-2c53t-link, sessions/2026-11-30_acv_pairs/automatic_400hz.txt; the
+  // frame, the word and the state as logged there, the header and the tick as in the other frames here).
+  autoContinuaPalabraAcv: '9000013800000000' + '5aa5cee7cb070a0082000127' + '0d010000' + 'e3060000000001011ea7c03f040001010100ab0c0000000000000000000000000000c07f0000c07f',
   // HOLD on, direct voltage with the probes apart: the frame goes on (0.0003 V) while the instrument's screen, and
   // the firmware's state, stay at the -0.0005 V of the moment the key was pressed. And the frame after HOLD is off.
   holdActivo: '90000138310d07005aa5e6ebeb8b0f00820000fb0c01000013050000000101ff6f1203ba040001010100000001000000000000000000000033330942383303c0',

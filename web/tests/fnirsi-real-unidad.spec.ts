@@ -264,6 +264,14 @@ test('la frecuencia que enseña la pantalla en tensión alterna', () => {
   for (const caso of ['pila9V', 'acmACero', 'acACero', 'capacidadMicro', 'diodoLed']) expect([caso, lectura(caso).frecuencia]).toEqual([caso, null]);
 });
 
+test('Auto midiendo continua con la palabra de función de AC V: manda el estado (2.3.2)', () => {
+  const l = lectura('autoContinuaPalabraAcv');
+  expect(l.pantalla.texto).toBe('1.5051');
+  expect([l.funcion, l.pantalla.ac, l.pantalla.dc, l.frecuencia, l.fiable]).toEqual(['vdc', false, true, null, true]);
+  expect(l.menu).toEqual({ entrada: 0, funcion: 1, variante: 1 });
+  expect(textoPantalla(l.pantalla)).toBe('1,5051 V ⎓');
+});
+
 test('solo las tramas de pantalla se decodifican', () => {
   const r = deHex(MULTIMETRO.pila9V!);
   expect(esTramaMultimetro(r)).toBe(true);

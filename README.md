@@ -2507,10 +2507,25 @@ trama: VFD (byte 2, `0x40`), REC (byte 1, `0x02`) y CREST (byte 1, `0x04`), y en
 - una pantalla secundaria que marca «0.L» es OL, como ya lo era la principal (en la captura, el primer paquete con el
   selector en A mA).
 
-Sin establecer en la captura, y sin leer: los bits `0x10` y `0x20` del byte 2, el byte 20 (`0xff` en Ω y continuidad
-con las puntas separadas) y el modo de 500 000 cuentas (mantener Δ un segundo no cambió nada en la trama). Pruebas:
+Sin establecer en la captura, y sin leer: los bits `0x10` y `0x20` del byte 2 y el byte 20 (`0xff` en Ω y
+continuidad con las puntas separadas, y en Ω entre dos puntos sin unir; `0xef` en V continua sola con 5 V). Pruebas:
 `tests/brymen231-unidad.spec.ts` (los 450 paquetes; en `pruebas:rapidas`), `taller21-navegador` y
 `lecciones11-instrumento-unidad`.
+
+2.3.2, con el segundo registro de la misma tarde (`bm869s_doubts.txt`, copiado en `web/tests/brymen231/`; prueba
+`tests/brymen232-unidad.spec.ts`): el modo de 500 000 cuentas pone un sexto dígito en la principal (en el byte 8) sin
+ningún bit que lo marque, y solo en V continua sin secundaria, como dice el manual y como ya hacía el simulado; la app
+lo lee sin cambios. RANGE en temperatura recorre los cuatro modos desde el que tenía la posición, y la continuidad con
+las puntas al aire da `0.L` con OL.
+
+### El FNIRSI real en Automático (2.3.2)
+
+En una captura del dueño (`Metalaria/fnirsi-2c53t-link`, `sessions/2026-11-30_acv_pairs/automatic_400hz.txt`) el
+2C53T estaba en Automático midiendo continua (estado: byte 5 = 0, byte 6 = 1; pantalla 1,5051 V) y la palabra de
+función de sus tramas decía AC V, con una frecuencia vieja de 3243 Hz. La app lo daba por tensión alterna con esa
+frecuencia. Ahora (`lib/fnirsi-real/multimetro.ts`), cuando la palabra nombra una función de medida y el estado otra,
+manda el estado; la frecuencia solo se da en AC V con el byte 6 del estado a 2, como hace `fnlink.py`. Prueba:
+`fnirsi-real-unidad`, con esa trama.
 
 ### Paratexto del libro (`contenido/paratexto/`)
 

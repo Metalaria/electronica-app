@@ -23,7 +23,15 @@
 //      0x04 «−» (registro 30-11: RANGE goes 0x02, 0x08, 0x02 with T2 on the secondary, 0x0e with T2 on the secondary,
 //      the manual's order T1, T2, T1 +T2, T1−T2 +T2, p. 8)
 //   Not established (registro 30-11): byte 2 bits 0x10 and 0x20, and byte 20 (0xff in Ω and continuity with the
-//   leads apart, 0 in every other packet); the decoder reads none of them.
+//   leads apart, 0 in every other packet of that log); the decoder reads none of them. 2.3.2, the owner's later logs
+//   of the same day (sessions/2026-11-30_brymen/bm869s_doubts.txt and sessions/2026-11-30_two_meters): byte 20 is
+//   also 0xff in Ω between two points joined by nothing (the main display then has a point and no digit, «.»: read
+//   as no number, not as OL, since what that state means is not established), and 0xef in DC volts alone with 5 V
+//   applied (0 with the leads apart there).
+//   500 000 counts (2.3.2, bm869s_doubts.txt step D04): DC volts alone, the triangle held over a second; the main
+//   display gets a sixth digit, in byte 8 (whose bit 0 is still the V), and no other byte changes, so no bit marks the
+//   mode. With AC volts on the secondary the same key changed nothing (first log, B10 and B11), as the manual says
+//   (single-display DC voltage only).
 //   3…8: the main display's six digit cells; 3 bit 0 = Δ (REL), 8 bit 0 = V
 //   9: 0x01 µ, 0x02 m, 0x04 A, 0x08 % (4–20 mA), 0x10 minus sign, 0x20 AC, 0x40 temperature (secondary display),
 //      0x80 battery low

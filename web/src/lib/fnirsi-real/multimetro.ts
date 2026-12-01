@@ -58,6 +58,12 @@
 // They are given as read (`menu`); componentes/instrumentos/fnirsi/sigueReal.ts turns them into the drawn
 // instrument's function.
 //
+// 2.3.2 (Metalaria/fnirsi-2c53t-link, sessions/2026-11-30_acv_pairs/automatic_400hz.txt, 120 frames): in Auto
+// ([24+5] = 0) measuring DC volts ([24+6] = 1, display 1.5050 V), the event's function word ([20]) was 0x0d, the AC V
+// one, with a stale frequency in [24+18…19]. In every other log of that repository the word and [24+6] agree. So when
+// the word names a measuring function and [24+6] names another, [24+6] wins (the word «Auto» is left as it is); the
+// frequency is given only for AC V with [24+6] = 2, as fnlink.py does since.
+//
 // Not established yet: °F, and the capacitance ranges beyond nF and µF (the firmware's code for them is not known,
 // so they come out not «fiable» by themselves). A frame with any bit outside the list above is decoded as far as
 // it goes and marked not «fiable».
@@ -82,6 +88,21 @@ const FUNCIONES: Record<number, FuncionFnirsi> = {
   0x10: 'adc',
   0x15: 'aac',
   0x0a: 'capacidad',
+};
+
+/** 2.3.2: the function the firmware state says it is measuring ([24+6]); 0 (none yet) is not in the list. */
+const FUNCIONES_ESTADO: Record<number, FuncionFnirsi> = {
+  1: 'vdc',
+  2: 'vac',
+  3: 'continuidad',
+  4: 'diodo',
+  5: 'ohm',
+  6: 'capacidad',
+  7: 'temperatura',
+  8: 'madc',
+  9: 'maac',
+  10: 'adc',
+  11: 'aac',
 };
 
 /** The firmware's unit code → unit and prefix (only the ones seen on the real unit). */
@@ -225,11 +246,14 @@ export function decodificarMultimetro(informe: ArrayLike<number>): LecturaFnirsi
   if (!esTramaMultimetro(informe)) throw new Error('No es una trama de pantalla del multímetro del FNIRSI.');
   const t = Array.from({ length: 12 }, (_, k) => informe[8 + k] ?? 0);
   const texto = textoTrama(t);
-  const funcion = FUNCIONES[informe[20] ?? 0] ?? 'desconocida';
   const codigo = informe[24 + 16] ?? 0xff;
   const firmware = UNIDAD_FIRMWARE[codigo] ?? null;
   const trama = unidadDeTrama(t);
   const estado = Array.from({ length: 40 }, (_, k) => informe[24 + k] ?? 0);
+  // (2.3.2: the event word can be stale in Auto; the state's function wins when the two disagree, see the header)
+  const dePalabra = FUNCIONES[informe[20] ?? 0] ?? 'desconocida';
+  const deEstado = FUNCIONES_ESTADO[estado[6]!];
+  const funcion = deEstado && dePalabra !== 'auto' && dePalabra !== 'desconocida' ? deEstado : dePalabra;
   const hold = estado[20] === 1;
   const esperando = !hold && texto === 'Auto';
   const ol = /^\.?0\.?L$/.test(texto);
@@ -268,7 +292,7 @@ export function decodificarMultimetro(informe: ArrayLike<number>): LecturaFnirsi
     fiable: motivo === '',
     motivo,
     hold,
-    frecuencia: funcion === 'vac' ? estado[18]! | (estado[19]! << 8) : null,
+    frecuencia: funcion === 'vac' && estado[6] === 2 ? estado[18]! | (estado[19]! << 8) : null,
     tick: u32(informe, 4),
     menu: { entrada: estado[5]!, funcion: estado[6]!, variante: estado[14]! },
     crudo: hex(t),
