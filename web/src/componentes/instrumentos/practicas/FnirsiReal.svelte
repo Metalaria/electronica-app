@@ -20,6 +20,7 @@
   import AnalisisTraza from './AnalisisTraza.svelte';
   import CursoresTraza from './CursoresTraza.svelte';
   import ExtrasMultimetro from './ExtrasMultimetro.svelte';
+  import { notaCeroHz } from '../../../lib/fnirsi-real/cero-hz';
   import OndaGenerador from './OndaGenerador.svelte';
   // 2.3: «Capturar para el libro» (lib/banda-real/captura.ts)
   import CapturarLibro from './CapturarLibro.svelte';
@@ -57,6 +58,8 @@
   const trazas = $derived(c.estado === 'conectado' ? c.trazas.filter((t): t is Traza => t !== null) : []);
   /** Alternating voltage: the frequency the instrument shows above the reading. */
   const frecuencia = $derived(lectura && lectura.frecuencia !== null ? ` · ${lectura.frecuencia} Hz` : '');
+  // 2.4: what a frequency of 0 in AC volts means (lib/fnirsi-real/cero-hz.ts); the value shown stays as it is
+  const ceroHz = $derived(notaCeroHz(lectura));
   /** What the measuring streams do not carry: only the status stream (patch 3) brings it (lib/fnirsi-real/estado.ts). */
   const generador = $derived.by(() => {
     const g = c.estado === 'conectado' && (c.modo === 'generador' || c.modo === 'osciloscopio') ? c.generador : null;
@@ -268,6 +271,7 @@
           </div>
         {/if}
       </div>
+      {#if ceroHz}<p class="fr-tenue" data-nota-cero-hz>{ceroHz}</p>{/if}
       {#if noFiable && avisoListo}<p class="fr-aviso" data-aviso-fnirsi>{lectura.motivo}</p>{/if}
       {#if lectura.hold && lectura.fiable}<p class="fr-tenue" data-hold-fnirsi>HOLD: la pantalla del FNIRSI está congelada, y esta lectura con ella.</p>{/if}
       {#if comparacionMostrada}<p class="fr-comparacion" data-comparacion-fnirsi>{comparacionMostrada}</p>{/if}
