@@ -495,6 +495,8 @@ test.describe('actualizador.mjs en los trabajos de compilación', () => {
     for (const t of ['windows', 'macos', 'android', 'publicar']) expect(trabajo(t), t).not.toMatch(/environment:|TAURI_SIGNING/);
     // 2.4: the quick tests run first, with no secret and no write token, and no build starts unless they pass
     expect(trabajo('pruebas')).toContain('run: npm run pruebas:rapidas');
+    // on an Ubuntu that Playwright 1.56 supports (ubuntu-latest is 26.04, which it does not)
+    expect(trabajo('pruebas')).toContain('runs-on: ubuntu-24.04');
     expect(trabajo('pruebas')).not.toMatch(/environment:|secrets\.|contents: write/);
     expect(trabajo('borrador')).toContain('needs: pruebas');
     for (const t of ['windows', 'macos', 'android']) {
