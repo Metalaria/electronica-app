@@ -194,7 +194,9 @@ test('a 360 px no hay desplazamiento horizontal; enlaces desde el capítulo, la 
   const p2 = await browser.newPage();
   await limpio(p2, 'claro');
   await p2.goto('/#/cap22/sec-22.5');
-  await expect(p2.locator('[data-laboratorio-enlace]').first()).toHaveAttribute('href', '#/instrumentos/laboratorio/5', { timeout: 60_000 });
+  // (2.4: not the first link of the page: on a cold start the reader may render the chapter from its beginning, with
+  // practices 1 and 3 above; found flaky by the CI-like run of the quick tests)
+  await expect(p2.locator('[data-laboratorio-enlace][href="#/instrumentos/laboratorio/5"]').first()).toBeVisible({ timeout: 60_000 });
   await p2.goto('/#/instrumentos');
   await expect(p2.locator('[data-laboratorio-enlace="12"]')).toHaveAttribute('href', '#/instrumentos/laboratorio/12');
   await p2.goto('/#/cursos/taller');
