@@ -1,8 +1,12 @@
 // The oscilloscope of the FNIRSI 2C53T as a model: acquisition with its real limits.
 //
-//   memory       1 000 points spread over the 12 horizontal divisions: the real sample rate is
-//                1 000 / (12 · s/div), at most 250 MS/s. Below 2 · f the signal aliases (section 21.20).
-//                (Faster than 4 µs/div the screen shows the sin(x)/x reconstruction, i.e. the analog waveform.)
+//   memory       2.4: 25 samples per horizontal division, 300 across the 12 divisions of the screen, as the real
+//                unit's records have them (lib/fnirsi-real/osciloscopio.ts; checked on the owner's unit from 1 µs to
+//                20 ms per division). The trace is sampled once every (s/div)/25, so a signal above half that rate
+//                aliases here as the book shows (section 21.20, appendix L). Whether the real converter samples at
+//                that same rate is not established: the book says it conditionally («si el convertidor muestrea a ese
+//                ritmo»), and so does this model; below 1 µs per division the real unit cannot have 25 real samples a
+//                division and what it draws there was not checked. Before 2.4 this model took 1 000 points.
 //   bandwidth    50 MHz (×10) or 6 MHz (×1 probe): already in the simulated waveform (montaje.ts).
 //   vertical     8 bits over the 8 divisions of the screen: 32 levels per division; what leaves the screen
 //                is clipped (and the measurements are wrong without warning, as in the book).
@@ -14,8 +18,10 @@
 
 import { fft, gauss, interpolar, type Serie } from './senal.ts';
 
-export const MUESTRAS = 1000;
 export const DIV_H = 12;
+/** Samples per horizontal division of the trace (the real unit's records: 25). */
+export const MUESTRAS_DIV = 25;
+export const MUESTRAS = DIV_H * MUESTRAS_DIV;
 export const DIV_V = 8;
 /** Trace levels per vertical division: 25 on the real 2C53T (2.3: the owner's records, 25 counts a division). */
 export const NIVELES_DIV = 25;
@@ -265,7 +271,7 @@ export interface Espectro {
   df: number;
 }
 
-/** Spectrum of the 1 000 points of a capture (Hann window, zero-padded to 1 024). */
+/** Spectrum of the points of a capture (300 since 2.4; Hann window, zero-padded to 1 024). */
 export function espectro(y: Float64Array, dt: number): Espectro {
   const N = 1024;
   const re = new Float64Array(N);
