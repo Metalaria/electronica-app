@@ -32,6 +32,7 @@ import construir                     # noqa: E402
 sys.dont_write_bytecode = False
 
 import typst_parser                  # noqa: E402
+import banco_typ                     # noqa: E402
 import convertir                     # noqa: E402
 import ecuaciones                    # noqa: E402
 import figuras                       # noqa: E402
@@ -48,6 +49,7 @@ import pasos                         # noqa: E402
 import proyectos_kicad               # noqa: E402
 import glosario_imagenes             # noqa: E402
 import ampliaciones                  # noqa: E402
+import banco_referencia              # noqa: E402
 
 ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
 
@@ -157,6 +159,7 @@ def main():
     ecs = ecuaciones.Registro(os.path.join(OUT, 'ec'), CACHE, style, fuentes.FONTS, nums)
     figs = figuras.Registro(V3, OUT, CACHE)
     libro = convertir.Libro(ecs, figs)
+    BANCO = banco_typ.cargar(V3)
 
     # chapter numbers follow libro/orden.json (chapters from 0, appendices from A)
     caps = [f for f in load_json(os.path.join(LIB, 'orden.json')) if f.startswith('cap')]
@@ -168,6 +171,8 @@ def main():
         kind = part_kind(stem)
         num = str(caps.index(f)) if kind == 'capitulo' else (chr(ord('A') + aps.index(f)) if kind == 'apendice' else None)
         text = open(os.path.join(LIB, f), encoding='utf-8').read()
+        # 2.4: appendix M writes its reference figures through plantilla/banco.typ; written out here (banco_typ.py)
+        text = banco_typ.expandir(text, BANCO)
         if f == 'glosario.typ':
             # 4.1: 29 entries follow the previous one without a blank line (the sorting of the integration dropped
             # it), so Typst — and the converter — run them into the previous entry's paragraph; each entry is its
@@ -287,6 +292,7 @@ def main():
     ok = ejercicios.main([]) == 0 and ok  # self-checking exercises and problems: ejercicios.json (needs partes/)
     ok = pasos.main([]) == 0 and ok   # 1.0 guided steps reviewed by hand: pasos.json (needs ejercicios.json)
     ok = glosario_imagenes.main([]) == 0 and ok  # glossary symbols and 3D models: glosario-imagenes.json
+    ok = banco_referencia.main() == 0 and ok  # 2.4: appendix M's reference figures: banco-referencia.json
     ok = practica() and ok            # 0.10 «Aprender haciendo»: libro/practica/ (needs all of the above)
     ok = miniaturas() and ok           # 0.10 list thumbnails: web/public/miniaturas/ (needs spice.json, ejercicios.json)
     ok = proporciones() and ok         # 0.12: size of each netlist's drawing (needs spice.json and the figures' data)

@@ -121,6 +121,16 @@ the model's defaults. The mapping is a curated table by exact term (`CURADO`, wh
 rules on the term's name (`REGLAS`); nothing is guessed from definitions. Unknown keys fail the script and are
 skipped by the app.
 
+### `banco-referencia.json` (2.4)
+
+The author's reference figures of appendix M (the bench practices), copied as it is from the book's
+`Fuentes/datos/banco-referencia.json` by `contenido/banco_referencia.py` (run by `generar.py`), after a check. Format
+`epa-banco-referencia-1` (owned by the book): `cifras` {id → {valor (text, «.» decimal point), hasta?, unidad, que,
+fecha (AAAA-MM-DD, two joined by «/», or null for a manual), fuente[], seccion, practica, figura?}}, `tablas` {id →
+{titulo, columnas[], filas[][], fecha, fuente[], seccion, practica}}, `secciones`, `practicas` {pracM-N → {n, titulo,
+ensena, fecha, fuente[], cifras[], tablas[], no_comprobado[]}}. Read by `web/src/lib/banco24/referencia.ts`; the
+calculations take five ids (`parametros.ts` CIFRAS_MOTOR). Absent in an older content: the practices say so.
+
 ### `busqueda.json`
 `[ { "id": "sec-5.3", "parte": "cap05", "titulo": "5.3 …", "texto": "plain text of the section" } ]`
 One document per `h2` section (plus glossary entries); the app builds the index (MiniSearch). The text before

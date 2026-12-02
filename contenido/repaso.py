@@ -40,6 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import fuentes  # noqa: E402
+import banco_typ  # noqa: E402
 
 LIB = fuentes.LIB
 SRC = os.path.join(HERE, 'repaso')
@@ -106,7 +107,9 @@ def solucion_paratexto(stem, qid):
     if not os.path.exists(ruta):
         return None
     with open(ruta, encoding='utf-8') as f:
-        m = re.search(r'\("' + re.escape(qid) + r'", \[(.*?)\], \[(.*?)\], "', f.read())
+        # 2.4: the figures of appendix M come from banco-referencia.json (banco_typ.py)
+        texto = banco_typ.expandir(f.read(), banco_typ.cargar(fuentes.FUENTES))
+    m = re.search(r'\("' + re.escape(qid) + r'", \[(.*?)\], \[(.*?)\], "', texto)
     return m and m.group(1) + ' ' + m.group(2)
 
 
@@ -202,7 +205,7 @@ def validar_parte(stem, datos, indice, refs, ids_vistos):
     if datos.get('parte') != stem:
         errores.append(f'{stem}: «parte» vale {datos.get("parte")!r}')
     fuente_path = os.path.join(LIB, stem + '.typ')
-    fuente = open(fuente_path, encoding='utf-8').read()
+    fuente = banco_typ.expandir(open(fuente_path, encoding='utf-8').read(), banco_typ.cargar(fuentes.FUENTES))
     preguntas = datos.get('preguntas')
     if not isinstance(preguntas, list):
         return errores + [f'{stem}: falta la lista «preguntas»'], None
@@ -244,7 +247,8 @@ def validar_parte(stem, datos, indice, refs, ids_vistos):
                 # 1.2: a question written for a section the book moved out of this part (4.0: the old 32.13 of cap33,
                 # «retirada»: sec-33.13, now an alias of sec-56.3) keeps its id here and cites where its topic went
                 otra = r is not None and r['parte'] != stem
-                t = (tramo_de(open(os.path.join(LIB, r['parte'] + '.typ'), encoding='utf-8').read(), ref,
+                t = (tramo_de(banco_typ.expandir(open(os.path.join(LIB, r['parte'] + '.typ'), encoding='utf-8').read(),
+                                                 banco_typ.cargar(fuentes.FUENTES)), ref,
                               indice['partes'][r['parte']]) if otra else tramo_de(fuente, ref, info))
                 cache_tramos[ref] = normalizar_typst(t, refs) if t is not None else None
             tramo = cache_tramos[ref]
