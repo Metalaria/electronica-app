@@ -8,6 +8,7 @@
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { TEXTO_VEREDICTO, csvComparaciones, porcentaje, seFalseanJuntos, type Comparacion, type FilaComparacion } from '../../../lib/registro-real/comparar';
   import { registradorReal } from '../../../lib/registro-real/registrador.svelte';
+  import { csvRegistroPairs } from '../../../lib/banco24/csv';
   import { MAXIMO_MUESTRAS, NOMBRE_INSTRUMENTO, cifra, csvRegistro, duracion, type Estadisticas, type InstrumentoReal, type Punto } from '../../../lib/registro-real/registro';
   import { CANCELADO, guardarFichero } from '../../../lib/sincronizacion/fichero';
   import { formatoSI } from '../../grafica/formato';
@@ -188,6 +189,10 @@
       {#if estado.lecturas && !estado.grabando}
         <button type="button" class="boton pequeno" onclick={() => void guardar('registro-instrumentos', csvRegistro({ brymen: n.series.brymen.muestras, fnirsi: n.series.fnirsi.muestras }, n.inicio))} data-guardar-registro>
           Guardar (CSV)
+        </button>
+        <!-- 2.4: the same record in the layout of fnlink.py's «pairs --csv» (lib/banco24/csv.ts) -->
+        <button type="button" class="boton pequeno" title="Columnas seconds,meter,kind,value,unit,si; coma entre campos y punto decimal, como «fnlink.py pairs --csv»" onclick={() => void guardar('registro-fnlink', csvRegistroPairs({ brymen: n.series.brymen.muestras, fnirsi: n.series.fnirsi.muestras }, n.inicio))} data-guardar-registro-fnlink>
+          Guardar (CSV de fnlink.py)
         </button>
         {#if confirmando}
           <span class="rr-confirmar">

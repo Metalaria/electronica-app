@@ -41,6 +41,14 @@
     {/each}
   </ol>
 
+  <!-- 2.4: the practices of the book's appendix M with the reader's real instruments -->
+  <h2>Caracterizar el banco</h2>
+  <p class="intro">
+    Las diez prácticas del apéndice M: medir su FNIRSI 2C53T y su Brymen BM869s reales antes de fiarse de ellos (barridos del generador, dos multímetros a la
+    vez, la ley de una unión), con los resultados de referencia del autor y el perfil de su banco.
+  </p>
+  <a class="boton primario" href="#/instrumentos/caracterizar" data-caracterizar-enlace>Caracterizar el banco</a>
+
   <h2>Banco libre</h2>
   <p class="intro">Cualquier netlist del simulador en el banco: elija el circuito, conecte los instrumentos y mida.</p>
   <a class="boton primario" href="#/instrumentos/libre">Abrir el banco libre</a>

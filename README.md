@@ -2527,6 +2527,72 @@ frecuencia. Ahora (`lib/fnirsi-real/multimetro.ts`), cuando la palabra nombra un
 manda el estado; la frecuencia solo se da en AC V con el byte 6 del estado a 2, como hace `fnlink.py`. Prueba:
 `fnirsi-real-unidad`, con esa trama.
 
+### Caracterizar el banco: las prácticas del apéndice M (2.4)
+
+Página nueva en Instrumentos, «Caracterizar el banco» (`#/instrumentos/caracterizar`, y `#/instrumentos/caracterizar/<n>`
+para cada práctica): las diez prácticas del apéndice M del libro (edición 4.3), que la aplicación **ejecuta** con el
+FNIRSI 2C53T real (firmware de fábrica V1.2.0 con el enlace USB; la entrada «USB Wave» del generador es del parche 6) y
+el Brymen BM869s real. Registro: `web/src/lib/banco24/practicas.ts` (1–4 en `practicas-b.ts`, 5–10 en
+`practicas-a.ts`); componentes en `web/src/componentes/banco24/`.
+
+- **Lo único que se escribe en el aparato** es la tabla de 100 muestras del generador (orden 0x04 del enlace,
+  `ConexionFnirsi.enviarOnda`), que se lee de vuelta con 0x02 dentro de la tabla. Nada más se lee ni se escribe.
+- **El motor de barridos** (`lib/banco24/motor.ts`, puro con dependencias inyectadas; `motor-real.ts` lo une a las dos
+  conexiones): comprueba antes de empezar lo que comprueba la herramienta del autor (el FNIRSI en su multímetro, en la
+  función del barrido y no en Automático; el generador en «USB Wave» —sin el flujo de estado, parche 3, lo dice la
+  primera tabla, y el barrido se para ahí—; la amplitud y la frecuencia cuando se conocen; el Brymen en su función y sin
+  HOLD/REL/MAX/MIN); reproduce la primera tabla una vez antes de contar; en cada paso escribe la tabla, comprueba que es
+  la que suena, registra los dos medidores, y se para si uno deja de enviar o cambia de función. `lib/banco24/barrido.ts`
+  descarta el principio y el final de cada paso y marca el paso en que un medidor no se queda quieto (más de 3 cuentas
+  y más del 0,1 % de su valor; umbrales de la aplicación), que queda fuera de las conclusiones. `RegistradorPareja`
+  registra los dos medidores sin escribir nada (prácticas 5, 7 y 9 a).
+- **Tablas** (`lib/banco24/generador.ts`, escritas desde su definición): niveles planos, senos del 10 al 100 %, pulsos
+  de 50, 20, 10, 5, 3, 2 y 1 muestras con el valor eficaz del seno, senos de 1 a 10 periodos. La cuenta de los pulsos
+  con una respuesta en frecuencia (DFT de la tabla, retención de orden cero, interpolación logarítmica) reproduce la
+  fila «calculado» del autor.
+- **Análisis** (`lib/banco24/analisis.ts`): recta del generador, cambios de escala del FNIRSI con su sentido, desvío
+  por escala, amplitud respecto a la tabla, pulsos, tonos y −3 dB, escalones de la escalera (4 s, se descartan 2 s y
+  1,5 s), reparto en serie, y la unión: I = (V<sub>generador</sub> − V<sub>pieza</sub>)/(R + R<sub>salida</sub>) −
+  V<sub>pieza</sub>/R<sub>Brymen</sub>, ajuste V = a·ln I + b + r·I desde 20 µA, n a 25 °C, rechazo con más de 3 mV
+  eficaces. Con los registros del Brymen del autor (`web/tests/banco24/union_*.json`, solo las lecturas del Brymen)
+  da las cifras de su fichero de referencia (BD139, 1N4148, LED y el BC547B de ida y vuelta) a 0,06 mV por década,
+  0,006 en n y 0,06 Ω en r o menos, y las mismas tensiones a 100 µA, 1 mA y 2 mA a la décima de milivoltio
+  (`tests/banco24-unidad.spec.ts`).
+- **Las cifras del autor no están escritas a mano en la aplicación.** Vienen de un solo fichero compartido con el libro,
+  `Fuentes/datos/banco-referencia.json` (esquema `epa-banco-referencia-1`), que `contenido/banco_referencia.py` (lo
+  llama `contenido/generar.py`; se puede ejecutar solo con `EPA_FUENTES=…/Fuentes python3 contenido/banco_referencia.py`)
+  comprueba y copia a `web/public/libro/banco-referencia.json`. Las fichas de las prácticas pintan sus tablas y cifras
+  con su fecha; los cálculos leen por id la recta del generador (`generador_mv_por_cuenta`, `generador_desplazamiento`),
+  su resistencia de salida (`generador_r_salida`), la entrada del Brymen (`brymen_entrada_dc`) y la tabla `tonos`
+  (`lib/banco24/parametros.ts`). Sin el fichero, la práctica lo dice y no calcula.
+- **Perfil del banco** (`lib/banco24/perfil.ts`, `perfil.svelte.ts`; clave `banco-perfil`, esquema 1, sincronizada como
+  el resto de los datos): los resultados que el usuario acepta («Guardar en el perfil del banco»): recta del generador,
+  resistencia de salida, desvío de cada escala de continua del FNIRSI respecto al Brymen, respuesta del FNIRSI en
+  alterna, resistencia de entrada en alterna y relación de entradas en continua. Uno por tipo de aparato (la aplicación
+  no lee número de serie). Se ve y se borra en la página. Lo usan las prácticas (recta, resistencia de salida y
+  respuesta, diciendo de dónde salen) y la banda de tolerancias (`BandaReal.svelte`: la lectura del FNIRSI en voltios
+  corregida con el desvío de su escala o con la respuesta a la frecuencia de su trama, y la frase que lo dice); sin
+  perfil, como hasta ahora.
+- **Enlaces del libro**: `pracM-1` … `pracM-10` (`epa://abrir/pracM-N` y la página `docs/a/`, regenerada con
+  `node web/scripts/pagina-enlaces.mjs`), código corto «P M.N».
+
+#### Los ficheros CSV (2.4)
+
+Los CSV de los barridos y registros de estas prácticas, y el botón nuevo «Guardar (CSV de fnlink.py)» del registro de
+los instrumentos reales, usan las columnas de las salidas `--csv` de `fnlink.py` (`Metalaria/fnirsi-2c53t-link`), con
+coma entre campos, punto decimal y fin de línea LF (`lib/banco24/csv.ts`). `fnlink.py` escribe esos CSV pero no los
+lee (lee sus registros de texto), así que no se le pueden pasar; se abren igual en una hoja de cálculo o un script.
+
+| Fichero | Columnas | Notas |
+|---|---|---|
+| lecturas (prácticas 5 y 9 a, registro de los instrumentos) | `seconds,meter,kind,value,unit,si` | `meter` es `2C53T` (FNIRSI) o `second` (Brymen); `kind` del FNIRSI `DC Voltage`, `AC Voltage`…, del Brymen la unidad y su naturaleza (`V DC`); `value` con los decimales de la pantalla y su prefijo en `unit`; `si` en unidades SI |
+| barridos (6, 8, 9 b) | `step,table,low,high,mean,rms,stock_volts,stock_frames,second_volts,second_packets,moving` | `table` es el nombre del paso en español; `low`…`rms`, cuentas guardadas de la tabla; `moving`: `2C53T`, `second`, `both` o vacío |
+| escalones (7) | `from_s,to_s,unit,stock,stock_frames,second,second_packets,stock_decimals,moving` | las dos últimas son de la aplicación |
+| unión (10) | `table,volts,amperes,way` | `way`: `up` o `down` |
+
+El CSV de siempre del registro («Guardar (CSV)», punto y coma y coma decimal para una hoja de cálculo en español) no
+cambia.
+
 ### Paratexto del libro (`contenido/paratexto/`)
 
 El paratexto de los capítulos (objetivos, términos clave, correspondencia con el grado, resumen, normas y lecturas,
@@ -3305,7 +3371,7 @@ fichero de datos. Quien prefiera dos tokens de permisos mínimos no puede: la ap
 | macOS | `~/Library/Application Support/es.gonzalomejias.electronica/lector.json` |
 | Android | almacenamiento interno de la aplicación (se borra al desinstalarla) |
 | Linux | `~/.local/share/es.gonzalomejias.electronica/lector.json` |
-| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza), `epa:erratas-locales` y `epa:uso-local` (2.3: las notas de «Esto está mal» y los contadores de «Uso de la app»; solo de este dispositivo, no se sincronizan ni van en las copias) y, aparte, `epa-credencial:github` (el token) |
+| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:banco-perfil` (2.4: el perfil del banco de las prácticas del apéndice M), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza), `epa:erratas-locales` y `epa:uso-local` (2.3: las notas de «Esto está mal» y los contadores de «Uso de la app»; solo de este dispositivo, no se sincronizan ni van en las copias) y, aparte, `epa-credencial:github` (el token) |
 
 El token de GitHub va en otro fichero de la misma carpeta, `credenciales.json`, para que copiar `lector.json` no
 lo lleve consigo. `lector.json` guarda además el estado de la sincronización (`sinc-*`: ajustes, última versión

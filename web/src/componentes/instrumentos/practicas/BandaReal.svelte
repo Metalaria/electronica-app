@@ -24,9 +24,14 @@
   import { TOLERANCIA_DEFECTO } from '../../../lib/banda-real/tolerancias';
   import { criterioAlineacion, pantallaAlineada, voltiosDe } from '../../../lib/banda-real/captura';
   import type { PantallaReal } from '../../../lib/brymen-real/protocolo';
+  // 2.4: the reader's bench profile (appendix M): a FNIRSI reading corrected by what his practices measured, said so
+  import { cargarPerfil, estadoPerfil } from '../../../lib/banco24/perfil.svelte';
+  import { corregirFnirsi } from '../../../lib/banco24/perfil';
 
   let { p, b, nivel = 3 }: { p: Practica; b: Banco; /** Heading level: 4 inside a lab's step card, whose title is an h3. */ nivel?: 3 | 4 } = $props();
 
+  // 2.4: the profile is read once (it is small); nothing else changes without it
+  $effect(() => void cargarPerfil().catch(() => undefined));
   $effect(() => {
     const practica = p;
     const banco = b;
@@ -79,6 +84,8 @@
   interface ComparacionValor {
     de: string;
     linea: string;
+    /** 2.4: the reading was corrected with the bench profile: the sentence that says how (else absent). */
+    perfil?: string;
     dentro: boolean;
     x: number;
     causas: Causa[];
@@ -112,7 +119,13 @@
         else if (!lf.fiable) cs.push({ aviso: lf.motivo || 'Su FNIRSI no da ahora una lectura fiable.' });
         else {
           const t = lecturaPara(m, pantallaFnirsiPara(lf, m.unidad) ?? lf.pantalla, 'Su FNIRSI');
-          if (t && 'p' in t) cs.push(comparar(m, t.p.valor!, exactitudFnirsi({ ...lf, pantalla: t.p }).incertidumbre, 'su FNIRSI', 'FNIRSI'));
+          if (t && 'p' in t) {
+            const u = exactitudFnirsi({ ...lf, pantalla: t.p }).incertidumbre;
+            // 2.4: with the bench profile, the reading corrected by what his practices measured (and said so); without
+            // it, the manufacturer's accuracy as before
+            const corr = t.p.unidad === 'V' ? corregirFnirsi(estadoPerfil.items, t.p.valor!, { ac: t.p.ac, decimales: t.p.decimales, frecuencia: lf.frecuencia }) : null;
+            cs.push(corr ? { ...comparar(m, corr.valor, u, 'su FNIRSI, corregida', 'FNIRSI'), perfil: `Lectura ${corr.texto}.` } : comparar(m, t.p.valor!, u, 'su FNIRSI', 'FNIRSI'));
+          }
           else if (t) cs.push(t);
         }
       }
@@ -286,6 +299,7 @@
           {#each cs as c, i (i)}
             {#if 'linea' in c}
               <p class:ok={c.dentro} class:mal={!c.dentro} data-linea-banda={m.id}>{c.linea}</p>
+              {#if c.perfil}<p class="perfil-banco" data-perfil-banda>{c.perfil}</p>{/if}
               {#if c.causas.length}
                 <ul class="causas" data-causas={m.id}>
                   {#each c.causas as k (k.id)}
@@ -332,6 +346,10 @@
 {/if}
 
 <style>
+  .perfil-banco {
+    font-size: 13.5px;
+    color: var(--tinta-suave);
+  }
   .banda {
     margin: 12px 0;
     padding: 10px 12px;

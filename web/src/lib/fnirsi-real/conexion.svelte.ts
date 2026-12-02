@@ -287,6 +287,25 @@ export class ConexionFnirsi {
     }
   }
 
+  /**
+   * 2.4: the table the instrument's generator is playing now, as stored (100 samples of 16 bits): its own waveform
+   * when one of its own is selected, what was sent when the entry that plays it is. Read with order 0x02 inside the
+   * table only (the same reads as the check of enviarOnda; transporte.ts lets nothing else through). Practice 4 of
+   * «Caracterizar el banco» uses it to know what each waveform's rms should be.
+   */
+  async leerTablaOnda(): Promise<number[]> {
+    if (!this.t || this.estado !== 'conectado') throw new Error('El FNIRSI no está conectado.');
+    const leida: number[] = [];
+    for (let desde = 0; desde < 2 * PUNTOS_ONDA; desde += 56) {
+      const largo = Math.min(56, 2 * PUNTOS_ONDA - desde);
+      const { secuencia, informe } = await this.preguntar(ORDEN_LEER, (sec) => peticionLeer(sec, DIR_TABLA_ONDA + desde, largo));
+      const bytes = respuestaLeer(informe, secuencia, DIR_TABLA_ONDA + desde, largo);
+      if (!bytes || bytes === 'rechazada') throw new Error('El FNIRSI no ha dejado leer la tabla de su generador.');
+      leida.push(...bytes);
+    }
+    return Array.from({ length: PUNTOS_ONDA }, (_, k) => (leida[2 * k] ?? 0) | ((leida[2 * k + 1] ?? 0) << 8));
+  }
+
   private async cerrarCallado(): Promise<void> {
     try {
       await this.t?.cerrar();

@@ -41,6 +41,8 @@ import { seguridadValida, unirSeguridad, type RegistroSeguridad } from '../apren
 import { cargarLaboratorio, guardadoLab } from '../laboratorio.svelte';
 import { registroLabValido, unirRegistrosLab, type RegistroLab } from '../laboratorio';
 import { cargarProyectos, guardadoProyectos } from '../proyectos11/estado.svelte';
+import { cargarPerfil, guardadoPerfil } from '../banco24/perfil.svelte';
+import { CLAVE_PERFIL, itemPerfilValido } from '../banco24/perfil';
 import { registroEtapaValido, unirRegistrosEtapa, type RegistroEtapa } from '../proyectos11/registro';
 
 export type Valores = Record<string, unknown>;
@@ -354,6 +356,19 @@ registrarSincronizable(
     tiempo: (v) => v.t,
     valido: registroEtapaValido,
     unir: (a, b) => unirRegistrosEtapa(a as RegistroEtapa, b as RegistroEtapa),
+  }),
+);
+
+// 2.4: the bench profile (lib/banco24/perfil.ts) — what the reader accepted of the characterisation practices of
+// appendix M, one item per result and instrument; last write wins per item. An older app keeps the store in the file
+// untouched (it does not know it).
+registrarSincronizable(
+  sincronizableGuardado(guardadoPerfil, {
+    clave: CLAVE_PERFIL,
+    nombre: 'Perfil del banco (prácticas del apéndice M)',
+    cargar: cargarPerfil,
+    tiempo: (v) => v.t,
+    valido: itemPerfilValido,
   }),
 );
 

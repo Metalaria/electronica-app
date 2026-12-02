@@ -7,7 +7,8 @@
 // Labels: fig-<…>, sec-<…>, ej-<…>, tab-<…>, prob-<…>, cap-<…>, ap-<…> are keys of refs.json (permanent: their printed
 // number is refs[label].num, never parsed out of the label; the book's alias files are folded into refs.json by the
 // content pipeline, old label → copy of the new one's entry); ejs-<x> is the exercise block of the part whose label is
-// cap-<x> or ap-<x>; prac-<n> is practice n (componentes/instrumentos/practicas/mapa.ts). Provisional ids of edition 4.0
+// cap-<x> or ap-<x>; prac-<n> is practice n (componentes/instrumentos/practicas/mapa.ts); 2.4: pracM-<n> (1 … 10) is
+// practice M.n of appendix M, «Caracterizar el banco» (#/instrumentos/caracterizar/<n>; printed code «P M.n»). Provisional ids of edition 4.0
 // (sec-new-automatas.3) are renamed as everywhere else (renombrar41). Pure: the tests run it in Node.
 
 import { renombrar41 } from './esquemas';
@@ -34,7 +35,7 @@ export interface Destino {
 /** Longer than any real label (the longest refs.json key has 27 characters). */
 export const LARGO_ETIQUETA = 60;
 
-const ETIQUETA = /^(fig|sec|ej|ejs|prac|tab|prob|cap|ap)-[a-z0-9][a-z0-9.-]*$/;
+const ETIQUETA = /^(fig|sec|ej|ejs|prac|pracm|tab|prob|cap|ap)-[a-z0-9][a-z0-9.-]*$/;
 
 /**
  * A label in lower case (as it is compared), or null when it cannot be one: only the known kinds, [a-z0-9.-], no «..»,
@@ -132,6 +133,13 @@ export function resolverEtiqueta(texto: unknown, refs: Refs | null | undefined, 
   const label = normalizarEtiqueta(texto);
   if (!label || !refs) return null;
   const ix = indices(refs);
+  // 2.4: the ten practices of appendix M (lib/banco24/practicas.ts), whether or not this content has the appendix yet
+  const pm = /^pracm-(10|[1-9])$/.exec(label);
+  if (pm) {
+    const n = Number(pm[1]);
+    const r = refs[ix.claves.get(label) ?? ''];
+    return { label: `pracM-${n}`, tipo: 'practica', parte: r?.parte ?? '', num: `M.${n}`, ruta: `#/instrumentos/caracterizar/${n}`, codigo: `P M.${n}` };
+  }
   const m = /^(ejs|prac)-(.+)$/.exec(label);
   if (m?.[1] === 'prac') {
     if (!/^[1-9]\d{0,2}$/.test(m[2]!)) return null;
@@ -175,7 +183,8 @@ export function leerCodigoCorto(q: string): CodigoCorto | null {
   const letra = m[1]!.toUpperCase() as CodigoCorto['letra'];
   const num = m[2]!.replace(/,/g, '.').toUpperCase();
   const partes = num.split('.');
-  if (letra === 'P') return /^[1-9]\d{0,2}$/.test(num) ? { letra, num } : null;
+  // (2.4: «P M.3», practice 3 of appendix M)
+  if (letra === 'P') return /^[1-9]\d{0,2}$/.test(num) || /^M\.(10|[1-9])$/.test(num) ? { letra, num } : null;
   // chapter: digits; appendix: one letter
   if (!/^(\d{1,2}|[A-Z])$/.test(partes[0]!)) return null;
   if (partes.slice(1).some((p) => !/^(\d{1,3}|[A-Z])$/.test(p))) return null;
@@ -188,7 +197,7 @@ export function leerCodigoCorto(q: string): CodigoCorto | null {
 /** Where a short code leads in this edition, or null. */
 export function resolverCodigo(c: CodigoCorto, refs: Refs | null | undefined, practicas: Readonly<Record<string, number>>): Destino | null {
   if (!refs) return null;
-  if (c.letra === 'P') return resolverEtiqueta(`prac-${c.num}`, refs, practicas);
+  if (c.letra === 'P') return resolverEtiqueta(c.num.startsWith('M.') ? `pracM-${c.num.slice(2)}` : `prac-${c.num}`, refs, practicas);
   const ix = indices(refs);
   if (c.letra === 'E' && !c.num.includes('.')) {
     const clave = ix.porNumero.get(`cap ${c.num}`) ?? ix.porNumero.get(`ap ${c.num}`);

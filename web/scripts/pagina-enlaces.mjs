@@ -46,6 +46,8 @@ export function tablaCodigos(refs, practicas) {
     }
   }
   for (const n of Object.values(practicas)) t[`prac-${n}`] = `P ${n}`;
+  // 2.4: the ten practices of appendix M (pracM-<n>, «Caracterizar el banco»), as lib/etiquetas-libro.ts resolves them
+  for (let n = 1; n <= 10; n++) t[`pracm-${n}`] = `P M.${n}`;
   return t;
 }
 

@@ -25,6 +25,10 @@
 # Every `uses:` is pinned to a full commit SHA with the tag as a comment (README, «Acciones fijadas por SHA»).
 # The generated book content (web/public/libro/) is versioned in the repository because it cannot
 # be regenerated here (it needs the book sources, fonts and photos).
+# 2.4: the job «pruebas» runs the quick test set (npm run pruebas:rapidas, about ten minutes on Chromium) first, and
+# no installer is built unless it passes: a release with a failing test stops here instead of after the builds. The
+# book checks skip themselves without the book sources (EPA_FUENTES points nowhere). There is no switch to skip it:
+# «firmar» and «publicar» run only when every job before them succeeded, so a skipped «pruebas» would stop them too.
 name: Compilar
 
 on:
@@ -54,8 +58,42 @@ defaults:
     shell: bash
 
 jobs:
+  pruebas:
+    name: Pruebas rápidas
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout (the whole history, one test looks for an old commit)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci --ignore-scripts
+
+      - name: Install the test browser (Chromium only, every test project uses it)
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Quick test set
+        working-directory: web
+        env:
+          # no book sources here: the checks that need them skip themselves
+          EPA_FUENTES: /nonexistent
+        run: npm run pruebas:rapidas
+
   borrador:
     name: Preparar la release
+    needs: pruebas
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -103,9 +141,9 @@ jobs:
 
   windows:
     name: Windows (.exe y .msi)
-    needs: borrador
-    # borrador is skipped outside tags: build anyway, unless it failed
-    if: ${{ !cancelled() && needs.borrador.result != 'failure' }}
+    needs: [pruebas, borrador]
+    # borrador is skipped outside tags: build anyway, unless it failed; never when the quick tests failed
+    if: ${{ !cancelled() && needs.pruebas.result == 'success' && needs.borrador.result != 'failure' }}
     runs-on: windows-latest
     permissions:
       contents: write
@@ -231,8 +269,8 @@ jobs:
 
   macos:
     name: macOS (.dmg universal)
-    needs: borrador
-    if: ${{ !cancelled() && needs.borrador.result != 'failure' }}
+    needs: [pruebas, borrador]
+    if: ${{ !cancelled() && needs.pruebas.result == 'success' && needs.borrador.result != 'failure' }}
     runs-on: macos-latest
     permissions:
       contents: write
@@ -375,8 +413,8 @@ jobs:
 
   android:
     name: Android (.apk firmado)
-    needs: borrador
-    if: ${{ !cancelled() && needs.borrador.result != 'failure' }}
+    needs: [pruebas, borrador]
+    if: ${{ !cancelled() && needs.pruebas.result == 'success' && needs.borrador.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

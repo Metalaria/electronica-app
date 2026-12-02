@@ -6,6 +6,8 @@
   //   #/instrumentos/circuito/<parte>/<nombre>   a netlist of the simulator's catalogue on the bench
   //   #/instrumentos/libre                the free bench (choose any netlist)
   //   #/instrumentos/montaje/<n>          2.3: practice n built on the owner's real breadboard (practicas/MontajeReal.svelte)
+  //   #/instrumentos/caracterizar[/<n>]   2.4: «Caracterizar el banco», the practices of the book's appendix M
+  //                                       (componentes/banco24/CaracterizarBanco.svelte)
   // Loaded on demand from App.svelte.
   import { ruta } from '../../lib/ruta.svelte';
   import Portada from './Portada.svelte';
@@ -16,6 +18,10 @@
 
 {#if !ruta.ancla}
   <Portada />
+{:else if partes[0] === 'caracterizar'}
+  {#await import('../banco24/CaracterizarBanco.svelte') then C}
+    {#key ruta.ancla}<C.default n={partes[1] ? Number(partes[1]) : null} />{/key}
+  {/await}
 {:else if partes[0] === 'montaje'}
   {#await import('./practicas/MontajeReal.svelte') then M}
     {#key ruta.ancla}<M.default n={Number(partes[1])} />{/key}

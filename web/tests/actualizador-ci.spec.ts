@@ -493,6 +493,14 @@ test.describe('actualizador.mjs en los trabajos de compilación', () => {
     const trabajos = flujo.split(/\n(?=  [a-z]+:\n)/);
     const trabajo = (n: string) => trabajos.find((t) => t.startsWith(`  ${n}:`))!;
     for (const t of ['windows', 'macos', 'android', 'publicar']) expect(trabajo(t), t).not.toMatch(/environment:|TAURI_SIGNING/);
+    // 2.4: the quick tests run first, with no secret and no write token, and no build starts unless they pass
+    expect(trabajo('pruebas')).toContain('run: npm run pruebas:rapidas');
+    expect(trabajo('pruebas')).not.toMatch(/environment:|secrets\.|contents: write/);
+    expect(trabajo('borrador')).toContain('needs: pruebas');
+    for (const t of ['windows', 'macos', 'android']) {
+      expect(trabajo(t), t).toContain('needs: [pruebas, borrador]');
+      expect(trabajo(t), t).toContain("needs.pruebas.result == 'success'");
+    }
     // after every job that runs third-party code with a write token (android included)
     expect(trabajo('firmar')).toContain('needs: [borrador, windows, macos, android]');
     // the hashes of what the build jobs uploaded travel as job outputs and are checked before signing
@@ -509,7 +517,8 @@ test.describe('actualizador.mjs en los trabajos de compilación', () => {
     expect(trabajo('firmar')).toContain('actualizador.mjs cli --lock web/package-lock.json');
     expect(trabajo('firmar')).not.toMatch(/npm ci|npm run/);
     // the build jobs install without scripts and make no updater signature
-    expect((flujo.match(/run: npm ci --ignore-scripts$/gm) ?? []).length).toBe(3);
+    // (2.4: and the job «pruebas», which runs the quick tests before any build)
+    expect((flujo.match(/run: npm ci --ignore-scripts$/gm) ?? []).length).toBe(4);
     expect(flujo).not.toMatch(/^\s+run: npm ci$/m);
     expect(flujo).not.toContain('createUpdaterArtifacts":');
     // every bundle retry starts from the pristine binary (the bundler patches the bundle type in place)

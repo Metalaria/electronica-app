@@ -80,6 +80,8 @@ const ES = { locale: 'es-ES' };
 export const GRUPOS: Grupo[] = [
   { id: 'accesibilidad10', ficheros: /accesibilidad10.*\.spec\.ts/, timeout: 1_800_000, dispositivos: [['escritorio', ESCRITORIO], ['telefono', TELEFONO_360]] },
   { id: 'banco23', ficheros: /banco23.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
+  // 2.4: «Caracterizar el banco» (appendix M): app24a's banco24-*, app24b's banco24b-*; desktop and the owner's phone
+  { id: 'banco24', ficheros: /banco24.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'brilliant10', ficheros: /brilliant10.*\.spec\.ts/, timeout: 240_000 },
   { id: 'brymen13', ficheros: /brymen1(3|41).*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'contenido14', ficheros: /contenido14.*\.spec\.ts/, timeout: 180_000, dispositivos: [['telefono', PIXEL], ['escritorio', ESCRITORIO]] },
@@ -172,6 +174,11 @@ export const RAPIDAS: Rapida[] = [
   { f: 'brymen231-unidad.spec.ts' },
   { f: 'brymen232-unidad.spec.ts' },
   { f: 'banco23-navegador.spec.ts' },
+  // 2.4: practices 1 to 4 of «Caracterizar el banco», the reader of fnlink.py's files and the simulated scope's sampling
+  { f: 'banco24-unidad.spec.ts' },
+  { f: 'banco24-navegador.spec.ts' },
+  { f: 'banco24b-unidad.spec.ts' },
+  { f: 'banco24b-sesiones-unidad.spec.ts' },
   { f: 'recorridos22-unidad.spec.ts' },
   { f: 'recorridos22-fnirsi-menu.spec.ts' },
   { f: 'taller21-unidad.spec.ts' },
