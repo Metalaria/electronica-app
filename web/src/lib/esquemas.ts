@@ -67,6 +67,9 @@ export const ESQUEMAS: Readonly<Record<string, number>> = {
   // 1.1: the projects by stages of printed chapters 48–51 (lib/proyectos11/estado.svelte.ts), synchronised as store
   // `proyectos`; a new key, so no migration
   proyectos: 1,
+  // 2.4: the bench profile of appendix M's practices (lib/banco24/perfil.svelte.ts), synchronised as store
+  // `banco-perfil`; a new key, so no migration
+  'banco-perfil': 1,
   'editor-circuitos': 2,
   'protoboard-circuitos': 2,
   'protoboard-recorrido': 1,
