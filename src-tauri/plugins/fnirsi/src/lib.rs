@@ -7,7 +7,8 @@
 //!   - `enviar { bytes }`: one request, padded to a 64-byte report. Only the link's identification (0x01) and
 //!     subscription (0x03) requests are let through, and, since 2.1 (the owner's decision of 2026-11-25, link patch 4),
 //!     the generator's custom wave (0x04: at most 28 samples inside its 100-position table) and a memory read (0x02)
-//!     only inside that table (200 bytes from 0x20000F5A), to check a wave that was sent. Anything else is refused;
+//!     only inside that table (200 bytes from 0x20000F5A), to check a wave that was sent; since 2.5 (the owner's
+//!     decision of 2026-12-03, link patch 7) the generator's frequency (0x05: 1 to 50000 Hz). Anything else is refused;
 //!   - `leer { espera, maximo }`: the reports received since the last call, one after another (64 bytes each, at
 //!     most `maximo` of them), waiting at most `espera` ms for the first one; `perdidos` counts the reports dropped
 //!     because the page did not ask in time;
@@ -36,11 +37,16 @@ pub const INFORME: usize = 64;
 /// Longest wait the page may ask for (ms) and most reports returned by one `leer`.
 pub const ESPERA_MAXIMA: u32 = 2000;
 pub const MAXIMO_INFORMES: u32 = 512;
-/// Requests the page may send: identification and subscription; the custom wave and the read of its table (2.1).
+/// Requests the page may send: identification and subscription; the custom wave and the read of its table (2.1); the
+/// generator's frequency (2.5).
 pub const ORDEN_INFO: u8 = 0x01;
 pub const ORDEN_LEER: u8 = 0x02;
 pub const ORDEN_SUSCRIBIR: u8 = 0x03;
 pub const ORDEN_ONDA: u8 = 0x04;
+pub const ORDEN_FRECUENCIA: u8 = 0x05;
+/// The frequencies the generator takes, in whole hertz (the link refuses any other with status 2).
+pub const FRECUENCIA_MINIMA: u32 = 1;
+pub const FRECUENCIA_MAXIMA: u32 = 50_000;
 /// The generator's custom wave: samples per request and positions in its table.
 pub const MUESTRAS_ONDA: u32 = 28;
 pub const POSICIONES_ONDA: u32 = 100;
@@ -49,7 +55,7 @@ pub const LARGO_LECTURA: u32 = 56;
 pub const DIR_TABLA_ONDA: u32 = 0x2000_0F5A;
 pub const LARGO_TABLA_ONDA: u32 = 200;
 /// What the page is told when a request is refused.
-pub const RECHAZO: &str = "La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida del generador y la lectura de su tabla.";
+pub const RECHAZO: &str = "La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, y la lectura de su tabla.";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Dispositivo {
@@ -91,7 +97,8 @@ fn u32_en(bytes: &[u8]) -> Option<u32> {
 ///   - 0x01 identification and 0x03 subscription;
 ///   - 0x04 custom wave: [2] samples from 1 to 28, position + samples ≤ 100;
 ///   - 0x02 read, only of the wave table: [2] bytes from 1 to 56, address ≥ 0x20000F5A, address + bytes ≤ 0x20000F5A
-///     + 200.
+///     + 200;
+///   - 0x05 the generator's frequency (2.5): [4..8] the hertz, 1 to 50000.
 /// Checked arithmetic: an address near 2³² cannot wrap into the window.
 pub fn permitida(bytes: &[u8]) -> bool {
     let Some(&orden) = bytes.first() else { return false };
@@ -114,6 +121,10 @@ pub fn permitida(bytes: &[u8]) -> bool {
             (1..=LARGO_LECTURA).contains(&n)
                 && dir >= DIR_TABLA_ONDA
                 && dir.checked_add(n).is_some_and(|fin| fin <= DIR_TABLA_ONDA + LARGO_TABLA_ONDA)
+        }
+        ORDEN_FRECUENCIA => {
+            let Some(hz) = u32_en(bytes) else { return false };
+            (FRECUENCIA_MINIMA..=FRECUENCIA_MAXIMA).contains(&hz)
         }
         _ => false,
     }
@@ -302,9 +313,33 @@ mod pruebas {
     }
 
     #[test]
+    fn la_frecuencia_pasa_solo_de_1_a_50000_hz() {
+        // the edges: 0 and 50001 out, 1 and 50000 in
+        assert!(informe_de(&peticion(ORDEN_FRECUENCIA, 0, 0)).is_err());
+        assert!(informe_de(&peticion(ORDEN_FRECUENCIA, 0, 1)).is_ok());
+        assert!(informe_de(&peticion(ORDEN_FRECUENCIA, 0, 50_000)).is_ok());
+        assert!(informe_de(&peticion(ORDEN_FRECUENCIA, 0, 50_001)).is_err());
+        assert!(informe_de(&peticion(ORDEN_FRECUENCIA, 0, u32::MAX)).is_err());
+        // the frequencies measured on the unit (2-dic-2026) pass, with their bytes as sent
+        for hz in [20u32, 400, 447, 697, 1000, 1087, 1694, 2640, 4116, 6415, 10_000] {
+            let v = peticion(ORDEN_FRECUENCIA, 0, hz);
+            let r = informe_de(&v).unwrap();
+            assert_eq!(&r[..8], &v[..]);
+            assert!(r[8..].iter().all(|&b| b == 0));
+        }
+        // 50000 + 65536 does not pass by its low half; a high byte alone does not either
+        assert!(informe_de(&peticion(ORDEN_FRECUENCIA, 0, 50_000 + 65_536)).is_err());
+        assert!(informe_de(&[ORDEN_FRECUENCIA, 1, 0, 0, 0, 0, 0, 1]).is_err());
+        // a request too short to carry its hertz
+        assert!(informe_de(&[ORDEN_FRECUENCIA, 1, 0, 0, 0x90, 0x01]).is_err());
+        assert!(informe_de(&[ORDEN_FRECUENCIA]).is_err());
+        assert_eq!(informe_de(&[ORDEN_FRECUENCIA]).unwrap_err(), RECHAZO);
+    }
+
+    #[test]
     fn ninguna_otra_orden_pasa() {
         for orden in 0u8..=255 {
-            if matches!(orden, ORDEN_INFO | ORDEN_SUSCRIBIR | ORDEN_ONDA | ORDEN_LEER) {
+            if matches!(orden, ORDEN_INFO | ORDEN_SUSCRIBIR | ORDEN_ONDA | ORDEN_LEER | ORDEN_FRECUENCIA) {
                 continue;
             }
             // even with arguments that a wave or a read would accept

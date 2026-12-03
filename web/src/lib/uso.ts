@@ -37,6 +37,8 @@ export const HERRAMIENTAS_USO: readonly { id: string; nombre: string }[] = [
   { id: 'editor', nombre: 'Editor de esquemas' },
   { id: 'protoboard', nombre: 'Protoboard' },
   { id: 'instrumentos', nombre: 'Instrumentos' },
+  // 2.5: «Banco» (#/banco), the bench's own page
+  { id: 'banco', nombre: 'Banco' },
   { id: 'calculadoras', nombre: 'Calculadoras' },
   { id: 'componentes', nombre: 'Componentes animados' },
   { id: 'fm7303', nombre: 'Kit FM7303' },

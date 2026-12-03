@@ -7,6 +7,9 @@
 // 2.3 (book 4.2, table of the thirteen waves, checked one by one on the owner's unit): the tenth wave is «Direct
 // current», «Continua» in the book; it was a pulse here. The level the real one gives is not recorded: the model
 // holds the output at the amplitude (assumed).
+// 2.5 (owner, 3-dic-2026): at 1 Hz the simulated generator plays 1 Hz, as the owner's unit does with his link image
+// built with --generator-1hz (1.0000 Hz measured with a Brymen); FNIRSI's factory firmware plays 2.2035 Hz there
+// (the timer's divider does not fit its register), which is not simulated.
 
 import { textoSpice } from '../../../simulador/motor/netlist.ts';
 

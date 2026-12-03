@@ -1,7 +1,8 @@
 // The sweep engine (appendix M, practices 6, 8, 9 and 10): writes a table of 100 samples in the FNIRSI's generator
 // with the one order the link has for it (0x04, ConexionFnirsi.enviarOnda, which reads the table back with 0x02
 // inside the table and nothing else), waits while it records the FNIRSI's multimeter and the Brymen together, and
-// writes the next. Nothing else is written in the instrument and nothing else is read from it.
+// writes the next. Nothing else is written in the instrument and nothing else is read from it. (2.5: the panel that
+// runs it may set the generator's frequency before, with order 0x05, when the reader presses its button.)
 //
 // It runs against `DependenciasMotor`, so the tests drive it with a fake bench; motor-real.ts binds it to the app's
 // two connections. Before writing anything it checks what the owner's tool checks (2-dic-2026): the FNIRSI in its
@@ -12,6 +13,8 @@
 import type { LecturaFnirsi } from '../fnirsi-real/multimetro.ts';
 import type { LecturaReal, PantallaReal } from '../brymen-real/protocolo.ts';
 import type { AjustesGenerador } from '../fnirsi-real/estado.ts';
+import type { ModoFnirsi } from '../fnirsi-real/protocolo.ts';
+import { altoBrymen, altoFnirsi } from '../guarda-medidor.ts';
 import { guardadas } from '../fnirsi-real/ondas.ts';
 import type { Lectura, Medidor, PasoRegistrado, Ventana } from './barrido.ts';
 import type { PasoTabla } from './generador.ts';
@@ -27,7 +30,12 @@ export interface EstadoFnirsiMotor {
   parche: number;
   /** Index of the menu entry that plays what is sent (0: the link has none). */
   entradaUsb: number;
-  modo: 'multimetro' | 'osciloscopio' | 'generador' | 'otro';
+  /** 2.5: also 'eleccion' and 'panel' (modes 0 and 9), seen with the link held. */
+  modo: ModoFnirsi;
+  /** 2.5: the link stays on the bus at a change of mode (no reconnection to wait for). */
+  mantiene?: boolean;
+  /** 2.5: the link can set the generator's frequency (patch 7). */
+  frecuenciaUsb?: boolean;
   /** The multimeter's fresh reading, or null. */
   lectura: LecturaFnirsi | null;
   /** The generator's settings from the status stream (patch 3), or null when not known. */
@@ -88,7 +96,15 @@ export function comprobacionesPrevias(f: EstadoFnirsiMotor, b: EstadoBrymenMotor
           ? { ok: true, texto: `El enlace del FNIRSI puede escribir la tabla del generador (parche ${f.parche}).` }
           : { ok: false, texto: `El enlace de este FNIRSI (parche ${f.parche}) no puede escribir la tabla del generador: hace falta el parche 4 o posterior.` },
       );
-    if (f.modo !== 'multimetro' && !f.lectura) c.push({ ok: false, texto: 'Ponga el FNIRSI en su multímetro: el barrido lee el multímetro mientras el generador da la señal.' });
+    if (f.modo !== 'multimetro' && !f.lectura)
+      c.push({
+        ok: false,
+        texto: f.mantiene
+          ? 'Ponga el FNIRSI en su multímetro: el barrido lee el multímetro mientras el generador da la señal (el enlace sigue conectado: la aplicación ve el cambio en cuanto lo haga).'
+          : 'Ponga el FNIRSI en su multímetro: el barrido lee el multímetro mientras el generador da la señal.',
+      });
+    // (2.5: the safety guard of the real meters, lib/guarda-medidor.ts)
+    else if (f.lectura && altoFnirsi(f.lectura, 'V')) c.push({ ok: false, texto: altoFnirsi(f.lectura, 'V')! });
     else if (!f.lectura) c.push({ ok: false, texto: 'El multímetro del FNIRSI no está enviando lecturas: compruebe que está en multímetro.' });
     else if (f.lectura.hold) c.push({ ok: false, texto: 'El FNIRSI está en HOLD: quítelo.' });
     else if (f.lectura.menu.entrada === 0)
@@ -109,8 +125,10 @@ export function comprobacionesPrevias(f: EstadoFnirsiMotor, b: EstadoBrymenMotor
     }
     if (gen && q.frecuencia !== null) {
       const hz = `${q.frecuencia} Hz`;
-      if (f.generador) c.push(f.generador.frecuencia === q.frecuencia ? { ok: true, texto: `Frecuencia del generador: ${hz}.` } : { ok: false, texto: `Ponga el generador en ${hz} (ahora ${f.generador.frecuencia} Hz).` });
-      else c.push({ ok: null, texto: `Ponga el generador en ${hz}: sin el flujo de estado (parche 3) la aplicación no puede comprobarlo.` });
+      // (2.5: with order 0x05 (patch 7) the panel offers to set it from here: PanelEjecutar, FijarFrecuencia)
+      const porUsb = f.frecuenciaUsb ? ` (o pulse «Poner el generador en ${hz} con el enlace»)` : '';
+      if (f.generador) c.push(f.generador.frecuencia === q.frecuencia ? { ok: true, texto: `Frecuencia del generador: ${hz}.` } : { ok: false, texto: `Ponga el generador en ${hz}${porUsb} (ahora ${f.generador.frecuencia} Hz).` });
+      else c.push({ ok: null, texto: `Ponga el generador en ${hz}${porUsb}: sin el flujo de estado (parche 3) la aplicación no puede comprobarlo.` });
     }
   }
   return [...c, ...comprobarBrymen(b, q)];
@@ -121,6 +139,8 @@ function comprobarBrymen(b: EstadoBrymenMotor, q: Requisitos): Comprobacion[] {
   if (q.brymen) {
     const nb = NOMBRE_FUNCION[q.brymen];
     if (!b.conectado) c.push({ ok: false, texto: 'Conecte el Brymen con su cable BU-86X.' });
+    // (2.5: the safety guard of the real meters, lib/guarda-medidor.ts)
+    else if (b.lectura && q.brymen !== 'ohm' && altoBrymen(b.lectura, 'V')) c.push({ ok: false, texto: altoBrymen(b.lectura, 'V')! });
     else if (!b.lectura) c.push({ ok: false, texto: 'El Brymen no envía lecturas: compruebe que está encendido y el cable bien encajado.' });
     else if (b.lectura.hold || b.lectura.rel || b.lectura.max || b.lectura.min) c.push({ ok: false, texto: 'Quite HOLD, REL, MAX o MIN del Brymen: el barrido necesita la lectura en vivo.' });
     else if (!brymenEn(b.lectura, q.brymen)) c.push({ ok: false, texto: `Ponga el Brymen en ${nb}.` });

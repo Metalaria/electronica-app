@@ -19,6 +19,9 @@
     type Captura,
   } from '../../../lib/banda-real/captura';
   import { CANCELADO, guardarFichero } from '../../../lib/sincronizacion/fichero';
+  // 2.5: a capture saved also goes to the bench notebook
+  import { anotar } from '../../../lib/cuaderno/cuaderno.svelte';
+  import { entradaCaptura } from '../../../lib/cuaderno/desde';
   import type { Traza } from '../../../lib/fnirsi-real/osciloscopio';
 
   let { aparato }: { aparato: 'brymen' | 'fnirsi' } = $props();
@@ -102,7 +105,10 @@
       const fecha = new Date(x.c.fecha);
       const hecho = await guardarFichero(nombreCaptura(fecha, x.c.practica), textoCaptura(x.c), 'application/json', ['Captura (JSON)', ['json']]);
       if (hecho === CANCELADO) aviso = '';
-      else aviso = `${hecho === 'guardado' ? 'Captura guardada.' : 'Captura descargada: está en las descargas del navegador.'}${x.nota}`;
+      else {
+        aviso = `${hecho === 'guardado' ? 'Captura guardada.' : 'Captura descargada: está en las descargas del navegador.'}${x.nota}`;
+        await anotar(entradaCaptura(x.c)).then(() => (aviso += ' Anotada en el cuaderno de banco.')).catch(() => undefined);
+      }
     } catch (e) {
       error = true;
       aviso = `No se pudo guardar la captura: ${e instanceof Error ? e.message : String(e)}`;

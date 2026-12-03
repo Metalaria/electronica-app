@@ -13,6 +13,7 @@
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
   import { incertidumbre } from '../../../lib/brymen-real/comparar';
   import { noEnVivo } from '../../../lib/brymen-real/lectura';
+  import { altoBrymen, altoFnirsi } from '../../../lib/guarda-medidor';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { pantallaFnirsiPara } from '../../../lib/fnirsi-real/comparar';
   import { exactitudFnirsi } from '../../../lib/registro-real/comparar';
@@ -27,6 +28,9 @@
   // 2.4: the reader's bench profile (appendix M): a FNIRSI reading corrected by what his practices measured, said so
   import { cargarPerfil, estadoPerfil } from '../../../lib/banco24/perfil.svelte';
   import { corregirFnirsi } from '../../../lib/banco24/perfil';
+  // 2.5: the lines of this band, as shown, into the bench notebook
+  import { anotar } from '../../../lib/cuaderno/cuaderno.svelte';
+  import { entradaBanda } from '../../../lib/cuaderno/desde';
 
   let { p, b, nivel = 3 }: { p: Practica; b: Banco; /** Heading level: 4 inside a lab's step card, whose title is an h3. */ nivel?: 3 | 4 } = $props();
 
@@ -41,6 +45,7 @@
   });
 
   const B = bandaPractica;
+  let anotadaBanda = $state('');
   const disponible = $derived(brymenReal.disponible || fnirsiReal.disponible);
   const r = $derived(B.resultado);
   const vigente = $derived.by(() => {
@@ -108,14 +113,17 @@
     const paraFnirsi = r.medidores.find((x) => x.id === 'fn') ?? r.medidores[0];
     return r.medidores.map((m) => {
       const cs: (ComparacionValor | { aviso: string })[] = [];
-      if (lb && m === paraBrymen && noEnVivo(lb)) cs.push({ aviso: noEnVivo(lb)! });
+      // (2.5: the safety guard comes first: the real meter in current for a voltage band, or the other way round)
+      if (lb && m === paraBrymen && altoBrymen(lb, m.unidad)) cs.push({ aviso: altoBrymen(lb, m.unidad)! });
+      else if (lb && m === paraBrymen && noEnVivo(lb)) cs.push({ aviso: noEnVivo(lb)! });
       else if (lb && m === paraBrymen) {
         const t = lecturaPara(m, lb.principal, 'Su Brymen');
         if (t && 'p' in t) cs.push(comparar(m, t.p.valor!, incertidumbre(t.p, lb), 'su Brymen', 'Brymen'));
         else if (t) cs.push(t);
       }
       if (lf && m === paraFnirsi) {
-        if (lf.esperando) cs.push({ aviso: 'Su FNIRSI está en Auto y no detecta nada en las puntas: elija la función.' });
+        if (altoFnirsi(lf, m.unidad)) cs.push({ aviso: altoFnirsi(lf, m.unidad)! });
+        else if (lf.esperando) cs.push({ aviso: 'Su FNIRSI está en Auto y no detecta nada en las puntas: elija la función.' });
         else if (!lf.fiable) cs.push({ aviso: lf.motivo || 'Su FNIRSI no da ahora una lectura fiable.' });
         else {
           const t = lecturaPara(m, pantallaFnirsiPara(lf, m.unidad) ?? lf.pantalla, 'Su FNIRSI');
@@ -262,6 +270,22 @@
   }
 </script>
 
+{#snippet alCuaderno()}
+  {@const lineas = [
+    ...comparacionesValor.flatMap(({ m, cs }) => cs.filter((c): c is ComparacionValor => 'linea' in c).map((c) => ({ que: `${m.nombre} (${c.de})`, linea: c.linea }))),
+    ...vistas.filter((v) => v.linea).map((v) => ({ que: `CH${v.c.canal + 1}`, linea: v.linea })),
+  ]}
+  {#if lineas.length}
+    <button
+      type="button"
+      class="boton pequeno"
+      onclick={() => void anotar(entradaBanda(B.contexto?.practica ?? null, B.contexto?.libro ?? null, lineas)).then(() => (anotadaBanda = 'Anotado en el cuaderno de banco.'))}
+      data-anotar-banda>Anotar en el cuaderno</button
+    >
+    {#if anotadaBanda}<span class="tenue" role="status">{anotadaBanda}</span>{/if}
+  {/if}
+{/snippet}
+
 {#if disponible}
   <section class="banda" aria-label="Su medida frente a la banda de tolerancias" data-banda-real={B.estado}>
     <svelte:element this={`h${nivel}`} class="titulo-banda">Su medida frente a la banda de tolerancias</svelte:element>
@@ -274,6 +298,7 @@
         {r && !vigente ? 'Volver a calcular la banda' : r ? 'Recalcular la banda' : 'Calcular la banda'}
       </button>
       {#if B.estado === 'calculando'}<span class="tenue" role="status" data-progreso-banda>Calculando: {B.hechas} de {B.total || '…'} simulaciones…</span>{/if}
+      {#if r && vigente}{@render alCuaderno()}{/if}
     </div>
     {#if B.estado === 'error'}<p class="aviso" role="alert" data-error-banda>{B.mensaje}</p>{/if}
     {#if r && !vigente && B.estado !== 'calculando'}<p class="aviso" data-banda-obsoleta>La banda es de otro montaje o de otros ajustes: vuelva a calcularla para este paso.</p>{/if}

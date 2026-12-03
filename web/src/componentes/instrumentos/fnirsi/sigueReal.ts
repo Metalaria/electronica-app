@@ -14,7 +14,8 @@ export interface SigueFnirsi {
   texto: string;
 }
 
-const MODO: Record<ModoFnirsi, Modo | null> = { osciloscopio: 'osc', multimetro: 'dmm', generador: 'gen', otro: null };
+// (2.5: a panel or the menu of the oscilloscope up is still the oscilloscope; the screen of the modes leaves the drawing)
+const MODO: Record<ModoFnirsi, Modo | null> = { osciloscopio: 'osc', multimetro: 'dmm', generador: 'gen', panel: 'osc', eleccion: null, otro: null };
 
 export const SIN_FLUJO =
   'El dibujo no sigue el modo de su FNIRSI: su enlace no envía el flujo de estado (hace falta el parche 3 del firmware del enlace).';

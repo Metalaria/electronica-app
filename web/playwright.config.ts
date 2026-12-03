@@ -82,6 +82,10 @@ export const GRUPOS: Grupo[] = [
   { id: 'banco23', ficheros: /banco23.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   // 2.4: «Caracterizar el banco» (appendix M): app24a's banco24-*, app24b's banco24b-*; desktop and the owner's phone
   { id: 'banco24', ficheros: /banco24.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
+  // 2.5 (app25b): «Banco», its first run and the full-screen bench view; desktop and the owner's phone
+  { id: 'banco25b', ficheros: /banco25b.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
+  // 2.5 (app25c): the bench notebook, the author's results next to the reader's, chapter 22 from the book
+  { id: 'banco25c', ficheros: /banco25c.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'brilliant10', ficheros: /brilliant10.*\.spec\.ts/, timeout: 240_000 },
   { id: 'brymen13', ficheros: /brymen1(3|41).*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'contenido14', ficheros: /contenido14.*\.spec\.ts/, timeout: 180_000, dispositivos: [['telefono', PIXEL], ['escritorio', ESCRITORIO]] },
@@ -168,6 +172,10 @@ export const RAPIDAS: Rapida[] = [
   { f: 'fnirsi-real-22-unidad.spec.ts' },
   { f: 'fnirsi-real-webhid-unidad.spec.ts' },
   { f: 'fnirsi-real-22-navegador.spec.ts' },
+  // 2.5: the link's patches 7 and 8 (FREQ, the held link, the mode) and the meters' safety guard
+  { f: 'fnirsi-real-25-unidad.spec.ts' },
+  { f: 'fnirsi-real-25-conexion-unidad.spec.ts' },
+  { f: 'fnirsi-real-25-navegador.spec.ts' },
   { f: 'brymen13-unidad.spec.ts' },
   { f: 'brymen141-unidad.spec.ts' },
   { f: 'brymen141-navegador.spec.ts' },
@@ -179,6 +187,10 @@ export const RAPIDAS: Rapida[] = [
   { f: 'banco24-navegador.spec.ts' },
   { f: 'banco24b-unidad.spec.ts' },
   { f: 'banco24b-sesiones-unidad.spec.ts' },
+  // 2.5: «Banco» (app25b): first run, full-screen view, the one entry
+  { f: 'banco25b-unidad.spec.ts' },
+  // 2.5 (app25c): notebook, comparisons, figures from the file, chapter 22 from the book
+  { f: 'banco25c-unidad.spec.ts' },
   { f: 'recorridos22-unidad.spec.ts' },
   { f: 'recorridos22-fnirsi-menu.spec.ts' },
   { f: 'taller21-unidad.spec.ts' },

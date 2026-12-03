@@ -49,6 +49,11 @@
   </p>
   <a class="boton primario" href="#/instrumentos/caracterizar" data-caracterizar-enlace>Caracterizar el banco</a>
 
+  <!-- 2.5: everything measured with the real instruments, in one timeline -->
+  <h2>Cuaderno de banco</h2>
+  <p class="intro">Lo que mide con sus aparatos reales, en una sola línea de tiempo, con sus notas y las fotos del montaje; se exporta entero en un ZIP.</p>
+  <a class="boton" href="#/instrumentos/cuaderno" data-cuaderno-enlace>Abrir el cuaderno de banco</a>
+
   <h2>Banco libre</h2>
   <p class="intro">Cualquier netlist del simulador en el banco: elija el circuito, conecte los instrumentos y mida.</p>
   <a class="boton primario" href="#/instrumentos/libre">Abrir el banco libre</a>
@@ -136,5 +141,11 @@
     color: var(--tinta-suave);
     font-size: 13.5px;
     line-height: 1.35;
+    /* (2.5: the aim is the book's first paragraph of the practice; the card shows its first lines, the page all of it) */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
   }
 </style>

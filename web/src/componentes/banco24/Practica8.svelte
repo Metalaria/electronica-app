@@ -17,6 +17,9 @@
   import TablaDatos from './TablaDatos.svelte';
   import GuardarPerfil from './GuardarPerfil.svelte';
   import { contexto, estadoPerfil, guardarCsv, n, nombreFnirsi, pc, V } from './comun.svelte';
+  // 2.5: his results next to the author's (no verdict)
+  import ComparaAutor from './ComparaAutor.svelte';
+  import { filasM8 } from '../../lib/banco24/comparar-autor';
 
   let { practica }: PropsPractica = $props();
   type Tipo = 'continua' | 'escala' | 'amplitud' | 'cresta' | 'tonos';
@@ -68,6 +71,7 @@
   const aa = $derived(ra ? analizarAmplitud(ra) : null);
   const acr = $derived(rcr ? analizarCresta(rcr) : null);
   const at = $derived(rt ? analizarTonos(rt, [...PERIODOS_TONO, 1], resultados.tonos!.hz) : null);
+  const filasAutor = $derived(filasM8(contexto.ref, ac?.recta ?? null, [...(ac?.porEscala ?? []), ...(ae?.porEscala ?? [])].filter((g, i, v) => v.findIndex((x) => x.decimales === g.decimales) === i), at?.pasos ?? []));
 
   /** The response the crest comparison uses: the tones measured here (generator on 1 kHz), else the profile's or the author's. */
   const respuesta = $derived.by((): { valor: Respuesta; origen: string } | null => {
@@ -186,6 +190,8 @@
     <GuardarPerfil id={idPerfil('fnirsi', 'respuesta-vac')} item={itemRespuesta(nombreFnirsi(), 'pracM-8', at.respuesta)} />
   {/if}
 {/if}
+
+<ComparaAutor filas={filasAutor.filter((f) => f.suyo !== null)} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />
 
 {#if acr && rcr}
   <h3>Pulsos de un mismo valor eficaz</h3>

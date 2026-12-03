@@ -9,6 +9,13 @@
   import { ComprobacionCorriente, INDICACION, deBrymen, deFnirsi, type EstadoComprobacion } from '../../../lib/banco24/corriente';
   import { formatoSI } from '../../grafica';
   import { leerNumero } from './util';
+  // 2.5: his readings next to the author's (no verdict)
+  import { filasM3 } from '../../../lib/banco24/comparar-autor';
+  import { cargarReferencia, type BancoReferencia } from '../../../lib/banco24/referencia';
+  import ComparaAutor from '../ComparaAutor.svelte';
+  import { onMount } from 'svelte';
+  // 2.5: the mode the FNIRSI's multimeter needs, shown as it is followed (owner's point 6)
+  import PasoModo from '../PasoModo.svelte';
 
   let { practica }: PropsPractica = $props();
 
@@ -52,6 +59,10 @@
       if (estado.fase === 'hecho' || estado.fase === 'parado') parar();
     }, 150);
   }
+
+  let ref = $state<BancoReferencia | null>(null);
+  onMount(() => void cargarReferencia().then((r) => (ref = r)));
+  const comparadas = $derived(estado && estado.fase === 'hecho' ? filasM3(ref, estado) : []);
 
   const pasos = [1, 2, 3, 4] as const;
   const valor = (s: EstadoComprobacion, k: 1 | 2 | 3 | 4): string => {
@@ -106,6 +117,7 @@
   </fieldset>
   {#if medidor === 'fnirsi'}
     <p class="p3-tenue">Con el multímetro del FNIRSI esta comprobación no la ha hecho el autor todavía: solo con el Brymen.</p>
+    <PasoModo quiere="multimetro" />
   {/if}
 
   <div class="p3-opciones">
@@ -133,6 +145,7 @@
     {#if estado.conclusion}
       <p class={estado.fase === 'hecho' ? 'p3-bien' : 'p3-mal'} role="alert" data-conclusion>{estado.conclusion}</p>
     {/if}
+    <ComparaAutor filas={comparadas} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />
   {/if}
 
   <section>

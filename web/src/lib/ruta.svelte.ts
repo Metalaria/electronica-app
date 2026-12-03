@@ -36,6 +36,8 @@
 //                                #/leccion/<parte>/<label> (also #/epa://…; invalid → #/leccion, «no encontrada»)
 //          #/abrir[/<label>]     2.3: a label of the book's QR codes (epa://abrir/<label>, lib/etiquetas-libro.ts),
 //                                replaced by its route once the references are loaded (componentes/enlaces)
+//          #/banco[/empezar|/pantalla|/registros]  2.5: «Banco», the one entry of the bench (componentes/banco25b): the
+//                                page, its first run, the full-screen view over it, or «Abrir registros»
 //
 // Each history entry remembers its scroll position (history.state.y), so «Atrás» (the button,
 // the browser or the Android back button) returns exactly where the reader was. Overlays
@@ -47,7 +49,7 @@ import { miga, migaAccion, rutaSegura } from './informe-fallos';
 import { rutaDeHashEnlace } from './enlaces';
 import { destinoRetirado } from './datos';
 
-export type Vista = 'inicio' | 'parte' | 'glosario' | 'marcadores' | 'simulador' | 'componentes' | 'conceptos' | 'consolas' | 'instrumentos' | 'fm7303' | 'repaso' | 'ejercicios' | 'calculadoras' | 'proyectos' | 'sincronizacion' | 'diagnostico' | 'leccion' | 'cursos' | 'progreso' | 'practicar' | 'problema' | 'docente' | 'guia' | 'etapas' | 'abrir';
+export type Vista = 'inicio' | 'parte' | 'glosario' | 'marcadores' | 'simulador' | 'componentes' | 'conceptos' | 'consolas' | 'instrumentos' | 'fm7303' | 'repaso' | 'ejercicios' | 'calculadoras' | 'proyectos' | 'sincronizacion' | 'diagnostico' | 'leccion' | 'cursos' | 'progreso' | 'practicar' | 'problema' | 'docente' | 'guia' | 'etapas' | 'abrir' | 'banco';
 
 export interface AnclaLectura {
   /** Index of the top-level block at the top of the screen. */
@@ -131,6 +133,11 @@ function leer(): void {
     ruta.ancla = b;
   } else if (a === 'instrumentos') {
     ruta.vista = 'instrumentos';
+    ruta.parte = '';
+    ruta.ancla = b;
+  } else if (a === 'banco') {
+    // 2.5: «Banco» (componentes/banco25b/PaginaBanco.svelte); «empezar», «pantalla» or «registros» in ruta.ancla
+    ruta.vista = 'banco';
     ruta.parte = '';
     ruta.ancla = b;
   } else if (a === 'calculadoras') {

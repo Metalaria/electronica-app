@@ -171,6 +171,8 @@ mod fichero {
             [e] if e == "json" => Ok(Some(("Copia de seguridad (JSON)", "json"))),
             [e] if e == "pdf" => Ok(Some(("Documento PDF", "pdf"))),
             [e] if e == "csv" => Ok(Some(("Datos (CSV)", "csv"))),
+            // 2.5: the whole bench notebook (web/src/lib/cuaderno/cuaderno.ts, zipCuaderno)
+            [e] if e == "zip" => Ok(Some(("Cuaderno de banco (ZIP)", "zip"))),
             _ => Err("Ese tipo de fichero no se puede guardar desde la aplicación.".into()),
         }
     }
@@ -475,13 +477,15 @@ mod pruebas {
     }
 
     #[test]
-    fn solo_json_pdf_y_csv() {
+    fn solo_json_pdf_csv_y_zip() {
         assert_eq!(filtro_permitido(&None).unwrap(), None);
         let f = |n: &str, e: &[&str]| Some((n.to_string(), e.iter().map(|x| x.to_string()).collect::<Vec<_>>()));
         assert_eq!(filtro_permitido(&f("Documento PDF", &["pdf"])).unwrap(), Some(("Documento PDF", "pdf")));
         assert_eq!(filtro_permitido(&f("lo que sea", &[".PDF"])).unwrap(), Some(("Documento PDF", "pdf")));
         assert_eq!(filtro_permitido(&f("Copia", &["json"])).unwrap(), Some(("Copia de seguridad (JSON)", "json")));
         assert_eq!(filtro_permitido(&f("lo que sea", &["CSV"])).unwrap(), Some(("Datos (CSV)", "csv")));
+        assert_eq!(filtro_permitido(&f("Cuaderno", &["zip"])).unwrap(), Some(("Cuaderno de banco (ZIP)", "zip")));
+        assert!(filtro_permitido(&f("Varios", &["zip", "exe"])).is_err());
         assert!(filtro_permitido(&f("Varios", &["csv", "json"])).is_err());
         assert!(filtro_permitido(&f("Programa", &["exe"])).is_err());
         assert!(filtro_permitido(&f("Varios", &["pdf", "exe"])).is_err());

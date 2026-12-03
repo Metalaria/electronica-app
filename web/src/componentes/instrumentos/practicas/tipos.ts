@@ -5,6 +5,7 @@ import type { Borne } from '../motor/dmm.ts';
 import type { Dds } from '../motor/generador.ts';
 import type { Disparo } from '../motor/osciloscopio.ts';
 import type { Matematica, Cursores, Modo } from '../fnirsi/logica.svelte.ts';
+import type { TextoPractica22 } from './libro22.ts';
 
 export interface AjusteCanal {
   on?: boolean;
@@ -105,6 +106,7 @@ export interface Practica {
   n: number;
   /** Book section label (sec-22.x). */
   label: string;
+  /** 2.5: the book's title, aim and closing (libro22.ts; never written in the app). */
   titulo: string;
   objetivo: string;
   variantes: Variante[];
@@ -114,4 +116,9 @@ export interface Practica {
   tabla?: Tabla;
   /** Closing remark from the book. */
   leccion: string;
+  /** 2.5: the book's own text of the practice (set-up, procedure, warnings, closing), shown by its page. */
+  libro: TextoPractica22;
 }
+
+/** 2.5: a practice as the code writes it: without the book's own text (practicas.ts adds it from libro22.ts). */
+export type PracticaSinTexto = Omit<Practica, 'titulo' | 'objetivo' | 'leccion' | 'libro'>;

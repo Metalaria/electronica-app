@@ -71,7 +71,8 @@ test('media (tableta vertical, 800): carril de 80 con indicador de 56 × 32, sin
   expect(Math.round((await page.locator('.principal').boundingBox())!.x)).toBe(80);
   // the group's tabs are in the header (as on the desktop)
   await ir(page, '#/instrumentos');
-  await expect(page.locator('header.barra nav.grupo-pestanas a[aria-current="page"]')).toHaveText('Instrumentos');
+  // (2.5: the tab «Instrumentos» is «Banco», current on every #/instrumentos… route too)
+  await expect(page.locator('header.barra nav.grupo-pestanas a[aria-current="page"]')).toHaveText('Banco');
   // in the reader the index is a drawer over the page, not a panel beside it
   await ir(page, '#/cap05/sec-5.3');
   await expect(page.locator('aside.lateral')).not.toHaveClass(/abierto/);

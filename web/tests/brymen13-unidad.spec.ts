@@ -133,7 +133,9 @@ test('qué pantalla responde a cada unidad', () => {
   expect(pantallaPara(l, 'V')?.valor).toBeCloseTo(1.2345, 10);
   expect(pantallaPara(l, 'Hz')?.valor).toBeCloseTo(13.9, 10);
   expect(pantallaPara(l, 'A')).toBeNull();
-  expect(porQueNo(l, 'A')).toContain('en V');
+  // (2.5: a voltage display asked for a current is the safety guard's stop, lib/guarda-medidor.ts; other units as before)
+  expect(porQueNo(l, 'A')).toMatch(/^Alto: su Brymen está en tensión/);
+  expect(porQueNo(l, 'Ω')).toContain('en V');
   expect(pantallaPara(null, 'V')).toBeNull();
 });
 

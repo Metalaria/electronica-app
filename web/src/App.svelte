@@ -278,6 +278,15 @@
         {:catch e}
           <ErrorCarga grande titulo="No se pudieron abrir los instrumentos" error={e} />
         {/await}
+      {:else if ruta.vista === 'banco'}
+        <!-- 2.5: «Banco», the one entry of the bench: its page, first run, full-screen view and records (componentes/banco25b). -->
+        {#await import('./componentes/banco25b/PaginaBanco.svelte')}
+          <div class="cargando" aria-live="polite"><span class="punto"></span> Abriendo el banco…</div>
+        {:then m}
+          <m.default />
+        {:catch e}
+          <ErrorCarga grande titulo="No se pudo abrir el banco" error={e} />
+        {/await}
       {:else if ruta.vista === 'conceptos'}
         <!-- Concept animations (phasors, Fourier, aliasing, feedback…), loaded on demand. -->
         {#await import('./componentes/Conceptos.svelte')}

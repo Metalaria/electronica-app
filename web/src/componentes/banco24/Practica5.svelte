@@ -10,7 +10,10 @@
   import DibujoMontaje from './DibujoMontaje.svelte';
   import GraficaXY from './GraficaXY.svelte';
   import TablaDatos from './TablaDatos.svelte';
-  import { n, pc } from './comun.svelte';
+  import { contexto, n, pc } from './comun.svelte';
+  // 2.5: his results next to the author's (no verdict)
+  import ComparaAutor from './ComparaAutor.svelte';
+  import { filasM5 } from '../../lib/banco24/comparar-autor';
 
   let { practica }: PropsPractica = $props();
   let funcion = $state<'vdc' | 'vac'>('vdc');
@@ -20,6 +23,7 @@
 
   const r = $derived(lecturas ? compararPareja(lecturas.fnirsi, lecturas.brymen) : null);
   const frecuencias = $derived(lecturas ? [...new Set(lecturas.fnirsi.map((l) => l.frecuencia).filter((f) => f !== null))] : []);
+  const filasAutor = $derived(r ? filasM5(contexto.ref, funcion, r.diferencia, frecuencias) : []);
 
   async function guardarCsv() {
     if (!lecturas) return;
@@ -71,6 +75,7 @@
   <p data-diferencia-p5>FNIRSI respecto al Brymen, entre las medias: <strong>{pc(r.diferencia)}</strong>.
     {#if !r.fnirsi.quieto || !r.brymen.quieto}<br /><span class="mal">Un medidor no se ha quedado quieto durante el registro: mire las lecturas una a una antes de fiarse de la media.</span>{/if}
   </p>
+  <ComparaAutor filas={filasAutor} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />
   {#if funcion === 'vac'}
     <p class="nota">Frecuencias en las tramas del FNIRSI: {frecuencias.length ? frecuencias.join(', ') + ' Hz' : 'ninguna'}. «0 Hz» no es un fallo de decodificación.</p>
   {/if}

@@ -330,9 +330,10 @@ test.describe('teléfono', () => {
     await expect(page.locator('header.barra .donde')).toHaveText('Taller');
     const taller = page.getByRole('navigation', { name: 'Partes de Taller' });
     await expect(taller.locator('[aria-current="page"]')).toHaveText('Simulador');
-    await taller.getByRole('link', { name: 'Instrumentos' }).tap();
-    await expect(page).toHaveURL(/#\/instrumentos$/);
-    await expect(taller.locator('[aria-current="page"]')).toHaveText('Instrumentos');
+    // (2.5: the tab «Instrumentos» is «Banco», #/banco; #/instrumentos is still under it)
+    await taller.getByRole('link', { name: 'Banco' }).tap();
+    await expect(page).toHaveURL(/#\/banco$/);
+    await expect(taller.locator('[aria-current="page"]')).toHaveText('Banco');
     await page.goBack();
     await expect(page).toHaveURL(/#\/simulador$/);
 

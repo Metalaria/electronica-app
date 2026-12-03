@@ -15,6 +15,15 @@
 // waveform it sent (enviarOnda), and the WebHID transport refuses any other read (transporte.ts). The card says that
 // this information needs patch 3 (componentes/instrumentos/practicas/FnirsiReal.svelte). A link that announces the
 // status stream and then sends nothing of it is not asked either: what its last blocks said is forgotten.
+//
+// 2.5 (owner, 3-dic-2026; link patches 7 and 8): a link that announces it (capabilities bit 4) is asked to stay on
+// the bus at a change of mode (bit 3 of the subscription mask). Then there is no reconnection when the reader goes
+// from the generator to the multimeter: the connection follows the mode itself, from the mode byte of every
+// multimeter event ([21]) and of an identification it asks for twice a second (the only way to see modes 0 and 9,
+// in which nothing else arrives). Patch 7 holds the bus on the screen where the mode is chosen; patch 8 also with a
+// panel or the menu of the oscilloscope up (with patch 7 the link is lost there and comes back as before). Without
+// the bit (patch 6 and before) everything is as it was. And a link with order 0x05 (capabilities bit 3) lets the app
+// set the generator's frequency (fijarFrecuencia), which tells the frequency the timer really makes.
 
 import {
   LARGO_GENERADOR,
@@ -35,20 +44,29 @@ import {
   FLUJO_ESTADO,
   FLUJO_MULTIMETRO,
   FLUJO_OSCILOSCOPIO,
+  EVT_MULTIMETRO,
+  FLUJO_MANTENER,
+  ORDEN_FRECUENCIA,
   ORDEN_INFO,
   ORDEN_LEER,
   ORDEN_ONDA,
   ORDEN_SUSCRIBIR,
+  PARCHE_MANTIENE_PANELES,
   PROTOCOLO,
+  frecuenciaValida,
   leerEstado,
   leerInfo,
+  modoDe,
   partir,
   peticion,
+  peticionFrecuencia,
   peticionLeer,
   peticionOnda,
   respuestaA,
+  respuestaFrecuencia,
   respuestaLeer,
   respuestaOnda,
+  type FrecuenciaFijada,
   type InfoEnlace,
   type ModoFnirsi,
 } from './protocolo.ts';
@@ -71,6 +89,8 @@ const SIN_MEDIDAS_MS = 3000;
 export const CADUCIDAD_FNIRSI_MS = 2000;
 /** A link with the status stream that sends none of it for this long: its last values are forgotten (it sends one block every 100 ms). */
 const ESTADO_CALLADO_MS = 2000;
+/** 2.5: with the link held, how often the identification is asked for its mode byte (ms). */
+const PREGUNTA_MODO_MS = 500;
 
 const pausa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -101,8 +121,19 @@ export class ConexionFnirsi {
   mensaje = $state('');
   nombre = $state('');
   info = $state<InfoEnlace | null>(null);
-  /** The instrument's mode when the link was last identified. */
+  /** The instrument's mode when the link was last identified (2.5: with the link held, as it follows it). */
   modo = $state<ModoFnirsi>('otro');
+  /** 2.5: the mode byte itself (null before the first identification). */
+  modoNumero = $state<number | null>(null);
+  /**
+   * 2.5: this session asked the link to stay on the bus at a change of mode (bit 3 of the subscription; the link
+   * announced it). Then the mode is followed here and no change of mode makes the connection reconnect.
+   */
+  mantiene = $state(false);
+  /** 2.5: the last frequency set from the app with order 0x05 (null: none in this connection). */
+  frecuenciaFijada = $state<FrecuenciaFijada | null>(null);
+  /** 2.5: a frequency is being set. */
+  fijandoFrecuencia = $state(false);
   /**
    * 2.1: the mode the status stream (patch 3) shows, by the blocks it sends: the multimeter's (4), the oscilloscope's
    * measurements (2, 3), or the generator's alone (1, in the generator the identification named). Null until a block
@@ -140,6 +171,9 @@ export class ConexionFnirsi {
   private estadoOlvidado = false;
   /** Requests made outside the session's start, waiting for their response among the stream's reports. */
   private esperadas = new Map<number, { orden: number; resolver: (informe: Uint8Array) => void; rechazar: (e: Error) => void; hasta: number }>();
+  /** 2.5: when the mode was last asked for (the identification, with the link held), and whether one is on its way. */
+  private horaModo = 0;
+  private preguntandoModo = false;
   /** A waveform is being sent (one at a time). */
   enviandoOnda = $state(false);
 
@@ -190,6 +224,8 @@ export class ConexionFnirsi {
     this.estado = 'desconectado';
     this.mensaje = '';
     this.olvidar();
+    this.mantiene = false;
+    this.frecuenciaFijada = null;
     await this.cerrarCallado();
   }
 
@@ -203,7 +239,8 @@ export class ConexionFnirsi {
     this.modoFlujo = null;
     this.estadoOlvidado = false;
     this.ensamblador.reiniciar();
-    for (const e of this.esperadas.values()) e.rechazar(new Error(SIN_CONEXION_ONDA));
+    for (const e of this.esperadas.values())
+      e.rechazar(new Error(e.orden === ORDEN_FRECUENCIA ? 'Se ha perdido la conexión con el FNIRSI mientras se ponía la frecuencia: no se sabe si la ha puesto. Vuelva a pedirla.' : SIN_CONEXION_ONDA));
     this.esperadas.clear();
   }
 
@@ -232,13 +269,46 @@ export class ConexionFnirsi {
     for (const [sec, e] of this.esperadas)
       if (e.hasta < ahora) {
         this.esperadas.delete(sec);
-        e.rechazar(new Error('El FNIRSI no ha respondido a tiempo al envío de la onda. Vuelva a enviarla.'));
+        e.rechazar(
+          new Error(
+            e.orden === ORDEN_FRECUENCIA
+              ? 'El FNIRSI no ha respondido a tiempo a la frecuencia pedida: no se sabe si la ha puesto. Vuelva a pedirla.'
+              : 'El FNIRSI no ha respondido a tiempo al envío de la onda. Vuelva a enviarla.',
+          ),
+        );
       }
   }
 
   /**
+   * 2.5: sets the generator's frequency to `hz` (1 to 50000 whole hertz) with order 0x05 (link patch 7), as the
+   * instrument's own keys do. The answer has the timer's divider and period, so what the generator really plays is
+   * known (frecuenciaReal: 447 Hz asked gives 447,09). The instrument's screen keeps showing the frequency it drew last
+   * until it draws the generator again (the link's notes: by its code).
+   */
+  async fijarFrecuencia(hz: number): Promise<FrecuenciaFijada> {
+    if (!this.t || this.estado !== 'conectado') throw new Error('El FNIRSI no está conectado.');
+    if (!this.info?.frecuenciaUsb)
+      throw new Error(`El enlace de este FNIRSI (parche ${this.info?.parche ?? '?'}) no puede poner la frecuencia del generador: hace falta el parche 7.`);
+    if (!frecuenciaValida(hz)) throw new Error('El generador del FNIRSI admite de 1 a 50 000 Hz, en hercios enteros.');
+    if (this.fijandoFrecuencia) throw new Error('Ya se está poniendo una frecuencia.');
+    this.fijandoFrecuencia = true;
+    try {
+      const { secuencia, informe } = await this.preguntar(ORDEN_FRECUENCIA, (sec) => peticionFrecuencia(sec, hz));
+      const r = respuestaFrecuencia(informe, secuencia, hz);
+      if (r === 'fuera') throw new Error('El FNIRSI no admite esa frecuencia (de 1 a 50 000 Hz).');
+      if (!r || r === 'rechazada') throw new Error('El FNIRSI ha rechazado la frecuencia: su firmware con el enlace no es el que esta versión espera.');
+      this.frecuenciaFijada = r;
+      // (the link stores the hertz in the generator's settings word: what the status stream will say from now on)
+      if (this.generador) this.generador = { ...this.generador, frecuencia: hz };
+      return r;
+    } finally {
+      this.fijandoFrecuencia = false;
+    }
+  }
+
+  /**
    * Stores one period (100 samples from 0 to 4094, lib/fnirsi-real/ondas.ts) in the table the instrument's signal
-   * generator plays, and reads the table back to check it. It is the only thing this application writes in the
+   * generator plays, and reads the table back to check it. With the frequency (fijarFrecuencia, 2.5) it is all this application writes in the
    * instrument, and it takes a link with patch 4.
    */
   async enviarOnda(muestras: ArrayLike<number>): Promise<OndaEnviada> {
@@ -343,11 +413,19 @@ export class ConexionFnirsi {
     if (!info) throw new Error('El dispositivo no se identifica como el enlace del FNIRSI 2C53T.');
     if (info.protocolo !== PROTOCOLO)
       throw new Error(`El enlace del FNIRSI habla la versión ${info.protocolo} de su protocolo y esta aplicación conoce la ${PROTOCOLO}: actualice la aplicación o el firmware del enlace.`);
-    // (a link without the status stream refuses a mask with its bit: it is only asked for when announced)
-    await this.pedir(v, ORDEN_SUSCRIBIR, FLUJO_MULTIMETRO | FLUJO_OSCILOSCOPIO | (info.estadoEnFlujo ? FLUJO_ESTADO : 0));
+    // (a link without the status stream refuses a mask with its bit: it is only asked for when announced; 2.5: the
+    // same with the hold bit)
+    await this.pedir(
+      v,
+      ORDEN_SUSCRIBIR,
+      FLUJO_MULTIMETRO | FLUJO_OSCILOSCOPIO | (info.estadoEnFlujo ? FLUJO_ESTADO : 0) | (info.mantenerEnlace ? FLUJO_MANTENER : 0),
+    );
     if (v !== this.vuelta) return;
     this.info = info;
     this.modo = info.modo;
+    this.modoNumero = info.modoNumero;
+    this.mantiene = info.mantenerEnlace;
+    this.horaModo = Date.now();
     this.modoFlujo = null;
     this.conEstado = info.estadoEnFlujo;
     this.horaEstado = Date.now();
@@ -395,9 +473,45 @@ export class ConexionFnirsi {
     return true;
   }
 
+  /**
+   * 2.5: the mode byte, with the link held: the mode is followed here. A change forgets what belonged to the mode
+   * left (a half-received record; the stream's mode, until its blocks say again).
+   */
+  private ponerModo(n: number): void {
+    if (!this.mantiene || n === this.modoNumero) return;
+    this.modoNumero = n;
+    const m = modoDe(n);
+    if (m !== this.modo) {
+      this.modo = m;
+      this.ensamblador.reiniciar();
+      if (this.modoFlujo !== m) this.modoFlujo = null;
+    }
+  }
+
+  /** 2.5: with the link held, the identification is asked twice a second for its mode byte. */
+  private preguntarModo(): void {
+    if (!this.mantiene || this.preguntandoModo || Date.now() - this.horaModo < PREGUNTA_MODO_MS) return;
+    this.preguntandoModo = true;
+    const v = this.vuelta;
+    this.preguntar(ORDEN_INFO, (sec) => peticion(ORDEN_INFO, sec))
+      .then(({ informe }) => {
+        const i = leerInfo(informe);
+        if (i && v === this.vuelta) this.ponerModo(i.modoNumero);
+      })
+      .catch(() => {
+        // (no answer in time: the next one is asked; a lost link is the reading loop's to handle)
+      })
+      .finally(() => {
+        this.preguntandoModo = false;
+        this.horaModo = Date.now();
+      });
+  }
+
   /** One report of the stream. */
   private atender(informe: Uint8Array, nuevas?: [Traza | null, Traza | null]): void {
     if (this.atenderEsperada(informe) || this.atenderLectura(informe) || this.atenderEstado(informe)) return;
+    // (2.5: every multimeter event carries the mode byte at [21])
+    if (informe[0] === EVT_MULTIMETRO && (informe[3] ?? 0) >= 14) this.ponerModo(informe[21] ?? 0);
     if (esTramaMultimetro(informe)) {
       try {
         this.multimetro = decodificarMultimetro(informe);
@@ -428,6 +542,7 @@ export class ConexionFnirsi {
       }
       if (v !== this.vuelta) return;
       this.caducarEsperadas();
+      this.preguntarModo();
       const nuevas: [Traza | null, Traza | null] = [null, null];
       const antes = this.horaMultimetro;
       for (const informe of partir(bytes)) {
@@ -448,7 +563,13 @@ export class ConexionFnirsi {
         const m =
           this.modo === 'generador'
             ? 'El FNIRSI está en el generador de señales: ahí no hay medidas que leer. Páselo a multímetro u osciloscopio.'
-            : this.modo === 'osciloscopio'
+            : this.modo === 'eleccion'
+              ? 'El FNIRSI está en la pantalla donde se elige el modo; el enlace sigue conectado. Elija multímetro u osciloscopio.'
+              : this.modo === 'panel'
+                ? 'El osciloscopio del FNIRSI tiene un panel o su menú abierto y no envía trazas; el enlace sigue conectado. MENU lo cierra.'
+                : this.mantiene && this.modo === 'otro'
+                  ? `El FNIRSI está en el modo ${this.modoNumero ?? '?'}, en el que el enlace no envía medidas; sigue conectado.`
+                  : this.modo === 'osciloscopio'
               ? this.enMarcha === false
                 ? 'El osciloscopio del FNIRSI está en STOP: no envía trazas hasta que vuelva a RUN.'
                 : this.conEstado
@@ -465,7 +586,13 @@ export class ConexionFnirsi {
   private async reconectar(v: number, motivo: string): Promise<boolean> {
     const t = this.t!;
     this.estado = 'reconectando';
-    this.mensaje = 'El FNIRSI ha dejado el USB un momento (lo hace cada vez que cambia de modo). Esperando a que vuelva…';
+    // (2.5: a held link does not leave the bus at a change of mode; patch 7 still leaves it under a panel)
+    this.mensaje = !this.mantiene
+      ? 'El FNIRSI ha dejado el USB un momento (lo hace cada vez que cambia de modo). Esperando a que vuelva…'
+      : (this.info?.parche ?? 0) < PARCHE_MANTIENE_PANELES
+        ? 'El FNIRSI ha dejado el USB (con el parche 7 del enlace lo hace al abrir un panel o el menú del osciloscopio). Esperando a que vuelva…'
+        : 'El FNIRSI ha dejado el USB (aun con el enlace mantenido lo deja al entrar en Ajustes o en «USB Sharing»). Esperando a que vuelva…';
+    this.mantiene = false;
     this.olvidar();
     const hasta = Date.now() + RECONEXION_MS;
     let ultimo = motivo;

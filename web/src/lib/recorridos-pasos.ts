@@ -100,7 +100,7 @@ const APP: Recorrido = {
     },
     {
       titulo: 'Taller',
-      texto: 'Simulador, Protoboard, Instrumentos (el banco con el Brymen y el FNIRSI), Calculadoras y Componentes animados. El simulador, la protoboard y los instrumentos le ofrecen un tutorial la primera vez que los abre.',
+      texto: 'Simulador, Protoboard, Banco (el Brymen y el FNIRSI, reales y virtuales, con sus prácticas), Calculadoras y Componentes animados. El simulador, la protoboard y el banco de pruebas le ofrecen un tutorial la primera vez que los abre.',
       objetivo: '[data-grupo="taller"]',
     },
     {

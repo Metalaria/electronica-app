@@ -105,7 +105,9 @@ export const GRUPOS: Grupo[] = [
     partes: [
       { id: 'simulador', ruta: '#/simulador', icono: 'simulador', etiqueta: 'Simulador', activa: () => ruta.vista === 'simulador' && !enProtoboard() },
       { id: 'protoboard', ruta: '#/protoboard', icono: 'protoboard', etiqueta: 'Protoboard', vistas: [], activa: enProtoboard },
-      { id: 'instrumentos', ruta: '#/instrumentos', icono: 'instrumentos', etiqueta: 'Instrumentos' },
+      // 2.5 (point 5, app25b): one «Banco» instead of «Instrumentos»: #/banco gathers the bench, and every #/instrumentos…
+      // route (practices, labs, assemblies, «Caracterizar el banco») is still its tab
+      { id: 'banco', ruta: '#/banco', icono: 'instrumentos', etiqueta: 'Banco', vistas: ['banco', 'instrumentos'] },
       { id: 'calculadoras', ruta: '#/calculadoras', icono: 'calculadora', etiqueta: 'Calculadoras' },
       { id: 'componentes', ruta: '#/componentes', icono: 'componentes', etiqueta: 'Componentes animados', corta: 'Componentes' },
     ],

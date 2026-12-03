@@ -22,6 +22,9 @@
   import ExtrasMultimetro from './ExtrasMultimetro.svelte';
   import { notaCeroHz } from '../../../lib/fnirsi-real/cero-hz';
   import OndaGenerador from './OndaGenerador.svelte';
+  // 2.5: the generator's frequency set from here (order 0x05, link patch 7)
+  import FijarFrecuencia from './FijarFrecuencia.svelte';
+  import { PARCHE_MANTIENE_PANELES, textoModo } from '../../../lib/fnirsi-real/protocolo';
   // 2.3: «Capturar para el libro» (lib/banda-real/captura.ts)
   import CapturarLibro from './CapturarLibro.svelte';
   import type { Cursores } from '../../../lib/fnirsi-real/cursores';
@@ -70,6 +73,18 @@
     return `Generador del FNIRSI: ${forma} · ${formatoSI(g.frecuencia, 'Hz', 4)} · ciclo ${g.ciclo} % · ${amplitud} V`;
   });
   const enOsciloscopio = $derived(c.estado === 'conectado' && c.modo === 'osciloscopio');
+  /**
+   * 2.5 (owner, 3-dic): with the link held (patch 7 on) the mode is followed here, so the card says which one the
+   * instrument is in, and what the held link covers by its patch. Without it, as before (the mode is in «Diagnóstico»).
+   */
+  const lineaModo = $derived.by(() => {
+    if (c.estado !== 'conectado' || !c.mantiene) return '';
+    const cubre =
+      (c.info?.parche ?? 0) >= PARCHE_MANTIENE_PANELES
+        ? 'el enlace se mantiene al cambiar de modo y con un panel o el menú del osciloscopio abierto'
+        : 'el enlace se mantiene al cambiar de modo, pero con el parche 7 se pierde al abrir un panel o el menú del osciloscopio';
+    return `Su FNIRSI está ${textoModo(c.modoNumero)}; ${cubre} (parche ${c.info?.parche ?? '?'}).`;
+  });
   /** 2.2: a link without the status stream: what only that stream brings, said in one line (patch 3). */
   const faltaParche = $derived.by(() => {
     if (c.estado !== 'conectado' || !c.info || c.info.estadoEnFlujo) return '';
@@ -258,6 +273,7 @@
       {/if}
     </div>
     <p class="fr-estado" class:error={c.estado === 'error'} role="status" aria-live="polite" data-estado-fnirsi>{estadoTexto}</p>
+    {#if lineaModo}<p class="fr-tenue" data-modo-fnirsi={c.modoNumero}>{lineaModo}</p>{/if}
     {#if lectura}
       <div class="fr-lecturas">
         <div class="fr-lectura">
@@ -329,13 +345,22 @@
     {#if generador}<p class="fr-tenue" data-generador-fnirsi>{generador}</p>{/if}
     {#if faltaParche}<p class="fr-tenue" data-falta-parche-fnirsi>{faltaParche}</p>{/if}
     {#if (c.estado === 'conectado' || c.estado === 'reconectando') && c.info?.ondasAMedida}<OndaGenerador />{/if}
+    {#if c.estado === 'conectado' && c.info?.frecuenciaUsb}
+      <details class="fr-frecuencia plegable21" data-frecuencia-fnirsi>
+        <summary>Frecuencia del generador</summary>
+        <div class="plegable21-cuerpo">
+          <p class="fr-tenue">Esto escribe en el FNIRSI la frecuencia de su generador, como sus teclas (orden del parche 7 del enlace), de 1 a 50 000 Hz.</p>
+          <FijarFrecuencia />
+        </div>
+      </details>
+    {/if}
     {#if c.estado !== 'desconectado'}
       <details class="fr-diag">
         <summary>Diagnóstico</summary>
         <p>
           Vía: {c.tipo === 'nativo' ? 'la aplicación (USB)' : c.tipo === 'webhid' ? 'WebHID del navegador' : 'prueba'} · modo del FNIRSI: {c.modo} · informes recibidos: {c.informes}{#if c.perdidos} · perdidos: {c.perdidos}{/if}
         </p>
-        {#if c.info}<p data-enlace-fnirsi>Enlace: protocolo {c.info.protocolo}, parche {c.info.parche} · {c.info.estadoEnFlujo ? 'envía por sí mismo el generador, las medidas del osciloscopio y RUN/STOP' : 'el generador, las medidas del osciloscopio y RUN/STOP solo llegan con el flujo de estado: hace falta el parche 3 del enlace'}{c.info.ondasAMedida ? ' · admite ondas a medida en el generador' : ''}</p>{/if}
+        {#if c.info}<p data-enlace-fnirsi>Enlace: protocolo {c.info.protocolo}, parche {c.info.parche} · {c.info.estadoEnFlujo ? 'envía por sí mismo el generador, las medidas del osciloscopio y RUN/STOP' : 'el generador, las medidas del osciloscopio y RUN/STOP solo llegan con el flujo de estado: hace falta el parche 3 del enlace'}{c.info.ondasAMedida ? ' · admite ondas a medida en el generador' : ''}{c.info.frecuenciaUsb ? ' · pone la frecuencia del generador' : ''}{c.info.mantenerEnlace ? ' · se mantiene al cambiar de modo' : ''}</p>{/if}
         {#if c.multimetro}<p class="fr-crudo">Última trama del multímetro: <code data-crudo-fnirsi>{c.multimetro.crudo}</code></p>{/if}
       </details>
     {/if}
@@ -494,6 +519,9 @@
   }
   .fr-diag p {
     margin: 2px 0;
+  }
+  .fr-frecuencia {
+    margin-top: 6px;
   }
   .fr-crudo code {
     word-break: break-all;

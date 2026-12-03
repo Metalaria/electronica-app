@@ -14,7 +14,7 @@ export type TipoLugar = 'seccion' | 'instrumento' | 'consola' | 'proyecto' | 'ca
 export interface Lugar {
   id: string;
   titulo: string;
-  /** Where it is («Taller · Instrumentos»), shown under the title. */
+  /** Where it is («Taller · Banco»), shown under the title. */
   donde: string;
   href: string;
   tipo: TipoLugar;
@@ -35,7 +35,8 @@ const SINONIMOS_PARTE: Record<string, string[]> = {
   marcadores: ['notas', 'favoritos', 'marcador'],
   simulador: ['spice', 'ngspice', 'circuito', 'simulacion', 'editor de esquemas', 'esquema'],
   protoboard: ['placa de pruebas', 'breadboard', 'montaje'],
-  instrumentos: ['banco', 'medir', 'aparatos', 'laboratorio', 'practicas'],
+  // 2.5: the tab «Instrumentos» became «Banco» (the same pages, and its own)
+  banco: ['instrumentos', 'medir', 'aparatos', 'laboratorio', 'practicas', 'montajes', 'caracterizar', 'primer arranque', 'pantalla completa', 'registros'],
   calculadoras: ['formulas', 'calculadora', 'calcular'],
   componentes: ['animaciones de componentes', 'transistor', 'diodo'],
   fm7303: ['radio', 'fm', 'kit de radio', 'receptor'],
@@ -82,7 +83,7 @@ function fijos(): Lugar[] {
     {
       id: 'instrumento:brymen',
       titulo: 'Brymen BM869s',
-      donde: 'Taller · Instrumentos',
+      donde: 'Taller · Banco',
       href: '#/instrumentos/libre',
       tipo: 'instrumento',
       sinonimos: ['multimetro', 'polimetro', 'tester', 'voltimetro', 'amperimetro', 'ohmetro', 'BM869'],
@@ -90,7 +91,7 @@ function fijos(): Lugar[] {
     {
       id: 'instrumento:fnirsi',
       titulo: 'FNIRSI 2C53T',
-      donde: 'Taller · Instrumentos',
+      donde: 'Taller · Banco',
       href: '#/instrumentos/libre',
       tipo: 'instrumento',
       sinonimos: ['osciloscopio', 'generador de señales', 'generador de funciones', '2C53T', 'scope'],

@@ -16,6 +16,9 @@
   import TablaDatos from './TablaDatos.svelte';
   import GuardarPerfil from './GuardarPerfil.svelte';
   import { contexto, estadoPerfil, guardarCsv, n, nombreFnirsi, V } from './comun.svelte';
+  // 2.5: his results next to the author's (no verdict)
+  import ComparaAutor from './ComparaAutor.svelte';
+  import { filasRecta } from '../../lib/banco24/comparar-autor';
 
   let { practica }: PropsPractica = $props();
   const AMPLITUD = 30;
@@ -44,6 +47,7 @@
       return null;
     }
   });
+  const filasAutor = $derived(filasRecta(contexto.ref, an?.recta ?? null, rOut));
   function uno(pasosB: PasoRegistrado[]): number | null {
     const r = resumirPasos(pasosB, VENTANA)[0];
     return r && r.brymen.quieto ? r.brymen.media : null;
@@ -128,6 +132,7 @@
   </p>
   {#if rOut !== null}<GuardarPerfil id={idPerfil('fnirsi', 'r-salida')} item={itemRSalida(nombreFnirsi(), 'pracM-6', rOut, 2)} />{/if}
 {/if}
+{#if an?.recta || rOut !== null}<ComparaAutor filas={filasAutor} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />{/if}
 
 <style>
   h3 {

@@ -12,7 +12,11 @@
   import GraficaXY from './GraficaXY.svelte';
   import TablaDatos from './TablaDatos.svelte';
   import GuardarPerfil from './GuardarPerfil.svelte';
-  import { guardarCsv, n, nombreFnirsi, pc, V } from './comun.svelte';
+  import { conCifras } from '../../lib/banco24/referencia';
+  import { contexto, guardarCsv, n, nombreFnirsi, pc, V } from './comun.svelte';
+  // 2.5: his results next to the author's (no verdict)
+  import ComparaAutor from './ComparaAutor.svelte';
+  import { filasM7 } from '../../lib/banco24/comparar-autor';
 
   let { practica }: PropsPractica = $props();
   let segundos = $state(300);
@@ -85,13 +89,14 @@ void loop() {
     {#each grupos as g (g.d)}
       <GuardarPerfil id={idPerfil('fnirsi', 'escala-vdc', g.d)} item={itemEscala(nombreFnirsi(), 'pracM-7', g.d, g.media, g.min, g.max, g.n)} />
     {/each}
+    <ComparaAutor filas={filasM7(contexto.ref, grupos)} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />
     <TablaDatos
       id="p7"
       columnas={['Desde (s)', 'Hasta (s)', 'FNIRSI', 'Brymen', 'Decimales', 'Diferencia']}
       filas={escalones.map((e) => ({ aparte: e.mueve, celdas: [n(e.desde, 1), n(e.hasta, 1), V(e.fnirsi, e.decimales), V(e.brymen), String(e.decimales), pc(e.diferencia, 3)] }))}
     />
     {#if escalones.some((e) => e.mueve)}
-      <p class="nota">Tachados: escalones en que un medidor siguió moviéndose en la parte que se usa. El autor vio de 1 a 2 mV durante 3 a 4 s tras cada escalón, y no era de los medidores.</p>
+      <p class="nota">Tachados: escalones en que un medidor siguió moviéndose en la parte que se usa. {conCifras('[[El autor vio {escalera_cola} durante {escalera_cola_tiempo} tras cada escalón, y no era de los medidores.]]', contexto.ref)}</p>
     {/if}
   {/if}
   <GraficaXY

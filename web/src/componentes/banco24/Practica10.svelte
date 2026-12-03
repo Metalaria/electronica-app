@@ -14,6 +14,9 @@
   import GraficaXY from './GraficaXY.svelte';
   import TablaDatos from './TablaDatos.svelte';
   import { contexto, estadoPerfil, guardarCsv, n, V } from './comun.svelte';
+  // 2.5: his results next to the author's (no verdict)
+  import ComparaAutor from './ComparaAutor.svelte';
+  import { filasM10, piezasM10 } from '../../lib/banco24/comparar-autor';
 
   let { practica }: PropsPractica = $props();
   const VENTANA: Ventana = { inicio: 1.0, fin: 0.05, ultimas: 3 };
@@ -37,6 +40,10 @@
   );
   const subida = $derived(resumen && opciones ? analizarUnion(resumen.slice(0, mitad), opciones) : null);
   const bajada = $derived(resumen && opciones && subida && vueltaHecha ? analizarUnion(resumen.slice(mitad - 1), { ...opciones, desplazamiento: subida.desplazamiento }) : null);
+  // (the part of the author's table the reader compares his with: he says which it is)
+  let piezaAutor = $state('');
+  const tensionSubida = (a: number) => subida?.en.find((e) => Math.abs(e.i / a - 1) < 0.01)?.v ?? null;
+  const filasAutor = $derived(subida && piezaAutor ? filasM10(contexto.ref, piezaAutor, subida.ajuste, tensionSubida) : []);
   const iv = $derived.by(() => {
     if (!resumen || !subida || !vueltaHecha) return null;
     const desde = subida.puntos.find((p) => p.i >= CORRIENTE_MINIMA_AJUSTE)?.cuenta ?? 0;
@@ -100,6 +107,16 @@
   {#if iv}<p>En la misma tabla, la pieza marca {n(iv.mediana, 2)} mV {iv.mediana < 0 ? 'menos' : 'más'} al bajar que al subir (valor central de {iv.n} tablas; de {n(iv.min, 2)} a {n(iv.max, 2)} mV).</p>{/if}
   <TablaDatos id="p10" columnas={['Corriente', 'Tensión en la pieza']} filas={subida.en.map((e) => ({ celdas: [e.i >= 1e-3 ? `${n(e.i * 1000, 0)} mA` : `${n(e.i * 1e6, 0)} µA`, e.v === null ? '(el barrido no llega)' : V(e.v)] }))} />
   <p class="nota">Desplazamiento de la recta tomado del primer paso: {n(subida.desplazamiento * 1000, 2)} mV.</p>
+  {#if piezasM10(contexto.ref).length}
+    <label class="opc">
+      Compararla con la pieza del autor
+      <select bind:value={piezaAutor} data-pieza-autor>
+        <option value="">(ninguna)</option>
+        {#each piezasM10(contexto.ref) as p (p)}<option value={p}>{p}</option>{/each}
+      </select>
+    </label>
+  {/if}
+  <ComparaAutor filas={filasAutor} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />
   <GraficaXY
     etiqueta="Tensión en la pieza frente a la corriente, escala logarítmica"
     series={[
