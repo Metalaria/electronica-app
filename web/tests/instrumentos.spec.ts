@@ -161,7 +161,8 @@ test('el lector enlaza cada práctica con el banco', async ({ page }) => {
   await expect(boton).toBeVisible({ timeout: 30_000 });
   await boton.click();
   await expect(page).toHaveURL(/#\/instrumentos\/practica\/7$/);
-  await expect(page.locator('.practica h2')).toHaveText('Oscilador astable con el 555');
+  // (2.5: the practice's title is the book's own, with its capitals: libro22.ts)
+  await expect(page.locator('.practica h2')).toHaveText('Oscilador Astable con el 555');
 });
 
 for (const [tam, vista] of [

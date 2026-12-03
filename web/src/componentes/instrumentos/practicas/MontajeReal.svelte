@@ -18,6 +18,9 @@
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { leerValor } from '../../editor/valores';
   import { obtenerAlmacen } from '../../../lib/almacen';
+  // 2.5: the checks and readings of the build into the bench notebook
+  import { anotar } from '../../../lib/cuaderno/cuaderno.svelte';
+  import { entradaMontaje } from '../../../lib/cuaderno/desde';
   import type { PantallaReal } from '../../../lib/brymen-real/protocolo';
   import type { Pt } from '../../protoboard/tipos';
 
@@ -228,6 +231,20 @@
   function anterior() {
     if (i > 0) i--;
   }
+  let anotado = $state('');
+  async function alCuaderno() {
+    const filas = pasos
+      .map((p, k) => [p, k] as const)
+      .filter(([p]) => hechos[p.clave])
+      .map(([p, k]) => [String(k + 1), p.titulo.replace(/<[^>]+>/g, ''), hechos[p.clave]!.texto.replace(/<[^>]+>/g, '')]);
+    try {
+      await anotar(entradaMontaje(n, m?.titulo ?? '', filas));
+      anotado = 'Anotado en el cuaderno de banco.';
+    } catch (e) {
+      anotado = `No se ha podido anotar: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+
   function reiniciar() {
     i = 0;
     vin = null;
@@ -317,12 +334,16 @@
           {#if paso.tipo === 'fin'}
             <a class="boton primario" href={`#/instrumentos/practica/${n}`}>Ir al banco</a>
             <button type="button" class="boton" onclick={reiniciar}>Empezar de nuevo</button>
+            {#if Object.keys(hechos).length}
+              <button type="button" class="boton" onclick={() => void alCuaderno()} data-anotar-montaje>Anotar en el cuaderno</button>
+            {/if}
           {:else if paso.tipo === 'comprobacion' || paso.tipo === 'medida'}
             <button type="button" class={`boton ${hecho?.estado === 'ok' ? 'primario' : ''}`} onclick={siguiente} data-siguiente>{hecho?.estado === 'ok' ? 'Siguiente →' : 'Seguir sin comprobar →'}</button>
           {:else}
             <button type="button" class="boton primario" onclick={siguiente} data-hecho>{paso.tipo === 'inicio' || paso.tipo === 'banco' ? 'Empezar →' : 'Hecho'}</button>
           {/if}
         </nav>
+        {#if anotado}<p class="mr-anotado" role="status">{anotado} <a href="#/instrumentos/cuaderno">Abrir el cuaderno</a></p>{/if}
       </div>
     </div>
   </section>

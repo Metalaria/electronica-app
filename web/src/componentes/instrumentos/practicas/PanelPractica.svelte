@@ -19,6 +19,9 @@
   import { simuladoFnirsi } from './fnirsi-simulado';
   // 2.3: the real reading or trace over the band of the parts' tolerances
   import BandaReal from './BandaReal.svelte';
+  // 2.5 (owner's point 9): the book's own text of the practice, read from the book (libro22.ts)
+  import Bloques from '../../Bloques.svelte';
+  import BotonVistaBanco from '../../banco25b/BotonVistaBanco.svelte';
 
   let { p, b }: { p: Practica; b: Banco } = $props();
 
@@ -172,6 +175,15 @@
     <a class="libro" href={`#/instrumentos/montaje/${p.n}`} data-montaje-real>Montarla en su protoboard →</a>
   </header>
 
+  {#if p.libro.montaje.length || p.libro.procedimiento.length || p.libro.avisos.length}
+    <details class="del-libro" data-libro-practica={p.label}>
+      <summary>Del libro: {[p.libro.montaje.length && 'el montaje', p.libro.procedimiento.length && 'lo que hay que medir', p.libro.avisos.length && 'los avisos'].filter(Boolean).join(', ')}</summary>
+      {#if p.libro.montaje.length}<h3>Montaje</h3><Bloques bloques={p.libro.montaje} parte="cap22" />{/if}
+      {#if p.libro.procedimiento.length}<h3>Lo que hay que medir</h3><Bloques bloques={p.libro.procedimiento} parte="cap22" />{/if}
+      {#if p.libro.avisos.length}<h3>Avisos</h3><Bloques bloques={p.libro.avisos} parte="cap22" />{/if}
+    </details>
+  {/if}
+
   {#if p.variantes.length > 1}
     <div class="variantes" role="group" aria-label="Montaje">
       {#each p.variantes as v (v.id)}
@@ -203,6 +215,8 @@
   <BrymenReal {simulado} />
   <FnirsiReal compacto simulado={simFn} sinConectar="Sin conectar: la práctica usa el FNIRSI simulado." />
   <BandaReal {p} {b} />
+  <!-- 2.5 (point 3, app25b): the two readings large and this practice's band, over the page -->
+  <BotonVistaBanco />
 
   <h3>Su medida frente a lo esperado</h3>
   <div class="tabla-envoltura">
@@ -287,7 +301,11 @@
     {/if}
   {/if}
 
-  <p class="leccion">{@html p.leccion}</p>
+  <!-- 2.5: the book's «En el banco» of the practice, as the book writes it -->
+  <div class="leccion" data-cierre-libro>
+    <h3>En el banco <span class="fuente">(del libro)</span></h3>
+    <Bloques bloques={p.libro.cierre} parte="cap22" />
+  </div>
 </section>
 
 <style>
@@ -491,5 +509,34 @@
     background: var(--acento-tinte);
     font-size: 14px;
     border-radius: 0 8px 8px 0;
+  }
+  .leccion h3,
+  .del-libro h3 {
+    margin: 4px 0 6px;
+    font-size: 15px;
+    color: var(--titulos);
+  }
+  .leccion .fuente {
+    font-weight: 400;
+    color: var(--tinta-suave);
+    font-size: 13px;
+  }
+  .leccion :global(p) {
+    margin: 6px 0;
+  }
+  .del-libro {
+    margin: 10px 0 14px;
+    border: 1px solid var(--linea);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 14.5px;
+    min-width: 0;
+  }
+  .del-libro summary {
+    cursor: pointer;
+    font-weight: 600;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 </style>

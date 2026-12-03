@@ -25,6 +25,7 @@
   // 1.3 (averias13): the real Brymen in the free bench too (no practice loaded), small, with the same component
   import BrymenReal from './practicas/BrymenReal.svelte';
   import FnirsiReal from './practicas/FnirsiReal.svelte';
+  import BotonVistaBanco from '../banco25b/BotonVistaBanco.svelte';
   // the recorder of the two real instruments and the FNIRSI–Brymen comparison (folded until opened)
   import RegistroReal from './practicas/RegistroReal.svelte';
   import { simuladoFnirsi } from './practicas/fnirsi-simulado';
@@ -276,6 +277,8 @@
       <h2 class="etiqueta21" id="banco-real-titulo">Aparatos reales</h2>
       <BrymenReal compacto simulado={simuladoBm} sinConectar="Sin conectar: el banco usa el Brymen simulado." />
       <FnirsiReal compacto simulado={simuladoFn} sinConectar="Sin conectar: el banco usa el FNIRSI simulado (el real necesita su firmware con el enlace USB)." />
+      <!-- 2.5 (point 3, app25b): the two real readings large, over the page -->
+      <BotonVistaBanco />
     </section>
   {/if}
 {/snippet}

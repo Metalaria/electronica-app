@@ -7,6 +7,8 @@
   import { MotorBarrido, RegistradorPareja, comprobacionesPrevias, duracion, type Comprobacion, type OpcionesMotor, type OpcionesRegistro, type ProgresoMotor, type Requisitos } from '../../lib/banco24/motor';
   import { dependenciasReales, estadoBrymen, estadoFnirsi, hayBrymen, hayFnirsi } from '../../lib/banco24/motor-real';
   import type { Lectura, Medidor, PasoRegistrado } from '../../lib/banco24/barrido';
+  // 2.5: the frequency a sweep needs, set from here with the link (order 0x05, patch 7): no keys to press
+  import FijarFrecuencia from '../instrumentos/practicas/FijarFrecuencia.svelte';
 
   type Resultado = { tipo: 'barrido'; pasos: PasoRegistrado[]; amplitud: number | null } | { tipo: 'registro'; lecturas: Record<Medidor, Lectura[]> };
 
@@ -105,6 +107,9 @@
         </li>
       {/each}
     </ul>
+    {#if requisitos.frecuencia !== null && requisitos.generador !== false && !enMarcha}
+      <FijarFrecuencia hz={requisitos.frecuencia} alFijar={() => revisar()} />
+    {/if}
     <div class="botones">
       {#if enMarcha}
         <button type="button" class="boton" onclick={() => actual?.cancelar()} data-detener>Detener</button>

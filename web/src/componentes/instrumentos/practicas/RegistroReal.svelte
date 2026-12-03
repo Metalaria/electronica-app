@@ -11,6 +11,9 @@
   import { csvRegistroPairs } from '../../../lib/banco24/csv';
   import { MAXIMO_MUESTRAS, NOMBRE_INSTRUMENTO, cifra, csvRegistro, duracion, type Estadisticas, type InstrumentoReal, type Punto } from '../../../lib/registro-real/registro';
   import { CANCELADO, guardarFichero } from '../../../lib/sincronizacion/fichero';
+  // 2.5: the record's figures into the bench notebook
+  import { anotar } from '../../../lib/cuaderno/cuaderno.svelte';
+  import { entradaRegistro } from '../../../lib/cuaderno/desde';
   import { formatoSI } from '../../grafica/formato';
 
   const r = registradorReal;
@@ -149,6 +152,20 @@
     }
   }
 
+  async function alCuaderno() {
+    const conCifras = series.filter((s) => s.e);
+    const filas = conCifras.map((s) => [NOMBRE_INSTRUMENTO[s.i], String(s.lecturas), cifra(s.e!.min, s.e!), cifra(s.e!.max, s.e!), cifra(s.e!.media, s.e!, 1), duracion(s.e!.hasta - s.e!.desde)]);
+    const largo = Math.max(0, ...conCifras.map((s) => s.e!.hasta - s.e!.desde));
+    try {
+      await anotar(entradaRegistro(filas, csvRegistro({ brymen: n.series.brymen.muestras, fnirsi: n.series.fnirsi.muestras }, n.inicio), duracion(largo)));
+      avisoError = false;
+      aviso = 'Anotado en el cuaderno de banco (las cifras; el registro entero, si es pequeño).';
+    } catch (e) {
+      avisoError = true;
+      aviso = `No se ha podido anotar: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+
   function iniciar() {
     aviso = '';
     confirmando = false;
@@ -194,6 +211,7 @@
         <button type="button" class="boton pequeno" title="Columnas seconds,meter,kind,value,unit,si; coma entre campos y punto decimal, como «fnlink.py pairs --csv»" onclick={() => void guardar('registro-fnlink', csvRegistroPairs({ brymen: n.series.brymen.muestras, fnirsi: n.series.fnirsi.muestras }, n.inicio))} data-guardar-registro-fnlink>
           Guardar (CSV de fnlink.py)
         </button>
+        <button type="button" class="boton pequeno" onclick={() => void alCuaderno()} data-anotar-registro>Anotar en el cuaderno</button>
         {#if confirmando}
           <span class="rr-confirmar">
             ¿Borrar el registro ({cuantas(estado.lecturas)})?

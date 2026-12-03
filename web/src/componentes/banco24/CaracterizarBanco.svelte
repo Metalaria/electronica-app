@@ -13,12 +13,14 @@
   import ReferenciaAutor from './ReferenciaAutor.svelte';
   import AbrirRegistros from './b/AbrirRegistros.svelte';
   import { cargarContexto, contexto, estadoPerfil } from './comun.svelte';
-  import { celdaES, fechaRef } from '../../lib/banco24/referencia';
+  import { celdaES, conCifras, fechaRef } from '../../lib/banco24/referencia';
 
   let { n = null }: { n?: number | null } = $props();
   const practica = $derived(n ? practicaPorId(n) : undefined);
   const IDS: IdPractica[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   let borrando = $state('');
+  // 2.5: the author's figures in the practice's text come from the shared file (`{id}` in practicas-a/b.ts)
+  const cf = (t: string) => conCifras(t, contexto.ref);
 
   onMount(() => void cargarContexto());
 
@@ -38,7 +40,8 @@
 
 <div class="cb" data-caracterizar={n ?? 'portada'}>
   <nav class="miga" aria-label="Ruta">
-    <a href="#/instrumentos">Instrumentos</a> ›
+    <!-- 2.5: the breadcrumb starts at «Banco», the tab these pages are under now (componentes/banco25b) -->
+    <a href="#/banco">Banco</a> ›
     {#if n}<a href="#/instrumentos/caracterizar">Caracterizar el banco</a> › <span>Práctica M.{n}</span>{:else}<span>Caracterizar el banco</span>{/if}
   </nav>
 
@@ -46,7 +49,7 @@
     <h1>Caracterizar el banco</h1>
     <p class="intro">
       Las diez prácticas del apéndice M del libro: medir los propios instrumentos antes de fiarse de ellos. La aplicación las ejecuta con su FNIRSI 2C53T (con
-      el firmware del enlace USB) y su Brymen BM869s: escribe la tabla del generador, que es lo único que escribe en el aparato, y lee los dos multímetros.
+      el firmware del enlace USB) y su Brymen BM869s: escribe la tabla del generador y, con el parche 7 del enlace, su frecuencia (es lo único que escribe en el aparato), y lee los dos multímetros.
       Sin los aparatos, cada práctica enseña cómo se hace y los resultados de referencia del autor, medidos con un ejemplar de cada instrumento.
     </p>
     <ol class="lista">
@@ -81,6 +84,11 @@
       <FnirsiReal compacto sinConectar="Sin conectar: necesita el FNIRSI 2C53T con el firmware del enlace USB." />
       <BrymenReal compacto sinConectar="Sin conectar: conecte el cable BU-86X del Brymen." />
     </div>
+
+    <p class="intro">
+      Sus resultados, al lado de los del autor, se pueden anotar en el <a href="#/instrumentos/cuaderno" data-cuaderno-enlace>cuaderno de banco</a>, con sus
+      notas y fotos del montaje.
+    </p>
 
     <h2 id="registros">Abrir registros de fnlink.py</h2>
     <AbrirRegistros />
@@ -119,16 +127,16 @@
   {:else}
     <h1><span class="num-t">Práctica M.{practica.id}</span> {practica.titulo}</h1>
     <p class="ensena">Qué enseña: {practica.ensena}</p>
-    <p class="intro">{practica.resumen}</p>
+    <p class="intro">{cf(practica.resumen)}</p>
 
     <details class="bloque" open>
       <summary><h2 class="sum">Material y montaje</h2></summary>
       <h3>Material</h3>
-      <ul>{#each practica.material as m, i (i)}<li>{m}</li>{/each}</ul>
+      <ul>{#each practica.material as m, i (i)}<li>{cf(m)}</li>{/each}</ul>
       <h3>Montaje</h3>
-      <ol>{#each practica.montaje as m, i (i)}<li>{m}</li>{/each}</ol>
+      <ol>{#each practica.montaje as m, i (i)}<li>{cf(m)}</li>{/each}</ol>
       <h3>Cada aparato, antes de empezar</h3>
-      <ul class="req">{#each practica.requisitos as r, i (i)}<li><strong>{APARATO[r.aparato]}:</strong> {r.texto}</li>{/each}</ul>
+      <ul class="req">{#each practica.requisitos as r, i (i)}<li><strong>{APARATO[r.aparato]}:</strong> {cf(r.texto)}</li>{/each}</ul>
     </details>
 
     <div class="aparatos compactos">
@@ -156,7 +164,7 @@
       <div class="tabla-cont" role="group" aria-label="Fallos de montaje" tabindex="0">
         <table class="fallos">
           <thead><tr><th scope="col">Lo que se ve</th><th scope="col">Lo que era</th></tr></thead>
-          <tbody>{#each practica.fallos as f, i (i)}<tr><td>{f.seVe}</td><td>{f.era}</td></tr>{/each}</tbody>
+          <tbody>{#each practica.fallos as f, i (i)}<tr><td>{cf(f.seVe)}</td><td>{cf(f.era)}</td></tr>{/each}</tbody>
         </table>
       </div>
     {/if}

@@ -25,6 +25,7 @@ import { encapsuladoDe } from './encapsulados.ts';
 import { hueco, MONTAJE, objetivoPractica, type ComprobacionDef, type MontajePractica } from './montajes.ts';
 import type { DocumentoProtoboard, Pt } from './tipos.ts';
 import type { PantallaReal } from '../../lib/brymen-real/protocolo.ts';
+import { altoPantalla } from '../../lib/guarda-medidor.ts';
 
 export const TOL_R = 0.05;
 export const TOL_C = 0.1;
@@ -330,6 +331,9 @@ export function juzgar(e: Esperado, l: LecturaMedidor | null): Juicio {
   if (!l.fiable) return { estado: 'sin-lectura', texto: 'El aparato está cambiando de escala…', valor: null };
   const p = l.pantalla;
   const unidadOk = p.unidad === e.unidad && (e.funcion !== 'diodo' || l.diodo) && (e.funcion === 'diodo' || !l.diodo);
+  // (2.5: the safety guard of the real meters, lib/guarda-medidor.ts: current for a voltage, or the other way round)
+  const alto = altoPantalla(p.unidad, e.unidad);
+  if (alto) return { estado: 'funcion', texto: alto, valor: null };
   if (!unidadOk) return { estado: 'funcion', texto: `Ponga el selector en ${FUNCION_TEXTO[e.funcion]}.`, valor: null };
   if (p.ol) {
     if (e.olVale) return { estado: 'ok', texto: 'OL: no hay camino entre las puntas.', valor: Infinity };

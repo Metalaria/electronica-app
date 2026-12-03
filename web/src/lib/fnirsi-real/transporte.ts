@@ -13,14 +13,22 @@ import {
   ESTADO_MEDIDAS_CH2,
   ESTADO_MULTIMETRO,
   EVT_ESTADO,
+  EVT_MULTIMETRO,
+  EVT_OSC_CABECERA,
+  EVT_OSC_DATOS,
   FLUJO_ESTADO,
+  FLUJO_MANTENER,
   FLUJO_MULTIMETRO,
   FLUJO_OSCILOSCOPIO,
+  FRECUENCIA_MAXIMA,
+  FRECUENCIA_MINIMA,
   INFORME,
+  ORDEN_FRECUENCIA,
   ORDEN_INFO,
   ORDEN_LEER,
   ORDEN_ONDA,
   ORDEN_SUSCRIBIR,
+  PARCHE_MANTIENE_PANELES,
   RECHAZO_NATIVO,
   permitidaEnLaAplicacion,
   PID_ENLACE,
@@ -99,6 +107,15 @@ export interface EnlaceFalso {
    */
   entradaUsb?: number;
   tablaUsb?: number[];
+  /**
+   * 2.5: from patch 7 on the link has the generator's frequency (order 0x05) and the hold bit of the subscription.
+   * The frequencies asked for, in order (the test reads them), and whether the generator's output is on (default
+   * true). Patch 7 on, the fake also leaves the bus as the real one does (only emulated): the test changes `modo` and
+   * a session without the hold bit is lost when it is not 1, 2 or 3 (and cannot be opened again until it is); with the
+   * bit, modes 0 and 5 keep it, and 9 too from patch 8. Meter events only flow in mode 1 and scope ones in mode 2.
+   */
+  frecuencias?: number[];
+  salidaGenerador?: boolean;
 }
 
 declare global {
@@ -108,6 +125,9 @@ declare global {
 }
 
 const PERDIDO = 'Se ha perdido la conexión con el FNIRSI: ¿ha cambiado de modo, se ha apagado o se ha desenchufado?';
+
+/** 2.5: the sentence the WebHID transport refuses a frequency outside 1 to 50000 Hz with. */
+export const FRECUENCIA_FUERA = 'El generador del FNIRSI admite de 1 a 50 000 Hz, en hercios enteros.';
 
 function enTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -228,6 +248,8 @@ export class WebHid implements TransporteFnirsi {
     // to 0x20000F5A + 200: the same rule as the installed app's plugin filter (src-tauri/plugins/fnirsi/src/lib.rs
     // `permitida`, mirrored in protocolo.ts permitidaEnLaAplicacion). Refused before it reaches the device.
     if (informe[0] === ORDEN_LEER && !permitidaEnLaAplicacion(informe)) throw new Error(LECTURA_FUERA_DE_TABLA);
+    // 2.5 (owner, 3-dic): the generator's frequency (0x05) only with 1 to 50000 Hz, the same rule as the plugin's
+    if (informe[0] === ORDEN_FRECUENCIA && !permitidaEnLaAplicacion(informe)) throw new Error(FRECUENCIA_FUERA);
     const d = this.d;
     if (!d || this.perdido) throw new Error(PERDIDO);
     try {
@@ -283,7 +305,34 @@ export class Falso implements TransporteFnirsi {
   private turno = 0;
   private horaEstado = 0;
   private secuenciaEstado = 0;
+  /** 2.5: the mode the bus was last seen in (patch 7 on: a change the session does not hold loses it). */
+  private modoBus = 0;
   constructor(private c: EnlaceFalso) {}
+  /** 2.5: patch 7 on (frequency, hold bit, and the bus left as the real link leaves it). */
+  private get conParche7(): boolean {
+    return (this.c.parche ?? 2) >= 7;
+  }
+  /** 2.5: the link is on the bus in `modo` with this session's mask. */
+  private enBus(modo: number): boolean {
+    if (modo >= 1 && modo <= 3) return true;
+    if (!(this.flujo & FLUJO_MANTENER)) return false;
+    return modo === 0 || modo === 5 || (modo === 9 && (this.c.parche ?? 2) >= PARCHE_MANTIENE_PANELES);
+  }
+  /** 2.5: patch 7 on, the session is lost when the mode left the bus (throws as a lost link does). */
+  private comprobarBus(): void {
+    if (!this.conParche7) return;
+    const modo = this.c.modo ?? 1;
+    if (modo === this.modoBus) return;
+    if (this.enBus(modo)) {
+      this.modoBus = modo;
+      return;
+    }
+    // (the link has left the bus: the session ends, and a new one is not opened until it is back)
+    this.flujo = 0;
+    this.perdida = true;
+    throw new Error(PERDIDO);
+  }
+  private perdida = false;
   private get conEstado(): boolean {
     return (this.c.parche ?? 2) >= 3;
   }
@@ -316,13 +365,19 @@ export class Falso implements TransporteFnirsi {
   }
   async abrir(): Promise<string> {
     if (this.c.errorAbrir) throw new Error(this.c.errorAbrir);
+    // (2.5: patch 7 on, a link off the bus is not there to open: a new session holds nothing yet)
+    if (this.conParche7 && !((this.c.modo ?? 1) >= 1 && (this.c.modo ?? 1) <= 3)) throw new Error('No se encuentra el FNIRSI en el USB.');
     this.c.aperturas = (this.c.aperturas ?? 0) + 1;
     this.pendientes = [];
     this.flujo = 0;
+    this.modoBus = this.c.modo ?? 1;
+    this.perdida = false;
     return `${PRODUCTO_ENLACE} (simulado para pruebas)`;
   }
   async enviar(informe: Uint8Array): Promise<void> {
     if (this.c.desenchufado) throw new Error(this.c.desenchufado);
+    if (this.perdida) throw new Error(PERDIDO);
+    this.comprobarBus();
     // (2.1: the installed app's plugin filter, the same rule: lib/fnirsi-real/protocolo.ts permitidaEnLaAplicacion)
     if (this.c.comoNativo && !permitidaEnLaAplicacion(informe)) throw new Error(RECHAZO_NATIVO);
     const r = new Uint8Array(INFORME);
@@ -339,12 +394,12 @@ export class Falso implements TransporteFnirsi {
       r[17] = this.c.parche ?? 2;
       r[18] = this.c.modo ?? 1;
       r[19] = this.flujo;
-      if (this.conEstado) r[44] = this.conOndas ? 0x03 : 0x01;
+      if (this.conEstado) r[44] = (this.conOndas ? 0x03 : 0x01) | (this.conParche7 ? 0x18 : 0);
     } else if (informe[0] === ORDEN_SUSCRIBIR) {
       const mascara = informe[2] ?? 0;
       (this.c.suscripciones ??= []).push(mascara);
       // (a mask with a stream the link does not have is refused, and the subscription stays as it was)
-      if (mascara & ~(FLUJO_MULTIMETRO | FLUJO_OSCILOSCOPIO | (this.conEstado ? FLUJO_ESTADO : 0))) r[2] = 3;
+      if (mascara & ~(FLUJO_MULTIMETRO | FLUJO_OSCILOSCOPIO | (this.conEstado ? FLUJO_ESTADO : 0) | (this.conParche7 ? FLUJO_MANTENER : 0))) r[2] = 3;
       else this.flujo = mascara;
     } else if (informe[0] === ORDEN_ONDA && this.conOndas) {
       const primera = u32(informe, 4);
@@ -366,6 +421,27 @@ export class Falso implements TransporteFnirsi {
         r[3] = 2;
         r[8] = amplitud;
         r[9] = this.c.memoria?.['20000f50']?.[1] ?? 1;
+      }
+    } else if (informe[0] === ORDEN_FRECUENCIA && this.conParche7) {
+      // (2.5: as the link does: the timer's divider and period for those hertz, stock's own from 2 Hz up; at 1 Hz
+      // stock's divider does not fit the register's 16 bits and the link halves it and doubles the period)
+      const hz = u32(informe, 4);
+      r.set(informe.subarray(4, 8), 4);
+      (this.c.frecuencias ??= []).push(hz);
+      if (hz < FRECUENCIA_MINIMA || hz > FRECUENCIA_MAXIMA) r[2] = 2;
+      else {
+        let periodo = hz >= 20 ? 1 : 19;
+        let divisor = Math.floor(240_000_000 / ((periodo + 1) * 100 * hz)) - 1;
+        while (divisor > 0xffff) {
+          divisor = (divisor + 1) / 2 - 1;
+          periodo = (periodo + 1) * 2 - 1;
+        }
+        const g = ((this.c.memoria ??= {})['20000f50'] ??= Array.from({ length: 10 }, () => 0));
+        for (let k = 0; k < 4; k++) g[4 + k] = (hz >>> (8 * k)) & 0xff;
+        r[3] = 6;
+        for (let k = 0; k < 4; k++) r[8 + k] = (divisor >>> (8 * k)) & 0xff;
+        r[12] = periodo;
+        r[13] = this.c.salidaGenerador === false ? 0 : 1;
       }
     } else if (informe[0] === ORDEN_LEER && this.conOndas && u32(informe, 4) >= 0x20000f5a && u32(informe, 4) + (informe[2] ?? 0) <= 0x20000f5a + 200) {
       // (the generator's table, read back after a waveform was stored)
@@ -399,6 +475,8 @@ export class Falso implements TransporteFnirsi {
   async leer(espera: number, maximo: number): Promise<Recibido> {
     await new Promise((r) => setTimeout(r, Math.min(espera, 20)));
     if (this.c.desenchufado) throw new Error(this.c.desenchufado);
+    if (this.perdida) throw new Error(PERDIDO);
+    this.comprobarBus();
     const v = this.pendientes.splice(0, maximo);
     const ahora = Date.now();
     if (this.flujo & FLUJO_ESTADO && !this.c.estadoMudo && ahora - this.horaEstado >= 100 && v.length < maximo) {
@@ -408,12 +486,20 @@ export class Falso implements TransporteFnirsi {
     }
     const eventos = this.c.eventos ?? [];
     // (events only once subscribed, a few dozen per read, as the real link's pace gives)
+    let saltados = 0;
     while (this.flujo & (FLUJO_MULTIMETRO | FLUJO_OSCILOSCOPIO) && v.length < Math.min(maximo, 48) && eventos.length) {
       if (this.k >= eventos.length) {
         if (!this.c.repetir) break;
         this.k = 0;
       }
-      v.push(Uint8Array.from(eventos[this.k++]!));
+      const e = eventos[this.k++]!;
+      // (2.5, patch 7 on: each stream only in its own mode, as the link sends them)
+      const modo = this.c.modo ?? 1;
+      if (this.conParche7 && ((e[0] === EVT_MULTIMETRO && modo !== 1) || ((e[0] === EVT_OSC_CABECERA || e[0] === EVT_OSC_DATOS) && modo !== 2))) {
+        if (++saltados >= eventos.length) break;
+        continue;
+      }
+      v.push(Uint8Array.from(e));
     }
     const bytes = new Uint8Array(v.length * INFORME);
     v.forEach((r, k) => bytes.set(r.subarray(0, INFORME), k * INFORME));

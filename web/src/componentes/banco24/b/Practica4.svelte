@@ -15,6 +15,13 @@
   import { leerFichero } from '../../../lib/banco24/sesiones';
   import { num, porcentaje } from '../../../lib/banco24/comun-b';
   import { columna, tablaConColumnas } from './util';
+  // 2.5: his ratios next to the author's (no verdict)
+  import { filasM4 } from '../../../lib/banco24/comparar-autor';
+  import ComparaAutor from '../ComparaAutor.svelte';
+  // 2.5: the 50 Hz set from here (order 0x05, link patch 7), the mode each step needs, and the safety guard
+  import FijarFrecuencia from '../../instrumentos/practicas/FijarFrecuencia.svelte';
+  import PasoModo from '../PasoModo.svelte';
+  import { altoBrymen, altoFnirsi } from '../../../lib/guarda-medidor';
 
   let { practica }: PropsPractica = $props();
 
@@ -50,6 +57,7 @@
 
   const seno = $derived(filas.find((f) => f.nombre === 'Sine Wave') ?? null);
   const comparadas = $derived(seno ? compararFormas(filas, seno) : []);
+  const filasAutor = $derived(filasM4(ref, comparadas, NOMBRES));
 
   const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -57,6 +65,9 @@
     error = '';
     tomando = true;
     try {
+      // (2.5: a meter in current while this practice measures AC volts: nothing is taken, lib/guarda-medidor.ts)
+      const alto = () => altoBrymen(b.vigente(), 'V') ?? altoFnirsi(c.multimetroVigente(), 'V');
+      if (alto()) throw new Error(alto()!);
       let tabla = tablaAbierta;
       if (!tabla) {
         if (c.estado !== 'conectado') throw new Error('Conecte el FNIRSI para leer su tabla, o abra la tabla guardada con fnlink.py.');
@@ -71,6 +82,7 @@
       const fin = Date.now() + SEGUNDOS * 1000;
       while (Date.now() < fin && !cancelado) {
         await espera(150);
+        if (alto()) throw new Error(alto()!);
         if (b.hora !== hb) {
           hb = b.hora;
           const l = deBrymen(b.vigente());
@@ -158,7 +170,12 @@
 
 
   <ol class="p4-pasos">
-    <li>En el generador del FNIRSI, elija la forma de onda (empiece por el seno) a 50 Hz y 3,0 V, y vuelva al multímetro, en tensión alterna.</li>
+    <li>
+      En el generador del FNIRSI, elija la forma de onda (empiece por el seno) a 50 Hz y 3,0 V, y vuelva al multímetro, en tensión alterna.
+      <FijarFrecuencia hz={50} />
+      {#if c.modo !== 'multimetro'}<PasoModo quiere="generador" para=" para elegir la forma de onda" />{/if}
+      <PasoModo quiere="multimetro" para=", en tensión alterna, para leer" />
+    </li>
     <li>
       <label>
         La forma elegida
@@ -214,6 +231,7 @@
       «Valor medio frente a eficaz»: cuánto de más o de menos marcaría, con esa tabla, un medidor que rectifica, promedia y multiplica por 1,111 (correcto
       solo con senos). Entre paréntesis, el Brymen frente al valor eficaz de la tabla.
     </p>
+    <ComparaAutor filas={filasAutor} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />
   {/if}
 
   {#if series.length}

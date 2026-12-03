@@ -8,16 +8,25 @@
   import { Grafica, formatoSI, type Series } from '../../grafica';
   import type { PropsPractica } from '../../../lib/banco24/tipos';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
-  import { cargarReferencia, type BancoReferencia } from '../../../lib/banco24/referencia';
+  import { cargarReferencia, conCifras, type BancoReferencia } from '../../../lib/banco24/referencia';
   import { emparejar, type ParRegistros } from '../../../lib/banco24/respuesta';
-  import { CORRIENTES_TABLA, milivoltiosPorDecada, puntosCurva, referenciaCanales, tensionA, voltiosPorCuenta, type Curva, type Referencia } from '../../../lib/banco24/curva';
+  import { CORRIENTES_TABLA, MAXIMO_RESTO_REFERENCIA, MINIMO_NIVELES, MINIMO_POR_NIVEL, milivoltiosPorDecada, puntosCurva, referenciaCanales, tensionA, voltiosPorCuenta, type Curva, type Referencia } from '../../../lib/banco24/curva';
   import { ColectorRegistros } from '../../../lib/banco24/registros';
   import { leerFichero } from '../../../lib/banco24/sesiones';
   import type { Traza } from '../../../lib/fnirsi-real/osciloscopio';
   import { num } from '../../../lib/banco24/comun-b';
   import { leerNumero, siCelda, textoPares } from './util';
+  import { filasM2, piezasM2 } from '../../../lib/banco24/comparar-autor';
+  import ComparaAutor from '../ComparaAutor.svelte';
+  import { numeroComa } from '../../../lib/banco24/textos-m';
+  // 2.5: the 100 Hz set from here (order 0x05, link patch 7) and the mode the step needs (owner's point 6)
+  import FijarFrecuencia from '../../instrumentos/practicas/FijarFrecuencia.svelte';
+  import PasoModo from '../PasoModo.svelte';
 
   let { practica }: PropsPractica = $props();
+
+  // 2.5: the numbers of this text are the app's own (its constants) or the author's from the shared file (`cf`)
+  const cf = (t: string) => conCifras(t, ref);
 
   const PARES = 6;
   const c = fnirsiReal;
@@ -93,6 +102,11 @@
     }
   }
 
+  // 2.5: his part next to the author's of the same kind, chosen by the reader (no verdict)
+  let piezaAutor = $state('');
+  const piezas = $derived(piezasM2(ref));
+  const comparadas = $derived(curva && piezaAutor ? filasM2(ref, piezaAutor, (a) => tensionA(curva!, a)) : []);
+
   const cuenta = $derived(pieza?.[0] ? voltiosPorCuenta(pieza[0].ch2.ajustes.canales[1].voltiosDiv) : null);
   const pendiente = $derived(curva ? milivoltiosPorDecada(curva) : null);
 
@@ -148,14 +162,16 @@
     </svg>
     <figcaption>
       La pieza con el ánodo hacia la resistencia. Generador en su seno de fábrica (Sine Wave) de 3,0 V a 100 Hz; los dos canales en continua, X1, 1 V por división y 2 ms por división (los ajustes
-      del autor). Con 3,0 V y 1 kΩ no pasan más de 3 mA.
+      del autor). {cf('[[Con 3,0 V y 1 kΩ no pasan más de {p2_corriente_max}.]]')}
     </figcaption>
   </figure>
 
 
+  <FijarFrecuencia hz={100} />
   <ol class="p2-pasos">
     <li>
       <p><strong>Referencia:</strong> las dos puntas en el lado del generador de la resistencia. La aplicación toma {PARES} parejas.</p>
+      <PasoModo quiere="osciloscopio" para=", en marcha (RUN), con CH1 y CH2 encendidos" />
       <div class="p2-botones">
         <button type="button" class="boton" disabled={!conectado || ec.activo} onclick={() => registrar('misma')} data-registrar-misma>Registrar la referencia</button>
         <label class="boton fichero">Abrir registros de fnlink.py<input type="file" multiple accept=".hex,.bin,.txt" onchange={(e) => abrir('misma', e)} /></label>
@@ -187,7 +203,7 @@
     <section data-resultado-curva>
       <h3>Su curva</h3>
       <p class="p2-tenue">
-        {curva.puntos.length} puntos (un nivel de CH1 cada uno, de ocho muestras o más) de {curva.pares} parejas{curva.sinBarrido ? `; ${curva.sinBarrido} parejas en las que CH1 no barre se han dejado fuera` : ''}{curva.sinReferencia ? `; ${curva.sinReferencia} niveles sin referencia` : ''}.
+        {curva.puntos.length} puntos (un nivel de CH1 cada uno, de {MINIMO_POR_NIVEL} muestras o más) de {curva.pares} parejas{curva.sinBarrido ? `; ${curva.sinBarrido} parejas en las que CH1 no barre se han dejado fuera` : ''}{curva.sinReferencia ? `; ${curva.sinReferencia} niveles sin referencia` : ''}.
         {#if curva.maximo}El barrido acaba en {formatoSI(curva.maximo.tension, 'V', 4)} y {formatoSI(curva.maximo.corriente, 'A', 3)}.{/if}
       </p>
       <div class="p2-tabla">
@@ -203,10 +219,21 @@
       </div>
       {#if pendiente !== null}
         <p class="p2-aviso">
-          De 100 µA a 1 mA la tensión sube {Math.round(pendiente)} mV. No la tome como la pendiente de la unión: con {cuenta ? `${num(cuenta * 1000, 0)} mV` : 'decenas de milivoltios'} por cuenta esta curva sirve para ordenar piezas, no para medir una pendiente
-          (el autor obtuvo 129 y 134 mV por década para un 1N4148 frente a 108,4 con el multímetro).
+          De 100 µA a 1 mA la tensión sube {Math.round(pendiente)} mV. No la tome como la pendiente de la unión: con {cuenta ? `${num(cuenta * 1000, 0)} mV` : 'decenas de milivoltios'} por cuenta esta curva sirve para ordenar piezas, no para medir una {cf(
+            'pendiente[[ (el autor obtuvo {osciloscopio_pendiente_1n4148} para un 1N4148 frente a {tabla:uniones|^1N4148|mV por década} mV por década con el multímetro)]].',
+          )}
         </p>
       {/if}
+      {#if piezas.length}
+        <label class="p2-campo">
+          Compararla con la pieza del autor
+          <select bind:value={piezaAutor} data-pieza-autor>
+            <option value="">(ninguna)</option>
+            {#each piezas as p (p)}<option value={p}>{p}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      <ComparaAutor filas={comparadas} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />
     </section>
   {/if}
 
@@ -218,14 +245,15 @@
   <section>
     <h3>Límites que conviene saber</h3>
     <ul class="p2-lista">
-      <li>A 1 V por división una cuenta del canal son 40 mV. Cada punto promedia las muestras de CH2 de un nivel de CH1, y por eso afina más que una cuenta.</li>
+      <li>A 1 V por división una cuenta del canal son {numeroComa(voltiosPorCuenta(1) * 1000, 0)} mV. Cada punto promedia las muestras de CH2 de un nivel de CH1, y por eso afina más que una cuenta.</li>
       <li>
-        Los niveles del convertidor no tienen todos la misma anchura (con la misma señal en los dos canales, el autor vio 75 niveles y once con menos de
-        20 muestras): por eso la referencia se aplica nivel a nivel y no como una recta.
+        {cf(
+          'Los niveles del convertidor no tienen todos la misma anchura[[ (con la misma señal en los dos canales, el autor vio {osciloscopio_niveles} niveles; {osciloscopio_niveles_estrechos} {que:osciloscopio_niveles_estrechos})]]: por eso la referencia se aplica nivel a nivel y no como una recta.',
+        )}
       </li>
       <li>
-        Se rechaza un registro recortado, una carpeta sin parejas de los dos canales, un CH1 con menos de diez niveles (no barre) y una referencia que
-        deja más de 0,1 V eficaces sin explicar: una referencia con dos capturas mezcladas dio al autor 0,873 V a 1 mA para un 1N4148.
+        Se rechaza un registro recortado, una carpeta sin parejas de los dos canales, un CH1 con menos de {MINIMO_NIVELES} niveles (no barre) y una
+        referencia que deja más de {numeroComa(MAXIMO_RESTO_REFERENCIA, 1)} V eficaces sin {cf('explicar[[: {que:fallo_referencia_mezclada}, {fallo_referencia_mezclada}]].')}
       </li>
       <li>Una pieza recién tocada está caliente: espere unos minutos sin tocarla antes de registrar.</li>
     </ul>
@@ -267,7 +295,8 @@
     gap: 0.2rem;
     max-width: 22rem;
   }
-  .p2-campo input {
+  .p2-campo input,
+  .p2-campo select {
     font: inherit;
     padding: 0.35rem 0.5rem;
     border: 1px solid var(--linea);

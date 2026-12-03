@@ -17,7 +17,11 @@
 //
 // Facts of the owner's unit used here (one unit, 1-dic-2026): set to 1 Hz with its «USB Wave» entry the generator
 // plays 2.2035 Hz (2.2020 to 2.2045 Hz in 24 records); at 2, 3 and 5 Hz it plays what is set. The square wave of the
-// factory list at 1 Hz was not measured. Plain TypeScript: it runs in Node too.
+// factory list at 1 Hz was not measured. 2.5 (owner, 3-dic): that is FNIRSI's factory firmware; with the owner's
+// link image built with --generator-1hz, 1 Hz set with the keys plays 1.0000 Hz (1.00005 and 1.00002 Hz in two
+// logs of a Brymen, 2-dic-2026). The app cannot know which one an instrument carries, so at 1 Hz the reader says it
+// (fundamentalDeAjuste); a frequency set from the app with order 0x05 needs nothing of this: the link answers with the
+// divider, and the frequency it makes is the one fitted. Plain TypeScript: it runs in Node too.
 
 import { formaOnda, type Armonico } from '../fnirsi-real/ondas.ts';
 import { voltios, type Traza } from '../fnirsi-real/osciloscopio.ts';
@@ -53,14 +57,24 @@ export const MAXIMO_SIN_EXPLICAR = 0.5;
 /** What the owner's generator plays when set to 1 Hz with «USB Wave» (mean of 24 records, 1-dic-2026). */
 export const FRECUENCIA_REAL_1HZ = 2.2035;
 
-/** The frequency to fit for a setting of the generator, and what to tell the reader about it. */
-export function fundamentalDeAjuste(puesta: number): { f0: number; aviso: string | null } {
-  if (puesta === 1)
-    return {
-      f0: FRECUENCIA_REAL_1HZ,
-      aviso:
-        'Con el generador en 1 Hz y la entrada «USB Wave», el FNIRSI del autor reproduce 2,2035 Hz (de 2,2020 a 2,2045 Hz en 24 registros, 1-dic-2026, un ejemplar). La aplicación ajusta con 2,2035 Hz y busca la fundamental a ±0,5 % de ahí. En 2, 3 y 5 Hz dio lo puesto (1,9999, 2,9998 y 5,0001 Hz). Con la cuadrada de fábrica a 1 Hz no está medido.',
-    };
+/** 2.5: what an instrument set to 1 Hz with its keys carries: FNIRSI's factory firmware, or the owner's link image built with --generator-1hz. */
+export type Firmware1Hz = 'fabrica' | 'generador-1hz';
+
+/**
+ * 2.5: the advice at 1 Hz, both cases (owner, 3-dic). The author's figures are `{id}` of the shared file
+ * (referencia.ts conCifras fills them; a part in `[[…]]` is left out while the file lacks one).
+ */
+export const AVISO_1HZ =
+  'Puesto en 1 Hz con las teclas, el generador no da lo mismo con un firmware que con otro, y la aplicación no puede saber cuál lleva su FNIRSI: con el firmware de fábrica no da 1 Hz[[: el del autor reproduce {generador_1hz} con la entrada «USB Wave» (de {generador_1hz_intervalo} en {generador_1hz_registros} registros)]]; con la imagen del enlace hecha con la opción --generator-1hz, da 1 Hz[[ ({generador_1hz_imagen} en el del autor, medido con un Brymen)]]. Un solo ejemplar. Diga abajo cuál lleva el suyo, o ponga la frecuencia con el enlace (parche 7): entonces la aplicación sabe la que da.';
+
+/**
+ * The frequency to fit for a setting of the generator, and what to tell the reader about it. 2.5: at 1 Hz it takes
+ * what the instrument carries (`firmware`; null: the reader has not said, and there is no frequency to fit), and a
+ * frequency set from the app (`real`, from the link's divider) is fitted as it is.
+ */
+export function fundamentalDeAjuste(puesta: number, firmware: Firmware1Hz | null = null, real: number | null = null): { f0: number; aviso: string | null } {
+  if (real !== null && Number.isFinite(real) && real > 0) return { f0: real, aviso: null };
+  if (puesta === 1) return { f0: firmware === 'fabrica' ? FRECUENCIA_REAL_1HZ : firmware === 'generador-1hz' ? 1 : NaN, aviso: AVISO_1HZ };
   return { f0: puesta, aviso: null };
 }
 
@@ -149,7 +163,11 @@ export function afinarFundamental(v: ArrayLike<number>, periodo: number, f0: num
   if (mejor === 0 || mejor === REJILLA - 1)
     throw new RechazoBanco(
       'borde',
-      `La fundamental no está a menos del 0,5 % de ${formatoSI(f0, 'Hz', 5)}: es más ${mejor === 0 ? 'baja' : 'alta'}. Compruebe la frecuencia puesta en el generador${f0 > 0.99 && f0 < 1.01 ? ' (puesto en 1 Hz, el del autor da 2,2035 Hz)' : ''}.`,
+      `La fundamental no está a menos del 0,5 % de ${formatoSI(f0, 'Hz', 5)}: es más ${mejor === 0 ? 'baja' : 'alta'}. Compruebe la frecuencia puesta en el generador${
+        (f0 > 0.99 && f0 < 1.01) || Math.abs(f0 - FRECUENCIA_REAL_1HZ) < 0.02
+          ? ` (puesto en 1 Hz con las teclas, el firmware de fábrica da ${formatoSI(FRECUENCIA_REAL_1HZ, 'Hz', 5)} y la imagen hecha con --generator-1hz, 1 Hz: compruebe cuál ha elegido)`
+          : ''
+      }.`,
     );
   return minimoDorado(resto, desde + (mejor - 1) * paso, desde + (mejor + 1) * paso, 40);
 }
@@ -275,7 +293,7 @@ export interface Respuesta {
 
 /**
  * The response from the measurement's pairs and, if given, the reference's (both probes on one point). `f0` is the
- * frequency the generator plays (fundamentalDeAjuste turns a setting of 1 Hz into the 2.2035 Hz measured).
+ * frequency the generator plays (fundamentalDeAjuste: at 1 Hz, by what the instrument carries).
  */
 export function calcularRespuesta(
   medida: readonly ParRegistros[],

@@ -43,6 +43,10 @@ import { registroLabValido, unirRegistrosLab, type RegistroLab } from '../labora
 import { cargarProyectos, guardadoProyectos } from '../proyectos11/estado.svelte';
 import { cargarPerfil, guardadoPerfil } from '../banco24/perfil.svelte';
 import { CLAVE_PERFIL, itemPerfilValido } from '../banco24/perfil';
+import { cargarArranque, guardadoArranque } from '../banco25b/primer-arranque.svelte';
+import { cargarCuaderno, guardadoCuaderno } from '../cuaderno/cuaderno.svelte';
+import { CLAVE_CUADERNO, entradaValida } from '../cuaderno/cuaderno';
+import { CLAVE_ARRANQUE, estadoArranqueValido, unirArranque, type EstadoArranque } from '../banco25b/primer-arranque';
 import { registroEtapaValido, unirRegistrosEtapa, type RegistroEtapa } from '../proyectos11/registro';
 
 export type Valores = Record<string, unknown>;
@@ -369,6 +373,33 @@ registrarSincronizable(
     cargar: cargarPerfil,
     tiempo: (v) => v.t,
     valido: itemPerfilValido,
+  }),
+);
+
+// 2.5 (app25b): where the reader is in the first run of the bench (lib/banco25b/primer-arranque.ts) — one item; two
+// devices' copies merged (the steps done and skipped of both, the step on screen from the newer). An older app keeps
+// the store in the file untouched (it does not know it).
+registrarSincronizable(
+  sincronizableGuardado(guardadoArranque, {
+    clave: CLAVE_ARRANQUE,
+    nombre: 'Primer arranque del banco',
+    cargar: cargarArranque,
+    tiempo: (v) => v.t,
+    valido: estadoArranqueValido,
+    unir: (a, b) => unirArranque(a as EstadoArranque, b as EstadoArranque),
+  }),
+);
+
+// 2.5 (app25c): the bench notebook (lib/cuaderno/cuaderno.ts) — one item per entry, last write wins per entry. The
+// photos of the set-ups are not in it (they stay on the device that took them: lib/cuaderno/fotos.ts). An older app
+// keeps the store in the file untouched (it does not know it).
+registrarSincronizable(
+  sincronizableGuardado(guardadoCuaderno, {
+    clave: CLAVE_CUADERNO,
+    nombre: 'Cuaderno de banco',
+    cargar: cargarCuaderno,
+    tiempo: (v) => v.t,
+    valido: entradaValida,
   }),
 );
 

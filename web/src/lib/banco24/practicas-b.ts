@@ -4,6 +4,10 @@
 // from the shared file (referencia.ts, `cargarReferencia`). What the owner did not check is said as such.
 // Spanish of Spain, «usted».
 import type { PracticaBanco } from './tipos';
+// 2.5 (owner's point 8): the app's own numbers come from its constants; the author's figures are written as `{id}` of
+// the shared file and filled in by the page (referencia.ts `conCifras`; `[[…]]` is left out while the file lacks one)
+import { TONOS_IMPARES } from './respuesta';
+import { duracionRegistro, listaY, textoSegundos } from './textos-m';
 
 const p1: PracticaBanco = {
   id: 1,
@@ -11,7 +15,7 @@ const p1: PracticaBanco = {
   titulo: 'Respuesta en frecuencia de un RC con siete tonos a la vez',
   ensena: 'Ganancia y fase; por qué los tonos son impares',
   resumen:
-    'La aplicación escribe en la tabla del generador siete tonos a la vez (1, 3, 5, 7, 11, 15 y 21 veces su frecuencia), registra los dos canales del osciloscopio, primero en el mismo punto y después con CH2 a la salida, ajusta cada tono en los dos canales y da la ganancia y la fase corregidas con la referencia. Con la resistencia que usted mida, ajusta el condensador.',
+    `La aplicación escribe en la tabla del generador siete tonos a la vez (${listaY(TONOS_IMPARES)} veces su frecuencia), registra los dos canales del osciloscopio, primero en el mismo punto y después con CH2 a la salida, ajusta cada tono en los dos canales y da la ganancia y la fase corregidas con la referencia. Con la resistencia que usted mida, ajusta el condensador.`,
   material: [
     'FNIRSI 2C53T con el enlace USB y la entrada «USB Wave» en el generador',
     'Una resistencia de 1 kΩ (mida su valor con el multímetro y anótelo)',
@@ -22,22 +26,21 @@ const p1: PracticaBanco = {
     'Pinza roja del generador a un extremo de la resistencia; el otro extremo al condensador; el otro terminal del condensador (el negativo, si es electrolítico) a la pinza negra.',
     'CH1 en el lado del generador de la resistencia. CH2, primero en ese mismo punto (referencia) y después en el condensador (medida).',
     'Los dos canales en continua (DC), X1 y 1 V por división; generador en «USB Wave» a 3,0 V.',
-    'Con el generador en «1 Hz» (2,2 Hz reales), 20 ms por división, como el autor.',
+    'Con el generador en «1 Hz» y 20 ms por división, como el autor[[; puesto en «1 Hz», el generador de fábrica del autor reproduce {generador_1hz} con «USB Wave»]][[, y con su imagen hecha con --generator-1hz, {generador_1hz_imagen}]].',
   ],
   requisitos: [
     { aparato: 'fnirsi-generador', funcion: 'usb-wave', texto: 'Generador en «USB Wave», 3,0 V.' },
     { aparato: 'fnirsi-osciloscopio', texto: 'Osciloscopio en marcha (RUN), CH1 y CH2 encendidos, en DC, X1 y 1 V por división.' },
   ],
   referencia: [],
+  // (2.5: what the file's own list of the practice says is not repeated here)
   noComprobado: [
-    'CH2 en una escala más fina que 1 V por división.',
-    'Frecuencias del generador por debajo de 20 Hz distintas de 1, 2, 3 y 5 Hz; la causa de los 2,2 Hz con el ajuste de 1 Hz no se ha leído en el firmware.',
-    'Con la cuadrada de fábrica a 1 Hz no se ha medido la frecuencia real: los 2,2035 Hz son con «USB Wave».',
+    'Con la cuadrada de fábrica a 1 Hz no se ha medido la frecuencia real[[: los {generador_1hz} son con «USB Wave»]].',
     'Tonos por encima de 21 veces la fundamental, bases de tiempos distintas de 2 y 20 ms por división y amplitudes distintas de 3,0 V.',
   ],
   fallos: [
-    { seVe: 'Registros rechazados por cortos', era: 'La base de tiempos era demasiado rápida para la frecuencia: a 2 ms por división un registro dura 81,8 ms.' },
-    { seVe: 'La fundamental queda en el borde de la búsqueda', era: 'La frecuencia indicada no es la que reproduce el generador (puesto en 1 Hz da 2,2035 Hz).' },
+    { seVe: 'Registros rechazados por cortos', era: `La base de tiempos era demasiado rápida para la frecuencia: a 2 ms por división un registro dura ${textoSegundos(duracionRegistro(0.002))}.` },
+    { seVe: 'La fundamental queda en el borde de la búsqueda', era: 'La frecuencia indicada no es la que reproduce el generador[[ (puesto en «1 Hz», el de fábrica del autor dio {generador_1hz})]].' },
   ],
   componente: () => import('../../componentes/banco24/b/Practica1.svelte'),
 };
@@ -65,15 +68,10 @@ const p2: PracticaBanco = {
     { aparato: 'fnirsi-osciloscopio', texto: 'Osciloscopio en marcha (RUN), CH1 y CH2 encendidos, en DC, X1 y 1 V por división, 2 ms por división.' },
   ],
   referencia: [],
-  noComprobado: [
-    'Otras escalas y bases de tiempos.',
-    'Tensiones negativas (el generador da de 0 a 3 V).',
-    'Transistores con este método.',
-    'El color del LED que midió el autor no se anotó.',
-    'La corrección de los niveles desiguales del osciloscopio.',
-  ],
+  // (2.5: what the file's own list of the practice says is not repeated here)
+  noComprobado: ['Transistores con este método, salvo como diodos (el autor midió así el BC547B y el BC517).'],
   fallos: [
-    { seVe: 'Un diodo «da» 0,873 V a 1 mA', era: 'La referencia mezclaba dos capturas distintas (ahora se rechaza).' },
+    { seVe: 'Un diodo «da» a 1 mA una tensión que no puede ser[[ ({fallo_referencia_mezclada} un 1N4148)]]', era: 'La referencia mezclaba dos capturas distintas (ahora se rechaza).' },
     { seVe: 'La curva tiene corriente de más al principio', era: 'La pieza estaba caliente de la mano.' },
   ],
   componente: () => import('../../componentes/banco24/b/Practica2.svelte'),

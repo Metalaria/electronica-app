@@ -29,7 +29,9 @@ const CASOS: Caso[] = [
   ['#/simulador', 'taller', 'Simulador'],
   ['#/editor', 'taller', 'Simulador'],
   ['#/protoboard', 'taller', 'Protoboard'],
-  ['#/instrumentos', 'taller', 'Instrumentos'],
+  // (2.5: the tab «Banco» covers its own page and every #/instrumentos… route)
+  ['#/instrumentos', 'taller', 'Banco'],
+  ['#/banco', 'taller', 'Banco'],
   ['#/calculadoras', 'taller', 'Calculadoras'],
   ['#/componentes', 'taller', 'Componentes'],
   ['#/fm7303', 'proyectos', 'Kit FM7303'],

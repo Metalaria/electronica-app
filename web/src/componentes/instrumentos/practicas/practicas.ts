@@ -1,9 +1,12 @@
 // The twelve practices of printed chapter 21 (cap22.typ, «Práctica 1 … 12»), as guided practices on the
-// test bench: circuit (CIRCUITOS), instrument settings the book asks for, steps taken from the book, and the
+// test bench: circuit (CIRCUITOS), instrument settings the book asks for, steps on the virtual bench, and the
 // expected values the book gives (or that its companion netlists compute) to compare with what the virtual
-// instruments read. Expected values were checked with this same engine (see README, «Instrumentos»).
+// instruments read. 2.5: the book's own text (title, aim, set-up, procedure, warnings, closing) is not written here
+// but read from the book (libro22.ts). Expected values were checked with this same engine (see README, «Instrumentos»).
 
-import type { Practica } from './tipos';
+import type { Practica, PracticaSinTexto } from './tipos';
+import { LIBRO22 } from './libro22';
+import { pasosConLibro, textosDelLibro as textosDe } from './textos-libro';
 import type { Banco } from '../banco.svelte.ts';
 import { leerParametro } from '../../../simulador/motor/netlist.ts';
 import {
@@ -50,13 +53,15 @@ function anchoBanda(filas: Record<string, number>[], x: string, y: string): { f0
   return f1 !== null && f2 !== null ? { f0: p[k]![x]!, f1, f2 } : null;
 }
 
-export const PRACTICAS: Practica[] = [
+// 2.5 (owner's point 9): the title, the aim and the closing of each practice are the book's (libro22.ts, generated
+// by contenido/practicas22.py from cap22); the code keeps only what the book does not have
+const textosDelLibro = (n: number, label: string) => textosDe(LIBRO22, n, label);
+
+const SIN_TEXTO: PracticaSinTexto[] = [
   // ------------------------------------------------------------------ 1
   {
     n: 1,
     label: 'sec-22.1',
-    titulo: 'Ley de Ohm y divisor de tensión',
-    objetivo: 'Comprobar el divisor y descubrir las tres lecciones de la práctica: la tolerancia importa, el instrumento carga y un divisor no alimenta nada.',
     variantes: [
       { id: 'p1', nombre: 'R1 = 10 kΩ, R2 = 4,7 kΩ', circuito: 'p1', figura: { num: '22.1', mapa: { N1: 'a', N2: 'out' } } },
       { id: 'p1_alta', nombre: 'R1 = R2 = 1 MΩ', circuito: 'p1_alta', figura: { num: '22.1', mapa: { N1: 'a', N2: 'out' } } },
@@ -81,14 +86,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'alta', que: 'V<sub>out</sub> con 1 MΩ', donde: 'Brymen V⎓ entre out y masa', esperado: 4.29, unidad: 'V', tol: { rel: 0.005 }, libro: 'sale menos de 4,5 V: el 95,2 %, 4,29 V (netlist del libro)', medir: (b) => (en(b, 'p1_alta') && b.alimentado && pos(b, 'vdc') && puntas(b, 'out', '0') ? brymen(b) : null) },
       { id: 'led', que: 'V<sub>out</sub> con el LED', donde: 'Brymen V⎓ entre out y masa', esperado: 1.87, unidad: 'V', tol: { rel: 0.03 }, libro: 'la tensión se hunde (netlist del libro: unos 1,9 V)', medir: (b) => (en(b, 'p1_led') && pos(b, 'vdc') && puntas(b, 'out', '0') ? brymen(b) : null) },
     ],
-    leccion: 'Si la diferencia es menor que la incertidumbre del multímetro, la ley de Ohm queda confirmada; si es mayor, la discrepancia es el resultado interesante, no el fallo.',
   },
   // ------------------------------------------------------------------ 2
   {
     n: 2,
     label: 'sec-22.2',
-    titulo: 'Carga y descarga de un condensador (RC)',
-    objetivo: 'Medir la constante de tiempo τ = R·C en la pantalla y descubrir que la sonda forma parte del circuito.',
     variantes: [
       { id: 'p2', nombre: 'R = 10 kΩ, C = 100 nF', circuito: 'p2', generador: 'VG', figura: { num: '22.3', mapa: { N1: 'g', N2: 'c' } } },
       { id: 'p2_lenta', nombre: 'R = 1 MΩ (cuadrada de 1 Hz)', circuito: 'p2_lenta', generador: 'VG', figura: { num: '22.3', mapa: { N1: 'g', N2: 'c' } } },
@@ -121,14 +123,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'final', que: 'Tensión final con 1 MΩ', donde: 'FNIRSI, PRM Vmáx de CH1', esperado: 2.727, unidad: 'V', tol: { rel: 0.02 }, libro: 'la tensión final se queda en el 90,9 % (10/11) de 3 V', medir: (b) => (en(b, 'p2_lenta') ? prm(b, 0, 'vmax') : null) },
       { id: 'tau2', que: 'τ efectiva con 1 MΩ', donde: 'FNIRSI, cursores de tiempo', esperado: 0.091, unidad: 's', tol: { rel: 0.06 }, libro: 'la constante efectiva baja a 0,91·τ, unos 91 ms', medir: (b) => (en(b, 'p2_lenta') ? deltaCursores(b, 'tiempo') : null) },
     ],
-    leccion: 'Medir modifica lo medido: los 20 pF de la sonda son despreciables frente a 100 nF; sus 10 MΩ no lo son frente a 1 MΩ.',
   },
   // ------------------------------------------------------------------ 3
   {
     n: 3,
     label: 'sec-22.3',
-    titulo: 'Característica I-V de un diodo',
-    objetivo: 'Levantar la curva del diodo punto a punto con dos multímetros, ver la recta en escala logarítmica y verla dibujarse en modo X-Y.',
     variantes: [
       { id: 'p3', nombre: 'Fuente ajustable, 1 kΩ y 1N4148', circuito: 'p3', figura: { num: '22.5', mapa: { N1: 's', N2: 'a' } } },
       { id: 'p3_suelto', nombre: 'Diodo suelto (prueba de diodos)', circuito: 'p3_suelto', dibujo: 'p3_suelto' },
@@ -172,14 +171,11 @@ export const PRACTICAS: Practica[] = [
       },
       grafica: { x: 'vd', y: 'i', yLog: true, teoria: (v) => 2.52e-9 * (Math.exp(v / (1.752 * 0.025852)) - 1), nombreTeoria: 'Shockley (1N4148)' },
     },
-    leccion: 'La pendiente de la recta entre los 59,5 mV por década del diodo ideal da el coeficiente de emisión n (en torno a 1,75 en un 1N4148).',
   },
   // ------------------------------------------------------------------ 4
   {
     n: 4,
     label: 'sec-22.4',
-    titulo: 'Rectificación de media onda y rizado',
-    objetivo: 'Medir la caída del diodo, el rizado y la forma de la corriente de un rectificador de media onda.',
     variantes: [
       { id: 'p4', nombre: 'Con 1 000 µF', circuito: 'p4', dibujo: 'p4', asentamiento: 0.4 },
       { id: 'p4_sinC', nombre: 'Sin condensador', circuito: 'p4_sinC', dibujo: 'p4_sinC', asentamiento: 0.4 },
@@ -202,14 +198,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'rizado', que: 'Rizado pico a pico', donde: 'FNIRSI CH1 en AC, PRM Vpp', esperado: 1.72, unidad: 'V', tol: { rel: 0.06 }, libro: 'la fórmula da 2,0 V; el montaje real, del orden de 1,7 V', medir: (b) => (en(b, 'p4') && b.fnirsi.canales[0]!.ac && b.sondas.ch1 === 'out' ? prm(b, 0, 'vpp') : null) },
       { id: 'pico', que: 'Pico de corriente del diodo', donde: 'Brymen A en serie, CREST (máximo)', esperado: 1.22, unidad: 'A', tol: { rel: 0.06 }, libro: 'con 100 mA de salida, el pico puede ser de 1 A o más', medir: (b) => (en(b, 'p4') && b.brymen.crest && b.brymen.crest.vista === 0 && b.bm.serie?.elemento === 'D1' ? brymen(b) : null) },
     ],
-    leccion: 'Es la demostración más directa de la diferencia entre lo que mide un multímetro y lo que ocurre.',
   },
   // ------------------------------------------------------------------ 5
   {
     n: 5,
     label: 'sec-22.5',
-    titulo: 'Filtro RC paso bajo y diagrama de Bode',
-    objetivo: 'Levantar el Bode punto a punto: el corte a −3 dB, la pendiente de −20 dB/década y la fase.',
     variantes: [{ id: 'p5', nombre: 'R = 1,6 kΩ, C = 100 nF', circuito: 'p5', generador: 'VG', figura: { num: '22.10', mapa: { N1: 'in', N2: 'out' } }, asentamiento: 0.005 }],
     inicial: {
       variante: 'p5',
@@ -257,14 +250,11 @@ export const PRACTICAS: Practica[] = [
       },
       grafica: { x: 'f', y: 'g', xLog: true, teoria: (f) => -10 * Math.log10(1 + (f / 994.7) ** 2), nombreTeoria: 'Teoría (f_c = 995 Hz)' },
     },
-    leccion: 'La fase cambia mucho antes que la amplitud: ya vale −6° una década por debajo del corte.',
   },
   // ------------------------------------------------------------------ 6
   {
     n: 6,
     label: 'sec-22.6',
-    titulo: 'Formas de onda y armónicos con la FFT',
-    objetivo: 'Comprobar con la FFT que la cuadrada solo tiene armónicos impares con amplitud 1/n, la triangular 1/n² y la sierra todos.',
     variantes: [{ id: 'p6', nombre: 'Generador al CH1', circuito: 'p6', generador: 'VG', figura: { num: '22.12', mapa: { N1: 'g' } } }],
     inicial: {
       variante: 'p6',
@@ -296,14 +286,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'h3t', que: '3.er armónico de la triangular', donde: 'FFT CH1', esperado: -19.1, unidad: 'dB', tol: { abs: 1.5 }, libro: 'con 1/n²: el tercero, 19 dB por debajo', medir: (b) => (formaDds(b, 'sierra', 50) ? fftRelativo(b, b.fnirsi.dds.frecuencia, 3 * b.fnirsi.dds.frecuencia) : null) },
       { id: 'h2s', que: '2.º armónico de la sierra', donde: 'FFT CH1', esperado: -6.0, unidad: 'dB', tol: { abs: 1.2 }, libro: 'todos los armónicos, con amplitud 1/n', medir: (b) => (formaDds(b, 'sierra', 100) ? fftRelativo(b, b.fnirsi.dds.frecuencia, 2 * b.fnirsi.dds.frecuencia) : null) },
     ],
-    leccion: 'Cuanto más suave es la forma de onda, más rápido caen sus armónicos: un salto en la señal es contenido de alta frecuencia.',
   },
   // ------------------------------------------------------------------ 7
   {
     n: 7,
     label: 'sec-22.7',
-    titulo: 'Oscilador astable con el 555',
-    objetivo: 'Medir la frecuencia y el ciclo de trabajo, ver los umbrales de 1/3 y 2/3 de V<sub>CC</sub> y comprobar que la frecuencia no depende de la alimentación.',
     variantes: [{ id: 'p7', nombre: 'R_A = 10 kΩ, R_B = 47 kΩ, C = 1 µF', circuito: 'p7', figura: { num: '22.14', mapa: { N1: 'thr', N2: 'dis', N4: 'out', N5: 'vcc' } }, asentamiento: 0.1, dinamico: true }],
     inicial: {
       variante: 'p7',
@@ -336,14 +323,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'f5', que: 'Frecuencia a 5 V', donde: 'FNIRSI PRM, CH1', esperado: 13.9, unidad: 'Hz', tol: { rel: 0.02 }, libro: 'la frecuencia no depende de la tensión de alimentación', medir: (b) => (en(b, 'p7') && leerParametro(b.texto, 'param:vcc') === 5 ? prm(b, 0, 'f') : null) },
       { id: 'fbm', que: 'Frecuencia en el Brymen', donde: 'Brymen V∿, pantalla secundaria (Hz)', esperado: 13.9, unidad: 'Hz', tol: { rel: 0.02 }, libro: 'f = 13,9 Hz', medir: (b) => (en(b, 'p7') && pos(b, 'vac') && b.brymen.sub === 0 ? (b.brymen.pantalla.secundaria?.valor ?? null) : null) },
     ],
-    leccion: 'El 0,693 es ln 2: el condensador recorre siempre la mitad del camino restante, y por eso f no depende de V<sub>CC</sub>.',
   },
   // ------------------------------------------------------------------ 8
   {
     n: 8,
     label: 'sec-22.8',
-    titulo: 'El transistor BJT como interruptor',
-    objetivo: 'Encender un LED con una señal pequeña viendo las regiones de corte y saturación.',
     variantes: [
       { id: 'p8_0', nombre: 'Base a 0 V', circuito: 'p8_0', figura: { num: '22.16', mapa: { N1: 'b', N2: 'c', N3: 'ctl', N4: 'a', N5: 'vcc' } } },
       { id: 'p8_5', nombre: 'Base a 5 V por R_B', circuito: 'p8_5', figura: { num: '22.16', mapa: { N1: 'b', N2: 'c', N3: 'ctl', N4: 'a', N5: 'vcc' } } },
@@ -361,14 +345,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'sat', que: 'V<sub>CE</sub> en saturación', donde: 'Brymen V⎓ entre colector y masa', esperado: 0.2, unidad: 'V', tol: { abs: 0.12 }, libro: 'caerá a ≈ 0,2 V (saturación)', medir: (b) => (en(b, 'p8_5') && leerParametro(b.texto, 'rb') === 10e3 && pos(b, 'vdc') && puntas(b, 'c', '0') ? brymen(b) : null) },
       { id: 'f', que: 'Conmutación', donde: 'FNIRSI PRM frecuencia de CH1', esperado: 2, unidad: 'Hz', tol: { rel: 0.03 }, libro: 'onda cuadrada lenta del DDS (p. ej. 2 Hz)', medir: (b) => (en(b, 'p8_gen') && b.sondas.ch1 === 'c' ? prm(b, 0, 'f') : null) },
     ],
-    leccion: 'El transistor como conmutador es el principio de toda la electrónica digital.',
   },
   // ------------------------------------------------------------------ 9
   {
     n: 9,
     label: 'sec-22.9',
-    titulo: 'Resonancia de un circuito RLC y factor Q',
-    objetivo: 'Localizar f₀, medir el ancho de banda y descubrir por qué el Q medido es menor que el calculado.',
     variantes: [{ id: 'p9', nombre: 'L = 10 mH (20 Ω de cobre), C = 100 nF, R = 100 Ω', circuito: 'p9', generador: 'VG', dibujo: 'p9', asentamiento: 0.003 }],
     inicial: {
       variante: 'p9',
@@ -424,14 +405,11 @@ export const PRACTICAS: Practica[] = [
         nombreTeoria: 'Teoría con 170 Ω',
       },
     },
-    leccion: 'La resonancia la fijan L y C; el amortiguamiento lo fija R. Son dos propiedades independientes.',
   },
   // ------------------------------------------------------------------ 10
   {
     n: 10,
     label: 'sec-22.11',
-    titulo: 'Tiempo de subida y ancho de banda',
-    objetivo: 'Medir el tiempo de subida del conjunto sonda-osciloscopio y deducir su ancho de banda: t<sub>r</sub> = 0,35/BW.',
     variantes: [{ id: 'p10', nombre: 'Flanco de un 74AC04', circuito: 'p10', dibujo: 'p10' }],
     inicial: {
       variante: 'p10',
@@ -459,14 +437,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'tr10', que: 't<sub>r</sub> con ×10', donde: 'Cursores de tiempo del 10 al 90 %', esperado: 7.3e-9, unidad: 's', tol: { rel: 0.1 }, libro: 'por cálculo, unos 7,5 ns', medir: (b) => (en(b, 'p10') && b.fnirsi.canales[0]!.sondaX10 ? deltaCursores(b, 'tiempo') : null) },
       { id: 'tr1', que: 't<sub>r</sub> con ×1', donde: 'Cursores de tiempo del 10 al 90 %', esperado: 58e-9, unidad: 's', tol: { rel: 0.12 }, libro: 'sonda en ×1: unos 60 ns, unos 6 MHz', medir: (b) => (en(b, 'p10') && !b.fnirsi.canales[0]!.sondaX10 ? deltaCursores(b, 'tiempo') : null) },
     ],
-    leccion: 'El osciloscopio no muestra la realidad: muestra la realidad filtrada por su ancho de banda.',
   },
   // ------------------------------------------------------------------ 11
   {
     n: 11,
     label: 'sec-22.12',
-    titulo: 'Ver y demodular una señal modulada en AM',
-    objetivo: 'Medir en la pantalla el índice de modulación y, con los cursores, la frecuencia de la moduladora, y recuperar el tono con un diodo y un RC.',
     variantes: [{ id: 'p11', nombre: 'Portadora de 100 kHz al 50 %', circuito: 'p11', dibujo: 'p11', asentamiento: 0.002 }],
     inicial: {
       variante: 'p11',
@@ -496,14 +471,11 @@ export const PRACTICAS: Practica[] = [
       { id: 'periodo', que: 'Periodo de la envolvente', donde: 'Cursores de tiempo en dos máximos consecutivos', esperado: 1e-3, unidad: 's', tol: { rel: 0.05 }, libro: 'Δt es el periodo de la moduladora: 1 ms, 1 kHz', medir: (b) => (en(b, 'p11') && b.fnirsi.cursores === 'tiempo' ? deltaCursores(b, 'tiempo') : null) },
       { id: 'tono', que: 'Tono recuperado', donde: 'FNIRSI PRM frecuencia de CH2', esperado: 1000, unidad: 'Hz', tol: { rel: 0.05 }, libro: 'montar el demodulador de diodo y recuperar el tono', medir: (b) => (en(b, 'p11') && b.sondas.ch2 === 'o1' ? prm(b, 1, 'f') : null) },
     ],
-    leccion: 'La constante de tiempo del demodulador tiene que ser mucho mayor que el periodo de la portadora y mucho menor que el de la moduladora: esa doble condición es todo el diseño.',
   },
   // ------------------------------------------------------------------ 12
   {
     n: 12,
     label: 'sec-22.13',
-    titulo: 'Medir L y C: puentes y el medidor LCR',
-    objetivo: 'Medir un electrolítico con el capacímetro del Brymen y por el método del divisor con el generador y el osciloscopio.',
     variantes: [{ id: 'p12', nombre: '100 µF (ESR 0,08 Ω, ESL 30 nH) y 100 Ω', circuito: 'p12', generador: 'VG', dibujo: 'p12', asentamiento: 0.08 }],
     inicial: {
       variante: 'p12',
@@ -521,9 +493,13 @@ export const PRACTICAS: Practica[] = [
       { id: 'c', que: 'Capacidad', donde: 'Brymen ⊣⊢, sin alimentación', esperado: 100e-6, unidad: 'F', tol: { rel: 0.035 }, libro: 'un electrolítico medido a 120 Hz da su capacidad nominal', medir: (b) => (en(b, 'p12') && !b.alimentado && pos(b, 'cap') && b.brymen.sub === 0 ? brymen(b) : null) },
       { id: 'z', que: '|Z| a 120 Hz por divisor', donde: 'PRM: 100·r/√(1 − r²)', esperado: 13.3, unidad: 'Ω', tol: { rel: 0.08 }, libro: '|Z| = 13,3 Ω a 120 Hz (domina 1/ωC)', medir: (b) => { if (!en(b, 'p12')) return null; return conGenerador(b, 120, () => { const a = prm(b, 0, 'vpp'); const c = prm(b, 1, 'vpp'); if (!a || !c || c >= a) return null; const r = c / a; return (100 * r) / Math.sqrt(1 - r * r); }); } },
     ],
-    leccion: 'Detectar un cero o comparar con un patrón es más preciso que medir en absoluto; y un componente medido a 100 Hz y a 100 kHz da valores distintos, ambos correctos.',
   },
 ];
+
+export const PRACTICAS: Practica[] = SIN_TEXTO.map((p) => {
+  const t = textosDelLibro(p.n, p.label);
+  return { ...p, ...t, pasos: pasosConLibro(p.pasos, t.libro.pasos) };
+});
 
 /** Practice for a book section label. */
 export function practicaDe(label: string): Practica | undefined {

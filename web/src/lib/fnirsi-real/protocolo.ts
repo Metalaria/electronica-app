@@ -35,6 +35,18 @@
 // The link is only on the bus while the instrument is in one of its three measuring modes; FNIRSI's firmware
 // disconnects USB at every mode change, so the link disappears for about a second and comes back (conexion.svelte.ts
 // reconnects by itself). In «USB Sharing» the instrument is its factory mass-storage drive and there is no link.
+//
+// 2.5 (owner, 3-dic-2026; link patches 7 and 8, on his unit since 2-dic and 3-dic):
+//   - bit 3 (0x08) of the subscription mask is not a stream: while it is set the link stays on the bus in the
+//     screen where the mode is chosen (mode 0) and, by the code, in mode 5 (patch 7), and from patch 8 also with a
+//     panel or the menu of the oscilloscope up (mode 9). A link says it takes the bit with bit 4 (0x10) of its
+//     capabilities byte. With it, there is no re-enumeration at a change of mode: the app follows the mode itself
+//     from the mode byte ([18] of the identification, [21] of every 0x90 event). Without it, everything as before.
+//   - order 0x05 sets the generator's frequency: [4…7] the hertz (1 to 50000, little-endian); the response carries
+//     six bytes: the timer's divider (32 bits), its period (8 bits) and 1 if the output is on (0: the frequency is
+//     only stored). Status 2 out of range. A link says it has it with bit 3 (0x08) of its capabilities. The timer
+//     makes 240 MHz / ((divider + 1) × (period + 1)) updates a second, one per sample of the 100 of the table, so
+//     the frequency played is that over 100 and is not always the one asked for (frecuenciaReal).
 
 export const VID_ENLACE = 0x1209;
 export const PID_ENLACE = 0x0001;
@@ -45,11 +57,21 @@ export const ORDEN_INFO = 0x01;
 export const ORDEN_LEER = 0x02;
 export const ORDEN_SUSCRIBIR = 0x03;
 export const ORDEN_ONDA = 0x04;
+/** 2.5: the generator's frequency (link patch 7). */
+export const ORDEN_FRECUENCIA = 0x05;
+export const FRECUENCIA_MINIMA = 1;
+export const FRECUENCIA_MAXIMA = 50_000;
+/** The clock of the generator's timer (240 MHz: the link's notes, and fifteen dividers measured with a Brymen, 2-dic-2026). */
+export const RELOJ_GENERADOR = 240_000_000;
 /** Most bytes one report carries after its eight-byte head. */
 export const CARGA_MAXIMA = 56;
 export const FLUJO_MULTIMETRO = 0x01;
 export const FLUJO_OSCILOSCOPIO = 0x02;
 export const FLUJO_ESTADO = 0x04;
+/** 2.5: not a stream: the link stays on the bus at a change of mode (patch 7 on; what it covers goes by the patch). */
+export const FLUJO_MANTENER = 0x08;
+/** The first patch whose hold also covers a panel or the menu of the oscilloscope (mode 9). */
+export const PARCHE_MANTIENE_PANELES = 8;
 
 export const EVT_MULTIMETRO = 0x90;
 export const EVT_OSC_CABECERA = 0xa0;
@@ -66,11 +88,38 @@ export const ESTADO_MULTIMETRO = 4;
 export const PROTOCOLO = 1;
 const FIRMA = '2C53LINK';
 
-/** The instrument's mode (FNIRSI's own state byte). */
-export type ModoFnirsi = 'multimetro' | 'osciloscopio' | 'generador' | 'otro';
+/**
+ * The instrument's mode (FNIRSI's own state byte). 2.5 (owner, 3-dic, read on his unit with patches 7 and 8): 0 is
+ * the screen where the mode is chosen ('eleccion') and 9 the oscilloscope with a panel or its menu up ('panel'); a
+ * link without the hold bit leaves the bus in both, so before 2.5 they were never seen here. 5 is in the firmware's
+ * code only (no key has given it on the unit): it stays 'otro', and textoModo says what it is.
+ */
+export type ModoFnirsi = 'multimetro' | 'osciloscopio' | 'generador' | 'eleccion' | 'panel' | 'otro';
 
 export function modoDe(n: number): ModoFnirsi {
-  return n === 1 ? 'multimetro' : n === 2 ? 'osciloscopio' : n === 3 ? 'generador' : 'otro';
+  return n === 1 ? 'multimetro' : n === 2 ? 'osciloscopio' : n === 3 ? 'generador' : n === 0 ? 'eleccion' : n === 9 ? 'panel' : 'otro';
+}
+
+/** 2.5: the mode byte in words, for the reader (what is not seen on the unit is said so). */
+export function textoModo(n: number | null): string {
+  switch (n) {
+    case 0:
+      return 'en la pantalla donde se elige el modo';
+    case 1:
+      return 'en el multímetro';
+    case 2:
+      return 'en el osciloscopio';
+    case 3:
+      return 'en el generador de señales';
+    case 9:
+      return 'en el osciloscopio, con un panel o su menú abierto';
+    case 5:
+      return 'en el modo 5 (está en el código del firmware; no se ha visto en el aparato)';
+    case null:
+      return 'en un modo que todavía no se sabe';
+    default:
+      return `en el modo ${n} (la aplicación no lo conoce)`;
+  }
 }
 
 export interface InfoEnlace {
@@ -97,6 +146,12 @@ export interface InfoEnlace {
    */
   entradasMenu: number;
   entradaUsb: number;
+  /** 2.5: the mode byte as it is ([18]), for what modoDe does not name. */
+  modoNumero: number;
+  /** 2.5: the link can set the generator's frequency (order 0x05, patch 7 on: capabilities bit 3). */
+  frecuenciaUsb: boolean;
+  /** 2.5: the link takes bit 3 of the subscription mask to stay on the bus (patch 7 on: capabilities bit 4). */
+  mantenerEnlace: boolean;
 }
 
 export function u32(p: ArrayLike<number>, i: number): number {
@@ -206,7 +261,66 @@ export function leerInfo(informe: ArrayLike<number>): InfoEnlace | null {
     ondasAMedida: largo >= 37 && ((informe[44] ?? 0) & 0x02) !== 0,
     entradasMenu: largo >= 44 ? (informe[45] ?? 0) : 0,
     entradaUsb: largo >= 44 ? (informe[46] ?? 0) : 0,
+    modoNumero: informe[18] ?? 0,
+    frecuenciaUsb: largo >= 37 && ((informe[44] ?? 0) & 0x08) !== 0,
+    mantenerEnlace: largo >= 37 && ((informe[44] ?? 0) & 0x10) !== 0,
   };
+}
+
+/** 2.5: whether `hz` may be asked of the generator (a whole number of hertz from 1 to 50000). */
+export function frecuenciaValida(hz: number): boolean {
+  return Number.isInteger(hz) && hz >= FRECUENCIA_MINIMA && hz <= FRECUENCIA_MAXIMA;
+}
+
+/** 2.5: a request to set the generator's frequency to `hz` (1 to 50000, whole). */
+export function peticionFrecuencia(secuencia: number, hz: number): Uint8Array {
+  if (!frecuenciaValida(hz)) throw new Error('El generador del FNIRSI admite de 1 a 50 000 Hz, en hercios enteros.');
+  const r = peticion(ORDEN_FRECUENCIA, secuencia);
+  for (let k = 0; k < 4; k++) r[4 + k] = (hz >>> (8 * k)) & 0xff;
+  return r;
+}
+
+/**
+ * 2.5: the frequency the generator plays with a timer `divisor` and `periodo`: 240 MHz / ((divisor + 1) × (periodo
+ * + 1)) updates a second over the 100 samples of the table. From 20 Hz up the link (as FNIRSI's own keys) uses a
+ * period of 1 and a divider of 240e6 // (200 × Hz) − 1, so it gives what is asked or the nearest above it that a
+ * whole divider makes: 447 → 447,09; 1087 → 1087,9; 4116 → 4123,7 Hz (each measured with a Brymen, 2-dic-2026).
+ */
+export function frecuenciaReal(divisor: number, periodo: number): number {
+  return RELOJ_GENERADOR / ((divisor + 1) * (periodo + 1)) / 100;
+}
+
+/** 2.5: a frequency of the generator for the reader: whole hertz as they are, else two decimals (four under 10 Hz). */
+export function textoHercios(hz: number): string {
+  const entera = Math.abs(hz - Math.round(hz)) < 1e-9;
+  const decimales = entera ? 0 : hz < 10 ? 4 : 2;
+  return `${hz.toLocaleString('es-ES', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })} Hz`;
+}
+
+/** 2.5: what the response to a frequency request says. */
+export interface FrecuenciaFijada {
+  /** Hertz asked for. */
+  pedida: number;
+  divisor: number;
+  periodo: number;
+  /** The generator's output is on (false: the link stored the frequency and left the timer alone). */
+  salida: boolean;
+  /** The frequency the divider and period make (Hz). */
+  real: number;
+}
+
+/**
+ * 2.5: what `informe` is to a frequency request: its contents, 'fuera' (status 2: out of range), 'rechazada' (any
+ * other refusal, or a response of another length), or null when it is another report.
+ */
+export function respuestaFrecuencia(informe: ArrayLike<number>, secuencia: number, hz: number): FrecuenciaFijada | 'fuera' | 'rechazada' | null {
+  const a = respuestaA(informe, ORDEN_FRECUENCIA, secuencia);
+  if (!a || u32(informe, 4) !== hz >>> 0) return null;
+  if (a.estado === 2) return 'fuera';
+  if (a.estado !== 0 || informe[3] !== 6) return 'rechazada';
+  const divisor = u32(informe, 8);
+  const periodo = informe[12] ?? 0;
+  return { pedida: hz, divisor, periodo, salida: (informe[13] ?? 0) === 1, real: frecuenciaReal(divisor, periodo) };
 }
 
 export function hex(p: ArrayLike<number>): string {
@@ -217,13 +331,13 @@ export function hex(p: ArrayLike<number>): string {
 
 /** The sentence the installed app's plugin refuses any other request with (src-tauri/plugins/fnirsi, the same text). */
 export const RECHAZO_NATIVO =
-  'La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida del generador y la lectura de su tabla.';
+  'La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, y la lectura de su tabla.';
 
 /**
  * The filter of the installed app's USB plugin (src-tauri/plugins/fnirsi/src/lib.rs `permitida`, and the same in
  * its Android class), mirrored for the fake link of the tests: identification and subscription; the custom wave
  * (1 to 28 samples, position + samples ≤ 100); a read only inside the wave table (1 to 56 bytes, from 0x20000F5A to
- * 0x20000F5A + 200).
+ * 0x20000F5A + 200); 2.5 (owner, 3-dic): the generator's frequency, order 0x05 with 1 to 50000 Hz at [4…7].
  */
 export function permitidaEnLaAplicacion(informe: ArrayLike<number>): boolean {
   const orden = informe[0];
@@ -233,5 +347,6 @@ export function permitidaEnLaAplicacion(informe: ArrayLike<number>): boolean {
   const x = u32(informe, 4);
   if (orden === ORDEN_ONDA) return n >= 1 && n <= 28 && x + n <= 100;
   if (orden === ORDEN_LEER) return n >= 1 && n <= CARGA_MAXIMA && x >= 0x20000f5a && x + n <= 0x20000f5a + 200;
+  if (orden === ORDEN_FRECUENCIA) return x >= FRECUENCIA_MINIMA && x <= FRECUENCIA_MAXIMA;
   return false;
 }

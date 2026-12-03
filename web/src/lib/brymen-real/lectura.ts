@@ -2,6 +2,7 @@
 // Light (no instrument model): the lessons' «En el banco» card uses it.
 
 import type { LecturaReal, PantallaReal } from './protocolo.ts';
+import { altoBrymen } from '../guarda-medidor.ts';
 
 /** The unit a value of the app is in, reduced to the meter's («°» never is one of the meter's). */
 export function base(u: string): string {
@@ -22,9 +23,12 @@ export function noEnVivo(l: LecturaReal | null): string | null {
   return null;
 }
 
-/** The display of the reading that measures in `unidad` (main first), with a value; null when none does. */
+/**
+ * The display of the reading that measures in `unidad` (main first), with a value; null when none does. 2.5: never
+ * with the selector in current for a voltage or in voltage for a current (lib/guarda-medidor.ts).
+ */
 export function pantallaPara(l: LecturaReal | null, unidad: string): PantallaReal | null {
-  if (!l || noEnVivo(l)) return null;
+  if (!l || noEnVivo(l) || altoBrymen(l, unidad)) return null;
   const u = base(unidad);
   for (const p of [l.principal, l.secundaria]) if (p && p.unidad === u && p.valor !== null) return p;
   return null;
@@ -33,6 +37,9 @@ export function pantallaPara(l: LecturaReal | null, unidad: string): PantallaRea
 /** What the meter is measuring, in words, when it is not `unidad` («en Ω», «en OL»). */
 export function porQueNo(l: LecturaReal | null, unidad: string): string {
   if (!l) return 'Su Brymen todavía no ha enviado ninguna lectura.';
+  // (2.5: the safety guard first: current for a voltage, or voltage for a current)
+  const alto = altoBrymen(l, unidad);
+  if (alto) return alto.charAt(0).toUpperCase() + alto.slice(1);
   const aviso = noEnVivo(l);
   if (aviso) return aviso;
   const p = l.principal;

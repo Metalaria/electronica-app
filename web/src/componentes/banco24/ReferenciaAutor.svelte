@@ -3,7 +3,7 @@
   // Fuentes/datos/banco-referencia.json): its tables and figures, each with its date, and what he did not check. No
   // figure of the author is written in the app (lib/banco24/referencia.ts).
   import { onMount } from 'svelte';
-  import { cargarReferencia, celdaES, deLaPractica, fechaRef, textoCifra, type BancoReferencia } from '../../lib/banco24/referencia';
+  import { cargarReferencia, celdaES, conCifras, deLaPractica, fechaRef, textoCifra, type BancoReferencia } from '../../lib/banco24/referencia';
 
   let { etiqueta, extraNoComprobado = [] }: { etiqueta: string; extraNoComprobado?: string[] } = $props();
 
@@ -35,7 +35,8 @@
       <div class="tabla-cont" data-tabla-ref={id} role="group" aria-label={celdaES(t.titulo)} tabindex="0">
         <table>
           <caption>{celdaES(t.titulo)} <span class="fecha">({fechaRef(t.fecha)})</span></caption>
-          <thead><tr>{#each t.columnas as c, i (i)}<th scope="col">{celdaES(c)}</th>{/each}</tr></thead>
+          <!-- (2.5: a column without a header in the file, the rows' names, gets an empty cell, not an empty header) -->
+          <thead><tr>{#each t.columnas as c, i (i)}{#if c}<th scope="col">{celdaES(c)}</th>{:else}<td></td>{/if}{/each}</tr></thead>
           <tbody>
             {#each t.filas as f, i (i)}
               <tr>{#each f as c, j (j)}{#if j === 0}<th scope="row">{celdaES(c)}</th>{:else}<td>{celdaES(c)}</td>{/if}{/each}</tr>
@@ -56,7 +57,7 @@
     <h4>Lo que no está comprobado</h4>
     <ul class="no">
       {#each d?.practica.no_comprobado ?? [] as t, i (i)}<li>{celdaES(t)}</li>{/each}
-      {#each extraNoComprobado as t, i (i)}<li>{t}</li>{/each}
+      {#each extraNoComprobado as t, i (i)}<li>{conCifras(t, ref)}</li>{/each}
     </ul>
   {/if}
 </section>

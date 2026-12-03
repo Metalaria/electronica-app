@@ -15,6 +15,7 @@ import type { LecturaFnirsi } from './multimetro.ts';
 import { exactitudFnirsi } from '../registro-real/comparar.ts';
 import { CUENTAS_POR_DIVISION, medirTraza, type Traza } from './osciloscopio.ts';
 import type { ModoFnirsi } from './protocolo.ts';
+import { altoFnirsi } from '../guarda-medidor.ts';
 
 const ESCALA: Record<PantallaReal['prefijo'], number> = { '': 1, n: 1e-9, µ: 1e-6, m: 1e-3, k: 1e3, M: 1e6 };
 
@@ -22,6 +23,8 @@ const ESCALA: Record<PantallaReal['prefijo'], number> = { '': 1, n: 1e-9, µ: 1e
 export interface EstadoFnirsiReal {
   estado: string;
   modo: ModoFnirsi;
+  /** 2.5: the link stays on the bus at a change of mode (no reconnection to wait for). */
+  mantiene?: boolean;
   /** The multimeter's reading if it is fresh. */
   multimetroVigente(): LecturaFnirsi | null;
 }
@@ -41,7 +44,8 @@ export function resolucion(p: PantallaReal): number {
 
 /** The display of a reading that may be used for a measurement in `unidad`, or null. */
 export function pantallaFnirsiPara(l: LecturaFnirsi | null, unidad: string): PantallaReal | null {
-  if (!l || !l.fiable || l.esperando) return null;
+  // (2.5: never with the multimeter in current for a voltage or in voltage for a current: lib/guarda-medidor.ts)
+  if (!l || !l.fiable || l.esperando || altoFnirsi(l, unidad)) return null;
   const p = l.pantalla;
   return p.unidad === base(unidad) && p.valor !== null && !p.ol ? p : null;
 }
@@ -49,9 +53,15 @@ export function pantallaFnirsiPara(l: LecturaFnirsi | null, unidad: string): Pan
 /** Why the FNIRSI's reading cannot be used for a measurement in `unidad` (a sentence, «usted»). */
 export function porQueNoFnirsi(c: EstadoFnirsiReal, unidad: string): string {
   if (c.estado !== 'conectado') return 'Su FNIRSI no está conectado.';
-  if (c.modo !== 'multimetro') return 'Su FNIRSI no está en el multímetro: póngalo en multímetro (la aplicación vuelve a conectarse sola tras el cambio de modo).';
+  if (c.modo !== 'multimetro')
+    return c.mantiene
+      ? 'Su FNIRSI no está en el multímetro: póngalo en multímetro (el enlace sigue conectado: la aplicación ve el cambio en cuanto lo haga).'
+      : 'Su FNIRSI no está en el multímetro: póngalo en multímetro (la aplicación vuelve a conectarse sola tras el cambio de modo).';
   const l = c.multimetroVigente();
   if (!l) return 'Su FNIRSI todavía no ha enviado ninguna lectura del multímetro.';
+  // (2.5: the safety guard first)
+  const alto = altoFnirsi(l, unidad);
+  if (alto) return alto.charAt(0).toUpperCase() + alto.slice(1);
   if (l.esperando) return 'Su FNIRSI está en Auto y no detecta nada en las puntas: elija la función que pide la medida.';
   const p = l.pantalla;
   if (p.ol) return 'Su FNIRSI marca OL (fuera de escala): revise las puntas o la función.';

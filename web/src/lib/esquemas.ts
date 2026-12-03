@@ -70,6 +70,12 @@ export const ESQUEMAS: Readonly<Record<string, number>> = {
   // 2.4: the bench profile of appendix M's practices (lib/banco24/perfil.svelte.ts), synchronised as store
   // `banco-perfil`; a new key, so no migration
   'banco-perfil': 1,
+  // 2.5: the first run of the bench (lib/banco25b/primer-arranque.svelte.ts), synchronised as store
+  // `banco-primer-arranque`; a new key, so no migration
+  'banco-primer-arranque': 1,
+  // 2.5: the bench notebook (lib/cuaderno/cuaderno.svelte.ts), synchronised as store `cuaderno-banco`; a new key, so
+  // no migration (its photos are not under any key: lib/cuaderno/fotos.ts)
+  'cuaderno-banco': 1,
   'editor-circuitos': 2,
   'protoboard-circuitos': 2,
   'protoboard-recorrido': 1,

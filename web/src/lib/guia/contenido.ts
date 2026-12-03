@@ -63,7 +63,7 @@ export const GUIA: SeccionGuia[] = [
           {
             t: 'p',
             texto:
-              'La aplicación tiene cinco grupos: Inicio, Aprender (Cursos, Repaso, Progreso), Libro (Índice, Ejercicios, Conceptos, Glosario, Marcadores), Taller (Simulador, Protoboard, Instrumentos, Calculadoras, Componentes) y Proyectos (Kit FM7303, Consolas, Proyectos del libro). En el ordenador y en la tableta (también en vertical) están en un carril de iconos a la izquierda; en el teléfono, en una barra abajo. Las partes del grupo en el que está aparecen como pestañas arriba (en el teléfono, en una fila que se desliza de lado), y a la derecha de la cabecera siempre están Buscar y «Aa». La Guía de uso, el Modo docente y la Sincronización están al pie de «Aa», en «Más».',
+              'La aplicación tiene cinco grupos: Inicio, Aprender (Cursos, Repaso, Progreso), Libro (Índice, Ejercicios, Conceptos, Glosario, Marcadores), Taller (Simulador, Protoboard, Banco, Calculadoras, Componentes) y Proyectos (Kit FM7303, Consolas, Proyectos del libro). En el ordenador y en la tableta (también en vertical) están en un carril de iconos a la izquierda; en el teléfono, en una barra abajo. Las partes del grupo en el que está aparecen como pestañas arriba (en el teléfono, en una fila que se desliza de lado), y a la derecha de la cabecera siempre están Buscar y «Aa». La Guía de uso, el Modo docente y la Sincronización están al pie de «Aa», en «Más».',
           },
           {
             t: 'lista',
@@ -610,7 +610,7 @@ export const GUIA: SeccionGuia[] = [
           {
             t: 'p',
             texto:
-              'Instrumentos tiene un polímetro y un osciloscopio virtuales en un banco de pruebas, con las prácticas del capítulo de instrumentación guiadas («Practicar» en el libro). Kit FM7303 es el receptor de FM del libro completo: esquema, tensiones simuladas, osciloscopio en los puntos de prueba, alineación guiada y averías.',
+              'Banco (antes Instrumentos) reúne sus aparatos reales, el Brymen y el FNIRSI, con lo que se hace con ellos: aprender a usarlos, montar las prácticas del capítulo de instrumentación (en el banco virtual, como laboratorio guiado, en su protoboard o en la virtual), medir su banco con las prácticas del apéndice M y abrir registros; lo ordena según los aparatos que tenga conectados. Tiene un primer arranque guiado y una vista de banco a pantalla completa para el teléfono apoyado en la mesa. El banco de pruebas tiene un polímetro y un osciloscopio virtuales, con las prácticas guiadas («Practicar» en el libro). Kit FM7303 es el receptor de FM del libro completo: esquema, tensiones simuladas, osciloscopio en los puntos de prueba, alineación guiada y averías.',
           },
         ],
       },
@@ -621,6 +621,7 @@ export const GUIA: SeccionGuia[] = [
       { texto: 'Proyectos KiCad', ruta: '#/proyectos' },
       { texto: 'Proyectos por etapas', ruta: '#/etapas' },
       { texto: 'Consolas', ruta: '#/consolas' },
+      { texto: 'Banco', ruta: '#/banco' },
       { texto: 'Instrumentos', ruta: '#/instrumentos' },
       { texto: 'Kit FM7303', ruta: '#/fm7303' },
     ],

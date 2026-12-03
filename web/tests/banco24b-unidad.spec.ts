@@ -217,11 +217,12 @@ test('práctica 1: lo que rechaza el dueño, con el motivo', () => {
   expect(rechazo(() => calcularRespuesta(pares(2, 100, 16, () => complejo(1), { solo1: true }), null, 100))?.tipo).toBe('sin-pares');
 });
 
-test('práctica 1: el generador en «1 Hz» se ajusta con 2,2035 Hz, y a 20 ms por división sus registros valen', () => {
-  const a = fundamentalDeAjuste(1);
+test('práctica 1: el generador en «1 Hz» con el firmware de fábrica se ajusta con 2,2035 Hz, y a 20 ms por división sus registros valen', () => {
+  // (2.5: at 1 Hz the reader says what the instrument carries; FNIRSI's factory firmware plays 2.2035 Hz there)
+  const a = fundamentalDeAjuste(1, 'fabrica');
   expect(a.f0).toBe(FRECUENCIA_REAL_1HZ);
   expect(a.aviso).toContain('«USB Wave»');
-  expect(a.aviso).toContain('no está medido');
+  expect(a.aviso).toContain('--generator-1hz');
   expect(fundamentalDeAjuste(5)).toEqual({ f0: 5, aviso: null });
   const med = pares(2, 2.2035, 19, rc(995.9, 104.95e-6));
   const ref = pares(2, 2.2035, 19, () => complejo(1));

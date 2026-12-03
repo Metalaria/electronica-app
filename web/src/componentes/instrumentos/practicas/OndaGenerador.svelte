@@ -1,6 +1,6 @@
 <script lang="ts">
   // «Onda a medida»: one period of a waveform sent to the FNIRSI's own signal generator (link with patch 4).
-  // It is the only place where the application writes in the instrument, and it says so: what is written (the table
+  // It writes in the instrument (2.5: as FijarFrecuencia.svelte does the generator's frequency), and it says so: what is written (the table
   // of 100 samples its generator plays, nothing else), how long it lasts and what the instrument's screen will go on
   // showing. The shapes and the scaling are in lib/fnirsi-real/ondas.ts; the send, with its read-back, in
   // conexion.svelte.ts. Closed by default: nothing is computed or sent until the reader opens it and presses the button.

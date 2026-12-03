@@ -21,6 +21,8 @@ export function estadoFnirsi(): EstadoFnirsiMotor {
     parche: c.info?.parche ?? 0,
     entradaUsb: c.info?.entradaUsb ?? 0,
     modo: c.modoFlujo ?? c.modo,
+    mantiene: c.mantiene,
+    frecuenciaUsb: !!c.info?.frecuenciaUsb,
     lectura: c.multimetroVigente(),
     generador: c.generador,
   };

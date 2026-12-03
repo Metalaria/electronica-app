@@ -89,8 +89,9 @@ export function celdaES(t: string): string {
 
 /** «0,8010 mV» or «0,055 a 0,067 %». */
 export function textoCifra(c: CifraRef): string {
-  // (a non-breaking space: the unit never wraps away from its number)
-  const u = c.unidad ? `\u00a0${c.unidad}` : '';
+  // (a non-breaking space: the unit never wraps away from its number; degrees go right after it, as in the book's
+  // plantilla/banco.typ)
+  const u = c.unidad === '°' ? '°' : c.unidad ? `\u00a0${c.unidad}` : '';
   return c.hasta != null ? `${numeroES(c.valor)} a ${numeroES(c.hasta)}${u}` : `${numeroES(c.valor)}${u}`;
 }
 
@@ -142,4 +143,61 @@ export function deLaPractica(r: BancoReferencia | null, etiqueta: string): { pra
 export function numeroCelda(t: string): number | null {
   const m = /^\s*([-+]?\d+(?:\.\d+)?)/.exec(t);
   return m ? Number(m[1]) : null;
+}
+
+// ------------------------------------------------------------------ 2.5: figures inside the practices' text
+
+/** The text of a figure of the file («104,8 µF»), or null when the file does not have it. */
+export function cifraTexto(r: BancoReferencia | null, id: string): string | null {
+  const c = r?.cifras[id];
+  return c ? textoCifra(c) : null;
+}
+
+/**
+ * A cell of a table of the file, as the app shows it: the row whose first cell matches `fila` and the column whose
+ * header matches `columna` (the file's own words). Null when the table, the row or the column is missing.
+ */
+export function celdaRef(r: BancoReferencia | null, tabla: string, fila: RegExp, columna: RegExp): string | null {
+  const t = r?.tablas[tabla];
+  if (!t) return null;
+  const k = t.columnas.findIndex((c) => columna.test(c));
+  const f = t.filas.find((x) => fila.test(x[0] ?? ''));
+  const v = k < 0 || !f ? undefined : f[k];
+  return v === undefined || v === '' ? null : celdaES(v);
+}
+
+/**
+ * A sentence of the app's text with the author's figures taken from the file (2.5, owner's point 8: no figure of his
+ * written by hand). `{id}` is a figure of the file, `{que:id}` what it is in the file's words, and
+ * `{tabla:<table>|<row>|<column>}` a cell (row and column are case-insensitive patterns of the file's words). A part inside `[[…]]` is left out whole when a figure in it is
+ * missing from the file, so a sentence still reads when the book does not have the figure yet; a figure missing
+ * outside such a part leaves «(cifra pendiente)», so it never passes unnoticed.
+ */
+export function conCifras(texto: string, r: BancoReferencia | null): string {
+  const sustituir = (s: string, falta: { v: boolean }) =>
+    s.replace(/\{([^{}]+)\}/g, (_, x: string) => {
+      let v: string | null;
+      if (x.startsWith('tabla:')) {
+        const [tabla, fila, col] = x.slice(6).split('|');
+        v = tabla && fila && col ? celdaRef(r, tabla, new RegExp(fila, 'i'), new RegExp(col, 'i')) : null;
+      } else if (x.startsWith('que:')) {
+        // (what the figure is, in the file's words: «de ellos, con menos de 20 muestras»)
+        const c = r?.cifras[x.slice(4)];
+        v = c ? celdaES(c.que) : null;
+      } else v = cifraTexto(r, x);
+      if (v === null) falta.v = true;
+      return v ?? '(cifra pendiente)';
+    });
+  const sinPartes = texto.replace(/\[\[([\s\S]*?)\]\]/g, (_, parte: string) => {
+    const falta = { v: false };
+    const t = sustituir(parte, falta);
+    return falta.v ? '' : t;
+  });
+  // (a part left out may leave a space before a stop or two spaces together)
+  return sustituir(sinPartes, { v: false }).replace(/ +([.,;:)])/g, '$1').replace(/ {2,}/g, ' ').trim();
+}
+
+/** The ids a text cites (for the tests and the list of figures still missing from the book). */
+export function cifrasCitadas(texto: string): string[] {
+  return [...texto.matchAll(/\{(?:que:)?([^{}|:]+)\}/g)].map((m) => m[1]!);
 }

@@ -8,6 +8,7 @@
   //   #/instrumentos/montaje/<n>          2.3: practice n built on the owner's real breadboard (practicas/MontajeReal.svelte)
   //   #/instrumentos/caracterizar[/<n>]   2.4: «Caracterizar el banco», the practices of the book's appendix M
   //                                       (componentes/banco24/CaracterizarBanco.svelte)
+  //   #/instrumentos/cuaderno             2.5: the bench notebook (componentes/cuaderno/Cuaderno.svelte)
   // Loaded on demand from App.svelte.
   import { ruta } from '../../lib/ruta.svelte';
   import Portada from './Portada.svelte';
@@ -22,6 +23,8 @@
   {#await import('../banco24/CaracterizarBanco.svelte') then C}
     {#key ruta.ancla}<C.default n={partes[1] ? Number(partes[1]) : null} />{/key}
   {/await}
+{:else if partes[0] === 'cuaderno'}
+  {#await import('../cuaderno/Cuaderno.svelte') then C}<C.default />{/await}
 {:else if partes[0] === 'montaje'}
   {#await import('./practicas/MontajeReal.svelte') then M}
     {#key ruta.ancla}<M.default n={Number(partes[1])} />{/key}

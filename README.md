@@ -2593,6 +2593,117 @@ lee (lee sus registros de texto), así que no se le pueden pasar; se abren igual
 El CSV de siempre del registro («Guardar (CSV)», punto y coma y coma decimal para una hoja de cálculo en español) no
 cambia.
 
+### El FNIRSI con los parches 7 y 8 del enlace, y la guarda de los medidores (2.5)
+
+Lo que el dueño vio en su aparato el 2-dic y el 3-dic-2026 con los parches 7 y 8 de `Metalaria/fnirsi-2c53t-link`
+(`docs/hardware_results_2026-12-02.md` y `…-12-03.md`, `docs/formats.md`), un ejemplar. Una aplicación 2.4 sigue
+conectando igual con esos parches; lo nuevo solo se usa cuando el enlace lo anuncia en su identificación (octeto de
+capacidades, el 44 del informe: bit 3 `FREQ`, bit 4 «mantener el enlace»).
+
+- **Mantener el enlace** (`lib/fnirsi-real/conexion.svelte.ts`): con el bit 4, la suscripción lleva también el bit 3
+  (`0x08`) y el aparato ya no deja el USB al cambiar de modo. La aplicación sigue el modo ella misma con el octeto de
+  modo (18 de la identificación, que pide dos veces por segundo, y 21 de cada evento `0x90`): 0 pantalla donde se elige
+  el modo, 1 multímetro, 2 osciloscopio, 3 generador, 9 osciloscopio con un panel o su menú abierto (leídos en el
+  aparato); 5 solo está en el código del firmware y se dice así. La tarjeta del FNIRSI real dice en qué modo está y lo
+  que cubre el parche (el 7 pierde el enlace al abrir un panel y vuelve como antes; el 8 lo mantiene). En los modos 0,
+  5 y 9 no llegan medidas; tras unos segundos la tarjeta lo dice sin hablar de reconexión. Sin el bit (parche 6 y
+  anteriores), todo como en la 2.4.
+- **Las prácticas que cambian de modo** (punto 6 del dueño): con el enlace mantenido ninguna pide reconectar. Las de
+  «Caracterizar el banco» dicen «Ponga el FNIRSI en el generador…» o «…en el multímetro…» y marcan el paso cuando el
+  aparato llega (`componentes/banco24/PasoModo.svelte`, en M.1 a M.4; M.6, M.8, M.9 y M.10 ya lo comprobaban en vivo
+  en su lista previa, que ahora tampoco habla de reconectar). Sin el bit, siguen diciendo que la aplicación se vuelve
+  a conectar sola.
+- **La frecuencia del generador** (orden `0x05`, parche 7): octetos 4 a 7 con los hercios (1 a 50 000, little-endian);
+  la respuesta trae el divisor del temporizador, su periodo y si la salida está encendida. La frecuencia que da el
+  generador es 240 MHz / ((divisor + 1) × (periodo + 1)) / 100, que no siempre es la pedida (447 → 447,09 Hz;
+  4116 → 4123,71 Hz; exacta cuando los hercios dividen 1 200 000): la aplicación enseña **siempre esa**, calculada con
+  el divisor que devuelve la respuesta, y avisa de que la pantalla del FNIRSI sigue con la frecuencia que dibujó la
+  última vez hasta que vuelve a dibujar el generador (lo dice el código del enlace). Se escribe en la tarjeta del
+  FNIRSI real («Frecuencia del generador») y con un botón en M.1 (la frecuencia de la tabla de tonos, que entonces se
+  ajusta con la del divisor), M.2 (100 Hz), M.4 (50 Hz) y M.8 (50 Hz, y 1 kHz para los tonos)
+  (`componentes/instrumentos/practicas/FijarFrecuencia.svelte`).
+- **Los tres filtros** dejan pasar `0x05` solo con 1 a 50 000 Hz, y nada más nuevo: el del complemento de escritorio
+  (`src-tauri/plugins/fnirsi/src/lib.rs`, `permitida`, con su prueba en `cargo test`), el de Android
+  (`Peticiones.kt`, el mismo criterio; lo compila la CI) y el de la aplicación (`permitidaEnLaAplicacion` en
+  `lib/fnirsi-real/protocolo.ts`, que el transporte WebHID aplica antes de enviar). Lo que la aplicación escribe en el
+  aparato es la tabla del generador y su frecuencia; lee solo esa tabla.
+- **El generador en 1 Hz**: con el firmware de fábrica, 1 Hz puesto con las teclas da 2,2035 Hz (con «USB Wave»); con
+  la imagen del enlace hecha con `--generator-1hz`, 1 Hz. La aplicación no puede saber cuál lleva el aparato: los
+  avisos dicen las dos cosas y en M.1 el lector elige (o pone la frecuencia con el enlace y no hace falta). El FNIRSI
+  simulado da 1 Hz.
+- **Guarda de seguridad general** (punto 4 del dueño; `lib/guarda-medidor.ts`): si se va a medir una tensión y el
+  Brymen o el multímetro del FNIRSI están en corriente, o una corriente y están en tensión, la aplicación no toma nada y
+  lo dice primero («Alto: …»), como ya hacía la M.3. Vale en las tarjetas «En el banco» de las lecciones, las prácticas
+  del capítulo 22 y los laboratorios, el montaje guiado, la banda de tolerancias y «Caracterizar el banco» (su lista
+  previa y la M.4). La posición es la que la aplicación ya sigue: la unidad de la pantalla del Brymen y la función del
+  multímetro del FNIRSI.
+
+Pruebas: `tests/fnirsi-real-25-unidad.spec.ts` (identificación, modo, `FREQ` con los siete valores medidos con el
+Brymen, filtros, enlace simulado, guarda, 1 Hz) y `tests/fnirsi-real-25-conexion-unidad.spec.ts` (la conexión, cargada
+con el SSR de Vite: el modo seguido sin reconectar con el parche 8, el panel con el parche 7, el parche 6 como antes,
+la frecuencia) y `tests/fnirsi-real-25-navegador.spec.ts` (la tarjeta del FNIRSI real con los parches 8 y 6), las
+tres en `pruebas:rapidas`; `cargo test` en `src-tauri/plugins/fnirsi`. El enlace simulado de las
+pruebas (`Falso`, parche 7 o más) deja el USB como dice el enlace en sus notas y en su emulador: no es una captura.
+
+Sin comprobar en el aparato con esta aplicación: el bit 3 pedido por ella, el seguimiento del modo, la orden `0x05`
+enviada desde ella y la guarda con un medidor real.
+
+### Un solo «Banco», su primer arranque y la vista de banco (2.5)
+
+- **«Banco»** (`#/banco`; la pestaña que se llamaba «Instrumentos» se llama ahora «Banco», y las migas de
+  «Caracterizar el banco» y del cuaderno de banco empiezan en «Banco ›»; punto 5 del dueño; `web/src/lib/banco25b/banco.ts`,
+  `componentes/banco25b/PaginaBanco.svelte`): una sola entrada que reúne el laboratorio, las prácticas, el banco
+  libre, los montajes guiados, «Caracterizar el banco» y las lecciones de los aparatos, ordenados por lo que el lector
+  quiere hacer (aprender un aparato, montar una práctica del libro, medir su banco, abrir registros) y por los
+  aparatos que hay conectados. Las rutas de antes no cambian (`#/instrumentos…`, `#/protoboard/practica/<n>`,
+  `#/leccion/brymen|fnirsi/…`, `epa://abrir/…`): los enlaces del libro y los QR siguen funcionando.
+  `#/banco/empezar`, `#/banco/pantalla` y `#/banco/registros` abren el primer arranque, la vista de banco y «Abrir
+  registros de fnlink.py».
+- **Primer arranque del banco** (punto 1; `lib/banco25b/primer-arranque.ts`, `PrimerArranque.svelte`): conectar el
+  Brymen y el FNIRSI, comprobar el parche y las capacidades del enlace (su identificación), hacer M.6 y M.8 para llenar
+  el perfil del banco y, entonces, las prácticas que propone. Cada paso se puede saltar; se retoma por donde iba
+  (almacén `banco-primer-arranque`, sincronizado como el resto). Un paso se marca hecho por lo que la aplicación ve
+  (`vigilar.svelte.ts`).
+- **Vista de banco a pantalla completa** (punto 3; `lib/banco25b/pantalla.ts`, `PantallaBanco.svelte`,
+  `BotonVistaBanco.svelte` en el banco): las lecturas del Brymen real y del multímetro del FNIRSI real en grande, lado a
+  lado (una sobre otra en un móvil en vertical), el modo del FNIRSI y, debajo, la banda de la práctica que haya en
+  pantalla (con la guarda de los medidores primero). Pide que la pantalla no se apague mientras está abierta (Screen
+  Wake Lock, donde la plataforma lo tiene) y la pantalla completa del sistema si se pide; dice lo que el dispositivo
+  ha permitido, y cuando la plataforma lo rechaza. Sin comprobar: el Wake Lock en los WebView de la aplicación
+  instalada (Android y Tauri de escritorio).
+
+Pruebas: `tests/banco25b-unidad.spec.ts` (en `pruebas:rapidas`) y `tests/banco25b-navegador.spec.ts` (grupo
+`banco25b`, escritorio y el móvil del dueño).
+
+### Cuaderno de banco, resultados del autor al lado y textos del libro (2.5)
+
+- **Cuaderno de banco** (punto 2; `#/instrumentos/cuaderno`, `web/src/lib/cuaderno/`, `componentes/cuaderno/`): todo lo
+  que se mide con los aparatos reales en una sola línea de tiempo (resultados guardados en el perfil del banco,
+  capturas para el libro, banda de tolerancias, registros reales, montajes guiados y notas), con fecha, aparatos (y
+  parche del enlace), práctica de origen, nota del lector y hasta 6 fotos del montaje. Se exporta entero en un ZIP
+  (CSV + JSON + fotos; el diálogo de guardar de la aplicación instalada admite ahora `.zip`, `src-tauri/src/lib.rs`, con
+  su prueba en `cargo test`). Se sincroniza como almacén `cuaderno-banco`, salvo las fotos, que se quedan en el
+  dispositivo que las hizo (IndexedDB en el navegador, `cuaderno-fotos.json` en la aplicación) y otro dispositivo lo
+  dice; los datos de más de 64 KB de una entrada no se guardan en ella. Las fotos no se sincronizan ni van en la
+  copia de los datos: solo en el ZIP.
+- **Los resultados del autor al lado de los del lector** (punto 7; `lib/banco24/comparar-autor.ts`,
+  `componentes/banco24/ComparaAutor.svelte`, en M.1 a M.10): fila a fila, con la diferencia y sin veredicto (son de un
+  ejemplar de cada aparato; no se sabe cuánto varían de una unidad a otra). Las cifras del autor salen del fichero
+  compartido.
+- **Sin cifras escritas a mano en M.1 y M.2** (punto 8; `lib/banco24/referencia.ts` `conCifras`,
+  `lib/banco24/textos-m.ts`): las del autor se citan por su id de `web/public/libro/banco-referencia.json` (una parte
+  entre `[[…]]` se omite mientras el fichero no tenga la cifra) y las de la propia aplicación se calculan de sus
+  constantes. Las que faltan en el fichero están apuntadas para el libro.
+- **Las doce prácticas del capítulo 22 sin doble redacción** (punto 9): `contenido/practicas22.py` (lo llama
+  `contenido/generar.py`) lee del capítulo ya convertido (`web/public/libro/partes/cap22.json`) el título, lo que
+  enseña, el montaje, lo que hay que medir, los avisos y «En el banco» de cada práctica, y escribe
+  `web/src/componentes/instrumentos/practicas/libro22.ts`. La aplicación solo guarda en su código lo que el libro no
+  tiene (circuitos del simulador, ajustes de los aparatos de cada paso, tolerancias y comprobaciones). Lo que el libro
+  tendría que marcar para extraerlo sin adivinar está pedido aparte (no se ha tocado el libro).
+
+Pruebas: `tests/banco25c-unidad.spec.ts` (en `pruebas:rapidas`) y `tests/banco25c-navegador.spec.ts` (grupo
+`banco25c`).
+
 ### Paratexto del libro (`contenido/paratexto/`)
 
 El paratexto de los capítulos (objetivos, términos clave, correspondencia con el grado, resumen, normas y lecturas,
@@ -3371,7 +3482,7 @@ fichero de datos. Quien prefiera dos tokens de permisos mínimos no puede: la ap
 | macOS | `~/Library/Application Support/es.gonzalomejias.electronica/lector.json` |
 | Android | almacenamiento interno de la aplicación (se borra al desinstalarla) |
 | Linux | `~/.local/share/es.gonzalomejias.electronica/lector.json` |
-| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:banco-perfil` (2.4: el perfil del banco de las prácticas del apéndice M), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza), `epa:erratas-locales` y `epa:uso-local` (2.3: las notas de «Esto está mal» y los contadores de «Uso de la app»; solo de este dispositivo, no se sincronizan ni van en las copias) y, aparte, `epa-credencial:github` (el token) |
+| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:banco-perfil` (2.4: el perfil del banco de las prácticas del apéndice M), `epa:banco-primer-arranque` (2.5: por dónde va el primer arranque del banco), `epa:cuaderno-banco` (2.5: el cuaderno de banco, sin sus fotos, que van aparte en la base IndexedDB `epa-cuaderno` y no se sincronizan), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza), `epa:erratas-locales` y `epa:uso-local` (2.3: las notas de «Esto está mal» y los contadores de «Uso de la app»; solo de este dispositivo, no se sincronizan ni van en las copias) y, aparte, `epa-credencial:github` (el token) |
 
 El token de GitHub va en otro fichero de la misma carpeta, `credenciales.json`, para que copiar `lector.json` no
 lo lleve consigo. `lector.json` guarda además el estado de la sincronización (`sinc-*`: ajustes, última versión

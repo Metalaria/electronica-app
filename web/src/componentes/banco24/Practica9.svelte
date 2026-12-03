@@ -14,6 +14,9 @@
   import TablaDatos from './TablaDatos.svelte';
   import GuardarPerfil from './GuardarPerfil.svelte';
   import { contexto, estadoPerfil, guardarCsv, n, nombreFnirsi, pc, V } from './comun.svelte';
+  // 2.5: his results next to the author's (no verdict)
+  import ComparaAutor from './ComparaAutor.svelte';
+  import { filasM9 } from '../../lib/banco24/comparar-autor';
 
   let { practica }: PropsPractica = $props();
   const VENTANA: Ventana = { inicio: 3.3, fin: 0.2 };
@@ -100,6 +103,7 @@
   <button type="button" class="boton pequeno" onclick={async () => (aviso = await guardarCsv('pracM-9-series', csvSweep(resumirPasos(pasosB!, VENTANA), pasosB!.map((p) => p.guardadas))))}>Guardar CSV</button>
 {/if}
 {#if aviso}<p class="nota">{aviso}</p>{/if}
+{#if med !== null || cocienteMedio !== null}<ComparaAutor filas={filasM9(contexto.ref, med, cocienteMedio)} etiqueta={practica.etiqueta} nombrePractica={practica.titulo} />{/if}
 
 <h3>Cuánto se equivoca un voltímetro por su entrada</h3>
 <p class="nota">V<sub>leída</sub> = V · R<sub>entrada</sub> / (R<sub>fuente</sub> + R<sub>entrada</sub>)</p>
