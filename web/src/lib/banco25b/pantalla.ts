@@ -16,8 +16,12 @@ import { incertidumbre } from '../brymen-real/comparar.ts';
 import { exactitudFnirsi } from '../registro-real/comparar.ts';
 import { pantallaFnirsiPara } from '../fnirsi-real/comparar.ts';
 import { situar, textoBanda, type BandaValor, type Posicion } from '../banda-real/banda.ts';
-import { corregirFnirsi, type Perfil } from '../banco24/perfil.ts';
+import type { Perfil } from '../banco24/perfil.ts';
+// 3.0: the learnt profile first (lib/perfil30), then the 2.4 results, as the band of the practices does
+import { corregirLecturaBrymen, corregirLecturaFnirsi } from '../perfil30/corregir.ts';
+import type { PerfilAprendido } from '../perfil30/aprendizaje.ts';
 import { altoBrymen, altoFnirsi } from '../guarda-medidor.ts';
+import { CERO_HZ_CORTO } from '../banco30/lecturas.ts';
 import { formatoSI } from '../../componentes/grafica/formato.ts';
 
 // ------------------------------------------------------------------ the two cards
@@ -101,7 +105,8 @@ export function tarjetaFnirsi(c: VistaFnirsi): Tarjeta {
   const l = c.lectura;
   if (!l) return { valor: '—', detalle: '', estado: c.mensaje || 'Esperando la primera lectura…', aviso: '', vivo: false };
   const fn = FUNCIONES_FNIRSI[l.funcion] ?? '';
-  const hz = l.frecuencia !== null ? `${l.frecuencia} Hz` : '';
+  // (3.0, owner 2-dic and 3-dic: 0 Hz in the AC frame under about 1 V is not a measured 0 Hz: lib/banco30/lecturas.ts)
+  const hz = l.frecuencia !== null ? (l.frecuencia === 0 ? CERO_HZ_CORTO : `${l.frecuencia} Hz`) : '';
   const detalle = [fn, hz, l.hold ? 'HOLD' : ''].filter(Boolean).join(' · ');
   if (l.esperando) return { valor: 'Auto', detalle, estado: 'En Auto no detecta nada en las puntas: elija la función.', aviso: '', vivo: false };
   let aviso = '';
@@ -174,7 +179,7 @@ const f4 = (v: number, u: string) => formatoSI(v, u, 4);
  * The real readings over the practice's bands: one line per real instrument that has a fresh reading and a band to
  * fall on. `brymen` and `fnirsi` are the live readings (null: not connected, not in the multimeter or not fresh).
  */
-export function lineasBanda(medidores: readonly MedidorBanda[], brymen: LecturaReal | null, fnirsi: LecturaFnirsi | null, perfil: Perfil): LineaBanda[] {
+export function lineasBanda(medidores: readonly MedidorBanda[], brymen: LecturaReal | null, fnirsi: LecturaFnirsi | null, perfil: Perfil, aprendido: PerfilAprendido | null = null): LineaBanda[] {
   if (!medidores.length) return [];
   const paraBrymen = medidores.find((x) => x.id === 'bm') ?? medidores[0]!;
   const paraFnirsi = medidores.find((x) => x.id === 'fn') ?? medidores[0]!;
@@ -199,8 +204,12 @@ export function lineasBanda(medidores: readonly MedidorBanda[], brymen: LecturaR
     const aviso = altoBrymen(brymen, paraBrymen.unidad) ?? noEnVivo(brymen) ?? encaja(paraBrymen, brymen.principal, 'Su Brymen');
     if (aviso) l.aviso = aviso;
     else {
-      const x = brymen.principal.valor!;
+      const b = brymen.principal;
+      // (3.0: corrected only with what the profile learnt against values known beforehand)
+      const corr = corregirLecturaBrymen(aprendido, b.valor!, { unidad: b.unidad, prefijo: b.prefijo, decimales: b.decimales, ac: b.ac, frecuencia: null });
+      const x = corr ? corr.valor : b.valor!;
       l.x = x;
+      l.corregida = corr ? `Lectura ${corr.texto}.` : '';
       l.lectura = f4(x, paraBrymen.unidad);
       l.posicion = situar(x, paraBrymen.banda, incertidumbre(brymen.principal, brymen));
     }
@@ -218,7 +227,7 @@ export function lineasBanda(medidores: readonly MedidorBanda[], brymen: LecturaR
       if (aviso) l.aviso = aviso;
       else {
         const u = exactitudFnirsi({ ...fnirsi, pantalla: p }).incertidumbre;
-        const corr = p.unidad === 'V' ? corregirFnirsi(perfil, p.valor!, { ac: p.ac, decimales: p.decimales, frecuencia: fnirsi.frecuencia }) : null;
+        const corr = corregirLecturaFnirsi(perfil, aprendido, p.valor!, { unidad: p.unidad, prefijo: p.prefijo, ac: p.ac, decimales: p.decimales, frecuencia: fnirsi.frecuencia });
         const x = corr ? corr.valor : p.valor!;
         l.x = x;
         l.lectura = f4(x, paraFnirsi.unidad);

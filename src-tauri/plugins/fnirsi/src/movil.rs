@@ -33,6 +33,12 @@ struct Espera {
     maximo: u32,
 }
 
+/// 3.0: keep the screen on (true) or let it go (false).
+#[derive(Serialize)]
+struct Pantalla {
+    encendida: bool,
+}
+
 #[derive(serde::Deserialize)]
 struct Lista {
     dispositivos: Vec<Dispositivo>,
@@ -72,5 +78,13 @@ impl<R: Runtime> Movil<R> {
 
     pub async fn cerrar(&self) -> Result<(), String> {
         self.llamar::<serde_json::Value>("cerrar", ()).await.map(|_| ())
+    }
+
+    /// 3.0: FLAG_KEEP_SCREEN_ON on the app's window (Android); refused where there is no Android class.
+    pub async fn pantalla(&self, encendida: bool) -> Result<(), String> {
+        if self.0.is_none() {
+            return Err(crate::PANTALLA_SOLO_ANDROID.into());
+        }
+        self.llamar::<serde_json::Value>("pantalla", Pantalla { encendida }).await.map(|_| ())
     }
 }

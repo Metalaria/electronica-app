@@ -7,6 +7,8 @@
   import { brymenReal } from '../../lib/brymen-real/conexion.svelte';
   import { fnirsiReal } from '../../lib/fnirsi-real/conexion.svelte';
 
+  // 3.0 (point 6): the bench strip and the bench sheet use this same button, smaller
+  let { pequeno = false, texto = 'Vista de banco a pantalla completa' }: { pequeno?: boolean; texto?: string } = $props();
   const CAPA = 'vista-banco';
   let abierta = $state(false);
 
@@ -18,7 +20,7 @@
 
 <!-- (only where this platform can read one of the real instruments: the view shows nothing else) -->
 {#if brymenReal.disponible || fnirsiReal.disponible}
-  <button type="button" class="boton vb" onclick={abrir} data-abrir-vista-banco>Vista de banco a pantalla completa</button>
+  <button type="button" class="boton vb" class:pequeno onclick={abrir} data-abrir-vista-banco>{texto}</button>
   <PantallaBanco {abierta} alCerrar={() => cerrarCapa(CAPA)} />
 {/if}
 

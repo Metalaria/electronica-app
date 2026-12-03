@@ -13,6 +13,8 @@
   import { inferirPosicion, claveInferida } from '../brymen/sigueReal';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { modoQueSigue, funcionQueSigue } from '../fnirsi/sigueReal';
+  // 3.0 (app30c): the drawn instruments only follow the real ones the reader chose for his bench (lib/banco30/eleccion.ts)
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
 
   let {
     b,
@@ -87,7 +89,7 @@
   // With the real BM869s connected, the drawn meter's selector turns to the function the real one is measuring
   // (brymen/sigueReal.ts infers it from the reading). Only when the inferred function changes: a hand on the drawn dial
   // is not fought every frame. No reading (OFF, silent cable) leaves the dial where it was. Nothing is sent to the meter.
-  const inferida = $derived(brymenReal.estado === 'conectado' ? inferirPosicion(brymenReal.lectura) : null);
+  const inferida = $derived(bancoUsa('brymen') && brymenReal.estado === 'conectado' ? inferirPosicion(brymenReal.lectura) : null);
   const claveReal = $derived(claveInferida(inferida));
   let ultimaClave = '';
   $effect(() => {
@@ -107,7 +109,7 @@
   // With the link's status stream (patch 3) the drawn 2C53T switches to the real one's mode (oscilloscope, multimeter,
   // generator) when it changes; without it the drawing is left alone and one line says why (fnirsi/sigueReal.ts).
   // Read-only: only what the link already reports is used.
-  const sigueFn = $derived(modoQueSigue(fnirsiReal.estado, fnirsiReal.info?.estadoEnFlujo ?? null, fnirsiReal.modoFlujo));
+  const sigueFn = $derived(bancoUsa('fnirsi') ? modoQueSigue(fnirsiReal.estado, fnirsiReal.info?.estadoEnFlujo ?? null, fnirsiReal.modoFlujo) : { modo: null, texto: '' });
   let ultimoModo = '';
   $effect(() => {
     const m = sigueFn.modo;
@@ -121,7 +123,7 @@
   });
   // 2.1 (25-11): in multimeter mode, also its function, from the multimeter state every frame carries (menu entry,
   // function, variant: lib/fnirsi-real/multimetro.ts). Only when it changes, as the Brymen's dial.
-  const menuReal = $derived(fnirsiReal.estado === 'conectado' && fnirsiReal.multimetro ? fnirsiReal.multimetro.menu : null);
+  const menuReal = $derived(bancoUsa('fnirsi') && fnirsiReal.estado === 'conectado' && fnirsiReal.multimetro ? fnirsiReal.multimetro.menu : null);
   const sigueFuncion = $derived(funcionQueSigue(menuReal));
   let ultimaFuncion = '';
   $effect(() => {

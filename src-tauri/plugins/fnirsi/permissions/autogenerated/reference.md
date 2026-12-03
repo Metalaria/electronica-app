@@ -1,6 +1,6 @@
 ## Default Permission
 
-Lectura del FNIRSI 2C53T por su enlace USB «stock-link»: buscar el instrumento, abrirlo, pedirle su identificación, suscribirse a sus medidas, leerlas y cerrarlo. Nada más: solo se abre el dispositivo USB 1209:0001 cuyo nombre es «2C53T stock-link», y solo se le envían las órdenes de identificación y de suscripción (nunca la de lectura de memoria).
+Lectura del FNIRSI 2C53T por su enlace USB «stock-link»: buscar el instrumento, abrirlo, pedirle su identificación, suscribirse a sus medidas, leerlas y cerrarlo. Nada más: solo se abre el dispositivo USB 1209:0001 cuyo nombre es «2C53T stock-link», y solo se le envían las órdenes de identificación y de suscripción (nunca la de lectura de memoria). 3.0: además, en Android, mantener la pantalla encendida mientras la vista de banco está abierta.
 
 #### This default permission set includes the following:
 
@@ -9,6 +9,7 @@ Lectura del FNIRSI 2C53T por su enlace USB «stock-link»: buscar el instrumento
 - `allow-enviar`
 - `allow-leer`
 - `allow-cerrar`
+- `allow-pantalla`
 
 ## Permission Table
 
@@ -145,6 +146,32 @@ Enables the listar command without any pre-configured scope.
 <td>
 
 Denies the listar command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`fnirsi:allow-pantalla`
+
+</td>
+<td>
+
+Enables the pantalla command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`fnirsi:deny-pantalla`
+
+</td>
+<td>
+
+Denies the pantalla command without any pre-configured scope.
 
 </td>
 </tr>

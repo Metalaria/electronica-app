@@ -38,6 +38,8 @@
 //                                replaced by its route once the references are loaded (componentes/enlaces)
 //          #/banco[/empezar|/pantalla|/registros]  2.5: «Banco», the one entry of the bench (componentes/banco25b): the
 //                                page, its first run, the full-screen view over it, or «Abrir registros»
+//          3.0 (point 6, lib/ruta-pura.ts): #/etapas (nothing after it) is replaced by #/proyectos; every other route
+//                                stays. #/instrumentos/cuaderno/perfil is new (the bench profile, «Medir › Cuaderno»)
 //
 // Each history entry remembers its scroll position (history.state.y), so «Atrás» (the button,
 // the browser or the Android back button) returns exactly where the reader was. Overlays
@@ -48,6 +50,7 @@ import { hayCambiosSinGuardar, olvidarPermiso, preguntandoSalida, puedeSalir } f
 import { miga, migaAccion, rutaSegura } from './informe-fallos';
 import { rutaDeHashEnlace } from './enlaces';
 import { destinoRetirado } from './datos';
+import { leerRuta, redireccion30 } from './ruta-pura';
 
 export type Vista = 'inicio' | 'parte' | 'glosario' | 'marcadores' | 'simulador' | 'componentes' | 'conceptos' | 'consolas' | 'instrumentos' | 'fm7303' | 'repaso' | 'ejercicios' | 'calculadoras' | 'proyectos' | 'sincronizacion' | 'diagnostico' | 'leccion' | 'cursos' | 'progreso' | 'practicar' | 'problema' | 'docente' | 'guia' | 'etapas' | 'abrir' | 'banco';
 
@@ -93,139 +96,34 @@ function leer(): void {
   // its lesson route, validated (anything else that starts with «epa:» opens the lesson page's «no encontrada»)
   const enlace = rutaDeHashEnlace(location.hash);
   if (enlace !== null) history.replaceState(estado(), '', enlace);
+  // 3.0 (point 6): the screens that disappeared open the one that replaces them (lib/ruta-pura.ts REDIRECCIONES_30)
+  const nueva = redireccion30(location.hash);
+  if (nueva !== null) history.replaceState(estado(), '', nueva);
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-  const [a = '', ...resto] = h.split('/');
-  const b = resto.join('/');
-  if (!a) {
-    ruta.vista = 'inicio';
-    ruta.parte = '';
-    ruta.ancla = '';
-  } else if (a === 'marcadores') {
-    ruta.vista = 'marcadores';
-    ruta.parte = '';
-    ruta.ancla = '';
-  } else if (a === 'simulador') {
-    ruta.vista = 'simulador';
-    ruta.parte = '';
-    ruta.ancla = '';
-    ruta.sim = b;
-  } else if (a === 'editor') {
-    ruta.vista = 'simulador';
-    ruta.parte = '';
-    ruta.ancla = '';
-    ruta.sim = b ? `editor/${b}` : 'editor';
-  } else if (a === 'protoboard') {
-    ruta.vista = 'simulador';
-    ruta.parte = '';
-    ruta.ancla = '';
-    ruta.sim = b ? `protoboard/${b}` : 'protoboard';
-  } else if (a === 'consolas') {
-    ruta.vista = 'consolas';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'proyectos') {
-    ruta.vista = 'proyectos';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'fm7303') {
-    ruta.vista = 'fm7303';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'instrumentos') {
-    ruta.vista = 'instrumentos';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'banco') {
-    // 2.5: «Banco» (componentes/banco25b/PaginaBanco.svelte); «empezar», «pantalla» or «registros» in ruta.ancla
-    ruta.vista = 'banco';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'calculadoras') {
-    ruta.vista = 'calculadoras';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'repaso') {
-    ruta.vista = 'repaso';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'ejercicios') {
-    ruta.vista = 'ejercicios';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'leccion') {
+  // (3.0: the reading itself is lib/ruta-pura.ts leerRuta, pure, so the Node tests check every route with it)
+  const r = leerRuta(h);
+  if (r.vista === 'leccion') {
     // #/leccion/<parte>/<seccion>[/<pantalla>]: the part in ruta.parte, «<seccion>[/<pantalla>]» in ruta.ancla
-    const [parte = '', ...demas] = resto;
     // 1.1: the lesson of a section a book expansion retired (P02 absorbs 32.13) is the one of where its content went
-    const d = destinoRetirado(parte, demas[0] ?? '');
+    const d = destinoRetirado(r.parte, r.ancla.split('/')[0] ?? '');
     if (d) history.replaceState(estado(), '', `#/leccion/${d.parte}/${encodeURIComponent(d.label)}`);
     ruta.vista = 'leccion';
-    ruta.parte = d ? d.parte : parte;
-    ruta.ancla = d ? d.label : demas.join('/');
-  } else if (a === 'diagnostico') {
-    ruta.vista = 'diagnostico';
-    ruta.parte = '';
-    // 1.0: #/diagnostico/informe opens it at the «Informe de fallos»
-    ruta.ancla = b;
-  } else if (a === 'cursos') {
-    ruta.vista = 'cursos';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'progreso') {
-    ruta.vista = 'progreso';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'practicar') {
-    ruta.vista = 'practicar';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'problema') {
-    ruta.vista = 'problema';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'etapas') {
-    // 1.1: the projects by stages; «<parte>[/<n>]» in ruta.ancla (componentes/proyectos11)
-    ruta.vista = 'etapas';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'abrir') {
-    // 2.3: a book label to resolve (componentes/enlaces/AbrirEtiqueta.svelte replaces this entry with its route)
-    ruta.vista = 'abrir';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'guia') {
-    // 1.0: the user guide; «<seccion>[/<apartado>]» in ruta.ancla (componentes/guia)
-    ruta.vista = 'guia';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'docente') {
-    // 1.0: own courses and exams (componentes/docente)
-    ruta.vista = 'docente';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'sincronizacion') {
-    ruta.vista = 'sincronizacion';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'componentes') {
-    ruta.vista = 'componentes';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'conceptos') {
-    ruta.vista = 'conceptos';
-    ruta.parte = '';
-    ruta.ancla = b;
-  } else if (a === 'glosario') {
-    ruta.vista = 'glosario';
-    ruta.parte = 'glosario';
-    ruta.ancla = b;
-  } else {
+    ruta.parte = d ? d.parte : r.parte;
+    ruta.ancla = d ? d.label : r.ancla;
+  } else if (r.vista === 'parte') {
     // 1.1: a label a book expansion retired (P02 absorbs 32.13: a bookmark, a note, an old link) opens where its
     // content went (lib/datos.ts destinoRetirado)
-    const d = destinoRetirado(a, b);
+    const d = destinoRetirado(r.parte, r.ancla);
     if (d) history.replaceState(estado(), '', `#/${d.parte}/${encodeURIComponent(d.label)}`);
     ruta.vista = 'parte';
-    ruta.parte = d ? d.parte : a;
-    ruta.ancla = d ? d.label : b;
+    ruta.parte = d ? d.parte : r.parte;
+    ruta.ancla = d ? d.label : r.ancla;
+  } else {
+    ruta.vista = r.vista as Vista;
+    ruta.parte = r.parte;
+    ruta.ancla = r.ancla;
+    // (the simulator's page is kept while another view is on screen, as before)
+    if (r.vista === 'simulador') ruta.sim = r.sim;
   }
   const e = estado();
   ruta.y = typeof e.y === 'number' ? e.y : null;

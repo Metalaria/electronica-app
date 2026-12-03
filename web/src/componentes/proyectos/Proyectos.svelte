@@ -20,6 +20,9 @@
   import Simulacion from './Simulacion.svelte';
   import Comprobaciones from './Comprobaciones.svelte';
   import { opciones3d } from './opciones3d.svelte';
+  // 3.0 (point 6): the projects by stages (1.1) are part of this page
+  import { proyectoDe } from '../../lib/proyectos11/etapas';
+  import { cargarProyectos, estadoProyectos, etapaPendiente, etapasHechas } from '../../lib/proyectos11/estado.svelte';
   import { soporteWebGL2 } from '../tres/motor/soporte';
 
   const actual = $derived(leerAncla(ruta.ancla));
@@ -55,6 +58,7 @@
 
   $effect(() => {
     void intento;
+    void cargarProyectos().catch(() => undefined);
     cargarIndice()
       .then((i) => (indice = i))
       .catch((e: unknown) => (error = e instanceof Error ? e.message : String(e)));
@@ -152,8 +156,11 @@
 <div class="proyectos" class:con-placa={!!actual.placa}>
   <header>
     <div class="titulo">
-      <h1>Proyectos KiCad</h1>
-      <p class:oculto={!!actual.placa}>Las placas de los cuatro proyectos detallados del libro, en 3D y en 2D, con su esquema, sus redes y sus comprobaciones.</p>
+      <h1>{actual.placa ? 'Proyectos KiCad' : 'Proyectos'}</h1>
+      <p class:oculto={!!actual.placa}>
+        Los cuatro proyectos detallados del libro, por etapas en el editor y con sus placas en 3D y en 2D (su esquema, sus redes y sus comprobaciones); el
+        Kit FM7303 y las placas de las consolas.
+      </p>
     </div>
     {#if indice}
       <nav class="placas" aria-label="Placa">
@@ -188,12 +195,40 @@
                 </li>
               {/each}
             </ul>
+            {#if proyectoDe(p.parte)}
+              {@const e = proyectoDe(p.parte)!}
+              {@const hechas = etapasHechas(e.parte)}
+              {@const pendiente = etapaPendiente(e.parte)}
+              <!-- 3.0 (point 6): the same project built stage by stage in the editor (#/etapas/<parte>, 1.1) -->
+              <p class="etapas" data-etapas-proyecto={e.parte}>
+                <a href={`#/etapas/${e.parte}/${pendiente || 1}`}>{hechas === 0 ? 'Montarlo por etapas' : pendiente ? `Seguir por la etapa ${pendiente}` : 'Repasar las etapas'}</a>
+                <span>{estadoProyectos.listo ? `${hechas} de ${e.etapas.length} etapas` : `${e.etapas.length} etapas`} · <a href={`#/etapas/${e.parte}`}>las etapas</a></span>
+              </p>
+            {/if}
             {#if app.refs[p.figura]}
               <a class="libro" href={`#/${p.parte}/${p.figura}`} onclick={() => prepararSalto({ texto: 'Volver a los proyectos' })}>Figura {app.refs[p.figura]!.num} en el libro</a>
             {/if}
           </article>
         {/each}
       </div>
+      <!-- 3.0 (point 6): «Montar › Proyectos» also gathers the FM7303 kit and the consoles' boards -->
+      <section class="otros" aria-labelledby="pr-otros">
+        <h2 class="etiqueta21" id="pr-otros">Más placas</h2>
+        <ul class="filas21">
+          <li>
+            <a class="fila21" href="#/fm7303" data-ir-fm7303>
+              <span class="fila21-texto"><span class="fila21-titulo">Kit FM7303</span><span class="fila21-sub">El receptor de FM del capítulo 15: esquema vivo, señal, alineación y averías.</span></span>
+              <span class="fila21-fin" aria-hidden="true">›</span>
+            </a>
+          </li>
+          <li>
+            <a class="fila21" href="#/consolas" data-ir-consolas>
+              <span class="fila21-texto"><span class="fila21-titulo">Consolas</span><span class="fila21-sub">Las placas base de once consolas: foto interactiva, arquitectura y esquema real.</span></span>
+              <span class="fila21-fin" aria-hidden="true">›</span>
+            </a>
+          </li>
+        </ul>
+      </section>
     {:else}
       <div class="cargando">Cargando…</div>
     {/if}
@@ -360,6 +395,31 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: 14px;
+  }
+  .etapas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 0;
+    font-size: 14.5px;
+  }
+  .etapas a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+  }
+  .etapas > a {
+    font-weight: 600;
+  }
+  .etapas span {
+    color: var(--tinta-suave);
+  }
+  .otros {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 32px;
   }
   .portada article {
     display: grid;

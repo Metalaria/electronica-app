@@ -25,7 +25,6 @@
   // 1.3 (averias13): the real Brymen in the free bench too (no practice loaded), small, with the same component
   import BrymenReal from './practicas/BrymenReal.svelte';
   import FnirsiReal from './practicas/FnirsiReal.svelte';
-  import BotonVistaBanco from '../banco25b/BotonVistaBanco.svelte';
   // the recorder of the two real instruments and the FNIRSI–Brymen comparison (folded until opened)
   import RegistroReal from './practicas/RegistroReal.svelte';
   import { simuladoFnirsi } from './practicas/fnirsi-simulado';
@@ -34,7 +33,8 @@
   // 2.2: the tutorials of the bench read its live state (lib/recorridos.svelte.ts)
   import { registrarBanco } from '../../lib/recorridos.svelte';
 
-  let { tipo, id }: { tipo: string; id: string } = $props();
+  // 3.0 (point 6): inside the practice's frame (MarcoPractica.svelte), which has the page's title
+  let { tipo, id, enMarco = false }: { tipo: string; id: string; enMarco?: boolean } = $props();
 
   const b = new Banco();
   // 1.1: «laboratorio» is the same practice as a guided lab (its bench starts with the instruments not set up)
@@ -152,7 +152,7 @@
     else if (tipo === 'editor') {
       const c = circuitoEditor();
       if (!c) {
-        error = 'No hay ningún circuito del editor que medir: abra el editor y pulse «Medir».';
+        error = 'No hay ningún circuito del editor que medir: abra el editor y pulse «Banco virtual».';
         return;
       }
       deEditor = c;
@@ -192,7 +192,9 @@
     return simuladoFnirsi(b);
   });
   // 2.1: the title block of the bench (Banco.svelte draws it): the short line above and the name.
-  const antetitulo = $derived(laboratorio && practica ? `Laboratorio ${practica.n}` : practica ? `Práctica ${practica.n}` : deEditor ? 'Medir el circuito del editor' : 'Banco');
+  const antetitulo = $derived(
+    enMarco && practica ? (laboratorio ? 'Laboratorio guiado' : 'Banco virtual') : laboratorio && practica ? `Laboratorio ${practica.n}` : practica ? `Práctica ${practica.n}` : deEditor ? 'Medir el circuito del editor' : 'Banco',
+  );
   const titulo = $derived(practica ? practica.titulo : b.titulo || 'Banco de pruebas');
 
   // 2.1: «Cambiar de circuito» and «Usar un aparato real» open their panel under the title (one at a time); the real
@@ -211,6 +213,7 @@
   {plano}
   {titulo}
   {antetitulo}
+  sinTitulo={enMarco}
   volver={deEditor ? { href: deEditor.volver, texto: '← Editor' } : null}
   tamano={tipo === 'circuito' ? tamanoDibujo(id, 'banco') : undefined}
   guiaBm={control.guiaBm}
@@ -245,7 +248,9 @@
 
 {#snippet extraBanco()}
   {#if deEditor}
-    <p class="nota">El circuito es el del editor tal como estaba al pulsar «Medir»; los cambios se hacen allí. Elija una punta en «Puntas puestas» y toque un nodo del dibujo para ponerla.</p>
+    <p class="nota">El circuito es el del editor tal como estaba al pulsar «Banco virtual»; los cambios se hacen allí. Elija una punta en «Puntas puestas» y toque un nodo del dibujo para ponerla.</p>
+    <!-- 3.0 (point 6): the same circuit with the real instruments is «Del esquema a la medida» -->
+    <p class="nota"><a href="#/banco/circuito/editor" data-medir-real-editor>Medirlo con sus aparatos reales</a>: simularlo con la banda de las tolerancias, montarlo y medirlo.</p>
   {/if}
   {#if abierto === 'circuito' && !deEditor}
     <section class="elegir" id="banco-elegir" aria-labelledby="banco-elegir-titulo">
@@ -277,8 +282,6 @@
       <h2 class="etiqueta21" id="banco-real-titulo">Aparatos reales</h2>
       <BrymenReal compacto simulado={simuladoBm} sinConectar="Sin conectar: el banco usa el Brymen simulado." />
       <FnirsiReal compacto simulado={simuladoFn} sinConectar="Sin conectar: el banco usa el FNIRSI simulado (el real necesita su firmware con el enlace USB)." />
-      <!-- 2.5 (point 3, app25b): the two real readings large, over the page -->
-      <BotonVistaBanco />
     </section>
   {/if}
 {/snippet}

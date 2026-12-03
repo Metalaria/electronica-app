@@ -3,6 +3,8 @@
   // BU-86X cable: the app on Windows, macOS and Android, or a desktop browser with WebHID), the connection's state,
   // and its reading next to the simulated meter's. Everything else on the page works the same without the cable.
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
+  // 3.0 (app30a): the instruments the user chose for his bench; one he left out is not shown nor read here
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
   import { noEnVivo, textoPantalla } from '../../../lib/brymen-real/lectura';
   // 2.3: «Capturar para el libro» (lib/banda-real/captura.ts)
   import CapturarLibro from './CapturarLibro.svelte';
@@ -39,7 +41,9 @@
   );
 </script>
 
-{#if c.disponible}
+{#if c.disponible && !bancoUsa('brymen')}
+  <p class="no-en-banco" data-no-en-banco="brymen">Su banco no usa el Brymen (lo eligió en <a href="#/banco">Banco</a>): aquí no se lee.</p>
+{:else if c.disponible}
   <section class="br-real" class:compacto aria-label="Brymen real" data-brymen-real data-conexion-real={c.estado}>
     <div class="br-cab">
       <strong>Brymen real</strong>
@@ -173,5 +177,10 @@
   }
   .br-crudo code {
     word-break: break-all;
+  }
+  .no-en-banco {
+    margin: 4px 0;
+    color: var(--tinta-suave);
+    font-size: 14px;
   }
 </style>

@@ -11,6 +11,7 @@
 import { untrack } from 'svelte';
 import { brymenReal } from '../brymen-real/conexion.svelte';
 import { fnirsiReal } from '../fnirsi-real/conexion.svelte';
+import { bancoUsa } from '../banco30/eleccion.svelte';
 import { migaAccion } from '../informe-fallos';
 import { NucleoRegistro, type Fuentes } from './nucleo.ts';
 import type { InstrumentoReal } from './registro.ts';
@@ -18,12 +19,15 @@ import type { InstrumentoReal } from './registro.ts';
 /** How often the clock looks (what it is for: a connection that stops publishing publishes nothing to notice). */
 const PASO_MS = 100;
 
+// 3.0 (app30c): only the instruments the reader chose for his bench (lib/banco30/eleccion.ts) are recorded
 const FUENTES: Fuentes = {
   brymen: (ahora) => {
+    if (!bancoUsa('brymen')) return null;
     const lectura = brymenReal.vigente(ahora);
     return lectura ? { lectura, hora: brymenReal.hora } : null;
   },
   fnirsi: (ahora) => {
+    if (!bancoUsa('fnirsi')) return null;
     const lectura = fnirsiReal.modo === 'multimetro' ? fnirsiReal.multimetroVigente(ahora) : null;
     return lectura ? { lectura, hora: fnirsiReal.horaMultimetro } : null;
   },

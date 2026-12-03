@@ -1,5 +1,6 @@
 <script lang="ts">
-  // 2.1 (owner's item 10): «Novedades de la 2.1», shown once on a device an earlier version used
+  // 2.1 (owner's item 10): «Novedades», shown once on a device an earlier version used — since 3.0 (point 6), the note
+  // of the 3.0 navigation (the 2.1 one described five groups that are gone)
   // (lib/novedades21.svelte.ts decides and keeps the «seen» mark). A non-modal card: bottom right on the desktop, above
   // the bottom bar on the phone; it takes the focus when it appears (a screen reader reads its title and text), Esc or
   // «Entendido» closes it for good and gives the focus to the page. Never over a lesson (it waits until the lesson ends).
@@ -43,17 +44,16 @@
     data-novedades21
   >
     <p class="etiqueta21">Novedades</p>
-    <h2 id="novedades21-titulo">La 2.1 ordena la aplicación</h2>
+    <h2 id="novedades21-titulo">La 3.0 ordena la aplicación para aprender, montar y medir</h2>
     <div id="novedades21-texto">
       <ul>
         <li>
-          <strong>Cinco grupos</strong> en lugar de dieciocho entradas: Inicio, Aprender (Cursos, Repaso, Progreso), Libro
-          (Índice, Ejercicios, Conceptos, Glosario, Marcadores), Taller (Simulador, Protoboard, Instrumentos, Calculadoras,
-          Componentes) y Proyectos (Kit FM7303, Consolas, Proyectos del libro). Las partes de cada grupo son pestañas arriba.
+          <strong>Cinco destinos</strong>: Inicio, Libro (Índice, Glosario, Marcadores), Aprender (Cursos, Ejercicios, Repaso, Animaciones, Progreso),
+          Montar (Prácticas, Simulador, Protoboard, Calculadoras, Proyectos) y Medir (Banco, Medidas, Caracterizar, Cuaderno).
         </li>
-        <li>La <strong>Guía de uso</strong>, el <strong>Modo docente</strong> y la <strong>Sincronización</strong> están al pie de «Aa».</li>
-        <li><strong>Buscar</strong> encuentra también las partes de la aplicación, los instrumentos, las consolas, las calculadoras y los proyectos.</li>
-        <li>Cada grupo <strong>recuerda la última pestaña</strong> que usó.</li>
+        <li>Cada <strong>práctica</strong> del capítulo de instrumentación es una sola página, con «Cómo la hace»: del banco virtual a medirla con su banco.</li>
+        <li>El <strong>botón del banco</strong> de la cabecera dice cómo están sus aparatos y los elige y conecta desde cualquier página.</li>
+        <li>Las direcciones de antes, las de los códigos QR del libro incluidas, siguen llevando al mismo sitio, y Buscar entiende los nombres de antes.</li>
       </ul>
     </div>
     <div class="acciones">

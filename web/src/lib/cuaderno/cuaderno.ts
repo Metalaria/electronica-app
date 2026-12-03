@@ -10,6 +10,15 @@
 // entry only lists the ids of its photos, and another device says that they are on the device that took them.
 // Data larger than LIMITE_DATOS are not kept in the entry (its table, which is small, is).
 
+//
+// 3.0 (owner's point 3): an entry carries its «paired measurements» (`medidas`: the same quantity measured by two
+// instruments or against a known value), from which the bench profile learns (lib/perfil30/aprendizaje.ts). Schema 2
+// of the store (lib/esquemas.ts): the migration writes them into the 2.5 entries that hold a profile result; an entry
+// written by a 2.5 app (it keeps the field when it rewrites an entry, and leaves it out of the ones it makes) is read
+// the same way (`medidasDeEntrada`), so nothing is lost either way.
+
+import { medidasDeEntrada, type MedidaPareada } from '../perfil30/aprendizaje.ts';
+
 export const CLAVE_CUADERNO = 'cuaderno-banco';
 
 /** Where an entry came from. */
@@ -61,6 +70,8 @@ export interface EntradaCuaderno {
   nota: string;
   /** Ids of the photos of the set-up (fotos.ts; only on the device that took them). */
   fotos: string[];
+  /** 3.0: the paired measurements the bench profile learns from (lib/perfil30/aprendizaje.ts); absent in a 2.5 entry. */
+  medidas?: MedidaPareada[];
 }
 
 /** Largest data kept in an entry (serialised): the rest stays out of the notebook (its table is enough). */
@@ -96,7 +107,8 @@ export function entradaValida(v: unknown): v is EntradaCuaderno {
     'datos' in x &&
     esTexto(x.nota) &&
     Array.isArray(x.fotos) &&
-    x.fotos.every(esTexto)
+    x.fotos.every(esTexto) &&
+    (x.medidas === undefined || Array.isArray(x.medidas))
   );
 }
 
@@ -129,6 +141,8 @@ export function nuevaEntrada(e: Partial<EntradaCuaderno> & Pick<EntradaCuaderno,
     datos: datosQueCaben(e.datos),
     nota: e.nota ?? '',
     fotos: e.fotos ?? [],
+    // (3.0: always written; a 2.5 profile result gives its own)
+    medidas: e.medidas ?? medidasDeEntrada({ origen: e.origen, datos: e.datos }),
   };
 }
 

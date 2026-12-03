@@ -119,8 +119,10 @@ test('entradas: tarjeta y chip en el capítulo, nodo del curso, editor, índice'
   await expect(page.locator('[data-nodo="proyecto/cap50"], [data-proyecto-curso="cap50"]').first()).toBeAttached({ timeout: 30_000 });
   await page.goto('/#/editor');
   await expect(page.locator('a[data-editor-proyectos]')).toBeVisible({ timeout: 60_000 });
+  // 3.0 (point 6): the index of the projects by stages is part of «Montar › Proyectos» (#/etapas is replaced by it)
   await page.goto('/#/etapas');
-  await expect(page.locator('[data-proyecto-indice]')).toHaveCount(4);
+  await expect(page).toHaveURL(/#\/proyectos$/);
+  await expect(page.locator('[data-etapas-proyecto]')).toHaveCount(4, { timeout: 60_000 });
 });
 
 for (const tema of ['claro', 'oscuro'] as Tema[])
@@ -145,17 +147,19 @@ for (const tema of ['claro', 'oscuro'] as Tema[])
 
 test('360 px: sin desbordes en el índice, la etapa y la lista del proyecto', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
-  for (const ruta of ['etapas', 'etapas/cap50/1', 'etapas/cap51']) {
+  // (3.0: the index of the projects by stages is part of «Montar › Proyectos»; there, its controls are checked)
+  for (const ruta of ['proyectos', 'etapas/cap50/1', 'etapas/cap51']) {
     await abrir(page, ruta);
     if (ruta.endsWith('/1')) await expect(page.locator('input[data-componente="vsec"]')).toHaveValue('24', { timeout: 30_000 });
     const ancho = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vista: window.innerWidth }));
     expect(ancho.doc, ruta).toBeLessThanOrEqual(ancho.vista);
     // every control is at least 44 px high
-    const bajos = await page.evaluate(() =>
-      [...document.querySelectorAll('main a, main button, main input')]
+    const sel = ruta === 'proyectos' ? 'main [data-etapas-proyecto] a, main [data-ir-fm7303], main [data-ir-consolas]' : 'main a, main button, main input';
+    const bajos = await page.evaluate((s) =>
+      [...document.querySelectorAll(s)]
         .filter((x) => (x as HTMLElement).offsetParent && !x.closest('nav.miga') && x.getBoundingClientRect().height < 47.5)
         .map((x) => x.outerHTML.slice(0, 80)),
-    );
+    sel);
     expect(bajos, ruta).toEqual([]);
   }
 });

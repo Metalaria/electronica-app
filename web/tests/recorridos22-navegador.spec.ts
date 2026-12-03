@@ -96,7 +96,7 @@ test('instalación nueva: se ofrece el recorrido una vez, con el foco; «Ahora n
   await expect(o).toHaveCount(0);
 });
 
-const PASOS_APP = ['[data-grupo="inicio"]', '[data-grupo="aprender"]', '[data-grupo="libro"]', '[data-grupo="taller"]', '[data-grupo="proyectos"]', '[data-herramienta="buscar"]'];
+const PASOS_APP = ['[data-grupo="inicio"]', '[data-grupo="libro"]', '[data-grupo="aprender"]', '[data-grupo="montar"]', '[data-grupo="medir"]', '[data-herramienta="buscar"]'];
 
 for (const apaisada of [false, true]) {
   test(`el recorrido entero${apaisada ? ' (tableta apaisada)' : ''}: seis pasos, cada uno ilumina su grupo, y Buscar con «Aa»; queda visto`, async ({ page }) => {
@@ -152,7 +152,7 @@ test('Esc sale; el Atrás del sistema cierra el recorrido y deja la página como
   await expect(page).toHaveURL(/#\/glosario$/);
 });
 
-test('«Novedades de la 2.1» primero, y la oferta del recorrido después: nunca las dos a la vez', async ({ page }) => {
+test('«Novedades» (la de la 3.0) primero, y la oferta del recorrido después: nunca las dos a la vez', async ({ page }) => {
   test.skip(test.info().project.name !== 'escritorio', 'escritorio');
   await page.addInitScript(() => {
     if (sessionStorage.getItem('sembrado-nov')) return;
@@ -162,7 +162,7 @@ test('«Novedades de la 2.1» primero, y la oferta del recorrido después: nunca
   });
   await preparar(page);
   await page.goto('#/');
-  const nota = page.getByRole('dialog', { name: 'La 2.1 ordena la aplicación' });
+  const nota = page.getByRole('dialog', { name: 'La 3.0 ordena la aplicación para aprender, montar y medir' });
   await expect(nota).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(3000);
   await expect(oferta(page)).toHaveCount(0);

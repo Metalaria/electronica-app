@@ -1,6 +1,6 @@
 // Navigation model shared by the icon rail (desktop), the bottom bar (phone), the header and the book index:
-//   - GRUPOS: the one registry of the app's sections (2.1: five groups, each with its parts; a new section adds one
-//     part to a group here). The rail and the bottom bar show the groups; the header shows the current group's parts
+//   - GRUPOS: the one registry of the app's sections (3.0: Inicio, Libro, Aprender, Montar and Medir, each with its
+//     parts; lib/navegacion30.ts says which route marks which group and tab). The rail and the bottom bar show the groups; the header shows the current group's parts
 //     as underline tabs. MAS: the three pages outside the groups, linked at the foot of the «Aa» panel;
 //   - the book index panel, only while reading (remembered in the preferences);
 //   - the reading sequence: previous/next section and chapter;
@@ -11,6 +11,7 @@ import type { NombreIcono } from '../componentes/Icono.svelte';
 import type { Indice } from './tipos';
 import { app } from './estado.svelte';
 import { ruta, type Vista } from './ruta.svelte';
+import { ubicar, type IdGrupo, type Ubicacion } from './navegacion30';
 import { usuario, ponerIndiceOculto } from './usuario.svelte';
 import { abrirLateral } from './acciones';
 import { normalizar, obtenerIndice, ordenLectura, rotuloParte, tomoDe } from './datos';
@@ -37,7 +38,7 @@ export interface Herramienta {
   activa?: () => boolean;
 }
 
-export type IdGrupo = 'inicio' | 'aprender' | 'libro' | 'taller' | 'proyectos';
+export type { IdGrupo } from './navegacion30';
 
 export interface Grupo {
   id: IdGrupo;
@@ -45,11 +46,7 @@ export interface Grupo {
   icono: NombreIcono;
   /** Its parts, in the order of the tabs; the first is where the group opens. */
   partes: Herramienta[];
-  /** Views that belong to the group without being one of its tabs (no tab is marked on them). */
-  vistas: Vista[];
 }
-
-const enProtoboard = () => ruta.vista === 'simulador' && (ruta.sim === 'protoboard' || ruta.sim.startsWith('protoboard/'));
 
 const esMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 /** Shortcut of «Buscar», for its tooltip. */
@@ -59,7 +56,7 @@ export const ATAJO_BUSCAR = esMac ? '⌘ K' : 'Ctrl K';
 export const INICIO: Herramienta = { id: 'inicio', ruta: '#/', icono: 'inicio', etiqueta: 'Inicio' };
 
 /** The book's «Índice»: the reader, at the part read most recently (the index panel beside it). */
-export const INDICE: Herramienta = { id: 'indice', ruta: null, href: () => rutaContinuar(), icono: 'libro', etiqueta: 'Índice', vistas: ['parte'] };
+export const INDICE: Herramienta = { id: 'indice', ruta: null, href: () => rutaContinuar(), icono: 'libro', etiqueta: 'Índice' };
 
 const MARCADORES: Herramienta = {
   id: 'marcadores',
@@ -70,59 +67,55 @@ const MARCADORES: Herramienta = {
   cuenta: () => Object.keys(usuario.marcadores).length + Object.keys(usuario.notas).length,
 };
 
-/** 2.1: the five groups of the navigation (Main.png of the 2.1 mock-ups), each with its parts as tabs. */
+/**
+ * 3.0 (point 6): the five destinations around learning, building and measuring (lib/navegacion30.ts says which route
+ * marks which group and tab). 2.1 had Inicio, Aprender, Libro, Taller and Proyectos; every address stays.
+ */
 export const GRUPOS: Grupo[] = [
-  { id: 'inicio', etiqueta: 'Inicio', icono: 'inicio', partes: [INICIO], vistas: [] },
+  { id: 'inicio', etiqueta: 'Inicio', icono: 'inicio', partes: [INICIO] },
+  {
+    id: 'libro',
+    etiqueta: 'Libro',
+    icono: 'libro',
+    partes: [INDICE, { id: 'glosario', ruta: '#/glosario', icono: 'glosario', etiqueta: 'Glosario' }, MARCADORES],
+  },
   {
     id: 'aprender',
     etiqueta: 'Aprender',
     icono: 'aprender',
     partes: [
       { id: 'cursos', ruta: '#/cursos', icono: 'cursos', etiqueta: 'Cursos' },
+      { id: 'ejercicios', ruta: '#/ejercicios', icono: 'ejercicios', etiqueta: 'Ejercicios' },
       { id: 'repaso', ruta: '#/repaso', icono: 'repaso', etiqueta: 'Repaso' },
+      // the component animations (and their 3D models) and the concept animations: one gallery with three filters
+      { id: 'animaciones', ruta: '#/componentes', icono: 'componentes', etiqueta: 'Animaciones' },
       { id: 'progreso', ruta: '#/progreso', icono: 'progreso', etiqueta: 'Progreso' },
     ],
-    // reached from Inicio and the courses (and the diagnostic from «Aa»)
-    vistas: ['practicar', 'problema', 'diagnostico', 'etapas'],
   },
   {
-    id: 'libro',
-    etiqueta: 'Libro',
-    icono: 'libro',
+    id: 'montar',
+    etiqueta: 'Montar',
+    icono: 'protoboard',
     partes: [
-      INDICE,
-      { id: 'ejercicios', ruta: '#/ejercicios', icono: 'ejercicios', etiqueta: 'Ejercicios' },
-      { id: 'conceptos', ruta: '#/conceptos', icono: 'conceptos', etiqueta: 'Conceptos animados', corta: 'Conceptos' },
-      { id: 'glosario', ruta: '#/glosario', icono: 'glosario', etiqueta: 'Glosario' },
-      MARCADORES,
-    ],
-    vistas: [],
-  },
-  {
-    id: 'taller',
-    etiqueta: 'Taller',
-    icono: 'simulador',
-    partes: [
-      { id: 'simulador', ruta: '#/simulador', icono: 'simulador', etiqueta: 'Simulador', activa: () => ruta.vista === 'simulador' && !enProtoboard() },
-      { id: 'protoboard', ruta: '#/protoboard', icono: 'protoboard', etiqueta: 'Protoboard', vistas: [], activa: enProtoboard },
-      // 2.5 (point 5, app25b): one «Banco» instead of «Instrumentos»: #/banco gathers the bench, and every #/instrumentos…
-      // route (practices, labs, assemblies, «Caracterizar el banco») is still its tab
-      { id: 'banco', ruta: '#/banco', icono: 'instrumentos', etiqueta: 'Banco', vistas: ['banco', 'instrumentos'] },
+      // the twelve practices of printed chapter 21, each one page with its five ways (componentes/practica30)
+      { id: 'practicas', ruta: '#/instrumentos', icono: 'instrumentos', etiqueta: 'Prácticas' },
+      { id: 'simulador', ruta: '#/simulador', icono: 'simulador', etiqueta: 'Simulador' },
+      { id: 'protoboard', ruta: '#/protoboard', icono: 'protoboard', etiqueta: 'Protoboard' },
       { id: 'calculadoras', ruta: '#/calculadoras', icono: 'calculadora', etiqueta: 'Calculadoras' },
-      { id: 'componentes', ruta: '#/componentes', icono: 'componentes', etiqueta: 'Componentes animados', corta: 'Componentes' },
+      // the book's projects (by stages and their boards), the FM7303 kit and the consoles
+      { id: 'proyectos', ruta: '#/proyectos', icono: 'placa', etiqueta: 'Proyectos' },
     ],
-    vistas: [],
   },
   {
-    id: 'proyectos',
-    etiqueta: 'Proyectos',
-    icono: 'consolas',
+    id: 'medir',
+    etiqueta: 'Medir',
+    icono: 'instrumentos',
     partes: [
-      { id: 'fm7303', ruta: '#/fm7303', icono: 'radio', etiqueta: 'Kit FM7303' },
-      { id: 'consolas', ruta: '#/consolas', icono: 'consolas', etiqueta: 'Consolas' },
-      { id: 'proyectos', ruta: '#/proyectos', icono: 'placa', etiqueta: 'Proyectos del libro' },
+      { id: 'banco', ruta: '#/banco', icono: 'instrumentos', etiqueta: 'Banco' },
+      { id: 'medidas', ruta: '#/banco/ordenes', icono: 'simulador', etiqueta: 'Medidas' },
+      { id: 'caracterizar', ruta: '#/instrumentos/caracterizar', icono: 'ejercicios', etiqueta: 'Caracterizar' },
+      { id: 'cuaderno', ruta: '#/instrumentos/cuaderno', icono: 'nota', etiqueta: 'Cuaderno' },
     ],
-    vistas: [],
   },
 ];
 
@@ -136,9 +129,16 @@ export const MAS: Herramienta[] = [
 /** Every page with an entry, groups' parts first (for whatever needs them all). */
 export const HERRAMIENTAS: Herramienta[] = [...GRUPOS.flatMap((g) => g.partes), ...MAS];
 
+/** 3.0: where the route on screen is (lib/navegacion30.ts). */
+export function ubicacion(): Ubicacion {
+  return ubicar(ruta);
+}
+
 export function esActiva(h: Herramienta): boolean {
   if (h.activa) return h.activa();
-  return (h.vistas ?? [h.id as Vista]).includes(ruta.vista);
+  if (h.vistas) return h.vistas.includes(ruta.vista);
+  const u = ubicacion();
+  return u.grupo ? u.parte === h.id : h.id === ruta.vista;
 }
 
 /** The route of an entry. */
@@ -146,20 +146,16 @@ export function hrefDe(h: Herramienta): string {
   return h.href ? h.href() : (h.ruta ?? '#/');
 }
 
-/** The group of a view (null: the lesson and the pages of «Más»). */
-export function grupoDe(v: Vista = ruta.vista): Grupo | null {
-  if (v === 'leccion') return null;
-  return GRUPOS.find((g) => g.vistas.includes(v) || g.partes.some((h) => (h.vistas ?? [h.id as Vista]).includes(v))) ?? null;
-}
-
-/** The group on screen. */
+/** The group on screen (null: the lesson, a label being resolved and the pages of «Más»). */
 export function grupoActual(): Grupo | null {
-  return grupoDe(ruta.vista);
+  const id = ubicacion().grupo;
+  return id ? (GRUPOS.find((g) => g.id === id) ?? null) : null;
 }
 
 /** The part on screen within its group (null on the group's other views: practice, problem of the day…). */
 export function parteActual(): Herramienta | null {
-  return grupoActual()?.partes.find(esActiva) ?? null;
+  const id = ubicacion().parte;
+  return grupoActual()?.partes.find((h) => h.id === id) ?? null;
 }
 
 /** Where each group was left (this session only), so its rail entry returns there; the reader by its part. */
@@ -171,6 +167,11 @@ export function recordarRuta(): void {
   if (!g || g.id === 'inicio') return;
   const h = ruta.vista === 'parte' ? (ruta.parte ? hrefParte(ruta.parte) : '') : location.hash;
   if (h) ultimas[g.id] = h;
+}
+
+/** 3.0: where a group was left in this session (Inicio's «Montar» row), or null. */
+export function ultimaDeGrupo(g: IdGrupo): string | null {
+  return ultimas[g] ?? null;
 }
 
 /**

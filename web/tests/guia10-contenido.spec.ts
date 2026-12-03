@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIA, seccionGuia, type SeccionGuia } from '../src/lib/guia/contenido.ts';
 import { buscarEnGuia, normalizarGuia, textoApartado } from '../src/lib/guia/buscar.ts';
+import { leerRuta } from '../src/lib/ruta-pura.ts';
 
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(web, 'src');
@@ -94,11 +95,15 @@ test('trato de usted (nada de tuteo)', () => {
   expect(fallos).toEqual([]);
 });
 
-/** The router's first segments and the view each one sets (lib/ruta.svelte.ts, function leer). */
+/** The router's first segments and the view each one sets (3.0: lib/ruta-pura.ts leerRuta, the router's own reading). */
 function rutasDelRouter(): Map<string, string> {
-  const fuente = leer('lib/ruta.svelte.ts');
+  const fuente = leer('lib/ruta-pura.ts');
   const m = new Map<string, string>();
-  for (const x of fuente.matchAll(/a === '([a-z0-9]+)'\)\s*\{[\s\S]*?ruta\.vista = '([a-z0-9]+)'/g)) m.set(x[1]!, x[2]!);
+  const primeros = new Set([...fuente.matchAll(/'([a-z0-9]+)'/g)].map((x) => x[1]!));
+  for (const a of primeros) {
+    const v = leerRuta(a).vista;
+    if (v !== 'parte') m.set(a, v);
+  }
   return m;
 }
 

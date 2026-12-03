@@ -452,12 +452,12 @@ test('una puerta añadida a mano llega en su chip y avisa de lo que falta por ca
   expect(r.netlist).toMatch(/^A\S+ \[\S+ \S+\] \S+ \S+_mod$/m);
 });
 
-// (2.1: no tools menu on the phone any more — the Taller group's tab row under the header has «Protoboard»)
-test('la pestaña «Protoboard» del grupo Taller abre la protoboard (teléfono)', async ({ browser }) => {
+// (2.1: no tools menu on the phone any more — 3.0: the Montar group's tab row under the header has «Protoboard»)
+test('la pestaña «Protoboard» del grupo Montar abre la protoboard (teléfono)', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await page.goto('/#/simulador');
-  const item = page.getByRole('navigation', { name: 'Partes de Taller' }).getByRole('link', { name: 'Protoboard' });
+  const item = page.getByRole('navigation', { name: 'Partes de Montar' }).getByRole('link', { name: 'Protoboard' });
   await expect(item).toHaveText(/Protoboard/);
   await item.click();
   await expect(page).toHaveURL(/#\/protoboard$/);

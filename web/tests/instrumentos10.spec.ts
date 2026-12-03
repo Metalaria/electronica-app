@@ -434,7 +434,8 @@ test('el editor abre su circuito en el banco con su propio dibujo', async ({ pag
   test.setTimeout(120_000);
   await page.goto('/#/editor/libro/cap05/sec-5.3_led_150ohm');
   await page.waitForFunction(() => ((window as unknown as { __epaEditor?: { ed: { doc: { componentes: unknown[] } } } }).__epaEditor?.ed.doc.componentes.length ?? 0) > 2, null, { timeout: 30_000 });
-  await page.locator('button:has-text("Medir")').first().click();
+  // (3.0: the editor's two ways to measure say which bench: «Banco virtual» and «Medir con su banco»)
+  await page.locator('[data-banco-virtual]').click();
   await expect(page).toHaveURL(/#\/instrumentos\/editor$/);
   // (2.1: the bench's title block — «Medir el circuito del editor · simulado en …» over the circuit's name — and its
   // back link)

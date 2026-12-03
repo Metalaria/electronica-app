@@ -12,6 +12,7 @@
   import Carril from './componentes/Carril.svelte';
   import Pestanas from './componentes/Pestanas.svelte';
   import { indiceOculto, recordarRuta } from './lib/navegacion.svelte';
+  import { usaBanco } from './lib/navegacion30';
   import Barra from './componentes/Barra.svelte';
   import Lector from './componentes/Lector.svelte';
   import Glosario from './componentes/Glosario.svelte';
@@ -118,7 +119,7 @@
 
   // No page scroll under an overlay.
   $effect(() => {
-    const bloquear = app.buscador || !!app.figura || (app.cajon && app.lateral);
+    const bloquear = app.buscador || !!app.figura || (app.cajon && app.lateral) || (app.hojaBanco && app.compacta);
     document.documentElement.classList.toggle('bloqueado', bloquear);
   });
 
@@ -214,6 +215,10 @@
        or the keyboard does not wander under the drawer -->
   <div class="principal" inert={app.cajon && app.lateral}>
     {#if ruta.vista !== 'leccion'}<Barra />{/if}
+    {#if app.cargado && usaBanco(ruta)}
+      <!-- 3.0 (point 6): the bench strip under the header on the pages that use the instruments (its own chunk) -->
+      {#await import('./componentes/banco30/FranjaBanco.svelte') then F}<F.default />{/await}
+    {/if}
     <main id="contenido">
       <!-- 1.0: a page that throws while it renders shows «No se ha podido mostrar esta página» with «Reintentar»
            (componentes/fallos/Recuperable.svelte) instead of a blank page; another route tries again. -->
@@ -462,6 +467,10 @@
 {/if}
 {#if app.figura}
   <VisorFigura />
+{/if}
+{#if app.hojaBanco}
+  <!-- 3.0 (point 6): the bench sheet, from the header's chip or the strip, over any page -->
+  {#await import('./componentes/banco30/HojaBanco.svelte') then H}<H.default />{/await}
 {/if}
 {#if capaProtoboard.fuente}
   <!-- «Ver en protoboard»: the breadboard sandbox over a schematic, its own chunk. -->

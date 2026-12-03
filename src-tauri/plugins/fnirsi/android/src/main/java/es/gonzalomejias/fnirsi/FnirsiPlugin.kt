@@ -6,6 +6,7 @@
 //   enviar  -> {}                                    one 64-byte request (identification or subscription only)
 //   leer    -> { bytes: [...], perdidos }            the reports received since the last call, 64 bytes each
 //   cerrar  -> {}
+//   pantalla { encendida } -> {}                   3.0: FLAG_KEEP_SCREEN_ON on the app's window (see below)
 // The link is a HID interface with two interrupt endpoints (IN 0x81, OUT 0x01) and vendor-defined 64-byte reports
 // without a report id; it does not implement the SET_REPORT control request, so requests go through the OUT
 // endpoint. Once subscribed it streams by itself, so a thread of its own reads the IN endpoint all the time and
@@ -34,6 +35,7 @@ import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import android.os.Build
+import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import app.tauri.annotation.Command
@@ -59,6 +61,11 @@ class EnviarArgs {
 class LeerArgs {
   var espera: Int = 100
   var maximo: Int = 64
+}
+
+@InvokeArg
+class PantallaArgs {
+  var encendida: Boolean = false
 }
 
 @TauriPlugin
@@ -384,6 +391,32 @@ class FnirsiPlugin(private val activity: Activity) : Plugin(activity) {
     hilo.execute {
       cerrarTodo()
       invoke.resolve(JSObject())
+    }
+  }
+
+  /**
+   * 3.0: the bench view (web/src/lib/banco25b/pantalla.svelte.ts) keeps the screen on while it is open: the window's
+   * FLAG_KEEP_SCREEN_ON, set when the view opens and cleared when it closes or the page is hidden. Nothing to do with
+   * the instrument: it is here because this is the app's plugin with an Android class. Window flags are changed on
+   * the UI thread.
+   */
+  @Command
+  fun pantalla(invoke: Invoke) {
+    val args = invoke.parseArgs(PantallaArgs::class.java)
+    val encendida = args.encendida
+    activity.runOnUiThread {
+      try {
+        val ventana = activity.window
+        if (encendida) {
+          ventana.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+          ventana.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        invoke.resolve(JSObject())
+      } catch (_: RuntimeException) {
+        // (no window: the activity is going away)
+        invoke.reject("El sistema no ha dejado mantener la pantalla encendida.")
+      }
     }
   }
 

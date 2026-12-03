@@ -44,11 +44,12 @@
   // multimeter steps
   import FnirsiReal from './FnirsiReal.svelte';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
+  // 3.0 (app30a): the instruments the user chose for his bench; one he left out is not read here
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
   import { explicarDiferenciaFnirsi, tomarFnirsi } from '../../../lib/fnirsi-real/comparar';
   import { altoBrymen, altoFnirsi } from '../../../lib/guarda-medidor';
   import { simuladoFnirsi } from './fnirsi-simulado';
   import BandaReal from './BandaReal.svelte';
-  import BotonVistaBanco from '../../banco25b/BotonVistaBanco.svelte';
 
   let { p, lab, b, control }: { p: Practica; lab: Laboratorio; b: Banco; control: ControlLab } = $props();
 
@@ -330,7 +331,7 @@
   const comparacionReal = $derived.by(() => {
     void b.tic;
     const x = paso;
-    const l = brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
+    const l = bancoUsa('brymen') && brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
     if (!x?.lectura || !l || !b.vigente) return '';
     // (2.5: the safety guard: the real Brymen in current for a voltage, or the other way round)
     const alto = altoBrymen(l, x.lectura.unidad);
@@ -354,7 +355,7 @@
     void b.tic;
     const x = paso;
     if (!x?.lectura || !b.vigente || !(pasoBrymen || (pasoFnirsi && b.fnirsi.modo === 'dmm'))) return '';
-    if (fnirsiReal.estado !== 'conectado' || fnirsiReal.modo !== 'multimetro') return '';
+    if (!bancoUsa('fnirsi') || fnirsiReal.estado !== 'conectado' || fnirsiReal.modo !== 'multimetro') return '';
     const alto = altoFnirsi(fnirsiReal.multimetroVigente(), x.lectura.unidad);
     if (alto) return alto;
     const t = tomarFnirsi(fnirsiReal, x.lectura.unidad);
@@ -538,9 +539,8 @@
         <button type="button" class="primario continuar" onclick={() => irA(actual + 1)} data-continuar>{actual + 1 < lab.pasos.length ? 'Continuar' : 'Ver el resumen'}</button>
       {/if}
       <!-- 2.3: the real reading or trace over the band of the parts' tolerances (under «Continuar», as the cards above) -->
-      {#if pasoBrymen || pasoFnirsi}<BandaReal {p} {b} nivel={4} />
-        <!-- 2.5 (point 3, app25b): the two readings large and this step's band, over the page -->
-        <BotonVistaBanco />{/if}
+      <!-- (3.0, point 6: «Vista de banco» is in the bench strip under the header) -->
+      {#if pasoBrymen || pasoFnirsi}<BandaReal {p} {b} nivel={4} />{/if}
 
       <details class="pantalla" open={paso.guia?.instrumento === 'fnirsi'}>
         <summary>Lo que muestra la pantalla del FNIRSI</summary>

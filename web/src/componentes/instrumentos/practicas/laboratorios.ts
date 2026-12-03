@@ -709,16 +709,16 @@ export const LABORATORIOS: Laboratorio[] = [
       {
         id: 'fft',
         titulo: 'La FFT de la cuadrada',
-        texto: 'Cuadrada de <strong>1 kHz y 3 V</strong> al CH1 (<strong>g</strong>), <strong>1 ms/div</strong> (doce ciclos) y <strong>CH1 → FFT</strong> en ON. El simulado dibuja dB; el 2C53T real, barras arriba a la izquierda, relativas (la más alta vale 50), sin dB.',
+        texto: 'Cuadrada de <strong>1 kHz y 3 V</strong> al CH1 (<strong>g</strong>), <strong>200 µs/div</strong> (la base del libro) y <strong>CH1 → FFT</strong> en ON. El simulado dibuja dB; el 2C53T real, barras arriba a la izquierda, relativas (la más alta vale 50), sin dB.',
         requisitos: [
           ...rGen('cuadrada', 1000, { textoF: '1 kHz' }),
           ...rSonda(0, 'g'),
-          rBase(1e-3, 1e-3, '1 ms/div'),
+          rBase(200e-6, 200e-6, '200 µs/div'),
           r((b) => b.fnirsi.mates !== 'fft2', 'La FFT es la de CH2, que no tiene señal: active la de CH1 (<strong>CH1 → FFT</strong>).'),
           r((b) => b.fnirsi.mates === 'fft1', 'Active la FFT de CH1 (CH1 → FFT en ON).'),
         ],
         guia: { fn: { boton: 'select' }, instrumento: 'fnirsi' },
-        hazlo: { sondas: { ch1: 'g', masa: '0' }, fn: { modo: 'osc', ch: [{ on: true, vDiv: 1, pos: -1.5, ac: false, x10: true }, null], sDiv: 1e-3, mates: 'fft1', dds: { forma: 'cuadrada', frecuencia: 1000, amplitud: 3, ciclo: 50, salida: true } } },
+        hazlo: { sondas: { ch1: 'g', masa: '0' }, fn: { modo: 'osc', ch: [{ on: true, vDiv: 1, pos: -1.5, ac: false, x10: true }, null], sDiv: 200e-6, mates: 'fft1', dds: { forma: 'cuadrada', frecuencia: 1000, amplitud: 3, ciclo: 50, salida: true } } },
         errores: [{ nombre: 'FFT de CH2', hacer: { fn: { mates: 'fft2' } }, pista: 'CH1 → FFT' }],
       },
       {

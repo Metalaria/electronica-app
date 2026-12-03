@@ -15,13 +15,14 @@
   // FNIRSI (its multimeter or its oscilloscope's channels)
   import FnirsiReal from './FnirsiReal.svelte';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
+  // 3.0 (app30a): the instruments the user chose for his bench; one he left out is not read here
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
   import { explicarDiferenciaFnirsi, tomarFnirsi } from '../../../lib/fnirsi-real/comparar';
   import { simuladoFnirsi } from './fnirsi-simulado';
   // 2.3: the real reading or trace over the band of the parts' tolerances
   import BandaReal from './BandaReal.svelte';
   // 2.5 (owner's point 9): the book's own text of the practice, read from the book (libro22.ts)
   import Bloques from '../../Bloques.svelte';
-  import BotonVistaBanco from '../../banco25b/BotonVistaBanco.svelte';
 
   let { p, b }: { p: Practica; b: Banco } = $props();
 
@@ -52,7 +53,7 @@
   let reales = $state<Record<string, { texto: string; de: 'Brymen' | 'FNIRSI' }>>({});
   let avisoReal = $state<Record<string, string>>({});
   const deBrymen = (c: Practica['comprobaciones'][number]) => c.donde.startsWith('Brymen');
-  const realConectado = $derived(brymenReal.disponible && brymenReal.estado === 'conectado');
+  const realConectado = $derived(bancoUsa('brymen') && brymenReal.disponible && brymenReal.estado === 'conectado');
   const simulado = $derived.by(() => {
     void b.tic;
     const l = b.brymen.pantalla.principal;
@@ -60,7 +61,7 @@
   });
 
   function usarReal(c: Practica['comprobaciones'][number]) {
-    const l = brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
+    const l = bancoUsa('brymen') && brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
     const p = pantallaPara(l, c.unidad);
     if (!l || !p || p.valor === null) {
       avisoReal = { ...avisoReal, [c.id]: porQueNo(l, c.unidad) };
@@ -77,7 +78,7 @@
   // multimeter reading the same way; only a «fiable» one (AC, diode and capacitance keep their warning and are never
   // noted), and the difference is said without claiming the instrument's accuracy, which the app does not have.
   const deMultimetro = (c: Practica['comprobaciones'][number]) => deBrymen(c) || /multímetro/i.test(c.donde);
-  const fnirsiMedidor = $derived(fnirsiReal.disponible && fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'multimetro');
+  const fnirsiMedidor = $derived(bancoUsa('fnirsi') && fnirsiReal.disponible && fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'multimetro');
   const simFn = $derived.by(() => {
     void b.tic;
     return simuladoFnirsi(b);
@@ -215,8 +216,7 @@
   <BrymenReal {simulado} />
   <FnirsiReal compacto simulado={simFn} sinConectar="Sin conectar: la práctica usa el FNIRSI simulado." />
   <BandaReal {p} {b} />
-  <!-- 2.5 (point 3, app25b): the two readings large and this practice's band, over the page -->
-  <BotonVistaBanco />
+  <!-- (3.0, point 6: «Vista de banco», the two readings large and this practice's band, is in the bench strip) -->
 
   <h3>Su medida frente a lo esperado</h3>
   <div class="tabla-envoltura">

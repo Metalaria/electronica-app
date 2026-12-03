@@ -22,6 +22,7 @@
 // Keys this registry does not list (a newer version's, or a module's own) are left alone.
 
 import { absorberLegado, type DiaProgreso } from './progreso-dias';
+import { conMedidas } from './perfil30/aprendizaje';
 
 /**
  * The format of the data in the synchronisation file and the backups: 1 up to 0.12, 2 since 1.0, 3 since 1.2 (the
@@ -73,9 +74,13 @@ export const ESQUEMAS: Readonly<Record<string, number>> = {
   // 2.5: the first run of the bench (lib/banco25b/primer-arranque.svelte.ts), synchronised as store
   // `banco-primer-arranque`; a new key, so no migration
   'banco-primer-arranque': 1,
-  // 2.5: the bench notebook (lib/cuaderno/cuaderno.svelte.ts), synchronised as store `cuaderno-banco`; a new key, so
-  // no migration (its photos are not under any key: lib/cuaderno/fotos.ts)
-  'cuaderno-banco': 1,
+  // 3.0 (app30a): the instruments the bench uses (lib/banco30/eleccion.svelte.ts), synchronised as store
+  // `banco-instrumentos`; a new key, so no migration
+  'banco-instrumentos': 1,
+  // 2.5: the bench notebook (lib/cuaderno/cuaderno.svelte.ts), synchronised as store `cuaderno-banco` (its photos are
+  // not under any key: lib/cuaderno/fotos.ts). 3.0: schema 2, every entry with its paired measurements (`medidas`,
+  // what the bench profile learns from: lib/perfil30/aprendizaje.ts) — `cuadernoConMedidas` below
+  'cuaderno-banco': 2,
   'editor-circuitos': 2,
   'protoboard-circuitos': 2,
   'protoboard-recorrido': 1,
@@ -326,6 +331,32 @@ function pasos41(): Migracion[] {
   return pasos;
 }
 
+// ------------------------------------------------------------------ 3.0: the bench notebook's paired measurements
+//
+// `cuaderno-banco` 1 → 2: each entry gets `medidas`, the paired measurements the bench profile learns from
+// (lib/perfil30/aprendizaje.ts `conMedidas`): those of the 2.5 profile result an entry «Guardado en el perfil del
+// banco» holds (a FNIRSI DC display against the Brymen, the FNIRSI's AC volts at each tone), none for the others. The
+// stored value is the notebook's Guardado ({version, entradas: {id: entry}}). An additive change: a 2.5 app keeps the
+// field when it rewrites an entry and leaves it out of the ones it makes, which 3.0 reads the same way
+// (`medidasDeEntrada`), so the synchronisation's format does not change (FORMATO_DATOS stays 3; `formato: 3` makes
+// the collection step apply only to files older than that, which have no notebook).
+
+function cuadernoConMedidas(mapa: unknown): unknown {
+  if (!esObjeto(mapa)) return mapa;
+  let r: Record<string, unknown> | null = null;
+  for (const [id, e] of Object.entries(mapa)) {
+    const e2 = conMedidas(e);
+    if (e2 !== e) (r ??= { ...mapa })[id] = e2;
+  }
+  return r ?? mapa;
+}
+
+function migrarCuaderno(valor: unknown): unknown {
+  if (!esObjeto(valor) || !esObjeto(valor.entradas)) return valor;
+  const m = cuadernoConMedidas(valor.entradas);
+  return m === valor.entradas ? valor : { ...valor, entradas: m };
+}
+
 /** The registry: every migration, in order (by key, then `de`). */
 export const MIGRACIONES: readonly Migracion[] = [
   {
@@ -346,6 +377,14 @@ export const MIGRACIONES: readonly Migracion[] = [
   },
   // 1.2 (format 3): after the steps above, so a file of format 1 gets them first
   ...pasos41(),
+  {
+    clave: 'cuaderno-banco',
+    de: 1,
+    formato: 3,
+    descripcion: 'cada entrada del cuaderno de banco guarda las medidas emparejadas de las que aprende el perfil del banco',
+    local: migrarCuaderno,
+    coleccion: enColeccion(cuadernoConMedidas, (v) => (esObjeto(v) && typeof v.t === 'number' ? v.t : 0)),
+  },
 ];
 
 /** The migrations that take `clave` from version `desde` to the current one, in order. */

@@ -9,7 +9,19 @@
   import { adjuntarFoto, anotar, borrarEntrada, cambiarNota, cargarCuaderno, cuaderno, entradasActuales, quitarFoto } from '../../lib/cuaderno/cuaderno.svelte';
   import { leerFoto, leerFotos } from '../../lib/cuaderno/fotos';
   import { confirmar } from '../../lib/confirmar';
+  // 3.0: the paired measurements of an entry, which the bench profile learns from (lib/perfil30/aprendizaje.ts)
+  import { medidasDeEntrada } from '../../lib/perfil30/aprendizaje';
   import { CANCELADO, guardarBinario } from '../../lib/sincronizacion/fichero';
+
+  // 3.0 (point 6): the notebook's three parts — its entries (#/instrumentos/cuaderno), the bench profile
+  // (#/instrumentos/cuaderno/perfil, which was a section of «Caracterizar el banco») and the records of fnlink.py
+  // (#/banco/registros, which was in «Banco» and again in «Caracterizar el banco»)
+  let { apartado = 'entradas' }: { apartado?: 'entradas' | 'perfil' | 'registros' } = $props();
+  const APARTADOS = [
+    { id: 'entradas', texto: 'Entradas', href: '#/instrumentos/cuaderno' },
+    { id: 'perfil', texto: 'Perfil del banco', href: '#/instrumentos/cuaderno/perfil' },
+    { id: 'registros', texto: 'Registros de fnlink.py', href: '#/banco/registros' },
+  ] as const;
 
   onMount(() => void cargarCuaderno());
 
@@ -66,7 +78,9 @@
   }
 
   async function borrar(e: EntradaCuaderno) {
-    if (!(await confirmar({ titulo: `¿Borrar «${e.titulo}»?`, mensaje: 'Se borra en todos sus dispositivos al sincronizar, con su nota y sus fotos.', aceptar: 'Borrar' }))) return;
+    const aporta = medidasDeEntrada(e).length;
+    const perfil = aporta ? ' El perfil del banco deja de aprender de ella.' : '';
+    if (!(await confirmar({ titulo: `¿Borrar «${e.titulo}»?`, mensaje: `Se borra en todos sus dispositivos al sincronizar, con su nota y sus fotos.${perfil}`, aceptar: 'Borrar' }))) return;
     await borrarEntrada(e.id);
   }
 
@@ -91,9 +105,20 @@
 
 <svelte:head><title>Cuaderno de banco · Electrónica Práctica Avanzada</title></svelte:head>
 
-<div class="cu" data-cuaderno>
-  <nav class="miga" aria-label="Ruta"><a href="#/banco">Banco</a> › <span>Cuaderno de banco</span></nav>
+<div class="cu" data-cuaderno={apartado}>
   <h1>Cuaderno de banco</h1>
+  <nav class="pestanas21 apartados" aria-label="Partes del cuaderno">
+    {#each APARTADOS as x (x.id)}
+      <a class="pestana21" href={x.href} aria-current={apartado === x.id ? 'page' : undefined} data-apartado-cuaderno={x.id}>{x.texto}</a>
+    {/each}
+  </nav>
+  {#if apartado === 'perfil'}
+    {#await import('../perfil30/PerfilBanco.svelte') then P}<P.default />{/await}
+  {:else if apartado === 'registros'}
+    <h2 class="subtitulo21">Abrir registros de fnlink.py</h2>
+    <p class="intro">Los ficheros que escribe fnlink.py (multímetros, barridos, tablas del generador y registros del osciloscopio), leídos aquí con los análisis de «Caracterizar el banco».</p>
+    {#await import('../banco24/b/AbrirRegistros.svelte') then A}<A.default />{/await}
+  {:else}
   <p class="intro">
     Todo lo que mide con sus aparatos reales, en una sola línea de tiempo: los resultados de «Caracterizar el banco» que anota o guarda en el perfil,
     las capturas para el libro, la banda de tolerancias, los registros y los montajes guiados. En cada entrada puede escribir una nota y añadir fotos
@@ -162,6 +187,12 @@
                     </table>
                   </div>
                 {/if}
+                {#if medidasDeEntrada(e).length}
+                  {@const k = medidasDeEntrada(e).length}
+                  <p class="aporta" data-aporta-perfil={k}>
+                    El perfil del banco aprende de {k === 1 ? 'su medida emparejada' : `sus ${k} medidas emparejadas`}: <a href="#/instrumentos/caracterizar">ver lo aprendido</a>.
+                  </p>
+                {/if}
                 <div class="nota">
                   <label for={`cu-n-${e.id}`}>Su nota</label>
                   <textarea
@@ -205,24 +236,21 @@
       </section>
     {/each}
   {/if}
+  {/if}
 </div>
 
 <style>
   .cu {
     max-width: 980px;
-    margin: 0 auto;
-    padding: 16px 16px 60px;
+    padding: var(--e21-4) var(--e21-margen) 60px;
     font-family: var(--sans);
     color: var(--tinta);
     overflow-wrap: anywhere;
   }
-  .miga {
-    font-size: 14px;
-    color: var(--tinta-suave);
-    margin-bottom: 8px;
+  .apartados {
+    margin-bottom: 16px;
   }
-  .miga a,
-  a {
+  a:not(.pestana21) {
     color: var(--acento);
   }
   h1 {
@@ -329,6 +357,11 @@
   .meta dd {
     margin: 0;
     min-width: 0;
+  }
+  .aporta {
+    font-size: 14px;
+    color: var(--tinta-suave);
+    margin: 6px 0;
   }
   .tabla-cont {
     overflow-x: auto;

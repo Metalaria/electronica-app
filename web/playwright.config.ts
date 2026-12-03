@@ -86,6 +86,13 @@ export const GRUPOS: Grupo[] = [
   { id: 'banco25b', ficheros: /banco25b.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   // 2.5 (app25c): the bench notebook, the author's results next to the reader's, chapter 22 from the book
   { id: 'banco25c', ficheros: /banco25c.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
+  // 3.0 (app30a): the bench's instruments chosen, their real state, the book's measurements as orders
+  { id: 'banco30', ficheros: /banco30-.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
+  // 3.0 (app30c): from the schematic to the measurement (circuit, simulation, assembly, the bench, the overlay)
+  { id: 'medida30', ficheros: /medida30-.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
+  // 3.0 (app30e, point 6): the navigation around learning, building and measuring — every route, every QR label of the
+  // book, the practice's frame, the bench's chip, sheet and strip; desktop, the owner's phone and the tablet
+  { id: 'navegacion30', ficheros: /navegacion30-.*\.spec\.ts/, timeout: 600_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL], ['tableta', TABLETA]] },
   { id: 'brilliant10', ficheros: /brilliant10.*\.spec\.ts/, timeout: 240_000 },
   { id: 'brymen13', ficheros: /brymen1(3|41).*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'contenido14', ficheros: /contenido14.*\.spec\.ts/, timeout: 180_000, dispositivos: [['telefono', PIXEL], ['escritorio', ESCRITORIO]] },
@@ -191,6 +198,19 @@ export const RAPIDAS: Rapida[] = [
   { f: 'banco25b-unidad.spec.ts' },
   // 2.5 (app25c): notebook, comparisons, figures from the file, chapter 22 from the book
   { f: 'banco25c-unidad.spec.ts' },
+  // 3.0 (app30a): the recipe executor (simulated bench), the choice of instruments, the state strip, the orders page
+  { f: 'banco30-unidad.spec.ts' },
+  { f: 'banco30-navegador.spec.ts' },
+  // 3.0 (app30b): the bench profile that learns from the notebook, and the living book (figures measured again)
+  { f: 'perfil30-unidad.spec.ts' },
+  { f: 'perfil30-navegador.spec.ts' },
+  // 3.0 (app30c): from the schematic to the measurement — the recipe of a circuit, its band, the whole flow
+  { f: 'medida30-unidad.spec.ts' },
+  { f: 'medida30-navegador.spec.ts' },
+  // 3.0 (app30e): the navigation — every route and QR label in Node; in the browser, the destinations, the practice's
+  // frame and the bench's chip, sheet and strip
+  { f: 'navegacion30-unidad.spec.ts' },
+  { f: 'navegacion30-navegador.spec.ts' },
   { f: 'recorridos22-unidad.spec.ts' },
   { f: 'recorridos22-fnirsi-menu.spec.ts' },
   { f: 'taller21-unidad.spec.ts' },

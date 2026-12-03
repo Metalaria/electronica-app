@@ -9,6 +9,8 @@
   // The card keeps it mounted while the link is away for a change of mode, so that what was sent is still told afterwards.
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
   import { nombreForma } from '../../../lib/fnirsi-real/estado';
+  // 3.0 (app30c): nothing is written in a FNIRSI the reader left out of his bench (lib/banco30/eleccion.ts)
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
   import {
     FONDO_ONDA, FORMAS_ONDA, PUNTOS_ONDA, formaOnda, invertir, leerArmonicos, leerNumeros, normalizar, remuestrear, type FormaOnda,
   } from '../../../lib/fnirsi-real/ondas';
@@ -97,6 +99,10 @@
   async function enviar() {
     if (!preparada.muestras || c.enviandoOnda) return;
     error = '';
+    if (!bancoUsa('fnirsi')) {
+      error = 'Su banco no usa el FNIRSI (lo eligió en «Banco»): no se le envía nada.';
+      return;
+    }
     const que = fichero ? `«${fichero.nombre}»` : `${descripcion.nombre.toLowerCase()}${invertida ? ', invertida' : ''}`;
     try {
       const r = await c.enviarOnda(preparada.muestras);
@@ -158,7 +164,7 @@
   {/if}
   <p class="og-nota">De abajo arriba ocupa toda la amplitud del generador ({amplitudAparato}): ajústela en el aparato antes de enviar.</p>
   <div class="og-fila">
-    <button type="button" class="boton primario" disabled={!preparada.muestras || c.enviandoOnda || c.estado !== 'conectado'} onclick={enviar} data-onda-enviar>
+    <button type="button" class="boton primario" disabled={!preparada.muestras || c.enviandoOnda || c.estado !== 'conectado' || !bancoUsa('fnirsi')} onclick={enviar} data-onda-enviar>
       {c.enviandoOnda ? 'Enviando…' : 'Enviar al generador del FNIRSI'}
     </button>
   </div>

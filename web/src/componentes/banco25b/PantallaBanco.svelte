@@ -4,16 +4,21 @@
   // practice on screen when there is one (lib/banda-real/calculo.svelte.ts bandaPractica, set by the practice's own
   // panel). For a phone resting on the bench: a modal <dialog> over the whole window (so it stays over the practice,
   // which keeps computing underneath), the screen kept on while it is open where the platform allows it, and the
-  // system's full screen on request. What each card says: lib/banco25b/pantalla.ts.
+  // system's full screen on request. What each card says: lib/banco25b/pantalla.ts. (3.0: in the Android app the screen
+  // is kept on by the window's own flag, through the app's plugin: lib/banco25b/pantalla.svelte.ts.)
   import { onMount, untrack } from 'svelte';
   import { brymenReal } from '../../lib/brymen-real/conexion.svelte';
   import { fnirsiReal } from '../../lib/fnirsi-real/conexion.svelte';
   import { textoModo } from '../../lib/fnirsi-real/protocolo';
   import { bandaPractica } from '../../lib/banda-real/calculo.svelte';
   import { cargarPerfil, estadoPerfil } from '../../lib/banco24/perfil.svelte';
+  import { cargarAprendido, perfilAprendido } from '../../lib/perfil30/aprendido.svelte';
   import { barraBanda, lineasBanda, modoFnirsi, tarjetaBrymen, tarjetaFnirsi, textoPosicion } from '../../lib/banco25b/pantalla';
   import { textoMantener, enlaceVisto } from '../../lib/banco25b/primer-arranque';
   import { Vela, hayPantallaCompleta, textoVela } from '../../lib/banco25b/pantalla.svelte';
+  // 3.0 (app30a, point 1): the instruments the user chose, and their real state under the readings
+  import { bancoUsa } from '../../lib/banco30/eleccion.svelte';
+  import EstadoAparatos from '../banco30/EstadoAparatos.svelte';
 
   let { abierta, alCerrar }: { abierta: boolean; alCerrar: () => void } = $props();
 
@@ -31,6 +36,7 @@
       untrack(() => {
         void vela.mantener();
         void cargarPerfil().catch(() => undefined);
+        void cargarAprendido().catch(() => undefined);
       });
     } else if (!abierta && d.open) {
       d.close();
@@ -74,11 +80,12 @@
   /** The FNIRSI's mode in words: its mode byte as the connection follows it (2.5), else the mode it knows. */
   const modo = $derived(modoFnirsi({ conectado: fn.estado === 'conectado', numero: fn.modoNumero, modo: fn.modo, texto: textoModo }));
   const enMultimetro = $derived(fn.estado === 'conectado' && fn.modo === 'multimetro');
+  const NO_USADO = { valor: '', detalle: '', estado: 'Su banco no lo usa (lo eligió en «Banco»).', aviso: '', vivo: false };
   const brymen = $derived(
-    tarjetaBrymen({ disponible: bm.disponible, estado: bm.estado, mensaje: bm.mensaje, lectura: bm.lectura, vigente: !!bm.vigente(ahora) }),
+    bancoUsa('brymen') ? tarjetaBrymen({ disponible: bm.disponible, estado: bm.estado, mensaje: bm.mensaje, lectura: bm.lectura, vigente: !!bm.vigente(ahora) }) : NO_USADO,
   );
   const fnirsi = $derived(
-    tarjetaFnirsi({
+    !bancoUsa('fnirsi') ? NO_USADO : tarjetaFnirsi({
       disponible: fn.disponible,
       estado: fn.estado,
       mensaje: fn.mensaje,
@@ -97,7 +104,7 @@
   const lineas = $derived.by(() => {
     const r = B.resultado;
     if (!r || !B.vigente) return [];
-    return lineasBanda(r.medidores, bm.vigente(ahora), enMultimetro ? fn.multimetroVigente(ahora) : null, estadoPerfil.items);
+    return lineasBanda(r.medidores, bancoUsa('brymen') ? bm.vigente(ahora) : null, enMultimetro && bancoUsa('fnirsi') ? fn.multimetroVigente(ahora) : null, estadoPerfil.items, perfilAprendido());
   });
   const conBanda = $derived(!!B.contexto);
 </script>
@@ -115,7 +122,7 @@
           {/if}
           <button type="button" class="boton primario" onclick={alCerrar} data-cerrar-pantalla>Cerrar</button>
         </div>
-        {#if textoVela(vela.estado)}<p class="vela" data-vela={vela.estado}>{textoVela(vela.estado)}</p>{/if}
+        {#if textoVela(vela.estado)}<p class="vela" data-vela={vela.estado} data-vela-via={vela.via ?? ''}>{textoVela(vela.estado)}</p>{/if}
       </header>
 
       <div class="lecturas">
@@ -126,7 +133,7 @@
           {#if brymen.detalle}<p class="detalle">{brymen.detalle}</p>{/if}
           {#if brymen.estado}<p class="estado">{brymen.estado}</p>{/if}
           {#if brymen.aviso}<p class="aviso">{brymen.aviso}</p>{/if}
-          {#if bm.disponible && (bm.estado === 'desconectado' || bm.estado === 'error')}
+          {#if bancoUsa('brymen') && bm.disponible && (bm.estado === 'desconectado' || bm.estado === 'error')}
             <button type="button" class="boton" onclick={() => void bm.conectar()}>Conectar el Brymen</button>
           {/if}
         </section>
@@ -138,14 +145,16 @@
           {#if fnirsi.estado}<p class="estado">{fnirsi.estado}</p>{/if}
           {#if fnirsi.aviso}<p class="aviso">{fnirsi.aviso}</p>{/if}
           <!-- (out of the multimeter the state line above already says the mode) -->
-          {#if modo && (enMultimetro || mantener)}
+          {#if bancoUsa('fnirsi') && modo && (enMultimetro || mantener)}
             <p class="modo" data-modo-fnirsi>{enMultimetro ? `El FNIRSI está ${modo}.` : ''}{enMultimetro && mantener ? ' ' : ''}{mantener ?? ''}</p>
           {/if}
-          {#if fn.disponible && (fn.estado === 'desconectado' || fn.estado === 'error')}
+          {#if bancoUsa('fnirsi') && fn.disponible && (fn.estado === 'desconectado' || fn.estado === 'error')}
             <button type="button" class="boton" onclick={() => void fn.conectar()}>Conectar el FNIRSI</button>
           {/if}
         </section>
       </div>
+
+      <EstadoAparatos compacto />
 
       {#if conBanda}
         <section class="banda" aria-labelledby="pb-banda" data-banda-pantalla>

@@ -1,8 +1,8 @@
 // 2.5 (app25b) in the browser: points 1, 3 and 5 of the nine.
-//   - one «Banco» (#/banco): the Taller tab «Banco» is current on #/banco and on every #/instrumentos… route; the four
-//     intents in the order of what is connected (nothing; then the Brymen through the fake cable); the links to the
-//     routes that already existed (practices, labs, assemblies, the virtual breadboard, the lessons, «Caracterizar el
-//     banco»), each still opening its page; #/banco/registros; the book's labels still land where they did;
+//   - «Medir › Banco» (#/banco, 3.0): the bench's panel (the Brymen through the fake cable), what can be measured and
+//     the links to the routes that already existed (practices, labs, assemblies, the virtual breadboard, the lessons,
+//     «Caracterizar el banco»), each still opening its page in its tab; #/banco/registros in the notebook; the book's
+//     labels still land where they did;
 //   - the first run (#/banco/empezar): the Brymen's step done by its first reading, the FNIRSI's and the link's by the
 //     fake link (patch 8: its capabilities and «M.6 y M.8» said), a step skipped, the place kept after a reload and on
 //     «Banco» («Seguir donde lo dejó»), the stored state the synchronised store reads;
@@ -48,43 +48,48 @@ const sinScroll = async (page: Page, ancho: number) => expect(await page.evaluat
 test.describe('escritorio', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'escritorio', 'escritorio'));
 
-  test('Banco: la pestaña única, las cuatro intenciones por lo conectado y los enlaces de siempre', async ({ page }) => {
+  test('Medir › Banco: el panel del banco, qué medir y los enlaces de siempre', async ({ page }) => {
+    // 3.0 (point 6): the four intents of 2.5 went each to its place (the practices to «Montar › Prácticas», the lessons
+    // to «Aprender», the records to «Medir › Cuaderno»); «Banco» is the bench itself
     await limpio(page, 'oscuro');
     await brymenFalso(page);
     await ir(page, '/banco');
-    await expect(page.getByRole('heading', { level: 1, name: 'Banco' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Su banco' })).toBeVisible();
     const pestana = page.locator('header.barra nav.grupo-pestanas a[aria-current="page"]');
     await expect(pestana).toHaveText('Banco');
-    // nothing connected: learning first, measuring after the practices
-    const orden = () => page.locator('[data-intencion]').evaluateAll((s) => s.map((x) => x.getAttribute('data-intencion')));
-    await expect.poll(orden).toEqual(['aprender', 'montar', 'medir', 'registros']);
-    // the Brymen through the fake cable: the practices first, its guides on the breadboard first in each practice
-    await page.locator('[data-conectar-brymen]').click();
-    await expect(page.locator('[data-aparato="brymen"]')).toHaveAttribute('data-situacion', 'conectado', { timeout: 15_000 });
-    await expect.poll(orden).toEqual(['montar', 'aprender', 'medir', 'registros']);
-    const p1 = page.locator('[data-practica-libro="1"]');
-    await p1.locator('summary').click();
-    await expect(p1.locator('[data-forma]').first()).toHaveAttribute('data-forma', 'montaje');
-    await expect(p1.locator('a[href="#/instrumentos/montaje/1"]')).toBeVisible();
-    await expect(p1.locator('a[href="#/instrumentos/laboratorio/1"]')).toBeVisible();
-    await expect(p1.locator('a[href="#/instrumentos/practica/1"]')).toBeVisible();
-    await expect(p1.locator('a[href="#/protoboard/practica/1"]')).toBeVisible();
-    await expect(page.locator('[data-practica-libro]')).toHaveCount(12);
+    // the bench's panel (the same as the header's sheet): the Brymen through the fake cable
+    const panel = page.locator('[data-banco] [data-panel-banco]');
+    await panel.locator('[data-conectar="brymen"]').click();
+    await expect(panel.locator('[data-tarjeta-estado="brymen"]')).toHaveAttribute('data-situacion', 'conectado', { timeout: 15_000 });
+    // what can be measured, and the lessons of the instruments
+    for (const [sel, href] of [
+      ['[data-ir-ordenes]', '#/banco/ordenes'],
+      ['[data-ir-circuito]', '#/banco/circuito'],
+      ['[data-ir-caracterizar]', '#/instrumentos/caracterizar'],
+      ['[data-ir-libre]', '#/instrumentos/libre'],
+      ['[data-ir-cuaderno]', '#/instrumentos/cuaderno'],
+    ])
+      await expect(page.locator(sel)).toHaveAttribute('href', href);
+    await expect(page.locator('a[href="#/leccion/brymen/brymen-primer-contacto"]')).toBeVisible();
+    await expect(page.locator('[data-practica-libro]')).toHaveCount(0);
     sinHallazgos(await axe(page, '[data-banco]'), 'Banco');
     if (CAPTURAS) await page.screenshot({ path: path.join(CAPTURAS, 'banco-escritorio-oscuro.png'), fullPage: true });
-    // the routes that already existed: each opens, under the same tab
+    // the routes that already existed: each opens, now in its tab
     await ir(page, '/instrumentos');
-    await expect(page.getByRole('heading', { level: 1, name: 'Instrumentos' })).toBeVisible();
-    await expect(pestana).toHaveText('Banco');
+    await expect(page.getByRole('heading', { level: 1, name: 'Prácticas' })).toBeVisible();
+    await expect(pestana).toHaveText('Prácticas');
+    for (const h of ['#/instrumentos/practica/1', '#/instrumentos/laboratorio/1', '#/instrumentos/montaje/1', '#/protoboard/practica/1', '#/banco/circuito/practica/1'])
+      await expect(page.locator(`a[href="${h}"]`).first()).toBeVisible();
     await ir(page, '/instrumentos/caracterizar');
     await expect(page.getByRole('heading', { level: 1, name: 'Caracterizar el banco' })).toBeVisible();
-    await expect(pestana).toHaveText('Banco');
+    await expect(pestana).toHaveText('Caracterizar');
     await page.goto('/#/abrir/pracM-8');
     await expect(page).toHaveURL(/#\/instrumentos\/caracterizar\/8$/, { timeout: 30_000 });
     await ir(page, '/banco/registros');
-    await expect(page.getByRole('heading', { level: 1, name: 'Abrir registros' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cuaderno de banco' })).toBeVisible();
+    await expect(pestana).toHaveText('Cuaderno');
     await expect(page.locator('[data-abrir-registros]')).toBeVisible();
-    sinHallazgos(await axe(page, '[data-banco]'), 'Abrir registros');
+    sinHallazgos(await axe(page, '[data-cuaderno]'), 'Abrir registros');
   });
 
   test('primer arranque: pasos hechos por los aparatos, uno saltado, y el sitio recordado', async ({ page }) => {

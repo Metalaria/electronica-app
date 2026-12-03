@@ -201,6 +201,14 @@
     abrirProtoboard({ tipo: 'documento', doc, titulo: doc.titulo || 'Circuito del editor' });
   }
 
+  /** 3.0 (app30c, point 2): «Medir con su banco» — the drawing as it is now to «Del esquema a la medida». */
+  async function medirConBanco() {
+    const doc = JSON.parse(JSON.stringify($state.snapshot(ed.doc))) as DocumentoEsquema;
+    const { dejarCircuitoEditor } = await import('../../lib/medida30/fuente');
+    dejarCircuitoEditor(doc, idGuardado);
+    location.hash = idGuardado ? `#/banco/circuito/editor/${encodeURIComponent(idGuardado)}` : '#/banco/circuito/editor';
+  }
+
   /** «Medir» (0.10): the bench with the editor's netlist and its own drawing (tap its nodes to place leads). */
   async function medir() {
     const nl = ed.nl;
@@ -824,9 +832,10 @@
       {#if !idGuardado}<button type="button" class="boton primario" onclick={guardar} disabled={!ed.doc.componentes.length}>Guardar</button>{/if}
       <button type="button" class="boton" onclick={() => (verCircuitos = true)}>Mis circuitos</button>
       <!-- 1.1: the four projects of the book, built stage by stage in this editor -->
-      <a class="boton" href="#/etapas" data-editor-proyectos>Proyectos por etapas</a>
+      <a class="boton" href="#/proyectos" data-editor-proyectos>Proyectos por etapas</a>
       <button type="button" class="boton" onclick={verProtoboard} disabled={!ed.doc.componentes.length} title="Montar este circuito en una protoboard virtual (una prueba: el esquema no cambia)">Ver en protoboard</button>
-      <button type="button" class="boton" onclick={() => void medir()} disabled={!ed.doc.componentes.length || ed.nl.errores.length > 0} title="Medir este circuito con el polímetro, el osciloscopio y el generador (las puntas en los nodos del dibujo)">Medir</button>
+      <button type="button" class="boton" onclick={() => void medir()} disabled={!ed.doc.componentes.length || ed.nl.errores.length > 0} title="Medir este circuito con el polímetro, el osciloscopio y el generador simulados (las puntas en los nodos del dibujo)" data-banco-virtual>Banco virtual</button>
+      <button type="button" class="boton" onclick={() => void medirConBanco()} disabled={!ed.doc.componentes.length || ed.nl.errores.length > 0} title="Simularlo con la banda de las tolerancias, montarlo y medirlo con sus aparatos reales" data-medir-con-banco>Medir con su banco</button>
       <button type="button" class="boton" onclick={nuevo}>Nuevo</button>
       {#if app.movil}
         <button type="button" class="boton" aria-haspopup="menu" aria-expanded={verArchivo} onclick={() => (verArchivo = !verArchivo)}>Archivo ▾</button>

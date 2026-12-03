@@ -8,8 +8,15 @@
 //   - one «Banco» (lib/banco25b/banco.ts): the four intents ordered by the instruments connected and the profile, the
 //     sub-routes; the router, the navigation (one «Banco» tab over #/banco and every #/instrumentos… route), the
 //     synchronised store and its schema registered.
+//   - 3.0 (app30d): the screen kept on while the view is open (pantalla.svelte.ts Vela, loaded through Vite's SSR,
+//     which compiles its runes): the Android app's native flag first (set on open and on return, cleared on hide and
+//     on close), the Screen Wake Lock API when there is no native path or it is refused, and what is said each time.
 //   EPA_SIN_SERVIDOR=1 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb npx playwright test tests/banco25b-unidad.spec.ts
+import { leerRuta } from '../src/lib/ruta-pura.ts';
+import { ubicar } from '../src/lib/navegacion30.ts';
 import { test, expect } from '@playwright/test';
+import { createServer } from 'vite';
+import type * as ModVela from '../src/lib/banco25b/pantalla.svelte.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +46,7 @@ import {
   type HechosBanco,
 } from '../src/lib/banco25b/primer-arranque.ts';
 import { barraBanda, lineasBanda, modoFnirsi, tarjetaBrymen, tarjetaFnirsi, textoPosicion, type MedidorBanda } from '../src/lib/banco25b/pantalla.ts';
-import { ordenarIntenciones, situacionAparato, subrutaBanco } from '../src/lib/banco25b/banco.ts';
+import { situacionAparato, subrutaBanco } from '../src/lib/banco25b/banco.ts';
 import { construirPaquete, decodificar } from '../src/lib/brymen-real/protocolo.ts';
 import { decodificarMultimetro } from '../src/lib/fnirsi-real/multimetro.ts';
 import { leerInfo, textoModo } from '../src/lib/fnirsi-real/protocolo.ts';
@@ -291,24 +298,7 @@ test('vista de banco: las lecturas sobre la banda de la práctica', () => {
 
 // ------------------------------------------------------------------ point 5: one «Banco»
 
-test('Banco: las cuatro intenciones según lo conectado y el perfil', () => {
-  const orden = (brymen: Parameters<typeof ordenarIntenciones>[0]['brymen'], fnirsi: typeof brymen, perfilVacio: boolean | null = true) =>
-    ordenarIntenciones({ brymen, fnirsi, perfilVacio }).map((i) => i.id);
-  expect(orden('conectado', 'conectado', true)).toEqual(['medir', 'montar', 'aprender', 'registros']);
-  expect(orden('conectado', 'conectado', false)).toEqual(['montar', 'medir', 'aprender', 'registros']);
-  // the profile not loaded yet: nothing said about it
-  const sinCargar = ordenarIntenciones({ brymen: 'conectado', fnirsi: 'conectado', perfilVacio: null });
-  expect(sinCargar.map((i) => i.id)).toEqual(['montar', 'medir', 'aprender', 'registros']);
-  expect(sinCargar[0]!.porque).toBe('Tiene los dos aparatos conectados.');
-  expect(orden('conectado', 'sin-conectar')).toEqual(['montar', 'aprender', 'medir', 'registros']);
-  expect(orden('sin-conectar', 'conectado')).toEqual(['aprender', 'montar', 'medir', 'registros']);
-  expect(orden('sin-conectar', 'sin-conectar')).toEqual(['aprender', 'montar', 'medir', 'registros']);
-  expect(orden('no-disponible', 'no-disponible')).toEqual(['aprender', 'montar', 'registros', 'medir']);
-  for (const b of ['conectado', 'sin-conectar', 'no-disponible'] as const)
-    for (const f of ['conectado', 'sin-conectar', 'no-disponible'] as const) {
-      const ids = orden(b, f);
-      expect(new Set(ids).size, `${b}/${f}`).toBe(4);
-    }
+test('Banco: situación de cada aparato y subrutas de la página', () => {
   expect(situacionAparato({ disponible: false, estado: 'conectado' })).toBe('no-disponible');
   expect(situacionAparato({ disponible: true, estado: 'conectado' })).toBe('conectado');
   expect(situacionAparato({ disponible: true, estado: 'reconectando' })).toBe('sin-conectar');
@@ -320,12 +310,16 @@ test('Banco: las cuatro intenciones según lo conectado y el perfil', () => {
 });
 
 test('Banco: ruta, pestaña única, almacén sincronizado y su esquema', () => {
-  const ruta = leer('lib/ruta.svelte.ts');
-  expect(ruta).toMatch(/a === 'banco'\) \{[\s\S]*?ruta\.vista = 'banco'/);
+  // (3.0, point 6: the router's reading is lib/ruta-pura.ts leerRuta; «Banco» is a tab of «Medir», lib/navegacion30.ts)
+  expect(leerRuta('banco').vista).toBe('banco');
   // the former routes stay in the router
-  for (const a of ['instrumentos', 'protoboard', 'leccion', 'abrir']) expect(ruta).toContain(`a === '${a}'`);
+  expect(leerRuta('instrumentos/practica/1')).toMatchObject({ vista: 'instrumentos', ancla: 'practica/1' });
+  expect(leerRuta('protoboard/practica/1')).toMatchObject({ vista: 'simulador', sim: 'protoboard/practica/1' });
+  expect(leerRuta('leccion/brymen/brymen-primer-contacto')).toMatchObject({ vista: 'leccion', parte: 'brymen' });
+  expect(leerRuta('abrir/prac-1').vista).toBe('abrir');
+  expect(ubicar(leerRuta('banco'))).toEqual({ grupo: 'medir', parte: 'banco' });
   const nav = leer('lib/navegacion.svelte.ts');
-  expect(nav).toContain("{ id: 'banco', ruta: '#/banco', icono: 'instrumentos', etiqueta: 'Banco', vistas: ['banco', 'instrumentos'] }");
+  expect(nav).toContain("{ id: 'banco', ruta: '#/banco', icono: 'instrumentos', etiqueta: 'Banco' }");
   expect(nav).not.toContain("etiqueta: 'Instrumentos'");
   expect(leer('App.svelte')).toContain("ruta.vista === 'banco'");
   const reg = leer('lib/sincronizacion/registro.svelte.ts');
@@ -333,4 +327,145 @@ test('Banco: ruta, pestaña única, almacén sincronizado y su esquema', () => {
   expect(ESQUEMAS['banco-primer-arranque']).toBe(1);
   // the store module does not load the instruments' connections (the synchronisation loads it at start)
   expect(leer('lib/banco25b/primer-arranque.svelte.ts')).not.toMatch(/conexion\.svelte/);
+});
+
+// ------------------------------------------------------------------ 3.0 (app30d): the screen kept on
+
+/** A document whose visibility the test changes (and its visibilitychange listeners), and a navigator with or without wakeLock. */
+function plataforma(wakeLock: 'no' | 'ok' | 'rechaza') {
+  const oyentes = new Set<() => void>();
+  const doc = {
+    visibilityState: 'visible' as 'visible' | 'hidden',
+    addEventListener: (_t: string, f: () => void) => oyentes.add(f),
+    removeEventListener: (_t: string, f: () => void) => oyentes.delete(f),
+  };
+  const pedidos: string[] = [];
+  const nav: Record<string, unknown> = { userAgent: 'Node' };
+  if (wakeLock !== 'no')
+    nav.wakeLock = {
+      request: async (tipo: string) => {
+        pedidos.push(tipo);
+        if (wakeLock === 'rechaza') throw new Error('NotAllowedError');
+        return { released: false, release: async () => undefined, addEventListener: () => undefined };
+      },
+    };
+  const antes = { document: Object.getOwnPropertyDescriptor(globalThis, 'document'), navigator: Object.getOwnPropertyDescriptor(globalThis, 'navigator') };
+  Object.defineProperty(globalThis, 'document', { value: doc, configurable: true, writable: true });
+  Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true, writable: true });
+  return {
+    pedidos,
+    ver(v: 'visible' | 'hidden') {
+      doc.visibilityState = v;
+      for (const f of [...oyentes]) f();
+    },
+    oyentes: () => oyentes.size,
+    restaurar() {
+      for (const [k, d] of Object.entries(antes)) {
+        if (d) Object.defineProperty(globalThis, k, d);
+        else delete (globalThis as Record<string, unknown>)[k];
+      }
+    },
+  };
+}
+
+/** A native keep-screen-on that records its calls (true/false) and refuses when told. */
+function nativa(rechaza = false) {
+  const llamadas: boolean[] = [];
+  const f = async (encendida: boolean) => {
+    llamadas.push(encendida);
+    if (rechaza) throw new Error('El sistema no ha dejado mantener la pantalla encendida.');
+  };
+  return Object.assign(f, { llamadas });
+}
+
+const pausa = () => new Promise((r) => setTimeout(r, 0));
+
+test('vista de banco: pantalla encendida — en Android con la orden nativa; si no, Wake Lock; lo que se dice en cada caso', async () => {
+  const raiz = fileURLToPath(new URL('..', import.meta.url));
+  const vite = await createServer({ root: raiz, configFile: `${raiz}vite.config.ts`, server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
+  try {
+    const V = (await vite.ssrLoadModule('/src/lib/banco25b/pantalla.svelte.ts')) as typeof ModVela;
+    // outside the Android app there is no native path (here: no window at all)
+    expect(V.pantallaNativa()).toBeNull();
+
+    // the Android app: the flag set on open, cleared on hide, set again on return, cleared on close; no wake lock asked
+    let p = plataforma('ok');
+    let n = nativa();
+    let v = new V.Vela(n);
+    await v.mantener();
+    expect([v.estado, v.via, n.llamadas, p.pedidos]).toEqual(['activa', 'android', [true], []]);
+    expect(V.textoVela(v.estado)).toBe('La pantalla no se apagará mientras esta vista esté abierta.');
+    p.ver('hidden');
+    await pausa();
+    expect(n.llamadas).toEqual([true, false]);
+    p.ver('visible');
+    await pausa();
+    expect(n.llamadas).toEqual([true, false, true]);
+    expect(v.estado).toBe('activa');
+    await v.soltar();
+    expect([v.estado, v.via, n.llamadas, p.oyentes()]).toEqual(['sin-pedir', null, [true, false, true, false], 0]);
+    // closed again: nothing more is cleared
+    await v.soltar();
+    expect(n.llamadas).toHaveLength(4);
+    // hidden and back after closing: nothing set
+    p.ver('hidden');
+    p.ver('visible');
+    await pausa();
+    expect(n.llamadas).toHaveLength(4);
+    p.restaurar();
+
+    // the native order refused: the Wake Lock API is tried; refused too (or missing), it is said as a refusal
+    p = plataforma('ok');
+    n = nativa(true);
+    v = new V.Vela(n);
+    await v.mantener();
+    expect([v.estado, v.via, p.pedidos]).toEqual(['activa', 'wake-lock', ['screen']]);
+    await v.soltar();
+    // (nothing native to clear: it was never set)
+    expect(n.llamadas).toEqual([true]);
+    p.restaurar();
+    for (const wl of ['no', 'rechaza'] as const) {
+      p = plataforma(wl);
+      v = new V.Vela(nativa(true));
+      await v.mantener();
+      expect([v.estado, v.via]).toEqual(['rechazada', null]);
+      expect(V.textoVela(v.estado)).toContain('El sistema no ha dejado mantener la pantalla encendida');
+      await v.soltar();
+      p.restaurar();
+    }
+
+    // elsewhere (browser, desktop app): the Wake Lock API as in 2.5
+    p = plataforma('ok');
+    v = new V.Vela(null);
+    await v.mantener();
+    expect([v.estado, v.via, p.pedidos]).toEqual(['activa', 'wake-lock', ['screen']]);
+    await v.soltar();
+    p.restaurar();
+    p = plataforma('no');
+    v = new V.Vela(null);
+    await v.mantener();
+    expect([v.estado, v.via]).toEqual(['no-disponible', null]);
+    expect(V.textoVela(v.estado)).toContain('Este dispositivo no deja a la aplicación mantener la pantalla encendida');
+    await v.soltar();
+    p.restaurar();
+
+    // closed while the native order was on its way: the flag is cleared at once
+    p = plataforma('no');
+    const lenta = Object.assign(
+      async (e: boolean) => {
+        lenta.llamadas.push(e);
+        await new Promise((r) => setTimeout(r, 20));
+      },
+      { llamadas: [] as boolean[] },
+    );
+    v = new V.Vela(lenta);
+    const abierta = v.mantener();
+    await v.soltar();
+    await abierta;
+    expect(lenta.llamadas).toEqual([true, false]);
+    expect(v.estado).toBe('sin-pedir');
+    p.restaurar();
+  } finally {
+    await vite.close();
+  }
 });

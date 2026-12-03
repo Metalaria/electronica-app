@@ -7,6 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Caso = [ruta: string, grupo: string | null, parte: string | null];
 
+// 3.0 (point 6, app30e): the five destinations around learning, building and measuring (lib/navegacion30.ts); every
+// address of 2.x lands in its new place (tests/navegacion30-*.spec.ts check every route and every QR label)
 const CASOS: Caso[] = [
   ['#/', 'inicio', null],
   ['#/cursos', 'aprender', 'Cursos'],
@@ -18,32 +20,36 @@ const CASOS: Caso[] = [
   ['#/practicar', 'aprender', null],
   ['#/problema', 'aprender', null],
   ['#/diagnostico', 'aprender', null],
-  ['#/etapas', 'aprender', null],
+  ['#/ejercicios', 'aprender', 'Ejercicios'],
+  ['#/ejercicios/repaso', 'aprender', 'Ejercicios'],
+  ['#/conceptos', 'aprender', 'Animaciones'],
+  ['#/componentes', 'aprender', 'Animaciones'],
   ['#/cap05', 'libro', 'Índice'],
   ['#/cap05/sec-5.3', 'libro', 'Índice'],
-  ['#/ejercicios', 'libro', 'Ejercicios'],
-  ['#/ejercicios/repaso', 'libro', 'Ejercicios'],
-  ['#/conceptos', 'libro', 'Conceptos'],
   ['#/glosario', 'libro', 'Glosario'],
   ['#/marcadores', 'libro', 'Marcadores'],
-  ['#/simulador', 'taller', 'Simulador'],
-  ['#/editor', 'taller', 'Simulador'],
-  ['#/protoboard', 'taller', 'Protoboard'],
-  // (2.5: the tab «Banco» covers its own page and every #/instrumentos… route)
-  ['#/instrumentos', 'taller', 'Banco'],
-  ['#/banco', 'taller', 'Banco'],
-  ['#/calculadoras', 'taller', 'Calculadoras'],
-  ['#/componentes', 'taller', 'Componentes'],
-  ['#/fm7303', 'proyectos', 'Kit FM7303'],
-  ['#/consolas', 'proyectos', 'Consolas'],
-  ['#/consolas/saturn/foto', 'proyectos', 'Consolas'],
-  ['#/proyectos', 'proyectos', 'Proyectos del libro'],
+  ['#/instrumentos', 'montar', 'Prácticas'],
+  ['#/instrumentos/practica/1', 'montar', 'Prácticas'],
+  ['#/simulador', 'montar', 'Simulador'],
+  ['#/editor', 'montar', 'Simulador'],
+  ['#/protoboard', 'montar', 'Protoboard'],
+  ['#/calculadoras', 'montar', 'Calculadoras'],
+  ['#/proyectos', 'montar', 'Proyectos'],
+  ['#/etapas/cap50', 'montar', 'Proyectos'],
+  ['#/fm7303', 'montar', 'Proyectos'],
+  ['#/consolas', 'montar', 'Proyectos'],
+  ['#/consolas/saturn/foto', 'montar', 'Proyectos'],
+  ['#/banco', 'medir', 'Banco'],
+  ['#/instrumentos/libre', 'medir', 'Banco'],
+  ['#/banco/ordenes', 'medir', 'Medidas'],
+  ['#/instrumentos/caracterizar', 'medir', 'Caracterizar'],
+  ['#/instrumentos/cuaderno', 'medir', 'Cuaderno'],
   ['#/docente', null, null],
   ['#/guia', null, null],
   ['#/sincronizacion', null, null],
 ];
 
-const GRUPO: Record<string, string> = { inicio: 'Inicio', aprender: 'Aprender', libro: 'Libro', taller: 'Taller', proyectos: 'Proyectos' };
+const GRUPO: Record<string, string> = { inicio: 'Inicio', libro: 'Libro', aprender: 'Aprender', montar: 'Montar', medir: 'Medir' };
 
 async function preparar(page: Page, tema: 'oscuro' | 'sepia'): Promise<void> {
   await page.addInitScript((t) => {
@@ -138,10 +144,10 @@ test('la fila de pestañas del teléfono se desliza y deja la actual a la vista;
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await preparar(page, 'sepia');
-  await page.goto('#/componentes');
-  const fila = page.getByRole('navigation', { name: 'Partes de Taller' });
+  await page.goto('#/proyectos');
+  const fila = page.getByRole('navigation', { name: 'Partes de Montar' });
   const actual = fila.locator('[aria-current="page"]');
-  await expect(actual).toHaveText('Componentes');
+  await expect(actual).toHaveText('Proyectos');
   // the last tab does not fit at 360 px: the row scrolled to show it
   await expect.poll(() => fila.evaluate((f) => f.scrollWidth > f.clientWidth)).toBe(true);
   const caja = (await actual.boundingBox())!;
@@ -335,10 +341,10 @@ test('cada grupo recuerda su última pestaña (solo en memoria); pulsar el grupo
     const nav = page.getByRole('navigation', { name: 'Secciones de la aplicación' });
     const grupo = (g: string) => nav.locator(`[data-grupo="${g}"]`);
     const pulsar = async (g: string) => (movil ? grupo(g).tap() : grupo(g).click());
-    // Taller opens on its first part; then Calculadoras from its tabs
-    await pulsar('taller');
-    await expect(page).toHaveURL(/#\/simulador$/);
-    await page.getByRole('navigation', { name: 'Partes de Taller' }).getByRole('link', { name: 'Calculadoras' }).click();
+    // Montar opens on its first part; then Calculadoras from its tabs
+    await pulsar('montar');
+    await expect(page).toHaveURL(/#\/instrumentos$/);
+    await page.getByRole('navigation', { name: 'Partes de Montar' }).getByRole('link', { name: 'Calculadoras' }).click();
     await expect(page).toHaveURL(/#\/calculadoras$/);
     // Libro → Glosario; Aprender → Repaso
     await pulsar('libro');
@@ -348,7 +354,7 @@ test('cada grupo recuerda su última pestaña (solo en memoria); pulsar el grupo
     await page.getByRole('navigation', { name: 'Partes de Aprender' }).getByRole('link', { name: 'Repaso' }).click();
     await expect(page).toHaveURL(/#\/repaso$/);
     // back to each group: where it was left
-    await pulsar('taller');
+    await pulsar('montar');
     await expect(page).toHaveURL(/#\/calculadoras$/);
     await pulsar('libro');
     await expect(page).toHaveURL(/#\/glosario$/);
@@ -363,10 +369,10 @@ test('cada grupo recuerda su última pestaña (solo en memoria); pulsar el grupo
     // («epa:pestana» in sessionStorage is the browser tab's own id, lib/pestana-activa.ts, there since 1.0)
     expect(nuevas.filter((k) => /grupo|ultim|naveg/i.test(k))).toEqual([]);
     expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => /grupo|ultim|naveg/i.test(k)))).toEqual([]);
-    // a reload forgets it: Taller opens on its first part again
+    // a reload forgets it: Montar opens on its first part again
     await page.reload();
-    await pulsar('taller');
-    await expect(page).toHaveURL(/#\/simulador$/);
+    await pulsar('montar');
+    await expect(page).toHaveURL(/#\/instrumentos$/);
     await ctx.close();
   }
 });

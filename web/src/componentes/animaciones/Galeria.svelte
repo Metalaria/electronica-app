@@ -13,6 +13,7 @@
   import Simbolo from './ui/Simbolo.svelte';
   import Icono from './conceptos/Icono.svelte';
   import Conmutador from '../tres/Conmutador.svelte';
+  import FiltroAnimaciones from './FiltroAnimaciones.svelte';
   import { MODELOS_3D } from '../tres/catalogo3d';
   import { urlModelo3d } from '../miniaturas/datos';
   import { visible } from '../miniaturas/visible';
@@ -65,6 +66,7 @@
 <svelte:head><title>{conceptos ? 'Conceptos animados' : 'Componentes animados'} · Electrónica Práctica Avanzada</title></svelte:head>
 
 <div class="galeria">
+  <FiltroAnimaciones actual={conceptos ? 'conceptos' : 'componentes'} />
   <header>
     {#if conceptos}
       <p class="sobre">Conceptos animados</p>
