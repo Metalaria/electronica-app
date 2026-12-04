@@ -9,7 +9,7 @@
   import { cargarFiguras, type FigurasLeidas } from '../../lib/banco30/figuras';
   import { medidasElegibles, planificar } from '../../lib/banco30/plan';
   import { ejecutarReceta, type EjecutorReceta } from '../../lib/banco30/ejecutor';
-  import { cargarEleccion, eleccionActual } from '../../lib/banco30/eleccion.svelte';
+  import { cargarEleccion, eleccionActual, teclasPermitidas } from '../../lib/banco30/eleccion.svelte';
   import { entradaOrden, seriesGrafica, tablaResultado, textoIdentidad, textoPaso } from '../../lib/banco30/resultado';
   import type { FiguraMedida, Instrumento, PasoPlan, ProgresoReceta, ResultadoReceta } from '../../lib/banco30/tipos';
   import { obtenerBackend } from '../../lib/libro-vivo/banco';
@@ -84,6 +84,9 @@
         backend,
         eleccion,
         porMedida: { ...porMedida },
+        // (3.1: the user's word on the FNIRSI's key orders, «Banco»: asked again before every key, so turning it off in
+        // the middle of a run stops them; no while the stored word is not read yet)
+        permitirTeclas: teclasPermitidas,
         interfaz: {
           manual: (p) =>
             new Promise((resolver) => {

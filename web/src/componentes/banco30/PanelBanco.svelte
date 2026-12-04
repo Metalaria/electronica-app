@@ -6,6 +6,7 @@
   import { fnirsiReal } from '../../lib/fnirsi-real/conexion.svelte';
   import ElegirAparatos from './ElegirAparatos.svelte';
   import EstadoAparatos from './EstadoAparatos.svelte';
+  import TeclasFnirsi from './TeclasFnirsi.svelte';
   import BotonVistaBanco from '../banco25b/BotonVistaBanco.svelte';
 
   let {
@@ -22,6 +23,8 @@
 <div class="panel-banco" class:hoja data-panel-banco>
   <ElegirAparatos compacto />
   <EstadoAparatos compacto={hoja} conCambiar={false} conConectar {nivel} />
+  <!-- (3.1: the FNIRSI's key orders, on by default with an image that has them) -->
+  <TeclasFnirsi />
   <div class="acciones">
     {#if brymenReal.disponible || fnirsiReal.disponible}
       <!-- (on «Medir › Banco» the view is its own route, #/banco/pantalla, over that page) -->

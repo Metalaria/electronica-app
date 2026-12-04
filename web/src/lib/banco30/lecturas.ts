@@ -4,7 +4,7 @@
 // step wants, a «fiable» frame of the FNIRSI and not its Automático. Pure: runs in Node.
 
 import type { LecturaReal, PantallaReal } from '../brymen-real/protocolo.ts';
-import type { LecturaFnirsi } from '../fnirsi-real/multimetro.ts';
+import { TEXTO_PRM, type LecturaFnirsi } from '../fnirsi-real/multimetro.ts';
 import { medirTraza, subidas, voltios, CUENTAS_POR_DIVISION, type Traza } from '../fnirsi-real/osciloscopio.ts';
 import { noEnVivo, textoPantalla } from '../brymen-real/lectura.ts';
 import { altoBrymen, altoFnirsi } from '../guarda-medidor.ts';
@@ -112,8 +112,12 @@ export const DEL_OSCILOSCOPIO = ['Vpp', 'Vmax', 'Vmin', 'Vrms'];
 /** A reading of the FNIRSI's multimeter for a step «medir» in `magnitud`. */
 export function valorFnirsiMultimetro(l: LecturaFnirsi | null, magnitud: Magnitud): Valor {
   if (!l) return no('El multímetro del FNIRSI no está enviando lecturas.');
+  // (3.1: with the PRM reference on, what arrives is not the voltage at the probes: owner's note of 4-dic-2026, §7.
+  // The guard before it only speaks then from the selector, a current position, which PRM does not change: the
+  // relative display decides nothing — guarda-medidor.ts posicionFnirsi)
   const alto = altoFnirsi(l, unidadDe(magnitud));
   if (alto) return no(alto);
+  if (l.prm) return no(TEXTO_PRM);
   const f = FUNCION_FNIRSI[magnitud];
   if (!f) return no(`El multímetro del FNIRSI no mide «${magnitud}»: hace falta su osciloscopio.`);
   if (l.esperando) return no('El FNIRSI está en Auto y no detecta nada en las puntas: elija la función en su menú.');

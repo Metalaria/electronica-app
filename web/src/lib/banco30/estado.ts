@@ -112,7 +112,12 @@ export interface VistaFnirsiEstado {
   estado: 'desconectado' | 'conectando' | 'conectado' | 'reconectando' | 'error';
   mensaje: string;
   nombre: string;
-  info: Pick<InfoEnlace, 'parche' | 'protocolo' | 'entradaUsb' | 'entradasMenu' | 'estadoEnFlujo' | 'frecuenciaUsb' | 'ondasAMedida' | 'mantenerEnlace'> | null;
+  info:
+    | (Pick<InfoEnlace, 'parche' | 'protocolo' | 'entradaUsb' | 'entradasMenu' | 'estadoEnFlujo' | 'frecuenciaUsb' | 'ondasAMedida' | 'mantenerEnlace'> &
+        Partial<Pick<InfoEnlace, 'ordenesTecla' | 'pantallasImagen'>>)
+    | null;
+  /** 3.1: the user lets the app press the FNIRSI's keys (default yes). */
+  teclasPermitidas?: boolean;
   mantiene: boolean;
   modo: ModoFnirsi;
   modoNumero: number | null;
@@ -152,6 +157,21 @@ export function estadoFnirsi(c: VistaFnirsiEstado, enBanco: boolean): TarjetaEst
         }
       : desconocido('enlace', 'Enlace', 'todavía no se ha identificado'),
   );
+  // 3.1: the key orders (capabilities bit 7) and the image's two screens (bits 5 and 6, shown only)
+  if (i) {
+    const permitidas = c.teclasPermitidas ?? true;
+    L.push({
+      id: 'teclas',
+      etiqueta: 'Órdenes de tecla',
+      valor: i.ordenesTecla
+        ? permitidas
+          ? 'sí: la aplicación puede cambiar el modo, poner el multímetro en tensión desde Automático y quitar el HOLD'
+          : 'sí, pero usted no deja que la aplicación pulse teclas (lo cambia en el panel del banco)'
+        : 'no: la imagen de su enlace no las tiene (hace falta el parche 9 con órdenes de tecla)',
+    });
+    const [p5, p6] = i.pantallasImagen ?? [false, false];
+    if (p5 || p6) L.push({ id: 'pantallas', etiqueta: 'Pantallas de la imagen', valor: `la imagen cambia ${p5 && p6 ? 'dos pantallas' : 'una pantalla'} (bits ${[p5 ? 5 : 0, p6 ? 6 : 0].filter(Boolean).join(' y ')}): la frecuencia que suena en el generador y el aviso de frecuencia en V~` });
+  }
   // the mode
   const porModo: Record<string, number> = { multimetro: 1, osciloscopio: 2, generador: 3, eleccion: 0, panel: 9 };
   const n = c.modoNumero ?? porModo[c.modo] ?? null;
@@ -166,7 +186,7 @@ export function estadoFnirsi(c: VistaFnirsiEstado, enBanco: boolean): TarjetaEst
       if (f !== null) L.push({ id: 'frecuencia-multimetro', etiqueta: 'Frecuencia en su pantalla', valor: f, desconocido: l.frecuencia === 0 });
       r.lectura = l.esperando ? 'Auto' : textoPantalla(l.pantalla);
       r.vivo = l.fiable && !l.hold && !l.esperando;
-      r.aviso = l.hold ? 'HOLD: la pantalla está congelada.' : l.esperando ? 'En Auto no detecta nada en las puntas.' : !l.fiable ? l.motivo || 'Lectura no fiable (cambio de función o de escala).' : '';
+      r.aviso = l.prm ? l.motivo : l.hold ? 'HOLD: la pantalla está congelada.' : l.esperando ? 'En Auto no detecta nada en las puntas.' : !l.fiable ? l.motivo || 'Lectura no fiable (cambio de función o de escala).' : '';
     }
   } else if (c.modo === 'osciloscopio') {
     const marcha = c.enMarcha === null ? (i?.estadoEnFlujo ? 'RUN/STOP todavía no se sabe' : 'RUN/STOP no se sabe sin el flujo de estado (parche 3)') : c.enMarcha ? 'RUN' : 'STOP';

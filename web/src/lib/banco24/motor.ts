@@ -10,7 +10,7 @@
 // does not say which waveform the generator plays: then the first write tells (the link answers with the waveform
 // the instrument is on, and only reads the table back when it is the USB entry), and the sweep stops there.
 
-import type { LecturaFnirsi } from '../fnirsi-real/multimetro.ts';
+import { TEXTO_PRM, type LecturaFnirsi } from '../fnirsi-real/multimetro.ts';
 import type { LecturaReal, PantallaReal } from '../brymen-real/protocolo.ts';
 import type { AjustesGenerador } from '../fnirsi-real/estado.ts';
 import type { ModoFnirsi } from '../fnirsi-real/protocolo.ts';
@@ -103,9 +103,12 @@ export function comprobacionesPrevias(f: EstadoFnirsiMotor, b: EstadoBrymenMotor
           ? 'Ponga el FNIRSI en su multímetro: el barrido lee el multímetro mientras el generador da la señal (el enlace sigue conectado: la aplicación ve el cambio en cuanto lo haga).'
           : 'Ponga el FNIRSI en su multímetro: el barrido lee el multímetro mientras el generador da la señal.',
       });
-    // (2.5: the safety guard of the real meters, lib/guarda-medidor.ts)
+    // (2.5: the safety guard of the real meters, lib/guarda-medidor.ts; 3.1: with PRM on it only speaks from the
+    // selector, never from the relative display, and PRM is said next)
     else if (f.lectura && altoFnirsi(f.lectura, 'V')) c.push({ ok: false, texto: altoFnirsi(f.lectura, 'V')! });
     else if (!f.lectura) c.push({ ok: false, texto: 'El multímetro del FNIRSI no está enviando lecturas: compruebe que está en multímetro.' });
+    // (3.1: the PRM reference makes the reading relative: owner's note of 4-dic-2026, §7)
+    else if (f.lectura.prm) c.push({ ok: false, texto: TEXTO_PRM });
     else if (f.lectura.hold) c.push({ ok: false, texto: 'El FNIRSI está en HOLD: quítelo.' });
     else if (f.lectura.menu.entrada === 0)
       c.push({ ok: false, texto: `El multímetro del FNIRSI está en Automático: elija ${nf} en su menú. (En Automático una captura del autor dio la palabra de alterna midiendo continua.)` });

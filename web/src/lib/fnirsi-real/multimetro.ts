@@ -64,6 +64,13 @@
 // the word names a measuring function and [24+6] names another, [24+6] wins (the word «Auto» is left as it is); the
 // frequency is given only for AC V with [24+6] = 2, as fnlink.py does since.
 //
+// 3.1 (owner, 4-dic-2026, on his unit with 1,5064 V at the probes; NOTA_PARCHE9.md §7): PRM in the multimeter makes the
+// reading relative — the screen goes to mV and showed −0,1000 to −0,3000 — and then [24+21] is 1 and the unit code
+// [24+16] goes from 1 to 0; PRM again puts [24+21] back to 0 and the screen back to 1,5064 V. So with [24+21] = 1 the
+// value that arrives is NOT the voltage at the probes: the reading is never «fiable» then (`prm`, and the motive says
+// to remove it by hand: PRM is not a key the app sends). HOLD is [24+20] (the note's bytes 20 and 21 of the meter
+// state at 0x20001034 and 0x20001035, the state starting at 0x20001020).
+//
 // Not established yet: °F, and the capacitance ranges beyond nF and µF (the firmware's code for them is not known,
 // so they come out not «fiable» by themselves). A frame with any bit outside the list above is decoded as far as
 // it goes and marked not «fiable».
@@ -179,6 +186,8 @@ export interface LecturaFnirsi {
   motivo: string;
   /** HOLD is on in the instrument: `pantalla` is its frozen screen, not the measurement of this moment. */
   hold: boolean;
+  /** 3.1: the PRM reference is on ([24+21] = 1): the value is relative, not the voltage at the probes (never «fiable»). */
+  prm: boolean;
   /** Alternating voltage only: the frequency the screen shows above the reading, in Hz; null in the rest. */
   frecuencia: number | null;
   /** Milliseconds since the instrument started. */
@@ -236,6 +245,9 @@ function pantallaRetenida(e: ArrayLike<number>, ac: boolean): PantallaReal | nul
   return { ...comun, texto, valor: Number(texto) * ESCALA[firmware.prefijo], ol: false, decimales };
 }
 
+/** 3.1: what the app says while the PRM reference is on (the user removes it by hand). */
+export const TEXTO_PRM = 'Quite la referencia de PRM: pulse PRM en el FNIRSI.';
+
 /** Whether `informe` is a multimeter display event (kind 0x90, sub-kind 1, a 5A A5 frame). */
 export function esTramaMultimetro(informe: ArrayLike<number>): boolean {
   return informe[0] === EVT_MULTIMETRO && informe[2] === 1 && informe[8] === 0x5a && informe[9] === 0xa5;
@@ -255,6 +267,7 @@ export function decodificarMultimetro(informe: ArrayLike<number>): LecturaFnirsi
   const deEstado = FUNCIONES_ESTADO[estado[6]!];
   const funcion = deEstado && dePalabra !== 'auto' && dePalabra !== 'desconocida' ? deEstado : dePalabra;
   const hold = estado[20] === 1;
+  const prm = estado[21] === 1;
   const esperando = !hold && texto === 'Auto';
   const ol = /^\.?0\.?L$/.test(texto);
   const valorMostrado = numero(texto);
@@ -276,7 +289,9 @@ export function decodificarMultimetro(informe: ArrayLike<number>): LecturaFnirsi
   const retenida = hold ? pantallaRetenida(estado, ac) : null;
   const pantalla: PantallaReal = hold ? (retenida ?? { texto: '', valor: null, unidad: '', prefijo: '', ac: false, dc: false, ol: false, decimales: 0 }) : viva;
   let motivo = '';
-  if (hold) motivo = retenida ? '' : 'El FNIRSI está en HOLD y la aplicación no puede leer lo que tiene congelado en pantalla: quite el HOLD.';
+  // (3.1: the PRM reference first: whatever the screen shows then is not the voltage at the probes)
+  if (prm) motivo = TEXTO_PRM;
+  else if (hold) motivo = retenida ? '' : 'El FNIRSI está en HOLD y la aplicación no puede leer lo que tiene congelado en pantalla: quite el HOLD.';
   else if (esperando) motivo = 'El FNIRSI está en Auto y no detecta nada en las puntas.';
   else if (!/[^-. ]/.test(texto)) motivo = 'La pantalla está en blanco (cambio de función o de escala).';
   else if (texto.includes('?')) motivo = 'La pantalla muestra un símbolo que la aplicación no conoce.';
@@ -292,6 +307,7 @@ export function decodificarMultimetro(informe: ArrayLike<number>): LecturaFnirsi
     fiable: motivo === '',
     motivo,
     hold,
+    prm,
     frecuencia: funcion === 'vac' && estado[6] === 2 ? estado[18]! | (estado[19]! << 8) : null,
     tick: u32(informe, 4),
     menu: { entrada: estado[5]!, funcion: estado[6]!, variante: estado[14]! },

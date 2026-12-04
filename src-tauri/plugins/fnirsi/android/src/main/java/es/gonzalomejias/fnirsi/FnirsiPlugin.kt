@@ -78,7 +78,8 @@ class FnirsiPlugin(private val activity: Activity) : Plugin(activity) {
     const val ACCION_PERMISO = "es.gonzalomejias.fnirsi.PERMISO_USB"
 
     // (2.1: what the page may send is decided by Peticiones.permitida: identification, subscription, the
-    // generator's custom wave and the read of its table only; 2.5: and the generator's frequency, 1 to 50000 Hz)
+    // generator's custom wave and the read of its table only; 2.5: and the generator's frequency, 1 to 50000 Hz; 3.1:
+    // and the key order 0x06 with one of seven codes, its «KEY1» signature and nothing else)
 
     // reports kept for the page; a full queue is emptied whole (half a record is of no use)
     const val COLA_MAXIMA = 4096

@@ -93,6 +93,9 @@ export const GRUPOS: Grupo[] = [
   // 3.0 (app30e, point 6): the navigation around learning, building and measuring — every route, every QR label of the
   // book, the practice's frame, the bench's chip, sheet and strip; desktop, the owner's phone and the tablet
   { id: 'navegacion30', ficheros: /navegacion30-.*\.spec\.ts/, timeout: 600_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL], ['tableta', TABLETA]] },
+  // 3.1 (app31a): the FNIRSI's key orders (link patch 9) — the rules, the procedure, the simulated image, the PRM
+  // reference; in the browser, the bench's setting and card, a practice's mode step and a recipe with keys
+  { id: 'teclas31', ficheros: /teclas31-.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'brilliant10', ficheros: /brilliant10.*\.spec\.ts/, timeout: 240_000 },
   { id: 'brymen13', ficheros: /brymen1(3|41).*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'contenido14', ficheros: /contenido14.*\.spec\.ts/, timeout: 180_000, dispositivos: [['telefono', PIXEL], ['escritorio', ESCRITORIO]] },
@@ -211,6 +214,9 @@ export const RAPIDAS: Rapida[] = [
   // frame and the bench's chip, sheet and strip
   { f: 'navegacion30-unidad.spec.ts' },
   { f: 'navegacion30-navegador.spec.ts' },
+  // 3.1 (app31a): the FNIRSI's key orders — every rule in Node; the setting, the card, a mode step and a recipe
+  { f: 'teclas31-unidad.spec.ts' },
+  { f: 'teclas31-navegador.spec.ts' },
   { f: 'recorridos22-unidad.spec.ts' },
   { f: 'recorridos22-fnirsi-menu.spec.ts' },
   { f: 'taller21-unidad.spec.ts' },

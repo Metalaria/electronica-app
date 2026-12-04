@@ -28,6 +28,7 @@ import {
   ORDEN_LEER,
   ORDEN_ONDA,
   ORDEN_SUSCRIBIR,
+  ORDEN_TECLA,
   PARCHE_MANTIENE_PANELES,
   RECHAZO_NATIVO,
   permitidaEnLaAplicacion,
@@ -37,6 +38,7 @@ import {
   VID_ENLACE,
   u32,
 } from './protocolo.ts';
+import { FirmwareTeclas, type AparatoTeclas, type OpcionesTeclasSimuladas } from './teclas-simuladas.ts';
 
 export interface Recibido {
   /** Whole reports, 64 bytes each, oldest first. */
@@ -116,7 +118,43 @@ export interface EnlaceFalso {
    */
   frecuencias?: number[];
   salidaGenerador?: boolean;
+  /**
+   * 3.1: patch 9 built with `--key-orders`: bit 7 of the capabilities and the KEY order (0x06) answered as the image
+   * does (teclas-simuladas.ts; from the owner's note, not a capture). Without it a KEY request is an unknown order.
+   */
+  ordenesTecla?: boolean;
+  /** 3.1: bits 5 and 6 of the capabilities (the image changes two screens). */
+  pantallasImagen?: boolean;
+  /**
+   * 3.1: the multimeter's state the keys act on; every multimeter event goes out with it ([20] its function word,
+   * [21] the mode, [24+5] entry, [24+6] function, [24+20] HOLD, [24+21] PRM, and [24+16] 0 with PRM, as the owner saw).
+   * Absent: the events go as scripted.
+   */
+  multimetro?: { entrada: number; funcion: number; hold?: boolean; prm?: boolean };
+  /** 3.1: the simulated image's conditions: a physical key held, busy, the looks. */
+  teclas?: OpcionesTeclasSimuladas;
+  /** 3.1: the key codes received in valid KEY requests, 0 included (the test reads them). */
+  teclasRecibidas?: number[];
+  /**
+   * 3.1: a change of mode by a key makes the link leave the bus and come back (note §6, time not measured): how long
+   * it stays away (ms; default 1200; -1: it does not come back).
+   */
+  reenumeracionMs?: number;
+  /**
+   * 3.1 (safety review): with the link held (the session asked for it, patch 7 on) a change of mode by a key keeps the
+   * bus, as a change by hand does. Whether the real link leaves the bus then was not checked: the tests run both.
+   */
+  teclasMantienenBus?: boolean;
+  /**
+   * 3.1 (safety review): the multimeter's events arrive late: each one shows the instrument (mode byte, entry,
+   * function, HOLD, PRM) as it was this many ms before (default 0). The identification and the KEY answers say the
+   * instrument as it is.
+   */
+  retrasoTramasMs?: number;
 }
+
+/** 3.1: the multimeter's function word ([20] of its events) for each function of the state ([24+6]). */
+const PALABRA_FUNCION: Record<number, number> = { 0: 0x14, 1: 0x0c, 2: 0x0d, 3: 0x17, 4: 0x0e, 5: 0x0b, 6: 0x0a, 7: 0x12, 8: 0x11, 9: 0x16, 10: 0x10, 11: 0x15 };
 
 declare global {
   interface Window {
@@ -125,6 +163,9 @@ declare global {
 }
 
 const PERDIDO = 'Se ha perdido la conexión con el FNIRSI: ¿ha cambiado de modo, se ha apagado o se ha desenchufado?';
+
+/** 3.1: the sentence the WebHID transport refuses a key order the filters do not let through with. */
+export const TECLA_FUERA = 'La aplicación solo envía al FNIRSI las órdenes de tecla de cambio de modo, de tensión del multímetro y de quitar HOLD.';
 
 /** 2.5: the sentence the WebHID transport refuses a frequency outside 1 to 50000 Hz with. */
 export const FRECUENCIA_FUERA = 'El generador del FNIRSI admite de 1 a 50 000 Hz, en hercios enteros.';
@@ -250,6 +291,8 @@ export class WebHid implements TransporteFnirsi {
     if (informe[0] === ORDEN_LEER && !permitidaEnLaAplicacion(informe)) throw new Error(LECTURA_FUERA_DE_TABLA);
     // 2.5 (owner, 3-dic): the generator's frequency (0x05) only with 1 to 50000 Hz, the same rule as the plugin's
     if (informe[0] === ORDEN_FRECUENCIA && !permitidaEnLaAplicacion(informe)) throw new Error(FRECUENCIA_FUERA);
+    // 3.1 (owner, 4-dic): a key order (0x06) only with one of the seven codes and its signature, the same rule
+    if (informe[0] === ORDEN_TECLA && !permitidaEnLaAplicacion(informe)) throw new Error(TECLA_FUERA);
     const d = this.d;
     if (!d || this.perdido) throw new Error(PERDIDO);
     try {
@@ -307,7 +350,87 @@ export class Falso implements TransporteFnirsi {
   private secuenciaEstado = 0;
   /** 2.5: the mode the bus was last seen in (patch 7 on: a change the session does not hold loses it). */
   private modoBus = 0;
+  /** 3.1: the simulated image's key orders (the instrument keeps them across sessions), and when the bus is back. */
+  private firmware: FirmwareTeclas | null = null;
+  private vuelveEn = 0;
   constructor(private c: EnlaceFalso) {}
+  /** 3.1: the KEY order of the image, on `c.modo` and `c.multimetro` (public for the tests: its log, a key by hand). */
+  teclas(): FirmwareTeclas {
+    if (this.firmware) return this.firmware;
+    const c = this.c;
+    const m = () => (c.multimetro ??= { entrada: 0, funcion: 0 });
+    const aparato: AparatoTeclas = {
+      get modo() {
+        return c.modo ?? 1;
+      },
+      set modo(v) {
+        c.modo = v;
+      },
+      get entrada() {
+        return m().entrada;
+      },
+      set entrada(v) {
+        m().entrada = v;
+      },
+      get funcion() {
+        return m().funcion;
+      },
+      set funcion(v) {
+        m().funcion = v;
+      },
+      get hold() {
+        return !!m().hold;
+      },
+      set hold(v) {
+        m().hold = v;
+      },
+      get prm() {
+        return !!m().prm;
+      },
+      set prm(v) {
+        m().prm = v;
+      },
+    };
+    const f = new FirmwareTeclas(aparato, () => Date.now(), c.teclas ?? {});
+    // (the bus goes, as the owner's note says; and comes back after `reenumeracionMs`; or, as an option, a held link
+    // keeps it: not checked on the unit)
+    f.alCambiarModo = (modo) => {
+      if (c.teclasMantienenBus && this.flujo & FLUJO_MANTENER && this.conParche7) {
+        this.modoBus = modo;
+        return;
+      }
+      this.flujo = 0;
+      this.perdida = true;
+      const ms = c.reenumeracionMs ?? 1200;
+      this.vuelveEn = ms < 0 ? Infinity : Date.now() + ms;
+    };
+    return (this.firmware = f);
+  }
+  /** 3.1: the instrument as the multimeter's events show it (`retrasoTramasMs` ago), and its recent history. */
+  private fotos: { t: number; modo: number; m: EnlaceFalso['multimetro'] }[] = [];
+  private vistaTramas(ahora: number): { modo: number; m: EnlaceFalso['multimetro'] } | null {
+    const retraso = this.c.retrasoTramasMs ?? 0;
+    const viva = { modo: this.c.modo ?? 1, m: this.c.multimetro ? { ...this.c.multimetro } : undefined };
+    if (retraso <= 0) return viva;
+    this.fotos.push({ t: ahora, ...viva });
+    // (kept: what the delay can still reach, and the last one older than it)
+    while (this.fotos.length > 1 && this.fotos[1]!.t <= ahora - retraso) this.fotos.shift();
+    const f = this.fotos[0]!;
+    return f.t <= ahora - retraso ? { modo: f.modo, m: f.m } : null;
+  }
+  /** 3.1: a multimeter event with the state the keys act on (as the events show it). */
+  private conMultimetro(e: Uint8Array, vista: { modo: number; m: EnlaceFalso['multimetro'] }): Uint8Array {
+    const m = vista.m;
+    if (!m || e[0] !== EVT_MULTIMETRO) return e;
+    e[20] = PALABRA_FUNCION[m.funcion] ?? e[20]!;
+    e[21] = vista.modo;
+    e[24 + 5] = m.entrada;
+    e[24 + 6] = m.funcion;
+    e[24 + 20] = m.hold ? 1 : 0;
+    e[24 + 21] = m.prm ? 1 : 0;
+    if (m.prm && e[24 + 16] === 1) e[24 + 16] = 0;
+    return e;
+  }
   /** 2.5: patch 7 on (frequency, hold bit, and the bus left as the real link leaves it). */
   private get conParche7(): boolean {
     return (this.c.parche ?? 2) >= 7;
@@ -335,6 +458,10 @@ export class Falso implements TransporteFnirsi {
   private perdida = false;
   private get conEstado(): boolean {
     return (this.c.parche ?? 2) >= 3;
+  }
+  /** 3.1: patch 9 built with the key orders. */
+  private get conTeclas(): boolean {
+    return !!this.c.ordenesTecla && (this.c.parche ?? 2) >= 9;
   }
   private get conOndas(): boolean {
     return (this.c.parche ?? 2) >= 4;
@@ -367,6 +494,8 @@ export class Falso implements TransporteFnirsi {
     if (this.c.errorAbrir) throw new Error(this.c.errorAbrir);
     // (2.5: patch 7 on, a link off the bus is not there to open: a new session holds nothing yet)
     if (this.conParche7 && !((this.c.modo ?? 1) >= 1 && (this.c.modo ?? 1) <= 3)) throw new Error('No se encuentra el FNIRSI en el USB.');
+    // (3.1: after a change of mode by a key, not before the bus is back)
+    if (Date.now() < this.vuelveEn) throw new Error('No se encuentra el FNIRSI en el USB.');
     this.c.aperturas = (this.c.aperturas ?? 0) + 1;
     this.pendientes = [];
     this.flujo = 0;
@@ -394,7 +523,8 @@ export class Falso implements TransporteFnirsi {
       r[17] = this.c.parche ?? 2;
       r[18] = this.c.modo ?? 1;
       r[19] = this.flujo;
-      if (this.conEstado) r[44] = (this.conOndas ? 0x03 : 0x01) | (this.conParche7 ? 0x18 : 0);
+      if (this.conEstado)
+        r[44] = (this.conOndas ? 0x03 : 0x01) | (this.conParche7 ? 0x18 : 0) | (this.conTeclas ? 0x80 : 0) | (this.c.pantallasImagen ? 0x60 : 0);
     } else if (informe[0] === ORDEN_SUSCRIBIR) {
       const mascara = informe[2] ?? 0;
       (this.c.suscripciones ??= []).push(mascara);
@@ -422,6 +552,15 @@ export class Falso implements TransporteFnirsi {
         r[8] = amplitud;
         r[9] = this.c.memoria?.['20000f50']?.[1] ?? 1;
       }
+    } else if (informe[0] === ORDEN_TECLA && this.conTeclas) {
+      // (3.1: the image's KEY order; a valid request's code is noted for the test)
+      const f = this.teclas();
+      f.opciones = this.c.teclas ?? {};
+      const antes = f.recibidas.length;
+      const respuesta = f.peticion(informe);
+      if (f.recibidas.length > antes) (this.c.teclasRecibidas ??= []).push(informe[2] ?? 0);
+      this.pendientes.push(respuesta);
+      return;
     } else if (informe[0] === ORDEN_FRECUENCIA && this.conParche7) {
       // (2.5: as the link does: the timer's divider and period for those hertz, stock's own from 2 Hz up; at 1 Hz
       // stock's divider does not fit the register's 16 bits and the link halves it and doubles the period)
@@ -474,6 +613,11 @@ export class Falso implements TransporteFnirsi {
   }
   async leer(espera: number, maximo: number): Promise<Recibido> {
     await new Promise((r) => setTimeout(r, Math.min(espera, 20)));
+    // (3.1: the image's key scan runs with time, not only when the app asks)
+    if (this.firmware && this.conTeclas) {
+      this.firmware.opciones = this.c.teclas ?? {};
+      this.firmware.avanzar();
+    }
     if (this.c.desenchufado) throw new Error(this.c.desenchufado);
     if (this.perdida) throw new Error(PERDIDO);
     this.comprobarBus();
@@ -485,6 +629,8 @@ export class Falso implements TransporteFnirsi {
       this.horaEstado = ahora;
     }
     const eventos = this.c.eventos ?? [];
+    // (3.1: the multimeter's events show the instrument as it was `retrasoTramasMs` ago; none before that)
+    const vista = this.vistaTramas(ahora);
     // (events only once subscribed, a few dozen per read, as the real link's pace gives)
     let saltados = 0;
     while (this.flujo & (FLUJO_MULTIMETRO | FLUJO_OSCILOSCOPIO) && v.length < Math.min(maximo, 48) && eventos.length) {
@@ -495,11 +641,12 @@ export class Falso implements TransporteFnirsi {
       const e = eventos[this.k++]!;
       // (2.5, patch 7 on: each stream only in its own mode, as the link sends them)
       const modo = this.c.modo ?? 1;
-      if (this.conParche7 && ((e[0] === EVT_MULTIMETRO && modo !== 1) || ((e[0] === EVT_OSC_CABECERA || e[0] === EVT_OSC_DATOS) && modo !== 2))) {
+      const modoTramas = vista?.modo ?? -1;
+      if (this.conParche7 && ((e[0] === EVT_MULTIMETRO && modoTramas !== 1) || ((e[0] === EVT_OSC_CABECERA || e[0] === EVT_OSC_DATOS) && modo !== 2))) {
         if (++saltados >= eventos.length) break;
         continue;
       }
-      v.push(Uint8Array.from(e));
+      v.push(vista ? this.conMultimetro(Uint8Array.from(e), vista) : Uint8Array.from(e));
     }
     const bytes = new Uint8Array(v.length * INFORME);
     v.forEach((r, k) => bytes.set(r.subarray(0, INFORME), k * INFORME));
