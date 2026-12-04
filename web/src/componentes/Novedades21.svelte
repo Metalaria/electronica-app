@@ -6,7 +6,9 @@
   // «Entendido» closes it for good and gives the focus to the page. Never over a lesson (it waits until the lesson ends).
   import { tick } from 'svelte';
   import { ruta } from '../lib/ruta.svelte';
-  import { cerrarNovedades } from '../lib/novedades21.svelte';
+  import { cerrarNovedades, novedades } from '../lib/novedades21.svelte';
+  // 3.1 (owner, 4-dic-2026): the 3.1 note (the FNIRSI's key orders and the PRM guard) on a device of 3.0, or the 3.0
+  // note with the 3.1 news as its last item on an older one.
   import { enfocarContenido } from '../lib/foco-ruta';
 
   let caja: HTMLElement | undefined = $state();
@@ -44,6 +46,23 @@
     data-novedades21
   >
     <p class="etiqueta21">Novedades</p>
+    {#if novedades.nota === '31'}
+      <h2 id="novedades21-titulo">La 3.1 pulsa por usted las teclas del FNIRSI</h2>
+      <div id="novedades21-texto" data-novedades31>
+        <ul>
+          <li>
+            Con la imagen del enlace del <strong>parche 9 con órdenes de tecla</strong>, la aplicación cambia el FNIRSI de modo, pone su multímetro en
+            tensión desde Automático (continua o alterna) y le quita el HOLD cuando una medida lo necesita: una tecla cada vez, y comprueba cada una.
+          </li>
+          <li>Nunca pulsa otras teclas. Si no puede, se lo pide a usted y le dice por qué. Se desactiva en el panel del banco: «Dejar que la aplicación pulse teclas del FNIRSI».</li>
+          <li>Con la <strong>referencia de PRM</strong> puesta, la lectura del multímetro del FNIRSI no es la tensión en las puntas: la aplicación no la toma y le pide que la quite.</li>
+        </ul>
+      </div>
+      <div class="acciones">
+        <button class="boton primario" type="button" onclick={cerrar}>Entendido</button>
+        <a class="boton fantasma" href="#/banco" onclick={() => cerrarNovedades()}>Ir al banco</a>
+      </div>
+    {:else}
     <h2 id="novedades21-titulo">La 3.0 ordena la aplicación para aprender, montar y medir</h2>
     <div id="novedades21-texto">
       <ul>
@@ -54,12 +73,18 @@
         <li>Cada <strong>práctica</strong> del capítulo de instrumentación es una sola página, con «Cómo la hace»: del banco virtual a medirla con su banco.</li>
         <li>El <strong>botón del banco</strong> de la cabecera dice cómo están sus aparatos y los elige y conecta desde cualquier página.</li>
         <li>Las direcciones de antes, las de los códigos QR del libro incluidas, siguen llevando al mismo sitio, y Buscar entiende los nombres de antes.</li>
+        <li data-novedades31>
+          <strong>Y en la 3.1</strong>: con la imagen del enlace del parche 9 con órdenes de tecla, la aplicación cambia el FNIRSI de modo, pone su multímetro en
+          tensión desde Automático y le quita el HOLD cuando una medida lo necesita (se desactiva en el panel del banco); con la referencia de PRM puesta no toma
+          la lectura y le pide que la quite.
+        </li>
       </ul>
     </div>
     <div class="acciones">
       <button class="boton primario" type="button" onclick={cerrar}>Entendido</button>
       <a class="boton fantasma" href="#/guia/primeros-pasos/navegar" onclick={() => cerrarNovedades()}>Ver la guía</a>
     </div>
+    {/if}
   </div>
 {/if}
 

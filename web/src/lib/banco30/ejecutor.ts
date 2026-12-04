@@ -16,6 +16,15 @@
 //   - cancellation at any moment (a manual step being answered included) and the progress of every step;
 //   - the identity of the instruments (link and cable names, the link's patch and protocol) in the result.
 //
+// 3.1 (owner, 4-dic-2026): with a FNIRSI whose image has the key orders (bit 7) and the user's leave («Dejar que la
+// aplicación pulse teclas del FNIRSI», option `permitirTeclas`), a step «modo» and a step «medir» of the FNIRSI's
+// multimeter first try to get there with keys (lib/fnirsi-real/ordenes-tecla.ts: a change of mode, HOLD off, Auto →
+// voltage and DC/AC — exactly the three uses the owner chose, one order at a time, each confirmed) and say what was
+// done in one line; when a key cannot be pressed or fails, the step waits for the user as in 3.0, saying why in plain
+// words. A key is tried once per step: a failure is never retried in a loop. The user's leave is a function, asked
+// when a step would use keys and again before every key (turning the setting off in the middle of a run stops the
+// keys at once); without it, no key at all.
+//
 // It runs against a BackendBanco (tipos.ts): backend-real.ts binds it to fnirsiReal and brymenReal, and
 // backend-simulado.ts gives the tests a bench whose answers are known. Pure TypeScript: runs in Node.
 
@@ -24,6 +33,8 @@ import { muestrasDeOnda, nombreTabla, ondaConVariable } from './tablas.ts';
 import { textoModo } from '../fnirsi-real/protocolo.ts';
 import { brymenEnFuncion, DEL_OSCILOSCOPIO, mediana, valorBrymen, valorFnirsiMultimetro, valorFnirsiTraza, type Valor } from './lecturas.ts';
 import { NOMBRE_INSTRUMENTO, planificar, tablaDeOnda, unidadDe, valoresBarrido } from './plan.ts';
+import { llevarConTeclas, textoSinTeclas, type EnlaceTeclas, type LimitesTeclas, type ResultadoTeclas } from '../fnirsi-real/ordenes-tecla.ts';
+import { NOMBRE_TECLA, type Objetivo } from '../fnirsi-real/teclas.ts';
 import type {
   BackendBanco,
   EleccionInstrumentos,
@@ -55,6 +66,13 @@ export interface OpcionesEjecutor {
   limiteMedida?: number;
   /** Most seconds a step waits for the instrument to be there and right before giving up (default: none, the user cancels). */
   limiteEspera?: number;
+  /**
+   * 3.1: whether the user lets the app press the FNIRSI's keys NOW (eleccion.svelte.ts teclasPermitidas): asked before
+   * a step uses them and before every key. Absent, or an error: no keys (they are only pressed with an image that has them).
+   */
+  permitirTeclas?: () => boolean;
+  /** 3.1: the key procedure's bounds (the tests shorten them). */
+  limitesTeclas?: Partial<LimitesTeclas>;
 }
 
 class Cancelado extends Error {
@@ -79,6 +97,7 @@ export const SALIDA_DETENIDA =
   'La salida del generador del FNIRSI está detenida: el enlace solo ha guardado la frecuencia y no suena nada (lo dice su respuesta).';
 
 const NOMBRE_MODO = { generador: 'el generador de señales', multimetro: 'el multímetro', osciloscopio: 'el osciloscopio' } as const;
+const MODO_TECLA = { multimetro: 1, osciloscopio: 2, generador: 3 } as const;
 const UNIDAD_CALCULO = { cociente: '', cociente_pct: '%', diferencia_pct: '%', db: 'dB' } as const;
 
 export class EjecutorReceta {
@@ -285,12 +304,67 @@ export class EjecutorReceta {
     while (this.o.backend.ahora() < hasta) await this.esperar(Math.min(this.periodo, hasta - this.o.backend.ahora()));
   }
 
+  // ---------------------------------------------------------------- the FNIRSI's keys (3.1)
+
+  /** The user's leave, now (no function, or one that fails: no). */
+  private teclasPermitidas(): boolean {
+    try {
+      return this.o.permitirTeclas?.() === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The FNIRSI's key orders, when its image has them and the user lets the app use them; null otherwise. */
+  private enlaceTeclas(): EnlaceTeclas | null {
+    if (!this.teclasPermitidas()) return null;
+    const f = this.o.backend.fnirsi();
+    if (!f || !f.conectado || !f.ordenesTecla) return null;
+    return this.o.backend.teclas?.() ?? null;
+  }
+
+  /**
+   * Tries to reach `objetivos` with keys: null when no key could be tried (no image with them, not allowed), else the
+   * procedure's result. What was done goes to the progress (one line) and to the run's notes.
+   */
+  private async conTeclas(objetivos: Objetivo[], haciendo: string): Promise<ResultadoTeclas | null> {
+    const e = this.enlaceTeclas();
+    if (!e) return null;
+    this.avisar({ texto: haciendo, aviso: '' });
+    const r = await llevarConTeclas(e, objetivos, {
+      cancelado: () => this.cancelado,
+      permitido: () => this.teclasPermitidas(),
+      ...(this.o.limitesTeclas ? { limites: this.o.limitesTeclas } : {}),
+    });
+    this.comprobar();
+    if (r.pulsadas.length) {
+      const nota = `Órdenes de tecla enviadas al FNIRSI: ${r.pulsadas.map((c) => NOMBRE_TECLA[c]).join(', ')}.`;
+      if (!this.avisos.includes(nota)) this.avisos.push(nota);
+    }
+    if (r.ok && r.hecho) this.avisar({ texto: r.hecho, aviso: '' });
+    if (!r.ok && r.enlacePerdido) {
+      const nota = 'Se perdió la conexión con el FNIRSI tras una orden de tecla y no volvió a tiempo: la aplicación dejó de pulsar teclas y se lo pidió a mano.';
+      if (!this.avisos.includes(nota)) this.avisos.push(nota);
+    }
+    return r;
+  }
+
   // ---------------------------------------------------------------- the FNIRSI
 
   private async modo(modo: 'generador' | 'multimetro' | 'osciloscopio'): Promise<void> {
     const b = this.o.backend;
+    // (3.1: with the key orders the app changes the mode itself; the user is asked only when it cannot)
+    const f0 = b.fnirsi();
+    const r = f0?.conectado && f0.modo !== modo ? await this.conTeclas([{ tipo: 'modo', modo: MODO_TECLA[modo] }], `Poniendo el FNIRSI en ${NOMBRE_MODO[modo]} con una orden de tecla…`) : null;
+    if (r?.ok) {
+      if (b.fnirsi()?.modo === modo) {
+        if (r.hecho) this.avisar({ texto: r.hecho, aviso: '' });
+        return;
+      }
+    }
+    const porque = r && !r.ok ? `${textoSinTeclas(r.motivo)} ` : '';
     b.pedir?.({ instrumento: 'fnirsi', modo });
-    const texto = `Ponga el FNIRSI en ${NOMBRE_MODO[modo]}.`;
+    const texto = `${porque}Ponga el FNIRSI en ${NOMBRE_MODO[modo]}.`;
     await this.hasta(texto, () => {
       const f = b.fnirsi();
       if (!f || !f.conectado) return 'Conecte el FNIRSI (en «Banco» o en la tarjeta de sus aparatos).';
@@ -409,12 +483,31 @@ export class EjecutorReceta {
     return { hora: f.horaLectura, v: valorFnirsiMultimetro(f.lectura, p.magnitud) };
   }
 
+  /**
+   * 3.1: what the keys may do for a step «medir» of the FNIRSI's multimeter: the multimeter itself, HOLD off and, for
+   * a voltage, the voltage entry with DC or AC (never another entry: the owner's choice). Null: no keys for this step.
+   */
+  private objetivosMedir(p: PasoMedir): Objetivo[] | null {
+    if (p.instrumento === 'brymen') return null;
+    const f = this.o.backend.fnirsi();
+    if (DEL_OSCILOSCOPIO.includes(p.magnitud) || (p.magnitud === 'Hz' && f?.modo === 'osciloscopio')) return null;
+    const o: Objetivo[] = [{ tipo: 'modo', modo: 1 }, { tipo: 'sin-hold' }];
+    if (p.magnitud === 'V DC') o.push({ tipo: 'tension', funcion: 1 });
+    else if (p.magnitud === 'V AC' || p.magnitud === 'Hz') o.push({ tipo: 'tension', funcion: 2 });
+    return o;
+  }
+
   private async medir(p: PasoMedir, c: Contexto): Promise<void> {
     const b = this.o.backend;
     const unidad = unidadDe(p.magnitud);
     const quien = p.instrumento === 'brymen' ? 'el Brymen' : 'el FNIRSI';
     const texto = `Midiendo «${p.magnitud}» con ${quien}: ${p.lecturas} ${p.lecturas === 1 ? 'lectura estable' : 'lecturas estables'}…`;
-    this.avisar({ texto, aviso: '' });
+    // (3.1: once per step, before the first reading; a failure leaves the manual instruction, with why)
+    const objetivos = this.objetivosMedir(p);
+    const r = objetivos && this.leer(p).v.aviso ? await this.conTeclas(objetivos, `Preparando el multímetro del FNIRSI para «${p.magnitud}» con órdenes de tecla…`) : null;
+    // (with the PRM reference on, the reading's own words say it: «Quite la referencia de PRM…»)
+    const sinTeclas = r && !r.ok && !b.fnirsi()?.lectura?.prm ? textoSinTeclas(r.motivo) : '';
+    this.avisar({ texto: r?.ok && r.hecho ? `${r.hecho} ${texto}` : texto, aviso: '' });
     const limite = (this.o.limiteMedida ?? 20 + 2 * p.lecturas) * 1000;
     // (only readings that arrive after the step began: what the meters showed before belongs to another state)
     let ultima = this.leer(p).hora;
@@ -430,7 +523,9 @@ export class EjecutorReceta {
       if (v.aviso) {
         // (a stop or a change of state empties the window: the readings must settle again)
         if (valores.length) valores.length = escalas.length = 0;
-        if (this.progreso.aviso !== v.aviso) this.avisar({ aviso: v.aviso });
+        // (3.1: the safety guard's «Alto» is said alone; any other wait says first why the keys did not do it)
+        const aviso = sinTeclas && !v.aviso.startsWith('Alto') ? `${sinTeclas} ${v.aviso}` : v.aviso;
+        if (this.progreso.aviso !== aviso) this.avisar({ aviso });
       } else if (hora > ultima) {
         ultima = hora;
         if (this.progreso.aviso) this.avisar({ aviso: '' });
@@ -553,4 +648,4 @@ export function ejecutarReceta(figura: Pick<FiguraMedida, 'receta' | 'requiere' 
   return { ejecutor, resultado: ejecutor.ejecutar() };
 }
 
-export { NOMBRE_INSTRUMENTO };
+export { NOMBRE_INSTRUMENTO, textoSinTeclas };

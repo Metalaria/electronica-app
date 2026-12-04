@@ -5,6 +5,11 @@
 //
 // One item. Merging two devices' copies loses nothing: every change of both is kept (the last 50, each with its time)
 // and the choice in force is the newest change. Pure: runs in Node.
+//
+// 3.1 (owner, 4-dic-2026): the same item also keeps whether the app may press the FNIRSI's keys («Dejar que la
+// aplicación pulse teclas del FNIRSI», lib/fnirsi-real/teclas.ts), an optional field `teclas` with its own time: absent
+// means yes (the default whenever the FNIRSI's image has the key orders); two copies keep the newest. Additive: a 3.0
+// app reads the item as before and ignores the field.
 
 import type { EleccionInstrumentos } from './tipos.ts';
 
@@ -34,9 +39,18 @@ export interface CambioEleccion {
   t: number;
 }
 
+/** 3.1: the user's word on the FNIRSI's key orders, and when he said it. */
+export interface PreferenciaTeclas {
+  permitir: boolean;
+  /** When (ms). */
+  t: number;
+}
+
 export interface EstadoEleccion {
   /** The choice in force (the newest change). */
   aparatos: Aparatos;
+  /** 3.1: whether the app may press the FNIRSI's keys (absent: yes). */
+  teclas?: PreferenciaTeclas;
   /** The user has chosen at least once (false: the default, both). */
   elegido: boolean;
   cambios: CambioEleccion[];
@@ -63,8 +77,30 @@ export function eleccionValida(v: unknown): v is EstadoEleccion {
     typeof x.elegido === 'boolean' &&
     Array.isArray(x.cambios) &&
     x.cambios.every((c) => !!c && typeof c === 'object' && esAparatos((c as CambioEleccion).aparatos) && esTiempo((c as CambioEleccion).t)) &&
-    esTiempo(x.t)
+    esTiempo(x.t) &&
+    (x.teclas === undefined || preferenciaValida(x.teclas))
   );
+}
+
+function preferenciaValida(v: unknown): v is PreferenciaTeclas {
+  return !!v && typeof v === 'object' && !Array.isArray(v) && typeof (v as PreferenciaTeclas).permitir === 'boolean' && esTiempo((v as PreferenciaTeclas).t);
+}
+
+/** 3.1: the newer of two words on the keys (on equal times, «no»: the same on every device, and the cautious one). */
+function teclasMasNuevas(a: PreferenciaTeclas | undefined, b: PreferenciaTeclas | undefined): PreferenciaTeclas | undefined {
+  if (!a || !b) return a ?? b;
+  if (a.t !== b.t) return a.t > b.t ? a : b;
+  return a.permitir ? b : a;
+}
+
+/** 3.1: a new state with the user's word on the FNIRSI's keys (`t`: now). The instruments chosen are left alone. */
+export function permitirTeclas(e: EstadoEleccion, permitir: boolean, t: number): EstadoEleccion {
+  return { ...e, teclas: { permitir, t }, t: Math.max(t, e.t) };
+}
+
+/** 3.1: whether the app may press the FNIRSI's keys (yes unless the user said no). */
+export function teclasPermitidasEn(e: EstadoEleccion): boolean {
+  return e.teclas?.permitir ?? true;
 }
 
 const orden = (a: CambioEleccion, b: CambioEleccion) => a.t - b.t || (a.aparatos < b.aparatos ? -1 : a.aparatos > b.aparatos ? 1 : 0);
@@ -72,7 +108,7 @@ const orden = (a: CambioEleccion, b: CambioEleccion) => a.t - b.t || (a.aparatos
 /** A new state with the user's choice (`t`: now). */
 export function elegir(e: EstadoEleccion, aparatos: Aparatos, t: number): EstadoEleccion {
   const cambios = [...e.cambios, { aparatos, t }].sort(orden).slice(-MAXIMO_CAMBIOS);
-  return { aparatos, elegido: true, cambios, t: Math.max(t, e.t) };
+  return { aparatos, elegido: true, cambios, t: Math.max(t, e.t), ...(e.teclas ? { teclas: e.teclas } : {}) };
 }
 
 /**
@@ -90,11 +126,13 @@ export function unirEleccion(a: EstadoEleccion, b: EstadoEleccion): EstadoElecci
   }
   const guardados = cambios.slice(-MAXIMO_CAMBIOS);
   const ultimo = guardados[guardados.length - 1];
+  const teclas = teclasMasNuevas(a.teclas, b.teclas);
   return {
     aparatos: ultimo ? ultimo.aparatos : 'ambos',
     elegido: a.elegido || b.elegido,
     cambios: guardados,
     t: Math.max(a.t, b.t),
+    ...(teclas ? { teclas: { permitir: teclas.permitir, t: teclas.t } } : {}),
   };
 }
 

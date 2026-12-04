@@ -47,6 +47,16 @@
 //     only stored). Status 2 out of range. A link says it has it with bit 3 (0x08) of its capabilities. The timer
 //     makes 240 MHz / ((divider + 1) × (period + 1)) updates a second, one per sample of the 100 of the table, so
 //     the frequency played is that over 100 and is not always the one asked for (frecuenciaReal).
+//
+// 3.1 (owner, 4-dic-2026; link patch 9 built with `--key-orders`, checked on his unit that day; the owner's note
+// NOTA_PARCHE9.md is the only source): order 0x06 «KEY» stores ONE key order that FNIRSI's own key scan (every 10 ms)
+// sends when no physical key was pressed for 300 ms; the factory handler of that key does the rest. Request: [1]
+// sequence, [2] key code (0 = ask how the last order went), [3] 0, [4…7] 0x3159454B little-endian («KEY1»; any other
+// value: status 2 and nothing stored). Response 0x86, status 0, 16 bytes from [8] (teclas.ts respuestaTecla). A link
+// says it has it with bit 7 (0x80) of its capabilities byte; bits 5 (0x20) and 6 (0x40) say the image changes two
+// screens (the generator shows the frequency that plays; the V~ screen marks the frequency it does not have or the
+// one above 1 kHz) and change nothing of the protocol: they are only shown. What the app sends with it, and the
+// rules it keeps, are in teclas.ts (the only place that builds a KEY request).
 
 export const VID_ENLACE = 0x1209;
 export const PID_ENLACE = 0x0001;
@@ -72,6 +82,20 @@ export const FLUJO_ESTADO = 0x04;
 export const FLUJO_MANTENER = 0x08;
 /** The first patch whose hold also covers a panel or the menu of the oscilloscope (mode 9). */
 export const PARCHE_MANTIENE_PANELES = 8;
+/** 3.1: the key order (link patch 9 with `--key-orders`; capabilities bit 7). */
+export const ORDEN_TECLA = 0x06;
+/** 3.1: the KEY request's [4…7], little-endian (the bytes 4B 45 59 31, «KEY1»). */
+export const FIRMA_TECLA = 0x3159454b;
+/**
+ * 3.1 (owner, 4-dic-2026): the only key codes the app may ever put in a KEY request — 0 (ask the state of the last
+ * order), 4 MOVE (DC/AC inside the voltage entry), 14 right (Auto → voltage), 15 the blue key (HOLD off), 17, 18 and
+ * 19 (to the multimeter, the oscilloscope, the generator). The three filters let nothing else through.
+ */
+export const TECLAS_PERMITIDAS: readonly number[] = [0, 4, 14, 15, 17, 18, 19];
+/** 3.1: the capabilities bits of the identification's byte 44. */
+export const CAPACIDAD_ORDENES_TECLA = 0x80;
+export const CAPACIDAD_PANTALLA_BIT5 = 0x20;
+export const CAPACIDAD_PANTALLA_BIT6 = 0x40;
 
 export const EVT_MULTIMETRO = 0x90;
 export const EVT_OSC_CABECERA = 0xa0;
@@ -152,6 +176,12 @@ export interface InfoEnlace {
   frecuenciaUsb: boolean;
   /** 2.5: the link takes bit 3 of the subscription mask to stay on the bus (patch 7 on: capabilities bit 4). */
   mantenerEnlace: boolean;
+  /** 3.1: the capabilities byte as it is ([44]; 0 in a short identification). */
+  capacidades: number;
+  /** 3.1: the image has the key order 0x06 (patch 9 built with `--key-orders`: capabilities bit 7). */
+  ordenesTecla: boolean;
+  /** 3.1: bits 5 and 6 of the capabilities: the image changes two screens (shown only; nothing depends on them). */
+  pantallasImagen: [boolean, boolean];
 }
 
 export function u32(p: ArrayLike<number>, i: number): number {
@@ -264,6 +294,9 @@ export function leerInfo(informe: ArrayLike<number>): InfoEnlace | null {
     modoNumero: informe[18] ?? 0,
     frecuenciaUsb: largo >= 37 && ((informe[44] ?? 0) & 0x08) !== 0,
     mantenerEnlace: largo >= 37 && ((informe[44] ?? 0) & 0x10) !== 0,
+    capacidades: largo >= 37 ? (informe[44] ?? 0) : 0,
+    ordenesTecla: largo >= 37 && ((informe[44] ?? 0) & CAPACIDAD_ORDENES_TECLA) !== 0,
+    pantallasImagen: [largo >= 37 && ((informe[44] ?? 0) & CAPACIDAD_PANTALLA_BIT5) !== 0, largo >= 37 && ((informe[44] ?? 0) & CAPACIDAD_PANTALLA_BIT6) !== 0],
   };
 }
 
@@ -331,18 +364,33 @@ export function hex(p: ArrayLike<number>): string {
 
 /** The sentence the installed app's plugin refuses any other request with (src-tauri/plugins/fnirsi, the same text). */
 export const RECHAZO_NATIVO =
-  'La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, y la lectura de su tabla.';
+  'La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, la lectura de su tabla, y las órdenes de tecla de cambio de modo, de tensión del multímetro y de quitar HOLD.';
+
+/**
+ * 3.1: whether `informe` is a KEY request the three filters let through: [0] 0x06, [2] one of TECLAS_PERMITIDAS, [3]
+ * 0, [4…7] the bytes 4B 45 59 31, and every byte after [7] zero ([1], the sequence, is free). Nothing else of order
+ * 0x06 passes.
+ */
+export function teclaEnElFiltro(informe: ArrayLike<number>): boolean {
+  if (informe[0] !== ORDEN_TECLA || informe.length < 8) return false;
+  if (!TECLAS_PERMITIDAS.includes(informe[2] ?? -1) || informe[3] !== 0) return false;
+  if (informe[4] !== 0x4b || informe[5] !== 0x45 || informe[6] !== 0x59 || informe[7] !== 0x31) return false;
+  for (let k = 8; k < informe.length; k++) if (informe[k] !== 0) return false;
+  return true;
+}
 
 /**
  * The filter of the installed app's USB plugin (src-tauri/plugins/fnirsi/src/lib.rs `permitida`, and the same in
  * its Android class), mirrored for the fake link of the tests: identification and subscription; the custom wave
  * (1 to 28 samples, position + samples ≤ 100); a read only inside the wave table (1 to 56 bytes, from 0x20000F5A to
- * 0x20000F5A + 200); 2.5 (owner, 3-dic): the generator's frequency, order 0x05 with 1 to 50000 Hz at [4…7].
+ * 0x20000F5A + 200); 2.5 (owner, 3-dic): the generator's frequency, order 0x05 with 1 to 50000 Hz at [4…7]; 3.1
+ * (owner, 4-dic): the key order 0x06 only as teclaEnElFiltro says.
  */
 export function permitidaEnLaAplicacion(informe: ArrayLike<number>): boolean {
   const orden = informe[0];
   if (orden === ORDEN_INFO || orden === ORDEN_SUSCRIBIR) return true;
   if (informe.length < 8) return false;
+  if (orden === ORDEN_TECLA) return teclaEnElFiltro(informe);
   const n = informe[2] ?? 0;
   const x = u32(informe, 4);
   if (orden === ORDEN_ONDA) return n >= 1 && n <= 28 && x + n <= 100;

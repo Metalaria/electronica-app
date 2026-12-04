@@ -8,7 +8,10 @@
 //!     subscription (0x03) requests are let through, and, since 2.1 (the owner's decision of 2026-11-25, link patch 4),
 //!     the generator's custom wave (0x04: at most 28 samples inside its 100-position table) and a memory read (0x02)
 //!     only inside that table (200 bytes from 0x20000F5A), to check a wave that was sent; since 2.5 (the owner's
-//!     decision of 2026-12-03, link patch 7) the generator's frequency (0x05: 1 to 50000 Hz). Anything else is refused;
+//!     decision of 2026-12-03, link patch 7) the generator's frequency (0x05: 1 to 50000 Hz); since 3.1 (the owner's
+//!     decision of 2026-12-04, link patch 9) the key order 0x06 with one of seven codes only (0 ask, 4 MOVE, 14 right,
+//!     15 blue key, 17/18/19 to multimeter/oscilloscope/generator), [3] 0, [4..8] «KEY1» and every later byte 0; when
+//!     the app may use each code is decided in web/src/lib/fnirsi-real/teclas.ts. Anything else is refused;
 //!   - `leer { espera, maximo }`: the reports received since the last call, one after another (64 bytes each, at
 //!     most `maximo` of them), waiting at most `espera` ms for the first one; `perdidos` counts the reports dropped
 //!     because the page did not ask in time;
@@ -48,6 +51,11 @@ pub const ORDEN_LEER: u8 = 0x02;
 pub const ORDEN_SUSCRIBIR: u8 = 0x03;
 pub const ORDEN_ONDA: u8 = 0x04;
 pub const ORDEN_FRECUENCIA: u8 = 0x05;
+/// 3.1: the key order (link patch 9 with `--key-orders`), its [4..8] («KEY1», 0x3159454B little-endian) and the only
+/// key codes that may go in its [2].
+pub const ORDEN_TECLA: u8 = 0x06;
+pub const FIRMA_TECLA: [u8; 4] = [0x4B, 0x45, 0x59, 0x31];
+pub const TECLAS_PERMITIDAS: [u8; 7] = [0, 4, 14, 15, 17, 18, 19];
 /// The frequencies the generator takes, in whole hertz (the link refuses any other with status 2).
 pub const FRECUENCIA_MINIMA: u32 = 1;
 pub const FRECUENCIA_MAXIMA: u32 = 50_000;
@@ -61,7 +69,7 @@ pub const LARGO_TABLA_ONDA: u32 = 200;
 /// 3.0: `pantalla` outside Android (the page uses the Screen Wake Lock API there).
 pub const PANTALLA_SOLO_ANDROID: &str = "Solo la aplicación de Android mantiene la pantalla encendida con su propia orden.";
 /// What the page is told when a request is refused.
-pub const RECHAZO: &str = "La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, y la lectura de su tabla.";
+pub const RECHAZO: &str = "La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, la lectura de su tabla, y las órdenes de tecla de cambio de modo, de tensión del multímetro y de quitar HOLD.";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Dispositivo {
@@ -104,7 +112,8 @@ fn u32_en(bytes: &[u8]) -> Option<u32> {
 ///   - 0x04 custom wave: [2] samples from 1 to 28, position + samples ≤ 100;
 ///   - 0x02 read, only of the wave table: [2] bytes from 1 to 56, address ≥ 0x20000F5A, address + bytes ≤ 0x20000F5A
 ///     + 200;
-///   - 0x05 the generator's frequency (2.5): [4..8] the hertz, 1 to 50000.
+///   - 0x05 the generator's frequency (2.5): [4..8] the hertz, 1 to 50000;
+///   - 0x06 a key order (3.1): [2] one of TECLAS_PERMITIDAS, [3] 0, [4..8] «KEY1», every byte after [7] zero.
 /// Checked arithmetic: an address near 2³² cannot wrap into the window.
 pub fn permitida(bytes: &[u8]) -> bool {
     let Some(&orden) = bytes.first() else { return false };
@@ -132,8 +141,17 @@ pub fn permitida(bytes: &[u8]) -> bool {
             let Some(hz) = u32_en(bytes) else { return false };
             (FRECUENCIA_MINIMA..=FRECUENCIA_MAXIMA).contains(&hz)
         }
+        ORDEN_TECLA => tecla_permitida(bytes),
         _ => false,
     }
+}
+
+/// 3.1: a key order the page may send (see `permitida`). The sequence ([1]) is free; nothing else is.
+fn tecla_permitida(bytes: &[u8]) -> bool {
+    if bytes.len() < 8 {
+        return false;
+    }
+    TECLAS_PERMITIDAS.contains(&bytes[2]) && bytes[3] == 0 && bytes[4..8] == FIRMA_TECLA && bytes[8..].iter().all(|&b| b == 0)
 }
 
 /// «2C53T stock-link» and nothing else (the ids alone are the shared test ids).
@@ -356,16 +374,82 @@ mod pruebas {
         assert_eq!(informe_de(&[ORDEN_FRECUENCIA]).unwrap_err(), RECHAZO);
     }
 
+    /// A key order as the page builds it (web/src/lib/fnirsi-real/teclas.ts peticionTecla), 64 bytes.
+    fn tecla(secuencia: u8, codigo: u8) -> Vec<u8> {
+        let mut v = vec![0u8; INFORME];
+        v[0] = ORDEN_TECLA;
+        v[1] = secuencia;
+        v[2] = codigo;
+        v[4..8].copy_from_slice(&FIRMA_TECLA);
+        v
+    }
+
+    #[test]
+    fn la_tecla_pasa_solo_con_los_siete_codigos() {
+        // the seven codes, with any sequence, keep their bytes as sent
+        for codigo in TECLAS_PERMITIDAS {
+            for secuencia in [0u8, 1, 0x7f, 0xff] {
+                let v = tecla(secuencia, codigo);
+                assert_eq!(&informe_de(&v).unwrap()[..], &v[..], "código {codigo}");
+                // the head alone (8 bytes) is padded with zeros and passes too
+                assert!(informe_de(&v[..8]).is_ok(), "código {codigo} en 8 bytes");
+            }
+        }
+        // every other code is refused (13 left, 2 AUTO, 7 and 20 PRM, 9 and 21 SAVE, 16 AUTO held, 22 MENU held, 23 blue held…)
+        for codigo in 0u8..=255 {
+            if TECLAS_PERMITIDAS.contains(&codigo) {
+                continue;
+            }
+            assert_eq!(informe_de(&tecla(1, codigo)).unwrap_err(), RECHAZO, "código {codigo}");
+        }
+    }
+
+    #[test]
+    fn la_tecla_no_pasa_con_otra_firma_ni_con_bytes_de_mas() {
+        // [3] must be 0
+        for x in 1u8..=255 {
+            let mut v = tecla(1, 14);
+            v[3] = x;
+            assert!(informe_de(&v).is_err());
+        }
+        // each byte of the signature, changed, and the signature's bytes in the other order
+        for k in 4..8 {
+            let mut v = tecla(1, 4);
+            v[k] ^= 0x01;
+            assert!(informe_de(&v).is_err(), "firma, byte {k}");
+        }
+        let mut v = tecla(1, 4);
+        v[4..8].copy_from_slice(&[0x31, 0x59, 0x45, 0x4B]);
+        assert!(informe_de(&v).is_err());
+        // any byte after [7] that is not zero
+        for k in 8..INFORME {
+            let mut v = tecla(1, 15);
+            v[k] = 1;
+            assert!(informe_de(&v).is_err(), "byte {k}");
+        }
+        // too short to carry its signature
+        for largo in 1..8 {
+            assert!(informe_de(&tecla(1, 0)[..largo]).is_err(), "{largo} bytes");
+        }
+        // the frequency's or the read's arguments do not make a key order pass
+        assert!(informe_de(&peticion(ORDEN_TECLA, 0, 400)).is_err());
+        assert!(informe_de(&peticion(ORDEN_TECLA, 14, DIR_TABLA_ONDA)).is_err());
+    }
+
     #[test]
     fn ninguna_otra_orden_pasa() {
         for orden in 0u8..=255 {
-            if matches!(orden, ORDEN_INFO | ORDEN_SUSCRIBIR | ORDEN_ONDA | ORDEN_LEER | ORDEN_FRECUENCIA) {
+            if matches!(orden, ORDEN_INFO | ORDEN_SUSCRIBIR | ORDEN_ONDA | ORDEN_LEER | ORDEN_FRECUENCIA | ORDEN_TECLA) {
                 continue;
             }
             // even with arguments that a wave or a read would accept
             assert!(informe_de(&peticion(orden, 1, 0)).is_err(), "orden {orden:#04x}");
             assert!(informe_de(&peticion(orden, 1, DIR_TABLA_ONDA)).is_err(), "orden {orden:#04x}");
             assert_eq!(informe_de(&[orden]).unwrap_err(), RECHAZO);
+            // nor with a key order's signature and code
+            let mut v = tecla(1, 14);
+            v[0] = orden;
+            assert!(informe_de(&v).is_err(), "orden {orden:#04x} con firma de tecla");
         }
     }
 

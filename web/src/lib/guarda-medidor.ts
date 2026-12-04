@@ -25,13 +25,18 @@ export function posicionBrymen(l: LecturaReal | null): MagnitudPosicion {
   return u === 'V' ? 'tension' : u === 'A' ? 'corriente' : 'otra';
 }
 
-/** The FNIRSI multimeter's position by its function (in Auto, by what its display shows). */
+/**
+ * The FNIRSI multimeter's position by its function (in Auto, by what its display shows). 3.1: with the PRM reference
+ * on, the display is relative (owner's note of 4-dic-2026, §7: it went to mV, unit code 1 → 0), so in Auto it says
+ * nothing of the position: 'otra', and the readers say «Quite la referencia de PRM…» first. A function from the state
+ * (the selector) still counts: PRM does not change it.
+ */
 export function posicionFnirsi(l: LecturaFnirsi | null): MagnitudPosicion {
   if (!l) return 'otra';
   const f = l.funcion;
   if (f === 'madc' || f === 'maac' || f === 'adc' || f === 'aac') return 'corriente';
   if (f === 'vdc' || f === 'vac') return 'tension';
-  if (f === 'auto') return l.pantalla.unidad === 'A' ? 'corriente' : l.pantalla.unidad === 'V' ? 'tension' : 'otra';
+  if (f === 'auto') return l.prm ? 'otra' : l.pantalla.unidad === 'A' ? 'corriente' : l.pantalla.unidad === 'V' ? 'tension' : 'otra';
   return 'otra';
 }
 

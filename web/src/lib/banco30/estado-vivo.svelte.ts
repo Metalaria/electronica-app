@@ -3,7 +3,7 @@
 // (FranjaBanco.svelte) and the bench chip of the header (ChipBanco.svelte) read the same thing. It opens nothing.
 import { brymenReal } from '../brymen-real/conexion.svelte';
 import { fnirsiReal } from '../fnirsi-real/conexion.svelte';
-import { eleccionActual, estadoEleccion } from './eleccion.svelte';
+import { eleccionActual, estadoEleccion, teclasPermitidas } from './eleccion.svelte';
 import { estadoBrymen, estadoFnirsi, type TarjetaEstado } from './estado';
 
 /** The FNIRSI's card and the Brymen's, at time `ahora` (ms), for the user's choice of instruments. */
@@ -27,6 +27,7 @@ export function tarjetasBanco(ahora: number): TarjetaEstado[] {
         generador: fn.generador,
         frecuenciaFijada: fn.frecuenciaFijada,
         enMarcha: fn.enMarcha,
+        teclasPermitidas: teclasPermitidas(),
       },
       eleccion.fnirsi,
     ),

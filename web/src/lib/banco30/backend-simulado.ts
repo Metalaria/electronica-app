@@ -9,12 +9,25 @@
 //
 // The circuit between the generator and the meters is `respuesta(f)` (gain of the AC part; `continua` that of the DC
 // part). Nothing here is a fact about the real instruments beyond what the modules it uses already say.
+//
+// 3.1: with `teclas` the FNIRSI's image has the key orders (bit 7): the KEY order is answered by the same simulated
+// image as the fake link's (lib/fnirsi-real/teclas-simuladas.ts), every request is built by teclas.ts and checked
+// against the app's filter (protocolo.ts permitidaEnLaAplicacion) and kept for the tests, and a change of mode by a
+// key makes the FNIRSI leave the bench for `reenumeracionMs` of the virtual clock (as a lost and regained link). Its
+// multimeter has a menu entry, HOLD and the PRM reference the keys and the tests act on. The safety review of 3.1 added
+// what the real link may do and the first simulator could not: a change of mode by a key that keeps the bus (the
+// link held; not checked on the unit), frames that show the instrument late (`retrasoTramas`), and the image's key
+// scan running with the virtual clock (every 10 ms), not only when the app asks.
 
 import { BM_FUNCIONES, FN_FUNCIONES, autoRango, mostrar, type Funcion } from '../../componentes/instrumentos/motor/dmm.ts';
 import { construirPaquete, decodificar, type LecturaReal, type PantallaReal } from '../brymen-real/protocolo.ts';
 import type { FuncionFnirsi, LecturaFnirsi } from '../fnirsi-real/multimetro.ts';
 import { leerAjustes, type Traza } from '../fnirsi-real/osciloscopio.ts';
-import { frecuenciaReal, modoDe, type FrecuenciaFijada } from '../fnirsi-real/protocolo.ts';
+import { frecuenciaReal, modoDe, permitidaEnLaAplicacion, type FrecuenciaFijada } from '../fnirsi-real/protocolo.ts';
+import { TEXTO_PRM } from '../fnirsi-real/multimetro.ts';
+import { TECLA_OCUPADA, TECLA_RECHAZADA, errorTecla, peticionTecla, respuestaTecla, type CodigoTecla, type EstadoTeclas } from '../fnirsi-real/teclas.ts';
+import { FirmwareTeclas, type OpcionesTeclasSimuladas } from '../fnirsi-real/teclas-simuladas.ts';
+import type { EnlaceTeclas } from '../fnirsi-real/ordenes-tecla.ts';
 import { FONDO_ONDA, PUNTOS_ONDA, guardadas } from '../fnirsi-real/ondas.ts';
 import type { BackendBanco, EstadoBrymenBanco, EstadoFnirsiBanco, FuncionBrymen, IdentidadBanco, ModoPedido } from './tipos.ts';
 
@@ -45,6 +58,24 @@ export interface OpcionesSimulado {
   asentar?: number;
   /** The generator's output on (default true); off, FREQ only stores the number (its answer's byte 13 = 0). */
   salidaGenerador?: boolean;
+  /** 3.1: the FNIRSI's image has the key orders (capabilities bit 7; patch 9 with `--key-orders`). Default false. */
+  teclas?: boolean;
+  /** 3.1: the simulated image's conditions (a key held, busy, the looks). */
+  condicionesTeclas?: OpcionesTeclasSimuladas;
+  /** 3.1: the multimeter's menu entry at the start (default: the entry of `funcionFnirsi`), HOLD and PRM reference. */
+  entradaFnirsi?: number;
+  holdFnirsi?: boolean;
+  prmFnirsi?: boolean;
+  /** 3.1: ms of the virtual clock the FNIRSI is off the bench after a change of mode by a key (default 1200; -1: never back). */
+  reenumeracionMs?: number;
+  /** 3.1: with the link held (patch 7 on) a change of mode by a key keeps the bus (not checked on the unit; default false). */
+  teclasMantienenBus?: boolean;
+  /**
+   * 3.1: the state the keys are decided from (mode byte, multimeter's frame) shows the instrument as it was this many
+   * ms before the frame's time (0: at the frame's own time, as a real frame). Absent: the live state with the time of
+   * the last frame (the first simulator's way).
+   */
+  retrasoTramas?: number;
 }
 
 /** The simulated generator's line (V per stored count, offset): the simulator's own, not a measurement. */
@@ -62,13 +93,24 @@ const BRYMEN_DMM: Record<FuncionBrymen, string> = {
   '°C': 'temp',
 };
 
+// (3.1: the entries as multimetro.ts has them, [24+5]: 0 Auto, 1 voltage (DC and AC), 2 continuity and diode, 3
+// resistance, 4 capacitance, 5 temperature, 6 small current, 7 large current; 3.0 had AC V in entry 2 and the
+// currents in 7 and 8, which nothing read until the keys did)
 const MENU_FNIRSI: Partial<Record<FuncionFnirsi, { entrada: number; funcion: number }>> = {
   vdc: { entrada: 1, funcion: 1 },
-  vac: { entrada: 2, funcion: 2 },
+  vac: { entrada: 1, funcion: 2 },
+  continuidad: { entrada: 2, funcion: 3 },
+  diodo: { entrada: 2, funcion: 4 },
   ohm: { entrada: 3, funcion: 5 },
-  madc: { entrada: 7, funcion: 8 },
-  maac: { entrada: 8, funcion: 9 },
+  capacidad: { entrada: 4, funcion: 6 },
+  temperatura: { entrada: 5, funcion: 7 },
+  madc: { entrada: 6, funcion: 8 },
+  maac: { entrada: 6, funcion: 9 },
+  adc: { entrada: 7, funcion: 10 },
+  aac: { entrada: 7, funcion: 11 },
 };
+/** 3.1: the function of the state's number ([24+6]). */
+const FUNCION_DE_NUMERO: Record<number, FuncionFnirsi> = { 1: 'vdc', 2: 'vac', 3: 'continuidad', 4: 'diodo', 5: 'ohm', 6: 'capacidad', 7: 'temperatura', 8: 'madc', 9: 'maac', 10: 'adc', 11: 'aac' };
 
 /** A deterministic number in [−1, 1] for a key (no Math.random: the tests repeat). */
 function azar(n: number): number {
@@ -103,6 +145,18 @@ export class BancoSimulado implements BackendBanco {
   frecuencias: number[] = [];
   ondas: number[][] = [];
   pedidos: string[] = [];
+  /** 3.1: the multimeter's menu entry, HOLD and PRM reference (the keys and the tests change them). */
+  entradaFnirsi: number;
+  holdFnirsi: boolean;
+  prmFnirsi: boolean;
+  /** 3.1: every KEY request sent (64 bytes each; the tests check each one against the filter) and the refused ones. */
+  peticionesTecla: Uint8Array[] = [];
+  fueraDeFiltro: Uint8Array[] = [];
+  /** 3.1: the simulated image's key orders, and the sessions of the link (a change of mode by a key starts a new one). */
+  readonly firmware: FirmwareTeclas;
+  sesiones = 1;
+  private secuenciaTecla = 0;
+  private tomadas = false;
   private cambio = 0;
   private programados: { t: number; f: () => void }[] = [];
   private readonly o: OpcionesSimulado;
@@ -118,6 +172,61 @@ export class BancoSimulado implements BackendBanco {
     this.usbSeleccionada = o.usbSeleccionada ?? true;
     this.amplitud = o.amplitud ?? 30;
     this.salidaGenerador = o.salidaGenerador ?? true;
+    this.entradaFnirsi = o.entradaFnirsi ?? MENU_FNIRSI[this.funcionFnirsi]?.entrada ?? 1;
+    this.holdFnirsi = o.holdFnirsi ?? false;
+    this.prmFnirsi = o.prmFnirsi ?? false;
+    // (3.1: the simulated image works on this bench's own fields)
+    const b = this;
+    this.firmware = new FirmwareTeclas(
+      {
+        get modo() {
+          return b.modoNumero;
+        },
+        set modo(v) {
+          b.modoNumero = v;
+        },
+        get entrada() {
+          return b.entradaFnirsi;
+        },
+        set entrada(v) {
+          b.entradaFnirsi = v;
+        },
+        get funcion() {
+          return MENU_FNIRSI[b.funcionFnirsi]?.funcion ?? 0;
+        },
+        set funcion(v) {
+          // (0, «none yet» on entering the multimeter in Auto: the simulated chip keeps measuring what it measured)
+          const f = FUNCION_DE_NUMERO[v];
+          if (f) b.funcionFnirsi = f;
+        },
+        get hold() {
+          return b.holdFnirsi;
+        },
+        set hold(v) {
+          b.holdFnirsi = v;
+        },
+        get prm() {
+          return b.prmFnirsi;
+        },
+        set prm(v) {
+          b.prmFnirsi = v;
+        },
+      },
+      () => this.t,
+      o.condicionesTeclas ?? {},
+    );
+    this.firmware.alCambiarModo = () => {
+      // (a held link that keeps the bus: an option, not checked on the unit)
+      if (o.teclasMantienenBus && this.conHold) return;
+      // (as the owner's note says: the bus goes and comes back; how long was not measured)
+      this.fnirsiConectado = false;
+      const ms = o.reenumeracionMs ?? 1200;
+      if (ms >= 0)
+        this.en(ms, () => {
+          this.fnirsiConectado = true;
+          this.sesiones++;
+        });
+    };
     // (a sine at full scale until something is written)
     this.tabla = guardadas(
       Array.from({ length: PUNTOS_ONDA }, (_, i) => Math.round(FONDO_ONDA / 2 + (FONDO_ONDA / 2) * Math.sin((2 * Math.PI * i) / PUNTOS_ONDA))),
@@ -138,16 +247,40 @@ export class BancoSimulado implements BackendBanco {
 
   async esperar(ms: number): Promise<void> {
     const hasta = this.t + Math.max(0, ms);
+    this.foto();
     for (;;) {
       const prox = this.programados.filter((p) => p.t <= hasta).sort((a, b) => a.t - b.t)[0];
+      // (3.1: the image's key scan, every 10 ms while an order waits)
+      const exploracion = this.firmware.resultado === 1 ? this.t + 10 : Infinity;
+      if (exploracion <= hasta && (!prox || exploracion < prox.t)) {
+        this.t = exploracion;
+        this.firmware.opciones = this.o.condicionesTeclas ?? {};
+        this.firmware.avanzar();
+        this.foto();
+        continue;
+      }
       if (!prox) break;
       this.t = Math.max(this.t, prox.t);
       this.programados.splice(this.programados.indexOf(prox), 1);
       prox.f();
       this.cambio = this.t;
+      this.foto();
     }
     this.t = hasta;
     await Promise.resolve();
+  }
+
+  // (3.1: what the instrument was at each moment, for `retrasoTramas`)
+  private fotos: { t: number; modo: number; entrada: number; funcion: number; hold: boolean; prm: boolean }[] = [];
+
+  /** Notes the instrument's state now (only when the frames are late). */
+  private foto(): void {
+    if (this.o.retrasoTramas === undefined) return;
+    const f = { t: this.t, modo: this.modoNumero, entrada: this.entradaFnirsi, funcion: MENU_FNIRSI[this.funcionFnirsi]?.funcion ?? 0, hold: this.holdFnirsi, prm: this.prmFnirsi };
+    const u = this.fotos.at(-1);
+    if (u && u.modo === f.modo && u.entrada === f.entrada && u.funcion === f.funcion && u.hold === f.hold && u.prm === f.prm) return;
+    if (u && u.t === f.t) this.fotos[this.fotos.length - 1] = f;
+    else this.fotos.push(f);
   }
 
   pedir(p: { instrumento: 'fnirsi'; modo: ModoPedido } | { instrumento: 'brymen'; funcion: FuncionBrymen }): void {
@@ -226,7 +359,7 @@ export class BancoSimulado implements BackendBanco {
 
   fnirsi(): EstadoFnirsiBanco | null {
     if (!this.fnirsiConectado)
-      return { conectado: false, modo: 'otro', modoNumero: null, mantiene: false, parche: null, protocolo: null, frecuenciaUsb: false, ondasAMedida: false, entradaUsb: 0, lectura: null, horaLectura: 0, trazas: [null, null], horaTraza: 0, generador: null, frecuenciaFijada: null };
+      return { conectado: false, modo: 'otro', modoNumero: null, mantiene: false, parche: null, protocolo: null, frecuenciaUsb: false, ondasAMedida: false, entradaUsb: 0, lectura: null, horaLectura: 0, trazas: [null, null], horaTraza: 0, generador: null, frecuenciaFijada: null, ordenesTecla: false };
     const horaLectura = Math.floor(this.t / 170) * 170;
     const horaTraza = Math.floor(this.t / 300) * 300;
     const modo = modoDe(this.modoNumero);
@@ -247,6 +380,71 @@ export class BancoSimulado implements BackendBanco {
       horaTraza: modo === 'osciloscopio' ? horaTraza : 0,
       generador: this.parche >= 3 ? { forma: this.usbSeleccionada ? 17 : 0, nombre: null, rotulo: null, frecuencia: this.frecuencia?.pedida ?? 1000, ciclo: 50, amplitud: this.amplitud / 10 } : null,
       frecuenciaFijada: fijada,
+      ordenesTecla: !!this.o.teclas,
+    };
+  }
+
+  // ---------------------------------------------------------------- 3.1: the key orders
+
+  /**
+   * What the keys are decided from, as the real connection gives it (conexion.svelte.ts estadoTeclas): a frame every
+   * 170 ms; with `retrasoTramas` it shows the instrument as it was that long before (and the mode byte too).
+   */
+  estadoTeclas(): EstadoTeclas | null {
+    if (!this.fnirsiConectado) return null;
+    const horaLectura = Math.floor(this.t / 170) * 170;
+    const retraso = this.o.retrasoTramas;
+    let v = { modo: this.modoNumero, entrada: this.entradaFnirsi, funcion: MENU_FNIRSI[this.funcionFnirsi]?.funcion ?? 0, hold: this.holdFnirsi, prm: this.prmFnirsi };
+    if (retraso !== undefined) {
+      this.foto();
+      const antes = this.fotos.filter((f) => f.t <= horaLectura - retraso).at(-1);
+      if (!antes) return { modo: null, multimetro: null };
+      v = antes;
+    }
+    return {
+      modo: v.modo,
+      multimetro: v.modo === 1 ? { entrada: v.entrada, funcion: v.funcion, hold: v.hold, prm: v.prm, hora: horaLectura } : null,
+    };
+  }
+
+  teclas(): EnlaceTeclas | null {
+    if (!this.o.teclas || !this.fnirsiConectado) return null;
+    // (only the link object that took the key orders may send a request, as the real connection's tomarTeclas)
+    let mio = false;
+    return {
+      pedir: async (codigo: CodigoTecla) => {
+        if (!mio) throw errorTecla(TECLA_OCUPADA, 'La aplicación ya está pulsando otra tecla del FNIRSI.');
+        if (!this.fnirsiConectado) throw new Error('Se ha perdido la conexión con el FNIRSI.');
+        const secuencia = (this.secuenciaTecla = (this.secuenciaTecla + 1) & 0xff);
+        // (built by teclas.ts with the state of this moment, which refuses what its rules do not allow)
+        const informe = peticionTecla(secuencia, codigo, this.estadoTeclas());
+        if (!permitidaEnLaAplicacion(informe)) {
+          this.fueraDeFiltro.push(informe);
+          throw new Error('El filtro de la aplicación ha rechazado la orden de tecla.');
+        }
+        this.peticionesTecla.push(informe);
+        this.firmware.opciones = this.o.condicionesTeclas ?? {};
+        this.foto();
+        const r = this.firmware.peticion(informe);
+        this.foto();
+        // (a change of mode by this very request: the bus went before its response was read)
+        if (!this.fnirsiConectado) throw new Error('Se ha perdido la conexión con el FNIRSI.');
+        const d = respuestaTecla(r, secuencia);
+        if (!d || d === 'rechazada') throw errorTecla(TECLA_RECHAZADA, 'El FNIRSI ha rechazado la orden de tecla.');
+        return d;
+      },
+      estado: () => this.estadoTeclas(),
+      ahora: () => this.t,
+      esperar: (ms: number) => this.esperar(ms),
+      tomar: () => {
+        if (this.tomadas || mio) return false;
+        this.tomadas = mio = true;
+        return true;
+      },
+      soltar: () => {
+        if (!mio) return;
+        this.tomadas = mio = false;
+      },
     };
   }
 
@@ -266,13 +464,15 @@ export class BancoSimulado implements BackendBanco {
       funcion: f,
       esperando: false,
       continuidad: false,
-      fiable: true,
-      motivo: '',
-      hold: false,
+      // (3.1: with the PRM reference on the value is not the voltage at the probes)
+      fiable: !this.prmFnirsi,
+      motivo: this.prmFnirsi ? TEXTO_PRM : '',
+      hold: this.holdFnirsi,
+      prm: this.prmFnirsi,
       // (as the owner saw on his unit: 0 Hz in the AC frame under about 1 V; the simulator cuts at 1 V)
       frecuencia: f === 'vac' ? (m.valor !== null && m.valor >= 1 ? Math.round(this.senal().f) : 0) : null,
       tick: hora,
-      menu: { ...menu, variante: 0 },
+      menu: { entrada: this.entradaFnirsi, funcion: menu.funcion, variante: 0 },
       crudo: '',
     };
   }

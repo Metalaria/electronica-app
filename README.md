@@ -2939,6 +2939,16 @@ guarda el cuaderno; la redirección) y `tests/navegacion30-navegador.spec.ts` (g
 abiertas de verdad por `#/abrir/…`, las rutas de cada destino, el marco de la práctica, el chip, la hoja y la franja
 con el cable y el enlace falsos, axe en oscuro, sepia y claro, el teléfono de 412 px, la tableta y el ordenador).
 
+### El libro 4.5 en la aplicación (3.1)
+
+La 3.1 va con la edición 4.5.0 del libro (`indice.json`, `"edicion": "4.5.0"`), regenerada con `contenido/generar.py`.
+La 4.5 añade al apéndice M el apartado «Las órdenes de tecla (parche 9)» (la petición `KEY`, sus resultados, la regla
+de las dos miradas, PRM y lo que hace esta aplicación con ellas), tres tablas numeradas nuevas (las de M se renumeran;
+las remisiones van por etiqueta), 27 cifras nuevas en `banco-referencia.json` y una errata del apéndice L (PRM sí
+actúa en el multímetro). Los ejercicios nuevos que salen del apéndice M están registrados en
+`contenido/ids_practica.json`; los ids de antes no cambian. `docs/a/index.html` dice 4.5.0, con los mismos 2605
+códigos.
+
 ### El libro 4.4 en la aplicación (3.0)
 
 La 3.0 va con la edición 4.4.0 del libro (`indice.json`, `"edicion": "4.4.0"`), regenerada con `contenido/generar.py`
@@ -2958,6 +2968,137 @@ y `EPA_FUENTES`. Lo que trae la 4.4 y cómo llega a la aplicación:
 - **Las cifras nuevas de `banco-referencia.json`** (figura M.9 al soltar el transistor y los hechos del 2 y 3 de
   diciembre) y los textos del apéndice M, las novedades, los créditos y los preliminares.
 - `docs/a/index.html` (la página de los códigos cortos) dice la edición 4.4.0; los códigos no cambian (2605).
+
+### Órdenes de tecla del FNIRSI (3.1)
+
+Decisión del dueño del 4-dic-2026, con el parche 9 de `Metalaria/fnirsi-2c53t-link` hecho con `--key-orders` y
+probado ese día en su ejemplar (su nota de ese día es la única fuente; un ejemplar). La petición `KEY` (orden `0x06`)
+no pulsa nada por sí misma: guarda **una** orden, y la envía la propia exploración de teclas del firmware de fábrica
+cuando no hay ninguna tecla física pulsada desde hace 300 ms. El enlace dice que la tiene con el **bit 7** (`0x80`)
+del octeto de capacidades de su identificación; los bits 5 y 6 dicen que la imagen cambia dos pantallas (la
+frecuencia que suena en el generador y el aviso de V~) y la aplicación solo los enseña.
+
+**Qué envía la aplicación, y cuándo** (solo con el bit 7 y con la casilla «Dejar que la aplicación pulse teclas del
+FNIRSI» marcada, que lo está por defecto, en el panel del banco; se guarda con los aparatos elegidos, en el almacén
+sincronizado `banco-instrumentos`, campo opcional `teclas`):
+
+- **Cambio de modo**: 17 (al multímetro), 18 (al osciloscopio) o 19 (al generador), solo desde un modo cuya lista
+  los tiene (el multímetro acepta 18 y 19; el osciloscopio, 17 y 19; el generador, 17 y 18). Lo hace el paso `modo`
+  de una receta (`lib/banco30/ejecutor.ts`), un `medir` del multímetro del FNIRSI y, en las prácticas de
+  «Caracterizar el banco», el botón «Que la aplicación lo pase al …» de su paso de modo
+  (`componentes/banco24/PasoModo.svelte`; solo al pulsarlo: una página nunca pulsa teclas sola; el botón solo sale si
+  el banco usa el FNIRSI y la casilla está marcada, la misma regla que la casilla, y salir de la página lo para).
+- **Multímetro a tensión**: 14 (derecha) **solo** desde la entrada Automático (octeto 24+5 = 0), que lo lleva a la
+  entrada de tensión; dentro de ella (24+5 = 1), 4 (MOVE) para pasar de continua a alterna o al revés (24+6: 1 V⎓,
+  2 V~). Lo hace un `medir` del multímetro del FNIRSI en «V DC», «V AC» o «Hz».
+- **Quitar el HOLD**: 15 (tecla azul) solo con el aparato en el multímetro y el HOLD puesto (24+20 = 1), antes de
+  medir.
+- Además, para preguntar cómo va la última orden, el código 0.
+
+**Lo que nunca envía**: ningún código fuera de {0, 4, 14, 15, 17, 18, 19}; nada que saque el multímetro de la entrada
+de tensión (ni 14, ni 13, ni 2 en ella; 13 y 2 nunca); ninguna tecla desde las entradas 2 a 7 del multímetro (se lo
+pide a usted, como en la 3.0); MOVE ni derecha con el HOLD puesto; ninguna tecla del multímetro con la referencia de
+PRM puesta ni sin una trama reciente que diga su estado; la tecla azul para poner el HOLD ni fuera del multímetro;
+nunca el procedimiento de las «dos miradas»; ningún teclado a distancia.
+
+**Cómo** (`lib/fnirsi-real/teclas.ts`, el único sitio que construye una petición `KEY`, puro y probado con todas las
+combinaciones de modo, entrada, función, HOLD y PRM; `lib/fnirsi-real/ordenes-tecla.ts`, el procedimiento). Una orden
+cada vez, y cada tecla decidida **solo con estado reciente** (revisión de seguridad de la 3.1):
+
+1. **Decisión con tramas nuevas.** Una trama del multímetro solo cuenta para decidir si ha llegado después del
+   comienzo del procedimiento y, a partir de la primera tecla, después de la confirmación de la anterior. Una trama de
+   antes (de otro modo, de antes de un cambio a mano, o que el flujo aún no había sustituido) no decide nada: la
+   aplicación espera como mucho 2 s a una nueva y, si no llega, se lo pide a usted («no llegan lecturas del
+   multímetro del FNIRSI»). Con el enlace mantenido (parche 7 en adelante), en cuanto la conexión ve un cambio de modo
+   olvida la última trama del multímetro (`ponerModo`, `lib/fnirsi-real/conexion.svelte.ts`).
+2. **Consulta que abre la tecla** (código 0): el número de la última orden; si hay una esperando, espera a que acabe
+   (como mucho 1,5 s) y se lo pide a usted. Después vuelve a decidir con una trama llegada **después** de esa
+   respuesta: tiene que salir la misma tecla; si no, «el FNIRSI ha cambiado mientras la aplicación preparaba la
+   tecla» y ninguna tecla.
+3. **Comprobación justo antes de la tecla** (otra vez código 0): la palabra del propio aparato tiene que coincidir con
+   lo decidido: su modo (octeto 11 de la respuesta) igual al modo con que se decidió; para MOVE, la función vigilada
+   (octeto 20) igual a la función que se vio (1 V⎓, 2 V~); para derecha, 0 (fuera de la entrada de tensión, es decir,
+   en Automático, como se vio). Cualquier diferencia: ninguna tecla y la instrucción a mano, con el porqué («el modo
+   del FNIRSI ha cambiado…», «el multímetro del FNIRSI ya no está en Automático», «…ha cambiado de función…»). Aquí
+   también se mira, justo antes de enviar, la casilla «Dejar que la aplicación pulse teclas del FNIRSI» y la
+   cancelación.
+4. **La tecla** (la regla de `teclas.ts` se vuelve a comprobar con el estado de ese momento al construir la
+   petición); solo puede enviarla el procedimiento que tiene las órdenes de tecla de la conexión (`tomarTeclas`: uno
+   a la vez, venga de donde venga).
+5. **Su resultado**: pregunta cada 100 ms hasta «enviada» (2) o un rechazo, como mucho 1,5 s **contados desde la
+   respuesta que la guardó** (la imagen la envía o la descarta antes de 1 s, resultado 6 al caducar): la aplicación
+   no se rinde ni le pide a usted que lo haga mientras la orden aún podría salir.
+6. **La confirmación**: solo con tramas llegadas **después de la respuesta con el resultado 2**, como mucho 2 s para
+   una tecla del multímetro y 10 s para un cambio de modo; así ni una trama de antes de la tecla ni un cambio a mano
+   mientras la orden esperaba su exploración la confirman. Si las tramas nuevas muestran que no ha quedado como se
+   pedía, lo dice («después de la tecla azul el multímetro del FNIRSI sigue en HOLD», «después de MOVE … sigue en la
+   misma función»). Una tecla ya confirmada no se vuelve a enviar en la misma vez: si la siguiente decisión la pide
+   otra vez (el HOLD vuelto a poner, la otra función otra vez), la aplicación se para y lo dice.
+
+No pasa a la siguiente tecla sin confirmar la anterior. Los rechazos 3, 5 y 8 van directos a la instrucción a mano;
+«ocupado» (4) y «tecla pulsada» (6) tienen un solo reintento tras 0,5 s; con «hay otra orden esperando» (7) espera a
+esa y se lo pide a usted. Un cambio de modo hace que el aparato deje el USB y vuelva (nota §6; con el enlace mantenido
+no se ha comprobado si lo deja tras una tecla: la aplicación funciona de las dos maneras y las pruebas hacen las dos);
+la conexión lo reabre sola, la aplicación espera como mucho 10 s, pregunta el estado y comprueba que la última orden es
+la siguiente a la que había, con el mismo código; si no vuelve, se para y lo dice. Si vuelve sin las órdenes de tecla,
+o con otro rechazo que no es una conexión perdida, lo dice tal cual (no como «no ha vuelto en 10 s»).
+
+**El permiso**: la receta (`EjecutorReceta`, opción `permitirTeclas`, una función) y el paso de modo de una práctica
+preguntan la casilla **antes de cada tecla**: desmarcarla en mitad de una receta para las teclas en ese momento («usted
+ha desactivado “Dejar que la aplicación pulse teclas del FNIRSI”») y el paso sigue a mano. Sin esa función, ninguna
+tecla. Mientras no se ha leído lo guardado en `banco-instrumentos` (al abrir, o si la lectura falló) la casilla vale
+«no» (`teclasPermitidas`, `lib/banco30/eleccion.svelte.ts`).
+
+Siempre que no puede, lo dice en una línea («La aplicación no ha podido hacerlo con una orden de tecla: el FNIRSI
+estaba ocupado.», «…hay una tecla pulsada», «…no está en Automático ni en tensión») y deja la instrucción a mano de la
+3.0. Cuando lo hace, también lo dice: «La aplicación ha puesto el FNIRSI en el multímetro, tensión continua.», y la
+receta anota las teclas en sus avisos. La tarjeta del FNIRSI del banco dice «Órdenes de tecla: sí/no».
+
+**Lo que queda fuera del alcance de la aplicación** (la regla de la imagen es la última barrera): un cambio a mano
+entre la comprobación del paso 3 y la exploración que envía la orden (una tecla física hace que la imagen espere
+300 ms y luego la envía en el estado que haya) no se puede evitar desde fuera; la aplicación lo detecta después (paso 6,
+y el modo de la respuesta con el resultado 2 debe ser el decidido) y lo dice en vez de darlo por hecho.
+
+**La referencia de PRM** (sin tecla): con el octeto 24+21 a 1 la pantalla pasa a mV y el valor que llega no es la
+tensión en las puntas (lo vio el dueño el 4-dic: 1,5064 V en las puntas, entre −0,1000 y −0,3000 en pantalla, y el
+código de unidad 24+16 de 1 a 0). `lib/fnirsi-real/multimetro.ts` la lee (`prm`) y esa lectura nunca es «fiable»:
+ninguna receta, práctica, montaje guiado, barrido ni la franja del banco la toma, y todos dicen «Quite la referencia
+de PRM: pulse PRM en el FNIRSI.». PRM no está entre las teclas que envía la aplicación: la quita usted. La guarda de
+corriente/tensión (`lib/guarda-medidor.ts`) no se saca nunca de la pantalla relativa: en Automático con PRM no dice
+nada y se avisa de PRM; con el selector en una función de corriente (que PRM no cambia) el «Alto» sigue yendo
+primero.
+
+**Los tres filtros** se ensanchan solo con esto: `0x06` con [3] = 0, [4…7] = `4B 45 59 31`, [2] uno de los siete
+códigos y todos los demás octetos a 0; el resto, como en la 3.0. El del complemento de escritorio
+(`src-tauri/plugins/fnirsi/src/lib.rs`, `permitida`, con sus pruebas en `cargo test`), el de Android (`Peticiones.kt`,
+el mismo criterio) y el de la aplicación (`permitidaEnLaAplicacion` en `lib/fnirsi-real/protocolo.ts`, que el
+transporte WebHID aplica antes de enviar). No hay ninguna orden nativa nueva: va por `enviar`.
+
+**El FNIRSI simulado** (`lib/fnirsi-real/teclas-simuladas.ts`, el del enlace falso de las pruebas y el del banco
+simulado de las recetas) responde a `KEY` como dice la nota: el bit 7, las listas por modo, 1 → 2 tras una
+exploración, 3 fuera de la lista, 8 al salir de la entrada de tensión (nunca tiene miradas salvo que una prueba se las
+ponga), 4 ocupado, una sola orden a la vez (7), caducidad al segundo (6) y el cambio de modo como un enlace que se
+pierde y vuelve. Desde la revisión de seguridad también: la exploración avanza con el tiempo (cada lectura del enlace
+falso; cada 10 ms del reloj virtual del banco simulado), una tecla pulsada a mano (`aMano`) retiene la orden 300 ms,
+opción de mantener el bus en un cambio de modo por tecla con el enlace mantenido (`teclasMantienenBus`), tramas con
+retraso (`retrasoTramasMs` en el enlace falso, `retrasoTramas` en el banco simulado) y un registro de cada tecla
+enviada con el estado del aparato en ese momento (`log`), con el que las pruebas comprueban que cada tecla cayó donde
+se decidió. No es una captura.
+
+Pruebas: `tests/teclas31-unidad.spec.ts` (Node: las reglas en todas las combinaciones, los filtros y las mismas listas
+en Rust y Kotlin, la respuesta, el FNIRSI simulado, el procedimiento con cada fallo —3, 4, 6, 7, 8, enlace perdido y de
+vuelta, enlace que no vuelve, imagen sin el bit 7, PRM, HOLD—, el ejecutor con teclas, PRM en los lectores, la casilla
+en el almacén, la conexión real con el enlace falso y las pruebas «revisión …» de cada hallazgo: la trama de antes de
+un cambio de modo, el modo o la entrada cambiados a mano, una mano mientras la orden espera, el plazo del resultado,
+el permiso quitado a media receta, una sesión sin el bit 7, PRM ante la guarda) y `tests/teclas31-navegador.spec.ts` (la tarjeta y la casilla
+del banco, el botón de una práctica y una receta medida con teclas por la conexión real), las dos en
+`pruebas:rapidas`; `cargo test` en `src-tauri/plugins/fnirsi`. La nota de novedades de la 3.1 (`epa:novedades-31`)
+cuenta las órdenes de tecla y la guarda de PRM a quien ya usaba la aplicación.
+
+**Sin comprobar en el aparato con esta aplicación**: todo lo anterior enviado desde ella (las pruebas usan el FNIRSI
+simulado); el tiempo real que tarda el aparato en volver al USB tras un cambio de modo (no se midió; la aplicación
+espera hasta 10 s); los resultados reales de cada orden en su ejemplar con la aplicación; y que la clase de Android
+compile (lo hace la CI).
 
 ### Paratexto del libro (`contenido/paratexto/`)
 

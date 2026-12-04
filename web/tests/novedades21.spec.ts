@@ -4,6 +4,8 @@
 // the synchronised data).
 // 3.0 (point 6): the note is the 3.0 one — the new navigation — on a device used by any version before 3.0 (its own key
 // epa:novedades-30; closing it marks the 2.1 one too).
+// 3.1 (owner, 4-dic-2026): a device of 3.0 gets the 3.1 note (the FNIRSI's key orders and the PRM guard; key
+// epa:novedades-31); an older one gets the 3.0 note with the 3.1 news as its last item; closing either marks all three.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { ESQUEMAS } from '../src/lib/esquemas';
 
@@ -25,6 +27,7 @@ async function usado(page: Page, app = '2.0.0', tema = 'oscuro'): Promise<void> 
 }
 
 const nota = (page: Page) => page.getByRole('dialog', { name: 'La 3.0 ordena la aplicación para aprender, montar y medir' });
+const nota31 = (page: Page) => page.getByRole('dialog', { name: 'La 3.1 pulsa por usted las teclas del FNIRSI' });
 
 test('instalación nueva: no aparece, y queda marcada para no aparecer después', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -102,6 +105,55 @@ test('«Entendido» la cierra; «Ver la guía» lleva a la navegación de la gu�
   }
 });
 
+test('3.1: un dispositivo de la 3.0 ve la nota de la 3.1 una vez; uno de la 2.5, la de la 3.0 con lo de la 3.1 al final', async ({ browser }) => {
+  for (const app of ['3.0.0', '3.0.1'] as const) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    const page = await ctx.newPage();
+    await usado(page, app);
+    await page.goto('#/');
+    const n = nota31(page);
+    await expect(n).toBeVisible();
+    await expect(n).toBeFocused();
+    await expect(n).toContainText('parche 9 con órdenes de tecla');
+    await expect(n).toContainText('Dejar que la aplicación pulse teclas del FNIRSI');
+    await expect(n).toContainText('referencia de PRM');
+    await expect(nota(page)).toHaveCount(0);
+    // the 3.0 note is not due any more on this device
+    expect(await page.evaluate((k) => localStorage.getItem(k), CLAVE)).toBe('1');
+    await n.getByRole('button', { name: 'Entendido' }).click();
+    await expect(n).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('epa:novedades-31'))).toBe('1');
+    await page.reload();
+    await expect(page.locator('nav.carril')).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(nota31(page)).toHaveCount(0);
+    await ctx.close();
+  }
+  // a 2.5 device: the 3.0 note, with the 3.1 news last; closing it marks the 3.1 one too
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const page = await ctx.newPage();
+  await usado(page, '2.5.0');
+  await page.goto('#/');
+  await expect(nota(page)).toBeVisible();
+  await expect(nota(page).locator('[data-novedades31]')).toContainText('Y en la 3.1');
+  await nota(page).getByRole('button', { name: 'Entendido' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('epa:novedades-31'))).toBe('1');
+  await page.reload();
+  await expect(page.locator('nav.carril')).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(nota31(page)).toHaveCount(0);
+  await ctx.close();
+  // data of 3.1 already: nothing
+  const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const p2 = await ctx2.newPage();
+  await usado(p2, '3.1.0');
+  await p2.goto('#/');
+  await expect(p2.locator('nav.carril')).toBeVisible();
+  await expect.poll(() => p2.evaluate(() => localStorage.getItem('epa:novedades-31'))).toBe('1');
+  await expect(nota31(p2)).toHaveCount(0);
+  await ctx2.close();
+});
+
 test('datos ya de la 3.0, o de la 2.0 sin nada del lector: no aparece', async ({ browser }) => {
   // (data sealed by 3.0.0 or a later 3.0.x: the note compares with 3.0.0 and is not shown again)
   for (const caso of ['3.0', '3.0.1', 'vacio'] as const) {
@@ -161,6 +213,20 @@ test('axe (contraste incluido) en la nota, en claro, sepia y oscuro', async ({ b
     await expect(nota(page)).toBeVisible();
     await page.waitForTimeout(400);
     sinHallazgos(await axe(page, '[data-novedades21]'), `novedades · ${tema}`);
+    await ctx.close();
+  }
+});
+
+test('3.1: axe (contraste incluido) en la nota de la 3.1, en claro, sepia y oscuro', async ({ browser }) => {
+  const { axe, sinHallazgos } = await import('./accesibilidad10-comun');
+  for (const tema of ['claro', 'sepia', 'oscuro']) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    const page = await ctx.newPage();
+    await usado(page, '3.0.0', tema);
+    await page.goto('#/');
+    await expect(nota31(page)).toBeVisible();
+    await page.waitForTimeout(400);
+    sinHallazgos(await axe(page, '[data-novedades21]'), `novedades 3.1 · ${tema}`);
     await ctx.close();
   }
 });

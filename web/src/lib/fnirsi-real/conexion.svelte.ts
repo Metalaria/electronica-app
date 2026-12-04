@@ -24,6 +24,16 @@
 // panel or the menu of the oscilloscope up (with patch 7 the link is lost there and comes back as before). Without
 // the bit (patch 6 and before) everything is as it was. And a link with order 0x05 (capabilities bit 3) lets the app
 // set the generator's frequency (fijarFrecuencia), which tells the frequency the timer really makes.
+//
+// 3.1 (owner, 4-dic-2026; link patch 9 built with `--key-orders`, capabilities bit 7): the KEY order. This class only
+// sends one KEY request and returns its response (pedirTecla), built by teclas.ts with the state it sees at that moment
+// (estadoTeclas), so the rules of teclas.ts are checked again right before anything leaves. The procedure (one order
+// at a time, confirmed by the status stream, the link lost and back at a change of mode) is ordenes-tecla.ts, bound
+// to this connection by teclas-real.ts. A change of mode by a key loses the link as one by hand does (the
+// reconnection below takes it up again); `sesiones` counts the sessions. With the link held (patch 7 on) whether a
+// change of mode by a key leaves the bus was not checked: both cases work. The safety review of 3.1: a change of mode
+// seen with the link held forgets the multimeter's last frame at once (a frame from before the change must never
+// decide a key: B1), and only the procedure that holds the key orders (tomarTeclas) may send a KEY request.
 
 import {
   LARGO_GENERADOR,
@@ -51,6 +61,7 @@ import {
   ORDEN_LEER,
   ORDEN_ONDA,
   ORDEN_SUSCRIBIR,
+  ORDEN_TECLA,
   PARCHE_MANTIENE_PANELES,
   PROTOCOLO,
   frecuenciaValida,
@@ -71,6 +82,7 @@ import {
   type ModoFnirsi,
 } from './protocolo.ts';
 import { transporteFnirsiDisponible, type TransporteFnirsi } from './transporte.ts';
+import { TECLA_OCUPADA, TECLA_RECHAZADA, TECLA_SIN_ORDENES, errorTecla, peticionTecla, respuestaTecla, type CodigoTecla, type EstadoTeclas, type RespuestaTecla } from './teclas.ts';
 import { DIR_TABLA_ONDA, MUESTRAS_POR_PETICION, PUNTOS_ONDA, guardadas, muestrasValidas } from './ondas.ts';
 
 export type EstadoFnirsi = 'desconectado' | 'conectando' | 'conectado' | 'reconectando' | 'error';
@@ -107,6 +119,8 @@ export interface OndaEnviada {
 }
 
 const SIN_CONEXION_ONDA = 'Se ha perdido la conexión con el FNIRSI mientras se enviaba la onda: no se sabe cuánta ha llegado. Vuelva a enviarla.';
+/** 3.1: the link went away while a key order's response was awaited (the procedure asks the state once it is back). */
+const SIN_CONEXION_TECLA = 'Se ha perdido la conexión con el FNIRSI mientras se esperaba la respuesta a una orden de tecla.';
 
 function texto(e: unknown, defecto: string): string {
   const m = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
@@ -176,6 +190,12 @@ export class ConexionFnirsi {
   private preguntandoModo = false;
   /** A waveform is being sent (one at a time). */
   enviandoOnda = $state(false);
+  /** 3.1: sessions opened so far (a change of mode without the held link opens a new one). */
+  sesiones = 0;
+  /** 3.1: a key procedure holds the link (one at a time, whoever started it). */
+  pulsandoTeclas = $state(false);
+  /** 3.1: who holds the key orders (tomarTeclas); pedirTecla refuses anyone else. */
+  private duenoTeclas: object | null = null;
 
   constructor(t: TransporteFnirsi | null = transporteFnirsiDisponible()) {
     this.t = t;
@@ -240,16 +260,31 @@ export class ConexionFnirsi {
     this.estadoOlvidado = false;
     this.ensamblador.reiniciar();
     for (const e of this.esperadas.values())
-      e.rechazar(new Error(e.orden === ORDEN_FRECUENCIA ? 'Se ha perdido la conexión con el FNIRSI mientras se ponía la frecuencia: no se sabe si la ha puesto. Vuelva a pedirla.' : SIN_CONEXION_ONDA));
+      e.rechazar(
+        new Error(
+          e.orden === ORDEN_FRECUENCIA
+            ? 'Se ha perdido la conexión con el FNIRSI mientras se ponía la frecuencia: no se sabe si la ha puesto. Vuelva a pedirla.'
+            : e.orden === ORDEN_TECLA
+              ? SIN_CONEXION_TECLA
+              : SIN_CONEXION_ONDA,
+        ),
+      );
     this.esperadas.clear();
   }
 
   /** Sends a request while the stream flows; its response is picked up by the reading loop. */
   private preguntar(orden: number, hacer: (secuencia: number) => Uint8Array): Promise<{ secuencia: number; informe: Uint8Array }> {
     const secuencia = (this.secuencia = (this.secuencia + 1) & 0xff);
+    // (3.1: the report is built before anything is registered: a request its builder refuses leaves nothing behind)
+    let informe: Uint8Array;
+    try {
+      informe = hacer(secuencia);
+    } catch (e) {
+      return Promise.reject(e instanceof Error ? e : new Error(texto(e, 'Petición no válida.')));
+    }
     return new Promise((resolver, rechazar) => {
       this.esperadas.set(secuencia, { orden, resolver: (informe) => resolver({ secuencia, informe }), rechazar, hasta: Date.now() + RESPUESTA_MS });
-      this.t!.enviar(hacer(secuencia)).catch((e: unknown) => {
+      this.t!.enviar(informe).catch((e: unknown) => {
         if (this.esperadas.delete(secuencia)) rechazar(new Error(texto(e, SIN_CONEXION_ONDA)));
       });
     });
@@ -273,7 +308,9 @@ export class ConexionFnirsi {
           new Error(
             e.orden === ORDEN_FRECUENCIA
               ? 'El FNIRSI no ha respondido a tiempo a la frecuencia pedida: no se sabe si la ha puesto. Vuelva a pedirla.'
-              : 'El FNIRSI no ha respondido a tiempo al envío de la onda. Vuelva a enviarla.',
+              : e.orden === ORDEN_TECLA
+                ? 'El FNIRSI no ha respondido a tiempo a la orden de tecla.'
+                : 'El FNIRSI no ha respondido a tiempo al envío de la onda. Vuelva a enviarla.',
           ),
         );
       }
@@ -304,6 +341,58 @@ export class ConexionFnirsi {
     } finally {
       this.fijandoFrecuencia = false;
     }
+  }
+
+  /**
+   * 3.1: what the key orders are decided from (teclas.ts): the mode byte the connection follows and the multimeter's
+   * menu entry, function, HOLD and PRM from a fresh frame, with the time it arrived (the procedure only decides from a
+   * frame that arrived after its own reference moments: ordenes-tecla.ts); null while not connected.
+   */
+  estadoTeclas(ahora = Date.now()): EstadoTeclas | null {
+    if (this.estado !== 'conectado') return null;
+    const l = this.multimetroVigente(ahora);
+    return {
+      modo: this.modoNumero,
+      multimetro: l && this.modo === 'multimetro' ? { entrada: l.menu.entrada, funcion: l.menu.funcion, hold: l.hold, prm: l.prm, hora: this.horaMultimetro } : null,
+    };
+  }
+
+  /**
+   * 3.1: takes the key orders for one procedure (one at a time, whoever calls: the recipes, a practice's mode step, a
+   * test): the token pedirTecla wants, or null when another one holds them.
+   */
+  tomarTeclas(): object | null {
+    if (this.duenoTeclas) return null;
+    const dueno = {};
+    this.duenoTeclas = dueno;
+    this.pulsandoTeclas = true;
+    return dueno;
+  }
+
+  soltarTeclas(dueno: object): void {
+    if (this.duenoTeclas !== dueno) return;
+    this.duenoTeclas = null;
+    this.pulsandoTeclas = false;
+  }
+
+  /**
+   * 3.1: one KEY request (link patch 9 with the key orders) and its response, for the holder of the key orders
+   * (tomarTeclas). The request is built by teclas.ts with the state of this moment, which refuses any code or any
+   * moment its rules do not allow; nothing else here builds one. Throws when it cannot be sent or answered (the
+   * procedure, ordenes-tecla.ts, then asks the state again); a refusal that is not a lost link has its name
+   * (teclas.ts esFalloDeEnlace).
+   */
+  async pedirTecla(codigo: CodigoTecla, dueno: object | null): Promise<RespuestaTecla> {
+    if (!this.t || this.estado !== 'conectado') throw new Error('El FNIRSI no está conectado.');
+    if (!this.info?.ordenesTecla)
+      throw errorTecla(TECLA_SIN_ORDENES, `El enlace de este FNIRSI (parche ${this.info?.parche ?? '?'}) no tiene órdenes de tecla: hace falta la imagen del parche 9 con ellas.`);
+    if (!dueno || dueno !== this.duenoTeclas) throw errorTecla(TECLA_OCUPADA, 'La aplicación ya está pulsando otra tecla del FNIRSI.');
+    const e = this.estadoTeclas();
+    // (a key its rules refuse now throws here, before anything is sent: preguntar builds the report first)
+    const { secuencia, informe } = await this.preguntar(ORDEN_TECLA, (sec) => peticionTecla(sec, codigo, e));
+    const r = respuestaTecla(informe, secuencia);
+    if (!r || r === 'rechazada') throw errorTecla(TECLA_RECHAZADA, 'El FNIRSI ha rechazado la orden de tecla: su firmware con el enlace no es el que esta versión espera.');
+    return r;
   }
 
   /**
@@ -421,6 +510,7 @@ export class ConexionFnirsi {
       FLUJO_MULTIMETRO | FLUJO_OSCILOSCOPIO | (info.estadoEnFlujo ? FLUJO_ESTADO : 0) | (info.mantenerEnlace ? FLUJO_MANTENER : 0),
     );
     if (v !== this.vuelta) return;
+    this.sesiones++;
     this.info = info;
     this.modo = info.modo;
     this.modoNumero = info.modoNumero;
@@ -475,11 +565,14 @@ export class ConexionFnirsi {
 
   /**
    * 2.5: the mode byte, with the link held: the mode is followed here. A change forgets what belonged to the mode
-   * left (a half-received record; the stream's mode, until its blocks say again).
+   * left (a half-received record; the stream's mode, until its blocks say again). 3.1: and the multimeter's last
+   * frame, whatever the change: it was the state before it (a key must never be decided from it; nor is it shown as
+   * the current reading). The time of that frame stays, so «newer than» keeps working.
    */
   private ponerModo(n: number): void {
     if (!this.mantiene || n === this.modoNumero) return;
     this.modoNumero = n;
+    this.multimetro = null;
     const m = modoDe(n);
     if (m !== this.modo) {
       this.modo = m;

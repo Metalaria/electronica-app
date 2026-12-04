@@ -16,6 +16,8 @@
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
   import { noEnVivo } from '../../../lib/brymen-real/lectura';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
+  // (3.1: with the PRM reference on, the FNIRSI's value is not the voltage at the probes: said, not judged)
+  import { TEXTO_PRM } from '../../../lib/fnirsi-real/multimetro';
   // 3.0 (app30a): the instruments the user chose for his bench; one he left out is not read here
   import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
   import { leerValor } from '../../editor/valores';
@@ -96,7 +98,7 @@
     const b = bancoUsa('brymen') && brymenReal.disponible ? brymenReal.vigente() : null;
     if (b) return { l: { pantalla: b.principal, diodo: b.diodo, continuidad: b.continuidad, hold: b.hold, fiable: true, noEnVivo: noEnVivo(b) }, id: brymenReal.paquetes, de: 'su Brymen' };
     const f = bancoUsa('fnirsi') && fnirsiReal.disponible ? fnirsiReal.multimetroVigente() : null;
-    if (f) return { l: { pantalla: f.funcion === 'vac' ? { ...f.pantalla, ac: true } : f.pantalla, diodo: f.pantalla.unidad === 'V' && f.funcion === 'diodo', continuidad: f.continuidad, hold: f.hold, fiable: f.fiable }, id: f.tick, de: 'su FNIRSI' };
+    if (f) return { l: { pantalla: f.funcion === 'vac' ? { ...f.pantalla, ac: true } : f.pantalla, diodo: f.pantalla.unidad === 'V' && f.funcion === 'diodo', continuidad: f.continuidad, hold: f.hold, fiable: f.fiable, noEnVivo: f.prm ? TEXTO_PRM : null }, id: f.tick, de: 'su FNIRSI' };
     return null;
   });
   const medidor = $derived(lectura ? lectura.de : null);

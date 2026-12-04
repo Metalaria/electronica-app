@@ -107,10 +107,12 @@ export function tarjetaFnirsi(c: VistaFnirsi): Tarjeta {
   const fn = FUNCIONES_FNIRSI[l.funcion] ?? '';
   // (3.0, owner 2-dic and 3-dic: 0 Hz in the AC frame under about 1 V is not a measured 0 Hz: lib/banco30/lecturas.ts)
   const hz = l.frecuencia !== null ? (l.frecuencia === 0 ? CERO_HZ_CORTO : `${l.frecuencia} Hz`) : '';
-  const detalle = [fn, hz, l.hold ? 'HOLD' : ''].filter(Boolean).join(' · ');
+  const detalle = [fn, hz, l.hold ? 'HOLD' : '', l.prm ? 'PRM' : ''].filter(Boolean).join(' · ');
   if (l.esperando) return { valor: 'Auto', detalle, estado: 'En Auto no detecta nada en las puntas: elija la función.', aviso: '', vivo: false };
   let aviso = '';
-  if (l.hold) aviso = 'HOLD: la pantalla está congelada.';
+  // (3.1: the PRM reference first: the value is not the voltage at the probes)
+  if (l.prm) aviso = l.motivo;
+  else if (l.hold) aviso = 'HOLD: la pantalla está congelada.';
   else if (!l.fiable) aviso = l.motivo || 'Lectura no fiable (cambio de función o de escala).';
   else if (!c.vigente) aviso = c.mensaje || 'La lectura no es reciente.';
   return { valor: textoPantalla(l.pantalla), detalle, estado: '', aviso, vivo: c.vigente && l.fiable && !l.hold };

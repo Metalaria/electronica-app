@@ -11,6 +11,7 @@ import type { LecturaFnirsi } from '../fnirsi-real/multimetro.ts';
 import type { Traza } from '../fnirsi-real/osciloscopio.ts';
 import type { AjustesGenerador } from '../fnirsi-real/estado.ts';
 import type { FrecuenciaFijada, ModoFnirsi } from '../fnirsi-real/protocolo.ts';
+import type { EnlaceTeclas } from '../fnirsi-real/ordenes-tecla.ts';
 
 export const FORMATO_FIGURAS = 'epa-figuras-medidas-1';
 
@@ -188,6 +189,8 @@ export interface EstadoFnirsiBanco {
   generador: AjustesGenerador | null;
   /** The last frequency set with order 0x05 in this connection, or null. */
   frecuenciaFijada: FrecuenciaFijada | null;
+  /** 3.1: the link's image has the key orders (capabilities bit 7; patch 9 built with `--key-orders`). */
+  ordenesTecla: boolean;
 }
 
 export interface EstadoBrymenBanco {
@@ -226,6 +229,11 @@ export interface BackendBanco {
    * does it by itself; the real one does nothing: the page shows the request).
    */
   pedir?(p: { instrumento: 'fnirsi'; modo: ModoPedido } | { instrumento: 'brymen'; funcion: FuncionBrymen }): void;
+  /**
+   * 3.1 (optional): the FNIRSI's key orders as a link for lib/fnirsi-real/ordenes-tecla.ts; null when the bench's FNIRSI
+   * has none (no bit 7, not connected). Whether the user lets the app press keys is the executor's option.
+   */
+  teclas?(): EnlaceTeclas | null;
 }
 
 /** What the executor asks of the user (the page answers; the tests answer by themselves). */
