@@ -12,6 +12,12 @@ import { versionAnteriorDatos } from './migrar';
 import { compararVersiones } from './sincronizacion/fusion';
 
 export const CLAVE_NOVEDADES21 = 'epa:novedades-21';
+// 3.0 (point 6): the note says where things went in the 3.0 navigation (Inicio · Libro · Aprender · Montar · Medir).
+// It replaces the 2.1 one (whose five groups are gone): shown once on a device used by any version before 3.0, with
+// its own «seen» key, of the same device-local kind; closing it marks both.
+export const CLAVE_NOVEDADES30 = 'epa:novedades-30';
+/** The first version whose data need no note. */
+const VERSION_NOTA = '3.0.0';
 
 /**
  * Stores of the reader's own use. Not the ones every start writes by itself (dominio, problema-dia, progreso-xp,
@@ -43,7 +49,7 @@ export const novedades = $state({ mostrar: false, decidido: false });
 
 function visto(): boolean {
   try {
-    return localStorage.getItem(CLAVE_NOVEDADES21) === '1';
+    return localStorage.getItem(CLAVE_NOVEDADES30) === '1';
   } catch {
     // private mode, no storage: nothing to tell apart, nothing shown
     return true;
@@ -52,6 +58,7 @@ function visto(): boolean {
 
 function marcarVisto(): void {
   try {
+    localStorage.setItem(CLAVE_NOVEDADES30, '1');
     localStorage.setItem(CLAVE_NOVEDADES21, '1');
   } catch {
     /* private mode: shown again next time */
@@ -81,7 +88,7 @@ export async function comprobarNovedades(): Promise<void> {
   try {
     const a = await obtenerAlmacen();
     const antes = versionAnteriorDatos();
-    if (antes && compararVersiones(antes, '2.1.0') < 0) {
+    if (antes && compararVersiones(antes, VERSION_NOTA) < 0) {
       const valores = await Promise.all(USO_PREVIO.map((k) => a.leer<unknown>(k).catch(() => undefined)));
       uso = valores.some(conContenido);
     }

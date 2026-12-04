@@ -119,6 +119,19 @@ export function todasLasRutas(): Ruta[] {
   r.push({ id: 'banco', hash: '#/banco', grupo: 'instrumentos', siempre: true });
   r.push({ id: 'banco:empezar', hash: '#/banco/empezar', grupo: 'instrumentos', siempre: true });
   r.push({ id: 'banco:registros', hash: '#/banco/registros', grupo: 'instrumentos' });
+  // 3.0 (point 6): the other ways of each practice (one page, «Cómo la hace»), «Medir»'s tabs and the notebook's profile
+  for (let n = 1; n <= 12; n++) {
+    r.push({ id: `instrumentos:laboratorio/${n}`, hash: `#/instrumentos/laboratorio/${n}`, grupo: 'instrumentos', pesada: true });
+    r.push({ id: `instrumentos:montaje/${n}`, hash: `#/instrumentos/montaje/${n}`, grupo: 'instrumentos' });
+    r.push({ id: `protoboard:practica/${n}`, hash: `#/protoboard/practica/${n}`, grupo: 'protoboard' });
+    r.push({ id: `banco:circuito/practica/${n}`, hash: `#/banco/circuito/practica/${n}`, grupo: 'instrumentos' });
+  }
+  r.push({ id: 'banco:ordenes', hash: '#/banco/ordenes', grupo: 'instrumentos', siempre: true });
+  r.push({ id: 'banco:circuito', hash: '#/banco/circuito', grupo: 'instrumentos', siempre: true });
+  r.push({ id: 'instrumentos:caracterizar', hash: '#/instrumentos/caracterizar', grupo: 'instrumentos', siempre: true });
+  for (let n = 1; n <= 10; n++) r.push({ id: `instrumentos:caracterizar/${n}`, hash: `#/instrumentos/caracterizar/${n}`, grupo: 'instrumentos' });
+  r.push({ id: 'instrumentos:cuaderno', hash: '#/instrumentos/cuaderno', grupo: 'instrumentos', siempre: true });
+  r.push({ id: 'instrumentos:cuaderno/perfil', hash: '#/instrumentos/cuaderno/perfil', grupo: 'instrumentos', siempre: true });
   const ids = Object.keys(sp.netlists).filter((id) => sp.netlists[id]!.motor.estado === 'ok' && !sp.netlists[id]!.motor.pesada);
   for (const id of ids.filter((id) => azarDe(id) < 0.06)) r.push({ id: `instrumentos:circuito/${id}`, hash: `#/instrumentos/circuito/${id}`, grupo: 'instrumentos', pesada: true });
   for (const c of ['esquema', 'senal', 'alineacion', 'averias']) r.push({ id: `fm7303:${c}`, hash: `#/fm7303/${c}`, grupo: 'fm7303', siempre: c === 'esquema' });

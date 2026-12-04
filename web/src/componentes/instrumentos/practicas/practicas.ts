@@ -263,19 +263,21 @@ const SIN_TEXTO: PracticaSinTexto[] = [
       fn: {
         modo: 'osc',
         ch: [{ on: true, vDiv: 1, pos: -1.5, ac: false, x10: true }, { on: false }],
-        sDiv: 1e-3,
+        // (3.0: 200 µs/div, where the book verified it on the unit — its bars 488,3 Hz apart; the FFT reaches 62,5 kHz)
+        sDiv: 200e-6,
         hpos: 0,
         disparo: { modo: 'auto', fuente: 0, subida: true, nivel: 1.5 },
         dds: { forma: 'cuadrada', frecuencia: 1000, amplitud: 3, ciclo: 50, salida: true },
         mates: 'fft1',
         cursores: 'tiempo',
-        cur: { a: -6 + 12 * (1000 / 41667), b: -6 + 12 * (3000 / 41667) },
+        // (the cursors on the fundamental and the third harmonic: 0 … fs/2 = 62,5 kHz across the 12 divisions)
+        cur: { a: -6 + 12 * (1000 / 62500), b: -6 + 12 * (3000 / 62500) },
         xy: false,
         prm: true,
       },
     },
     pasos: [
-      { texto: 'Cuadrada de 1 kHz del generador al CH1, 1 ms/div (doce ciclos en pantalla) y la FFT de CH1 (<strong>CH1 → FFT</strong> en ON). Los cursores leen frecuencia y nivel de cada raya. El simulado dibuja el espectro en dB; el 2C53T real muestra barras en la esquina superior izquierda, con alturas relativas (la más alta vale 50) y sin dB.' },
+      { texto: 'Cuadrada de 1 kHz del generador al CH1, 200 µs/div (la base con la que la comprobó el libro: en el 2C53T real sus barras quedan separadas 488,3 Hz y la fundamental cae en la barra 2) y la FFT de CH1 (<strong>CH1 → FFT</strong> en ON). Los cursores leen frecuencia y nivel de cada raya. El simulado dibuja el espectro en dB; el 2C53T real muestra barras en la esquina superior izquierda, con alturas relativas (la más alta vale 50) y sin dB.' },
       { texto: '<strong>Onda cuadrada</strong>: solo armónicos impares con amplitud 1/n. El tercero, <strong>9,5 dB</strong> por debajo de la fundamental; el quinto, 14 dB.' },
       { texto: '<strong>Onda triangular</strong> (diente de sierra con simetría al 50 %): también solo impares, con 1/n²: el tercero, 19 dB por debajo.', aplicar: { fn: { dds: { forma: 'sierra', simetria: 50 } } } },
       { texto: '<strong>Diente de sierra</strong> (simetría al 100 %): todos los armónicos, pares e impares, con 1/n: el segundo, 6 dB por debajo.', aplicar: { fn: { dds: { forma: 'sierra', simetria: 100 } } } },

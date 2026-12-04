@@ -257,7 +257,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 1,
     label: 'sec-22.1',
-    titulo: 'Ley de Ohm y divisor de tensión',
+    titulo: 'Ley de Ohm y Divisor de Tensión',
     variante: 'p1',
     piezas: [
       { tipo: 'R', nombre: 'R1', campos: { valor: '10k' }, redes: { start: 'a', end: 'out' }, patas: ['c10', 'c14'], porQue: 'R1, de 10 kΩ, va de la tira de la alimentación (10) a la del punto medio (14).' },
@@ -286,7 +286,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 2,
     label: 'sec-22.2',
-    titulo: 'Carga y descarga de un condensador (RC)',
+    titulo: 'Carga y Descarga de un Condensador (RC)',
     variante: 'p2',
     piezas: [
       { tipo: 'R', nombre: 'R1', campos: { valor: '10k' }, redes: { start: 'g', end: 'c' }, patas: ['c10', 'c15'], porQue: 'R1, de 10 kΩ, del generador (tira 10) al condensador (tira 15): con C1 fija τ = R·C = 1 ms.' },
@@ -312,7 +312,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 3,
     label: 'sec-22.3',
-    titulo: 'Característica I-V de un diodo',
+    titulo: 'Característica I-V de un Diodo',
     variante: 'p3',
     piezas: [
       { tipo: 'R', nombre: 'R1', campos: { valor: '1k' }, redes: { start: 's', end: 'a' }, patas: ['c10', 'c14'], porQue: 'R1, de 1 kΩ, limita la corriente del diodo: de la tira 10 (la fuente) a la 14 (el ánodo).' },
@@ -340,7 +340,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 4,
     label: 'sec-22.4',
-    titulo: 'Rectificación de media onda y rizado',
+    titulo: 'Rectificación de Media Onda y Rizado',
     variante: 'p4',
     piezas: [
       { tipo: 'D', nombre: 'D1', campos: { modelo: 'D1N4007' }, redes: { start: 'x', end: 'out' }, patas: ['c10', 'c15'], porQue: 'El 1N4007 rectifica: ánodo en la tira 10 (el secundario), franja (cátodo) hacia la tira 15, la salida.' },
@@ -375,7 +375,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 5,
     label: 'sec-22.5',
-    titulo: 'Filtro RC paso bajo y diagrama de Bode',
+    titulo: 'Filtro RC Paso-Bajo y Diagrama de Bode',
     variante: 'p5',
     piezas: [
       { tipo: 'R', nombre: 'R1', campos: { valor: '1,6k' }, redes: { start: 'in', end: 'out' }, patas: ['c10', 'c15'], porQue: 'R1, de 1,6 kΩ, de la entrada (tira 10) a la salida (tira 15): con C1, el corte en 995 Hz.' },
@@ -401,7 +401,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 6,
     label: 'sec-22.6',
-    titulo: 'Formas de onda y armónicos con la FFT',
+    titulo: 'Formas de Onda y Armónicos con la FFT',
     variante: 'p6',
     piezas: [],
     equipos: [generador('g', { ...CUADRADA_100, pw: '0,5m', per: '1m' })],
@@ -418,7 +418,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 7,
     label: 'sec-22.7',
-    titulo: 'Oscilador astable con el 555',
+    titulo: 'Oscilador Astable con el 555',
     variante: 'p7',
     piezas: [
       { tipo: 'R', nombre: 'RA', campos: { valor: '10k' }, redes: { start: 'vcc', end: 'dis' }, patas: ['R+@23', 'h23'], porQue: '«El condensador se carga a través de RA + RB» (sección 22.7): RA, de 10 kΩ, del carril + derecho a la tira de la patilla 7 (descarga).' },
@@ -476,7 +476,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 8,
     label: 'sec-22.8',
-    titulo: 'El transistor BJT como interruptor',
+    titulo: 'El Transistor BJT como Interruptor',
     variante: 'p8_0',
     piezas: [
       { tipo: 'R', nombre: 'RL', campos: { valor: '330' }, redes: { start: 'vcc', end: 'a' }, patas: ['c10', 'c14'], porQue: 'La resistencia del LED, de 330 Ω, del + (tira 10) a la tira 14.' },
@@ -519,7 +519,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 9,
     label: 'sec-22.9',
-    titulo: 'Resonancia de un circuito RLC y factor Q',
+    titulo: 'Resonancia de un Circuito RLC y Factor Q',
     variante: 'p9',
     piezas: [
       { tipo: 'L', nombre: 'L1', campos: { valor: '10m' }, redes: { start: 'in', end: 'n1' }, patas: ['c10', 'c15'], porQue: 'La bobina de 10 mH, de la entrada (tira 10) a la tira 15.' },
@@ -547,7 +547,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 10,
     label: 'sec-22.11',
-    titulo: 'Tiempo de subida y ancho de banda',
+    titulo: 'Tiempo de Subida y Ancho de Banda',
     variante: 'p10',
     piezas: [
       { tipo: 'C', nombre: 'C3', campos: { valor: '100n' }, redes: { start: 'vcc', end: '0' }, patas: ['R+@23', 'R−@23'], porQue: '100 nF entre los carriles derechos, junto a la patilla 14: «en un protoboard el desacoplo es más necesario, no menos» (sección 15.7).' },
@@ -607,7 +607,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 11,
     label: 'sec-22.12',
-    titulo: 'Ver y demodular una señal modulada en AM',
+    titulo: 'Ver y Demodular una Señal Modulada en AM',
     variante: 'p11',
     piezas: [
       { tipo: 'D', nombre: 'D1', campos: { modelo: 'D1N4148' }, redes: { start: 'am', end: 'o1' }, patas: ['c10', 'c15'], porQue: 'El diodo rectifica la señal de AM: ánodo en la tira 10, franja (cátodo) hacia la 15.' },
@@ -645,7 +645,7 @@ export const MONTAJES: MontajePractica[] = [
   {
     n: 12,
     label: 'sec-22.13',
-    titulo: 'Medir L y C: el condensador real por divisor',
+    titulo: 'Medir L y C: Puentes y el Medidor LCR',
     variante: 'p12',
     piezas: [
       { tipo: 'R', nombre: 'R1', campos: { valor: '100' }, redes: { start: 'in', end: 'c' }, patas: ['c10', 'c15'], porQue: 'R1, de 100 Ω y valor conocido, en serie con el condensador: el divisor que mide su impedancia (sección 22.13).' },

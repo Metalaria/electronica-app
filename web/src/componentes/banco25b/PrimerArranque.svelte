@@ -12,6 +12,8 @@
   import { practicaPorId } from '../../lib/banco24/practicas';
   import BrymenReal from '../instrumentos/practicas/BrymenReal.svelte';
   import FnirsiReal from '../instrumentos/practicas/FnirsiReal.svelte';
+  // 3.0 (app30a, point 1): the instruments the bench uses, chosen here too
+  import ElegirAparatos from '../banco30/ElegirAparatos.svelte';
   import {
     CAPACIDADES,
     PASOS,
@@ -86,6 +88,8 @@
       iba, y lo sincroniza con el resto de sus datos.
     </p>
   </header>
+
+  <ElegirAparatos titulo="Antes de empezar: ¿con qué aparatos mide?" />
 
   {#if !arranque.listo}
     <p class="nota21" aria-live="polite">Cargando…</p>

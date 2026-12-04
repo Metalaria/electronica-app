@@ -2,6 +2,8 @@
 import { fnirsiReal } from '../fnirsi-real/conexion.svelte.ts';
 import { brymenReal } from '../brymen-real/conexion.svelte.ts';
 import type { DependenciasMotor, EstadoBrymenMotor, EstadoFnirsiMotor } from './motor.ts';
+// 3.0 (app30a): an instrument the user left out of his bench is not connected for these practices
+import { bancoUsa } from '../banco30/eleccion.svelte.ts';
 
 export function dependenciasReales(): DependenciasMotor {
   return {
@@ -16,7 +18,7 @@ export function dependenciasReales(): DependenciasMotor {
 export function estadoFnirsi(): EstadoFnirsiMotor {
   const c = fnirsiReal;
   return {
-    conectado: c.estado === 'conectado',
+    conectado: bancoUsa('fnirsi') && c.estado === 'conectado',
     ondasAMedida: !!c.info?.ondasAMedida,
     parche: c.info?.parche ?? 0,
     entradaUsb: c.info?.entradaUsb ?? 0,
@@ -29,7 +31,7 @@ export function estadoFnirsi(): EstadoFnirsiMotor {
 }
 
 export function estadoBrymen(): EstadoBrymenMotor {
-  return { conectado: brymenReal.estado === 'conectado', lectura: brymenReal.vigente() };
+  return { conectado: bancoUsa('brymen') && brymenReal.estado === 'conectado', lectura: bancoUsa('brymen') ? brymenReal.vigente() : null };
 }
 
 /** Both connections can exist on this platform (the app, or a desktop browser with WebHID). */

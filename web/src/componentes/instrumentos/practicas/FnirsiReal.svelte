@@ -12,6 +12,9 @@
   // the comparison with the simulated one stays as it was instead of vanishing for a frame.
   import { untrack } from 'svelte';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
+  // 3.0 (app30a): the instruments the user chose for his bench; one he left out is not shown nor read here
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
+  import { CERO_HZ_CORTO } from '../../../lib/banco30/lecturas';
   import { textoPantalla } from '../../../lib/brymen-real/lectura';
   import { CUENTAS_POR_DIVISION, DIVISIONES_X, DIVISIONES_Y, MUESTRAS_POR_DIVISION, medirTraza, ventana, type Traza } from '../../../lib/fnirsi-real/osciloscopio';
   import { formatoSI } from '../../grafica/formato';
@@ -60,7 +63,8 @@
   const lectura = $derived(c.estado === 'conectado' && c.modo === 'multimetro' ? c.multimetro : null);
   const trazas = $derived(c.estado === 'conectado' ? c.trazas.filter((t): t is Traza => t !== null) : []);
   /** Alternating voltage: the frequency the instrument shows above the reading. */
-  const frecuencia = $derived(lectura && lectura.frecuencia !== null ? ` · ${lectura.frecuencia} Hz` : '');
+  // (3.0, owner 2-dic and 3-dic: 0 Hz in the AC frame under about 1 V is not a measured 0 Hz)
+  const frecuencia = $derived(lectura && lectura.frecuencia !== null ? ` · ${lectura.frecuencia === 0 ? CERO_HZ_CORTO : `${lectura.frecuencia} Hz`}` : '');
   // 2.4: what a frequency of 0 in AC volts means (lib/fnirsi-real/cero-hz.ts); the value shown stays as it is
   const ceroHz = $derived(notaCeroHz(lectura));
   /** What the measuring streams do not carry: only the status stream (patch 3) brings it (lib/fnirsi-real/estado.ts). */
@@ -262,7 +266,9 @@
   const rejilla = { x: Array.from({ length: DIVISIONES_X - 1 }, (_, k) => (k + 1) * MUESTRAS_POR_DIVISION), y: Array.from({ length: DIVISIONES_Y - 1 }, (_, k) => (k + 1) * CUENTAS_POR_DIVISION) };
 </script>
 
-{#if c.disponible}
+{#if c.disponible && !bancoUsa('fnirsi')}
+  <p class="no-en-banco" data-no-en-banco="fnirsi">Su banco no usa el FNIRSI (lo eligió en <a href="#/banco">Banco</a>): aquí no se lee.</p>
+{:else if c.disponible}
   <section class="fr-real" class:compacto aria-label="FNIRSI real" data-fnirsi-real data-conexion-fnirsi={c.estado}>
     <div class="fr-cab">
       <strong>FNIRSI real</strong>
@@ -525,5 +531,10 @@
   }
   .fr-crudo code {
     word-break: break-all;
+  }
+  .no-en-banco {
+    margin: 4px 0;
+    color: var(--tinta-suave);
+    font-size: 14px;
   }
 </style>

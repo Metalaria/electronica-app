@@ -11,6 +11,8 @@
   import { pantallaPara, porQueNo, textoCampo, textoPantalla } from '../../lib/brymen-real/lectura';
   import { fnirsiReal } from '../../lib/fnirsi-real/conexion.svelte';
   import { porQueNoFnirsi, tomarFnirsi } from '../../lib/fnirsi-real/comparar';
+  // 3.0 (app30c): the instruments the reader chose for his bench (lib/banco30/eleccion.ts) are the only ones read here
+  import { bancoUsa } from '../../lib/banco30/eleccion.svelte';
   import type { PantallaReal } from '../../lib/brymen-real/protocolo';
   import { compilarModelo, enRango, formatear, type Valores } from '../../lib/leccion11/modelo';
   import type { EstadoTarjeta } from '../../lib/leccion11/motor';
@@ -161,7 +163,7 @@
     <span aria-hidden="true">{a.unidad}</span>
     <button type="button" class="a12-boton a12-primario" disabled={ea.valor == null} onclick={() => cambiar({ actividad: { ...ea, comparado: true } })} data-comparar>Comparar</button>
   </div>
-  {#if brymenReal.disponible}
+  {#if brymenReal.disponible && bancoUsa('brymen')}
     <div class="a12-fila real">
       <button type="button" class="a12-boton" onclick={medirReal} disabled={esperandoReal} data-medir-real>Medir con el Brymen</button>
       {#if brymenReal.estado === 'conectado' || brymenReal.estado === 'sin-respuesta'}
@@ -169,7 +171,7 @@
       {/if}
     </div>
   {/if}
-  {#if fnirsiReal.disponible}
+  {#if fnirsiReal.disponible && bancoUsa('fnirsi')}
     <div class="a12-fila real">
       <button type="button" class="a12-boton" onclick={medirFnirsi} disabled={esperandoFn} data-medir-fnirsi>Medir con el FNIRSI</button>
       {#if fnirsiReal.estado === 'conectado' || fnirsiReal.estado === 'reconectando'}
@@ -177,7 +179,12 @@
       {/if}
     </div>
   {/if}
-  {#if brymenReal.disponible || fnirsiReal.disponible}
+  {#if (brymenReal.disponible && !bancoUsa('brymen')) || (fnirsiReal.disponible && !bancoUsa('fnirsi'))}
+    <p class="a12-suave" data-no-en-banco={!bancoUsa('brymen') && !bancoUsa('fnirsi') ? 'ambos' : !bancoUsa('brymen') ? 'brymen' : 'fnirsi'}>
+      Su banco no usa {!bancoUsa('brymen') && !bancoUsa('fnirsi') ? 'ninguno de los dos aparatos' : !bancoUsa('brymen') ? 'el Brymen' : 'el FNIRSI'} (lo eligió en <a href="#/banco">Banco</a>): aquí no se lee.
+    </p>
+  {/if}
+  {#if (brymenReal.disponible && bancoUsa('brymen')) || (fnirsiReal.disponible && bancoUsa('fnirsi'))}
     <p class="a12-suave" role="status" aria-live="polite" data-estado-real-banco>
       {#if avisoReal}{avisoReal}{:else if esperandoReal}{brymenReal.mensaje || 'Conectando con el Brymen…'}{:else if esperandoFn}{fnirsiReal.mensaje || 'Conectando con el FNIRSI…'}{:else if leidoReal}Leído en su {leidoEn}: {leidoReal}.{/if}
     </p>

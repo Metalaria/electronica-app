@@ -63,7 +63,7 @@ export const GUIA: SeccionGuia[] = [
           {
             t: 'p',
             texto:
-              'La aplicación tiene cinco grupos: Inicio, Aprender (Cursos, Repaso, Progreso), Libro (Índice, Ejercicios, Conceptos, Glosario, Marcadores), Taller (Simulador, Protoboard, Banco, Calculadoras, Componentes) y Proyectos (Kit FM7303, Consolas, Proyectos del libro). En el ordenador y en la tableta (también en vertical) están en un carril de iconos a la izquierda; en el teléfono, en una barra abajo. Las partes del grupo en el que está aparecen como pestañas arriba (en el teléfono, en una fila que se desliza de lado), y a la derecha de la cabecera siempre están Buscar y «Aa». La Guía de uso, el Modo docente y la Sincronización están al pie de «Aa», en «Más».',
+              'La aplicación tiene cinco destinos, ordenados alrededor de aprender, montar y medir: Inicio, Libro (Índice, Glosario, Marcadores), Aprender (Cursos, Ejercicios, Repaso, Animaciones, Progreso), Montar (Prácticas, Simulador, Protoboard, Calculadoras, Proyectos) y Medir (Banco, Medidas, Caracterizar, Cuaderno). Las direcciones de antes, las de los códigos QR del libro incluidas, siguen llevando al mismo sitio. En el ordenador y en la tableta (también en vertical) están en un carril de iconos a la izquierda; en el teléfono, en una barra abajo. Las partes del grupo en el que está aparecen como pestañas arriba (en el teléfono, en una fila que se desliza de lado), y a la derecha de la cabecera siempre están el botón del banco, Buscar y «Aa». El botón del banco enseña con qué aparatos mide y cómo está cada uno, y abre «Su banco»: elegir los aparatos, conectarlos y la vista de banco, sin salir de la página. La Guía de uso, el Modo docente y la Sincronización están al pie de «Aa», en «Más».',
           },
           {
             t: 'lista',
@@ -73,7 +73,7 @@ export const GUIA: SeccionGuia[] = [
               'Si se ha desplazado el índice, «Ir a la sección actual» vuelve a la que está leyendo.',
               'El botón Atrás (de la aplicación, del navegador, del ratón o de Android) cierra primero lo que esté abierto encima: el menú de consolas, «Aa», la búsqueda, el índice, el editor de puntas, un diálogo, el visor de figuras o un recorrido. Después vuelve al punto exacto donde estaba. En una lección, si hay una respuesta sin comprobar, pregunta antes de salir.',
               // (2.2: the tour and the tools' tutorials, componentes/recorridos/)
-              'Un paseo guiado por los cinco grupos, el buscador y «Aa», y un tutorial del Brymen, el FNIRSI, el banco, la protoboard, el simulador y las consolas: «Recorrido y tutoriales», al principio de esta guía. Cada herramienta ofrece el suyo la primera vez que la abre, salvo que lo desactive allí mismo.',
+              'Un paseo guiado por los cinco destinos, el buscador y «Aa», y un tutorial del Brymen, el FNIRSI, el banco, la protoboard, el simulador y las consolas: «Recorrido y tutoriales», al principio de esta guía. Cada herramienta ofrece el suyo la primera vez que la abre, salvo que lo desactive allí mismo.',
             ],
           },
         ],
@@ -583,7 +583,7 @@ export const GUIA: SeccionGuia[] = [
           {
             t: 'p',
             texto:
-              'Proyectos KiCad reúne las placas de los proyectos del libro en 3D y en 2D, con su esquema, sus redes y sus tensiones («Ver la placa» en el libro). Consolas enseña placas base de consolas clásicas con foto interactiva, arquitectura animada y esquema. En las vistas 3D se gira arrastrando y se amplía con la rueda o pellizcando.',
+              'Montar › Proyectos reúne los proyectos del libro (por etapas y con sus placas en 3D y en 2D, con su esquema, sus redes y sus tensiones; «Ver la placa» en el libro), el Kit FM7303 y las consolas. Consolas enseña placas base de consolas clásicas con foto interactiva, arquitectura animada y esquema. En las vistas 3D se gira arrastrando y se amplía con la rueda o pellizcando.',
           },
           {
             t: 'consejo',
@@ -599,30 +599,32 @@ export const GUIA: SeccionGuia[] = [
           {
             t: 'p',
             texto:
-              'Los cuatro proyectos detallados del libro se montan por etapas en el editor de esquemas: cada etapa pide lo que dice el libro, se diseña escribiendo los valores o en el editor («Abrir en el editor») y «Comprobar» simula el circuito y dice qué cumple y qué cambiar. Se llega desde el final de cada capítulo de proyecto, desde el botón de la etapa junto a sus secciones, desde el camino de los cursos y desde el editor.',
+              'Los cuatro proyectos detallados del libro se montan por etapas en el editor de esquemas: cada etapa pide lo que dice el libro, se diseña escribiendo los valores o en el editor («Abrir en el editor») y «Comprobar» simula el circuito y dice qué cumple y qué cambiar. Se llega desde Montar › Proyectos, desde el final de cada capítulo de proyecto, desde el botón de la etapa junto a sus secciones, desde el camino de los cursos y desde el editor.',
           },
         ],
       },
       {
         id: 'instrumentos',
-        titulo: 'Instrumentos y kit FM7303',
+        titulo: 'Prácticas, banco y kit FM7303',
         bloques: [
           {
             t: 'p',
             texto:
-              'Banco (antes Instrumentos) reúne sus aparatos reales, el Brymen y el FNIRSI, con lo que se hace con ellos: aprender a usarlos, montar las prácticas del capítulo de instrumentación (en el banco virtual, como laboratorio guiado, en su protoboard o en la virtual), medir su banco con las prácticas del apéndice M y abrir registros; lo ordena según los aparatos que tenga conectados. Tiene un primer arranque guiado y una vista de banco a pantalla completa para el teléfono apoyado en la mesa. El banco de pruebas tiene un polímetro y un osciloscopio virtuales, con las prácticas guiadas («Practicar» en el libro). Kit FM7303 es el receptor de FM del libro completo: esquema, tensiones simuladas, osciloscopio en los puntos de prueba, alineación guiada y averías.',
+              'Montar › Prácticas tiene las doce prácticas del capítulo de instrumentación. Cada práctica es una sola página con «Cómo la hace»: en el banco virtual (un polímetro y un osciloscopio virtuales, «Practicar» en el libro), como laboratorio guiado, en la protoboard virtual, en su protoboard paso a paso o midiéndola con su banco. Medir reúne lo que se hace con sus aparatos reales, el Brymen y el FNIRSI: Banco (con qué aparatos mide, cómo está cada uno, el primer arranque guiado y la vista de banco a pantalla completa para el teléfono apoyado en la mesa), Medidas (las del libro y las de sus circuitos, «Del esquema a la medida»), Caracterizar (las prácticas del apéndice M) y Cuaderno (lo medido, el perfil de su banco y los registros de fnlink.py). En las páginas que usan los aparatos, una franja bajo la cabecera dice lo que hace cada uno. Kit FM7303 es el receptor de FM del libro completo: esquema, tensiones simuladas, osciloscopio en los puntos de prueba, alineación guiada y averías.',
           },
         ],
       },
     ],
     enlaces: [
-      { texto: 'Componentes animados', ruta: '#/componentes' },
+      { texto: 'Animaciones', ruta: '#/componentes' },
       { texto: 'Conceptos animados', ruta: '#/conceptos' },
-      { texto: 'Proyectos KiCad', ruta: '#/proyectos' },
-      { texto: 'Proyectos por etapas', ruta: '#/etapas' },
+      { texto: 'Proyectos', ruta: '#/proyectos' },
       { texto: 'Consolas', ruta: '#/consolas' },
+      { texto: 'Prácticas', ruta: '#/instrumentos' },
       { texto: 'Banco', ruta: '#/banco' },
-      { texto: 'Instrumentos', ruta: '#/instrumentos' },
+      { texto: 'Medidas', ruta: '#/banco/ordenes' },
+      { texto: 'Caracterizar el banco', ruta: '#/instrumentos/caracterizar' },
+      { texto: 'Cuaderno de banco', ruta: '#/instrumentos/cuaderno' },
       { texto: 'Kit FM7303', ruta: '#/fm7303' },
     ],
   },

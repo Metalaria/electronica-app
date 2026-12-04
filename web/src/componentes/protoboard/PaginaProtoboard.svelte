@@ -6,7 +6,7 @@
   // board, «Guardar» makes it a new montage and «Seguir con esta placa» goes on with it as the draft (a saved montage
   // stays as it was; a draft with own work is first kept in «Mis montajes»).
   import { onDestroy, onMount, untrack } from 'svelte';
-  import PestanasSimulador from '../simulador/PestanasSimulador.svelte';
+  import MarcoPractica from '../practica30/MarcoPractica.svelte';
   import Protoboard from './Protoboard.svelte';
   import { Protoboard as EstadoProtoboard, montajeVacio } from './estado.svelte';
   import {
@@ -33,6 +33,12 @@
   import { empezarGuia } from './guia.svelte.ts';
 
   let { ruta }: { ruta: string } = $props();
+  /** 3.0: the practice whose guide this page shows (#/protoboard/practica/<n>), or null. */
+  const practicaMarco = $derived.by(() => {
+    const p = ruta.split('/');
+    const n = Number(p[2]);
+    return p[1] === 'practica' && Number.isInteger(n) && MONTAJE.has(n) ? n : null;
+  });
 
   const pb = new EstadoProtoboard();
   let idGuardado = $state<string | null>(null);
@@ -218,8 +224,8 @@
 
 <svelte:head><title>Protoboard · Electrónica Práctica Avanzada</title></svelte:head>
 
-<div class="pagina-protoboard">
-  <PestanasSimulador />
+{#snippet pagina()}
+<div class="pagina-protoboard" class:en-practica={practicaMarco !== null}>
   <div class="avisos-guardado"><AvisoGuardado error={montajes.error} nombre="Mis montajes" reintentar={reintentarAbrir} /></div>
   {#if errorCarga}<p class="aviso" role="alert">{errorCarga}</p>{/if}
   {#if aviso}<p class="aviso info" role="status" data-aviso-montaje>{aviso}</p>{/if}
@@ -229,7 +235,7 @@
         {#snippet cabecera()}
           <header class="cab" data-recorrido="proto-montajes">
             <div class="tit">
-              <h1>{pb.doc.titulo || 'Montaje nuevo'}</h1>
+              {#if practicaMarco !== null}<h2 class="h1">{pb.doc.titulo || 'Montaje nuevo'}</h2>{:else}<h1>{pb.doc.titulo || 'Montaje nuevo'}</h1>{/if}
               <span class="estado">{#if idGuardado}{montajes.error ? 'Sin guardar en este dispositivo' : estadoGuardado === 'guardando' ? 'Guardando…' : 'Guardado en este dispositivo'}{:else}Sin guardar (se conserva en este dispositivo){/if}</span>
             </div>
             {#if !idGuardado}<button type="button" class="boton primario" onclick={() => void guardar()} disabled={!!pb.guia || !!pb.leccion}>Guardar</button>{/if}
@@ -261,6 +267,15 @@
     {/if}
   </div>
 </div>
+{/snippet}
+
+<!-- 3.0 (point 6): «Montar › Protoboard» (no simulator tabs: the breadboard is a tab of its own); a practice's guide
+     shows inside the practice's frame (componentes/practica30/MarcoPractica.svelte) -->
+{#if practicaMarco !== null}
+  <MarcoPractica n={practicaMarco} forma="protoboard">{@render pagina()}</MarcoPractica>
+{:else}
+  {@render pagina()}
+{/if}
 
 <style>
   .pagina-protoboard {
@@ -269,8 +284,12 @@
     font-family: var(--sans);
   }
   .marco {
-    height: calc(100dvh - var(--alto-barra) - var(--hueco-inferior) - 48px);
+    height: calc(100dvh - var(--alto-barra) - var(--hueco-inferior));
     min-height: 560px;
+  }
+  /* a practice's guide: under the bench strip */
+  .en-practica .marco {
+    height: calc(100dvh - var(--alto-barra) - var(--hueco-inferior) - 52px);
   }
   .cab {
     display: flex;
@@ -284,7 +303,8 @@
     flex: 1 1 auto;
     min-width: 0;
   }
-  h1 {
+  h1,
+  .h1 {
     margin: 0;
     overflow: hidden;
     color: var(--titulos);
@@ -319,7 +339,8 @@
       padding: 0 10px;
       font-size: 13.5px;
     }
-    h1 {
+    h1,
+    .h1 {
       font-size: 16px;
     }
   }

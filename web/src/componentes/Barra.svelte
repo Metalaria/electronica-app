@@ -48,7 +48,6 @@
     if (ruta.vista === 'progreso' && ruta.ancla === 'dominio') return 'Dominio';
     if (ruta.vista === 'practicar') return 'Práctica inteligente';
     if (ruta.vista === 'problema') return 'Problema del día';
-    if (ruta.vista === 'etapas') return 'Proyectos por etapas';
     if (ruta.vista === 'diagnostico') return 'Diagnóstico';
     if (ruta.vista === 'sincronizacion') return 'Sincronización';
     return HERRAMIENTAS.find(esActiva)?.etiqueta ?? '';
@@ -127,6 +126,10 @@
 
 {#snippet acciones()}
   <div class="acciones">
+    {#if app.cargado}
+      <!-- 3.0 (point 6): the bench in the header of the whole app (its own chunk: the instruments' connections) -->
+      {#await import('./banco30/ChipBanco.svelte') then C}<C.default />{/await}
+    {/if}
     <button
       class="boton-icono"
       type="button"
@@ -283,6 +286,17 @@
     gap: 28px;
     height: 100%;
     margin-bottom: -1px;
+  }
+  /* 3.0: a tablet in portrait (600–1023 px) fits Montar's five tabs beside the bench chip with narrower gutters and
+     gaps («Proyectos» was cut and the row scrolled sideways) */
+  @media (min-width: 600px) and (max-width: 1023px) {
+    .barra.con-pestanas {
+      padding-right: 16px;
+      padding-left: 24px;
+    }
+    .barra.con-pestanas .grupo-pestanas {
+      gap: 16px;
+    }
   }
   .fila-grupo {
     display: flex;

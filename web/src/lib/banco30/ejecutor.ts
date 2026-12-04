@@ -1,0 +1,556 @@
+// 3.0 (owner, 3-dic-2026, point 1): the programmable bench — a measurement recipe of the book
+// (CONTRATO_RECETAS.md) run with the instruments the user chose. The FNIRSI's generator is the programmable source
+// (order 0x05 for its frequency, whose REAL value comes from the divider the link answers; order 0x04 for its table,
+// read back inside the table), the Brymen the reference voltmeter, the FNIRSI's multimeter and oscilloscope the
+// other meters. Nothing else is written in the instrument and nothing else is read from it: the executor only uses
+// what the connections already do (lib/banco30/backend-real.ts), so no new USB path exists and no filter is widened.
+//
+// What it guarantees:
+//   - the plan first (plan.ts): a recipe the bench cannot do is not started; a step of an instrument the bench does
+//     not use is a manual step (a value the user types is marked as typed), never a made-up reading;
+//   - the safety guard of the meters (lib/guarda-medidor.ts) before every reading: a meter in current for a voltage, or
+//     the other way round, gives nothing and the progress says «Alto: …» until it is fixed;
+//   - N stable readings per step «medir» (2.4's rule, lib/banco24/barrido.ts seMueve: the N last fresh readings within
+//     3 counts or 0,1 % of their mean); the median and the spread (max − min) are kept, and a point whose readings do
+//     not settle in time is kept marked as not stable rather than dropped silently;
+//   - cancellation at any moment (a manual step being answered included) and the progress of every step;
+//   - the identity of the instruments (link and cable names, the link's patch and protocol) in the result.
+//
+// It runs against a BackendBanco (tipos.ts): backend-real.ts binds it to fnirsiReal and brymenReal, and
+// backend-simulado.ts gives the tests a bench whose answers are known. Pure TypeScript: runs in Node.
+
+import { seMueve } from '../banco24/barrido.ts';
+import { muestrasDeOnda, nombreTabla, ondaConVariable } from './tablas.ts';
+import { textoModo } from '../fnirsi-real/protocolo.ts';
+import { brymenEnFuncion, DEL_OSCILOSCOPIO, mediana, valorBrymen, valorFnirsiMultimetro, valorFnirsiTraza, type Valor } from './lecturas.ts';
+import { NOMBRE_INSTRUMENTO, planificar, tablaDeOnda, unidadDe, valoresBarrido } from './plan.ts';
+import type {
+  BackendBanco,
+  EleccionInstrumentos,
+  FiguraMedida,
+  Instrumento,
+  InterfazUsuario,
+  OrigenX,
+  Paso,
+  PasoMedir,
+  PasoOnda,
+  PasoPlan,
+  PlanReceta,
+  ProgresoReceta,
+  PuntoSerie,
+  ResultadoReceta,
+  SerieResultado,
+} from './tipos.ts';
+
+export interface OpcionesEjecutor {
+  backend: BackendBanco;
+  interfaz: InterfazUsuario;
+  eleccion: EleccionInstrumentos;
+  /** The instrument the user chose for a measurement (plan.ts medidasElegibles' keys). */
+  porMedida?: Record<string, Instrumento>;
+  alProgreso?: (p: ProgresoReceta) => void;
+  /** Pause between looks at the instruments (ms; default 100). */
+  periodo?: number;
+  /** Most seconds a step «medir» waits, from its first usable reading, for its readings to settle (default 20 + 2 per reading). */
+  limiteMedida?: number;
+  /** Most seconds a step waits for the instrument to be there and right before giving up (default: none, the user cancels). */
+  limiteEspera?: number;
+}
+
+class Cancelado extends Error {
+  constructor() {
+    super('Cancelado.');
+  }
+}
+
+/** The run's place: one per sweep value (and one for the steps outside any sweep). */
+interface Contexto {
+  i: number;
+  frecuencia: { pedida: number; real: number | null } | null;
+  xMedida: number | null;
+  /** The sweep's variable and its value in this context (null outside a sweep, or a frequency sweep). */
+  variable: string | null;
+  valor: number | string | null;
+  puntos: PuntoSerie[];
+}
+
+/** The answer to FREQ said the generator's output is off (byte 13 = 0). */
+export const SALIDA_DETENIDA =
+  'La salida del generador del FNIRSI está detenida: el enlace solo ha guardado la frecuencia y no suena nada (lo dice su respuesta).';
+
+const NOMBRE_MODO = { generador: 'el generador de señales', multimetro: 'el multímetro', osciloscopio: 'el osciloscopio' } as const;
+const UNIDAD_CALCULO = { cociente: '', cociente_pct: '%', diferencia_pct: '%', db: 'dB' } as const;
+
+export class EjecutorReceta {
+  readonly plan: PlanReceta;
+  progreso: ProgresoReceta;
+  private cancelado = false;
+  private alCancelar: (() => void) | null = null;
+  private series = new Map<string, SerieResultado>();
+  private frecuencias: ResultadoReceta['frecuencias'] = [];
+  private avisos: string[] = [];
+  /** The generator's frequency as last set (it stays across the steps). */
+  private generador: Contexto['frecuencia'] = null;
+  private readonly periodo: number;
+
+  constructor(
+    figura: Pick<FiguraMedida, 'receta' | 'requiere' | 'sin_receta'>,
+    private readonly o: OpcionesEjecutor,
+  ) {
+    this.plan = planificar(figura, o.eleccion, o.porMedida ?? {});
+    this.periodo = o.periodo ?? 100;
+    this.progreso = {
+      fase: this.plan.realizable ? 'preparada' : 'no-realizable',
+      hecho: 0,
+      total: this.plan.total,
+      texto: this.plan.realizable ? '' : this.plan.motivo,
+      aviso: '',
+      punto: null,
+    };
+  }
+
+  /** Stops the run as soon as it can (a manual step being answered too). */
+  cancelar(): void {
+    if (this.cancelado) return;
+    this.cancelado = true;
+    this.alCancelar?.();
+  }
+
+  private avisar(p: Partial<ProgresoReceta>): void {
+    this.progreso = { ...this.progreso, ...p };
+    this.o.alProgreso?.(this.progreso);
+  }
+
+  private comprobar(): void {
+    if (this.cancelado) throw new Cancelado();
+  }
+
+  private async esperar(ms: number): Promise<void> {
+    this.comprobar();
+    await this.o.backend.esperar(ms);
+    this.comprobar();
+  }
+
+  /** Waits until `cumple` gives '' (met); meanwhile the progress shows what it gives. */
+  private async hasta(texto: string, cumple: () => string): Promise<void> {
+    const t0 = this.o.backend.ahora();
+    for (;;) {
+      this.comprobar();
+      const falta = cumple();
+      if (!falta) {
+        if (this.progreso.aviso) this.avisar({ aviso: '' });
+        return;
+      }
+      if (this.progreso.texto !== texto || this.progreso.aviso !== falta) this.avisar({ texto, aviso: falta });
+      if (this.o.limiteEspera !== undefined && this.o.backend.ahora() - t0 > this.o.limiteEspera * 1000) throw new Error(falta);
+      await this.esperar(this.periodo);
+    }
+  }
+
+  private async preguntar(p: Parameters<InterfazUsuario['manual']>[0]): Promise<{ valor?: number }> {
+    this.comprobar();
+    const antes = this.progreso.fase;
+    this.avisar({ fase: 'esperando-usuario', texto: p.texto, aviso: '' });
+    try {
+      return await new Promise<{ valor?: number }>((resolver, rechazar) => {
+        this.alCancelar = () => rechazar(new Cancelado());
+        this.o.interfaz.manual(p).then(resolver, rechazar);
+      });
+    } finally {
+      this.alCancelar = null;
+      this.comprobar();
+      this.avisar({ fase: antes });
+    }
+  }
+
+  private serie(id: string, magnitud: string, unidad: string, origen: SerieResultado['origen']): SerieResultado {
+    let s = this.series.get(id);
+    if (!s) {
+      s = { id, magnitud, unidad, origen, puntos: [] };
+      this.series.set(id, s);
+    }
+    return s;
+  }
+
+  private paso(): void {
+    this.avisar({ hecho: this.progreso.hecho + 1 });
+  }
+
+  // ---------------------------------------------------------------- the run
+
+  async ejecutar(): Promise<ResultadoReceta> {
+    const inicio = Date.now();
+    const identidad = this.o.backend.identidad();
+    const fin = (fase: ResultadoReceta['fase'], error = ''): ResultadoReceta => ({
+      fase,
+      error,
+      series: Object.fromEntries(this.series),
+      identidad,
+      eleccion: { ...this.o.eleccion },
+      inicio,
+      fin: Date.now(),
+      frecuencias: this.frecuencias,
+      avisos: [...this.plan.cambios, ...this.avisos],
+    });
+    if (!this.plan.realizable) return fin('no-realizable', this.plan.motivo);
+    this.avisar({ fase: 'ejecutando', hecho: 0 });
+    const principal: Contexto = { i: 0, frecuencia: null, xMedida: null, variable: null, valor: null, puntos: [] };
+    try {
+      for (const p of this.plan.pasos) await this.uno(p, principal);
+      this.cerrar(principal);
+      this.avisar({ fase: 'terminada', texto: 'Terminado.', aviso: '', punto: null });
+      return fin('terminada');
+    } catch (e) {
+      this.cerrar(principal);
+      if (e instanceof Cancelado || this.cancelado) {
+        this.avisar({ fase: 'cancelada', texto: 'Cancelado: lo medido hasta aquí se conserva.', aviso: '', punto: null });
+        return fin('cancelada');
+      }
+      const m = e instanceof Error && e.message ? e.message : 'Error desconocido.';
+      this.avisar({ fase: 'error', texto: m, aviso: '', punto: null });
+      return fin('error', m);
+    }
+  }
+
+  /** The x of each point of a closed context: measured, else the generator's real frequency, else the asked one, else the index. */
+  private cerrar(c: Contexto): void {
+    const f = c.frecuencia ?? this.generador;
+    let x: number;
+    let origenX: OrigenX;
+    if (c.xMedida !== null) [x, origenX] = [c.xMedida, 'medida'];
+    else if (c.variable === 'tabla') [x, origenX] = [c.i, 'indice'];
+    else if (c.variable !== null && typeof c.valor === 'number') [x, origenX] = [c.valor, 'variable'];
+    else if (f && f.real !== null) [x, origenX] = [f.real, 'real'];
+    else if (f) [x, origenX] = [f.pedida, 'pedida'];
+    else [x, origenX] = [c.i, 'indice'];
+    for (const p of c.puntos) {
+      p.x = x;
+      p.origenX = origenX;
+    }
+    c.puntos = [];
+  }
+
+  private async uno(pp: PasoPlan, c: Contexto): Promise<void> {
+    this.comprobar();
+    if (pp.omitido) return;
+    const p = pp.paso;
+    if (pp.manual) {
+      const a = pp.manual.anotar;
+      // (a table the sweep fills: said with its value of this point)
+      const texto = p.accion === 'onda' ? `Ponga en su generador de señales la onda ${nombreTabla(ondaConVariable(p, c.variable, c.valor))} y pulse «Hecho».` : pp.manual.texto;
+      const r = await this.preguntar({ texto, ...(a ? { anotar: { ...a, unidad: unidadDe(a.magnitud) } } : {}) });
+      if (p.accion === 'generador') this.ponerGenerador(c, p.frecuencia_hz, null);
+      if (a) this.anotarManual(c, a.a, a.magnitud, r.valor);
+      this.paso();
+      return;
+    }
+    switch (p.accion) {
+      case 'manual': {
+        const r = await this.preguntar({ texto: p.texto, ...(p.anotar ? { anotar: { ...p.anotar, unidad: unidadDe(p.anotar.magnitud) } } : {}) });
+        if (p.anotar) this.anotarManual(c, p.anotar.a, p.anotar.magnitud, r.valor);
+        break;
+      }
+      case 'modo':
+        await this.modo(p.modo);
+        break;
+      case 'brymen':
+        await this.funcionBrymen(p.funcion);
+        break;
+      case 'generador':
+        await this.generadorA(p.frecuencia_hz, c);
+        break;
+      case 'onda':
+        await this.onda(ondaConVariable(p, c.variable, c.valor));
+        break;
+      case 'esperar':
+        this.avisar({ texto: `Esperando ${String(p.s).replace('.', ',')} s a que se asiente…`, aviso: '' });
+        await this.dormir(p.s * 1000);
+        break;
+      case 'medir':
+        await this.medir(p, c);
+        break;
+      case 'barrer':
+        await this.barrer(p, pp.interiores ?? [], c);
+        return;
+      case 'calcular':
+        this.cerrar(c);
+        this.calcular(p.que, p.de, p.a);
+        break;
+    }
+    this.paso();
+  }
+
+  private async dormir(ms: number): Promise<void> {
+    const hasta = this.o.backend.ahora() + ms;
+    while (this.o.backend.ahora() < hasta) await this.esperar(Math.min(this.periodo, hasta - this.o.backend.ahora()));
+  }
+
+  // ---------------------------------------------------------------- the FNIRSI
+
+  private async modo(modo: 'generador' | 'multimetro' | 'osciloscopio'): Promise<void> {
+    const b = this.o.backend;
+    b.pedir?.({ instrumento: 'fnirsi', modo });
+    const texto = `Ponga el FNIRSI en ${NOMBRE_MODO[modo]}.`;
+    await this.hasta(texto, () => {
+      const f = b.fnirsi();
+      if (!f || !f.conectado) return 'Conecte el FNIRSI (en «Banco» o en la tarjeta de sus aparatos).';
+      if (f.modo === modo) return '';
+      const ahora = `Ahora está ${textoModo(f.modoNumero)}.`;
+      return f.mantiene
+        ? `${ahora} El enlace sigue conectado: la aplicación ve el cambio en cuanto lo haga.`
+        : `${ahora} Sin el enlace mantenido el FNIRSI deja el USB un momento al cambiar de modo y la aplicación se vuelve a conectar sola.`;
+    });
+  }
+
+  private ponerGenerador(c: Contexto, pedida: number, real: number | null): void {
+    this.generador = { pedida, real };
+    c.frecuencia = this.generador;
+    this.frecuencias.push({ pedida, real });
+  }
+
+  private async generadorA(hz: number, c: Contexto): Promise<void> {
+    const b = this.o.backend;
+    await this.hasta(`Poner el generador en ${hz} Hz.`, () => (b.fnirsi()?.conectado ? '' : 'Conecte el FNIRSI para poner la frecuencia del generador.'));
+    const f = b.fnirsi()!;
+    if (!f.frecuenciaUsb) {
+      const aviso = `El enlace de su FNIRSI (parche ${f.parche ?? '?'}) no puede poner la frecuencia desde la aplicación (hace falta el parche 7): la pone usted y la gráfica usa la frecuencia pedida, no la real del divisor.`;
+      if (!this.avisos.includes(aviso)) this.avisos.push(aviso);
+      await this.preguntar({ texto: `Ponga el generador del FNIRSI en ${hz} Hz con sus teclas y pulse «Hecho».` });
+      this.ponerGenerador(c, hz, null);
+      return;
+    }
+    // (owner, 3-dic: FREQ works with the FNIRSI in its multimeter, but only plays when the generator's output was
+    // left on; with it off the link only stores the number, and its answer says so: byte 13 of the reply = 0)
+    for (let intento = 0; ; intento++) {
+      this.avisar({ texto: `Poniendo el generador en ${hz} Hz…`, aviso: '' });
+      const r = await b.fijarFrecuencia(hz);
+      this.comprobar();
+      if (r.salida) {
+        this.ponerGenerador(c, hz, r.real);
+        return;
+      }
+      if (intento >= 2) throw new Error(SALIDA_DETENIDA);
+      await this.preguntar({ texto: `${SALIDA_DETENIDA} Ponga el FNIRSI en el generador, arranque la salida (tecla azul mantenida), vuelva al modo en que estaba y pulse «Hecho»: la aplicación vuelve a poner los ${hz} Hz.` });
+    }
+  }
+
+  private async onda(p: PasoOnda): Promise<void> {
+    const b = this.o.backend;
+    const nombre = nombreTabla(p);
+    await this.hasta(`Poner la onda ${nombre} en el generador.`, () => (b.fnirsi()?.conectado ? '' : 'Conecte el FNIRSI para enviar la onda.'));
+    const f = b.fnirsi()!;
+    if (!f.ondasAMedida) {
+      const aviso = `El enlace de su FNIRSI (parche ${f.parche ?? '?'}) no puede escribir la tabla del generador (hace falta el parche 4): la onda la elige usted.`;
+      if (!this.avisos.includes(aviso)) this.avisos.push(aviso);
+      if (tablaDeOnda(p.tabla)?.id === 'plana' || p.parte !== undefined || p.periodos !== undefined || p.ancho !== undefined)
+        throw new Error(`La tabla ${nombre} solo se puede escribir con el enlace (parche 4): el generador no la tiene entre sus ondas.`);
+      await this.preguntar({ texto: `Elija en el generador del FNIRSI la onda ${nombre} con sus teclas y pulse «Hecho».` });
+      return;
+    }
+    const recta = tablaDeOnda(p.tabla)?.id === 'plana' && p.cuenta === undefined ? b.recta() : null;
+    if (recta) {
+      const aviso = `Las tablas planas se hacen con la recta del generador ${recta.de}.`;
+      if (!this.avisos.includes(aviso)) this.avisos.push(aviso);
+    }
+    // (a flat table depends on the amplitude: the status stream's when known; else the link's answer to the first write)
+    let amplitud = f.generador ? Math.round(f.generador.amplitud * 10) : null;
+    for (let intento = 0; ; intento++) {
+      this.avisar({ texto: `Enviando la onda ${nombre} a la tabla del generador…`, aviso: '' });
+      const muestras = muestrasDeOnda(p, amplitud ?? 30, recta);
+      const r = await b.enviarOnda(muestras);
+      this.comprobar();
+      const dada = Math.round(r.amplitud * 10);
+      if (tablaDeOnda(p.tabla)?.id === 'plana' && dada !== (amplitud ?? 30) && intento < 3) {
+        amplitud = dada;
+        continue;
+      }
+      if (r.sonando) return;
+      if (intento >= 3) throw new Error('El generador del FNIRSI sigue sin reproducir la onda enviada: seleccione su entrada «USB Wave» y vuelva a empezar.');
+      const entrada = f.entradaUsb ? ` (la n.º ${f.entradaUsb + 1} de su menú)` : '';
+      await this.preguntar({ texto: `El generador del FNIRSI reproduce otra onda: seleccione en él la entrada «USB Wave»${entrada} y pulse «Hecho»; la aplicación vuelve a enviarla.` });
+    }
+  }
+
+  // ---------------------------------------------------------------- the Brymen
+
+  private async funcionBrymen(f: PasoMedir['magnitud']): Promise<void> {
+    const b = this.o.backend;
+    b.pedir?.({ instrumento: 'brymen', funcion: f as never });
+    await this.hasta(`Ponga el Brymen en ${f}.`, () => {
+      const e = b.brymen();
+      if (!e || !e.conectado) return 'Conecte el Brymen (en «Banco» o en la tarjeta de sus aparatos).';
+      if (!e.lectura) return 'El Brymen todavía no ha enviado ninguna lectura.';
+      // (the safety guard is said first, even while only the function is awaited)
+      const v = valorBrymen(e.lectura, f);
+      if (v.aviso.startsWith('Alto')) return v.aviso;
+      return brymenEnFuncion(e.lectura, f as never) ? '' : `Gire el selector del Brymen a ${f}${e.lectura.principal.unidad ? ` (ahora mide en ${e.lectura.principal.prefijo}${e.lectura.principal.unidad})` : ''}.`;
+    });
+  }
+
+  // ---------------------------------------------------------------- measuring
+
+  /** The reading of the instrument a step «medir» takes now: its value or why not, and when it arrived. */
+  private leer(p: PasoMedir): { hora: number; v: Valor } {
+    const b = this.o.backend;
+    if (p.instrumento === 'brymen') {
+      const e = b.brymen();
+      if (!e || !e.conectado) return { hora: 0, v: { valor: null, cuenta: 0, aviso: 'Conecte el Brymen.' } };
+      return { hora: e.hora, v: valorBrymen(e.lectura, p.magnitud) };
+    }
+    const f = b.fnirsi();
+    if (!f || !f.conectado) return { hora: 0, v: { valor: null, cuenta: 0, aviso: 'Conecte el FNIRSI.' } };
+    const traza = DEL_OSCILOSCOPIO.includes(p.magnitud) || (p.magnitud === 'Hz' && f.modo === 'osciloscopio');
+    if (traza) {
+      if (f.modo !== 'osciloscopio') return { hora: 0, v: { valor: null, cuenta: 0, aviso: `Ponga el FNIRSI en el osciloscopio: «${p.magnitud}» se toma de su traza.` } };
+      const canal = p.canal ?? 1;
+      return { hora: f.horaTraza, v: valorFnirsiTraza(f.trazas[canal - 1] ?? null, p.magnitud, canal) };
+    }
+    if (f.modo !== 'multimetro') return { hora: 0, v: { valor: null, cuenta: 0, aviso: `Ponga el FNIRSI en el multímetro: «${p.magnitud}» se toma de él. Ahora está ${textoModo(f.modoNumero)}.` } };
+    return { hora: f.horaLectura, v: valorFnirsiMultimetro(f.lectura, p.magnitud) };
+  }
+
+  private async medir(p: PasoMedir, c: Contexto): Promise<void> {
+    const b = this.o.backend;
+    const unidad = unidadDe(p.magnitud);
+    const quien = p.instrumento === 'brymen' ? 'el Brymen' : 'el FNIRSI';
+    const texto = `Midiendo «${p.magnitud}» con ${quien}: ${p.lecturas} ${p.lecturas === 1 ? 'lectura estable' : 'lecturas estables'}…`;
+    this.avisar({ texto, aviso: '' });
+    const limite = (this.o.limiteMedida ?? 20 + 2 * p.lecturas) * 1000;
+    // (only readings that arrive after the step began: what the meters showed before belongs to another state)
+    let ultima = this.leer(p).hora;
+    const valores: number[] = [];
+    // (the display's scale of each reading in `valores`, '' when not known)
+    const escalas: string[] = [];
+    let cuenta = 0;
+    let primera: number | null = null;
+    let estable = false;
+    for (;;) {
+      this.comprobar();
+      const { hora, v } = this.leer(p);
+      if (v.aviso) {
+        // (a stop or a change of state empties the window: the readings must settle again)
+        if (valores.length) valores.length = escalas.length = 0;
+        if (this.progreso.aviso !== v.aviso) this.avisar({ aviso: v.aviso });
+      } else if (hora > ultima) {
+        ultima = hora;
+        if (this.progreso.aviso) this.avisar({ aviso: '' });
+        valores.push(v.valor!);
+        escalas.push('escala' in v ? (v.escala ?? '') : '');
+        cuenta = Math.max(cuenta, v.cuenta);
+        primera ??= b.ahora();
+        if (valores.length >= p.lecturas && !seMueve(valores.slice(-p.lecturas), cuenta)) {
+          estable = true;
+          break;
+        }
+      }
+      if (primera !== null && b.ahora() - primera > limite && valores.length) break;
+      await this.esperar(this.periodo);
+    }
+    const kept = valores.slice(-p.lecturas);
+    if (!estable) this.avisos.push(`En el punto ${c.i + 1}, ${quien} no se quedó quieto en «${p.magnitud}»: se guarda con sus ${kept.length} últimas lecturas, marcado como inestable.`);
+    const med = mediana(kept);
+    const escala = escalaComun(escalas.slice(-p.lecturas));
+    const punto: PuntoSerie = {
+      i: c.i,
+      x: c.i,
+      origenX: 'indice',
+      mediana: med,
+      dispersion: kept.length ? Math.max(...kept) - Math.min(...kept) : null,
+      n: kept.length,
+      lecturas: kept,
+      estable,
+      ...(escala ? { escala } : {}),
+    };
+    if (p.a === 'x') c.xMedida = med;
+    this.serie(p.a, p.magnitud, unidad, p.instrumento === 'cualquiera' ? 'brymen' : p.instrumento).puntos.push(punto);
+    c.puntos.push(punto);
+  }
+
+  private anotarManual(c: Contexto, a: string, magnitud: string, valor: number | undefined): void {
+    const ok = typeof valor === 'number' && Number.isFinite(valor);
+    const punto: PuntoSerie = { i: c.i, x: c.i, origenX: 'indice', mediana: ok ? valor : null, dispersion: null, n: ok ? 1 : 0, lecturas: ok ? [valor] : [], estable: ok, manual: true };
+    if (a === 'x' && ok) c.xMedida = valor;
+    this.serie(a, magnitud, unidadDe(magnitud), 'manual').puntos.push(punto);
+    c.puntos.push(punto);
+  }
+
+  // ---------------------------------------------------------------- sweep and calculation
+
+  private async barrer(p: Paso & { accion: 'barrer' }, interiores: PasoPlan[], fuera: Contexto): Promise<void> {
+    this.cerrar(fuera);
+    const valores = valoresBarrido(p);
+    const frecuencia = p.variable === 'frecuencia_hz';
+    const sinFnirsi = !this.o.eleccion.fnirsi;
+    for (let i = 0; i < valores.length; i++) {
+      const v = valores[i]!;
+      const c: Contexto = { i, frecuencia: null, xMedida: null, variable: frecuencia ? null : p.variable, valor: frecuencia ? null : v, puntos: [] };
+      this.avisar({ punto: { i, de: valores.length, x: typeof v === 'number' ? v : i } });
+      if (frecuencia) {
+        const hz = v as number;
+        // (the sweep sets the generator itself at each value; without the FNIRSI the user does)
+        if (sinFnirsi) {
+          await this.preguntar({ texto: `Punto ${i + 1} de ${valores.length}: ponga su generador de señales en ${hz} Hz y pulse «Hecho».` });
+          this.ponerGenerador(c, hz, null);
+        } else await this.generadorA(hz, c);
+        this.paso();
+        this.avisar({ punto: { i, de: valores.length, x: c.frecuencia?.real ?? hz } });
+      }
+      for (const q of interiores) await this.uno(q, c);
+      this.cerrar(c);
+    }
+    this.avisar({ punto: null });
+  }
+
+  private calcular(que: 'cociente' | 'cociente_pct' | 'diferencia_pct' | 'db', de: [string, string], a: string): void {
+    const A = this.series.get(de[0]);
+    const B = this.series.get(de[1]);
+    if (!A || !B) throw new Error(`La receta calcula con la serie «${!A ? de[0] : de[1]}», que no se ha medido.`);
+    const f = (x: number, y: number): number | null => {
+      if (que === 'cociente') return y !== 0 ? x / y : null;
+      if (que === 'cociente_pct') return y !== 0 ? (100 * x) / y : null;
+      if (que === 'diferencia_pct') return y !== 0 ? ((x - y) / y) * 100 : null;
+      return x > 0 && y > 0 ? 20 * Math.log10(x / y) : null;
+    };
+    const s = this.serie(a, que, UNIDAD_CALCULO[que], 'calculo');
+    s.puntos = [];
+    const n = Math.min(A.puntos.length, B.puntos.length);
+    for (let k = 0; k < n; k++) {
+      const pa = A.puntos[k]!;
+      const pb = B.puntos[k]!;
+      const y = pa.mediana !== null && pb.mediana !== null ? f(pa.mediana, pb.mediana) : null;
+      // (the spread over the corners of both readings' ranges: what the result can be with what was read)
+      let dispersion: number | null = null;
+      if (y !== null && pa.lecturas.length && pb.lecturas.length) {
+        const esquinas = [Math.min(...pa.lecturas), Math.max(...pa.lecturas)].flatMap((x) => [Math.min(...pb.lecturas), Math.max(...pb.lecturas)].map((z) => f(x, z)));
+        const v = esquinas.filter((x): x is number => x !== null);
+        dispersion = v.length === 4 ? Math.max(...v) - Math.min(...v) : null;
+      }
+      s.puntos.push({
+        i: pa.i,
+        x: pa.x,
+        origenX: pa.origenX,
+        mediana: y,
+        dispersion,
+        n: Math.min(pa.n, pb.n),
+        lecturas: [],
+        estable: pa.estable && pb.estable,
+        ...(pa.manual || pb.manual ? { manual: true } : {}),
+      });
+    }
+    if (A.puntos.length !== B.puntos.length) this.avisos.push(`Las series «${de[0]}» y «${de[1]}» no tienen los mismos puntos: el cálculo toma los ${n} primeros.`);
+  }
+}
+
+/** The scale every reading kept was read on; '' when one is not known or they were read on two scales. */
+export function escalaComun(escalas: readonly string[]): string {
+  const a = escalas[0];
+  return a && escalas.every((e) => e === a) ? a : '';
+}
+
+/** Runs a recipe to the end (a convenience for the tests and the page). */
+export function ejecutarReceta(figura: Pick<FiguraMedida, 'receta' | 'requiere' | 'sin_receta'>, o: OpcionesEjecutor): { ejecutor: EjecutorReceta; resultado: Promise<ResultadoReceta> } {
+  const ejecutor = new EjecutorReceta(figura, o);
+  return { ejecutor, resultado: ejecutor.ejecutar() };
+}
+
+export { NOMBRE_INSTRUMENTO };

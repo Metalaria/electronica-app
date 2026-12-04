@@ -13,6 +13,8 @@
   import FiguraViva from './figuras-vivas/FiguraViva.svelte';
   import Recuperable from './fallos/Recuperable.svelte';
   import { datosVivos } from './figuras-vivas';
+  // 3.0: the living book — the author's measured data of this figure and «Volver a medir con su banco»
+  import DatosMedidos from './libro-vivo/DatosMedidos.svelte';
 
   let { bloque, indice }: { bloque: BFigura; indice?: number } = $props();
 
@@ -72,6 +74,7 @@
     </figcaption>
   {/if}
   {#if bloque.label}<div class="figura-simular"><BotonSimular label={bloque.label} /> <VerAnimacion label={bloque.label} /> <VerEn3D label={bloque.label} /> <VerConsola label={bloque.label} /> <VerKit label={bloque.label} /> <VerPlaca label={bloque.label} /> <VerProtoboard {bloque} /></div>{/if}
+  {#if bloque.label}<DatosMedidos label={bloque.label} num={bloque.num ?? null} />{/if}
 </figure>
 
 <style>

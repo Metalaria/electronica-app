@@ -69,7 +69,7 @@
       {#if hecho}
         <p class="ff-nota" role="status" data-frecuencia-real={hecho.real}>
           Pedidos {textoHercios(hecho.pedida)}: el generador da <strong>{textoHercios(hecho.real)}</strong> (divisor {hecho.divisor.toLocaleString('es-ES')}, periodo {hecho.periodo}){#if Math.abs(hecho.real - hecho.pedida) > 1e-9}; el temporizador solo da las frecuencias de un divisor entero{/if}.
-          {#if !hecho.salida}La salida del generador está apagada: el enlace ha guardado la frecuencia sin programar el temporizador.{/if}
+          {#if !hecho.salida}La salida del generador está detenida: el enlace solo ha guardado el número y no suena nada (lo dice su respuesta). Arránquela en el generador con la tecla azul mantenida y vuelva a poner la frecuencia.{/if}
         </p>
         {#if hecho.pedida === 1}
           <p class="ff-tenue">1 Hz por el enlace (divisor 59 999 y periodo 39) solo se ha probado en el emulador del enlace, no en el aparato.</p>

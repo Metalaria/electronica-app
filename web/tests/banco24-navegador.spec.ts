@@ -6,6 +6,8 @@
 //     the Spanish decimal comma; the book's links pracM-N (#/abrir/pracM-10) land on the practice;
 //   - axe on the page and on a practice; the phone at 412 px in the dark and sepia themes (no sideways scroll). With
 //     EPA_CAPTURAS24=<folder> it also saves the screenshots of the page and of practices 8 and 10 there.
+//   3.0 (point 6, app30e): the page is «Medir › Caracterizar» (from «Medir › Banco»); the bench profile is shown and
+//   deleted in «Medir › Cuaderno › Perfil del banco», which the page links.
 //   PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/pwb EPA_GRUPO=banco24 npx playwright test tests/banco24-navegador.spec.ts
 import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
@@ -27,8 +29,8 @@ test.describe('escritorio', () => {
 
   test('la página: diez prácticas, los fallos del autor y el perfil, que se borra', async ({ page }) => {
     await limpio(page, 'claro', PERFIL);
-    await ir(page, '/instrumentos');
-    await page.locator('[data-caracterizar-enlace]').click();
+    await ir(page, '/banco');
+    await page.locator('[data-ir-caracterizar]').click();
     await expect(page).toHaveURL(/#\/instrumentos\/caracterizar$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Caracterizar el banco' })).toBeVisible();
     await expect(page.locator('[data-practica-banco]')).toHaveCount(10);
@@ -36,10 +38,14 @@ test.describe('escritorio', () => {
     await expect(page.locator('[data-fallos-autor] tbody tr')).toHaveCount(10);
     // (numbers with the decimal comma and the typographic minus)
     await expect(page.locator('[data-fallos-autor]')).toContainText('−0,0048 V');
+    sinHallazgos(await axe(page, '[data-caracterizar]'), 'Caracterizar el banco');
+    // the profile: one place, the bench notebook
+    await page.locator('[data-perfil-enlace]').click();
+    await expect(page).toHaveURL(/#\/instrumentos\/cuaderno\/perfil$/);
     const item = page.locator(`[data-perfil-item="${idPerfil('fnirsi', 'recta-generador')}"]`);
     await expect(item).toContainText('0,8012 mV por cuenta');
     await expect(item).toContainText('Práctica M.8');
-    sinHallazgos(await axe(page, '[data-caracterizar]'), 'Caracterizar el banco');
+    sinHallazgos(await axe(page, '[data-cuaderno]'), 'Cuaderno › Perfil del banco');
     await item.getByRole('button', { name: 'Borrar' }).click();
     await page.locator('[data-perfil-borrar-si]').click();
     await expect(page.locator('[data-perfil-vacio]')).toBeVisible();

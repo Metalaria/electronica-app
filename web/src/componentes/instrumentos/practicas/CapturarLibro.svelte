@@ -23,6 +23,8 @@
   import { anotar } from '../../../lib/cuaderno/cuaderno.svelte';
   import { entradaCaptura } from '../../../lib/cuaderno/desde';
   import type { Traza } from '../../../lib/fnirsi-real/osciloscopio';
+  // 3.0 (app30c): an instrument the reader left out of his bench (lib/banco30/eleccion.ts) is not captured
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
 
   let { aparato }: { aparato: 'brymen' | 'fnirsi' } = $props();
 
@@ -42,6 +44,7 @@
 
   async function construir(): Promise<{ c: Captura; nota: string } | { aviso: string }> {
     const contexto = { practica: ctx?.practica ?? null, libro: ctx?.libro ?? null };
+    if (!bancoUsa(aparato)) return { aviso: `Su banco no usa ${aparato === 'brymen' ? 'el Brymen' : 'el FNIRSI'} (lo eligió en «Banco»): no se captura.` };
     if (aparato === 'brymen') {
       const l = brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
       // (2.3.1: a CREST peak or a REC MAX/MIN/AVG is not the reading the capture names)
@@ -119,7 +122,7 @@
 </script>
 
 <div class="captura" data-capturar-libro={aparato}>
-  <button type="button" class="boton pequeno" disabled={ocupado} onclick={() => void capturar()} data-capturar>Capturar para el libro</button>
+  <button type="button" class="boton pequeno" disabled={ocupado || !bancoUsa(aparato)} onclick={() => void capturar()} data-capturar>Capturar para el libro</button>
   <span class="tenue">Guarda lo que muestra{ctx ? ', con la curva simulada y su banda,' : ''} en un fichero JSON para las figuras del libro.</span>
   {#if aviso}<p class="estado" class:error role="status" data-estado-captura>{aviso}</p>{/if}
 </div>

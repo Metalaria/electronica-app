@@ -16,6 +16,7 @@
   import { urlModelo3d } from '../miniaturas/datos';
   import { visible } from '../miniaturas/visible';
   import Conmutador from './Conmutador.svelte';
+  import FiltroAnimaciones from '../animaciones/FiltroAnimaciones.svelte';
 
   let consulta = $state('');
   let familia = $state('');
@@ -76,6 +77,7 @@
 <svelte:head><title>Componentes 3D · Electrónica Práctica Avanzada</title></svelte:head>
 
 <div class="catalogo3d">
+  <FiltroAnimaciones actual="3d" />
   <header>
     <div class="fila">
       <p class="sobre">Componentes en 3D</p>

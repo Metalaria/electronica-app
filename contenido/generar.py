@@ -50,6 +50,7 @@ import proyectos_kicad               # noqa: E402
 import glosario_imagenes             # noqa: E402
 import ampliaciones                  # noqa: E402
 import banco_referencia              # noqa: E402
+import figuras_medidas               # noqa: E402
 import practicas22                   # noqa: E402
 
 ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
@@ -294,6 +295,7 @@ def main():
     ok = pasos.main([]) == 0 and ok   # 1.0 guided steps reviewed by hand: pasos.json (needs ejercicios.json)
     ok = glosario_imagenes.main([]) == 0 and ok  # glossary symbols and 3D models: glosario-imagenes.json
     ok = banco_referencia.main() == 0 and ok  # 2.4: appendix M's reference figures: banco-referencia.json
+    ok = figuras_medidas.main() == 0 and ok  # 3.0: the book's measured figures and their recipes: figuras-medidas.json
     ok = practicas22.main() == 0 and ok  # 2.5: chapter 22's practices from the book: practicas/libro22.ts (needs partes/)
     ok = practica() and ok            # 0.10 «Aprender haciendo»: libro/practica/ (needs all of the above)
     ok = miniaturas() and ok           # 0.10 list thumbnails: web/public/miniaturas/ (needs spice.json, ejercicios.json)

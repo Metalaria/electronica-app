@@ -78,7 +78,7 @@ const APP: Recorrido = {
   oferta: {
     antetitulo: 'Primera vez en la app',
     titulo: '¿Le enseño dónde está cada cosa?',
-    texto: 'Seis pasos, unos dos minutos: los cinco grupos, el buscador y «Aa». Puede dejarlo cuando quiera y repetirlo desde la Guía de uso.',
+    texto: 'Seis pasos, unos dos minutos: los cinco destinos (aprender, montar y medir, con el libro y el inicio), el buscador y «Aa». Puede dejarlo cuando quiera y repetirlo desde la Guía de uso.',
     empezar: 'Empezar el recorrido',
   },
   enSitio: () => ruta.vista !== 'leccion',
@@ -89,24 +89,24 @@ const APP: Recorrido = {
       objetivo: '[data-grupo="inicio"]',
     },
     {
-      titulo: 'Aprender',
-      texto: 'Cursos por temas, Repaso (tarjetas y test de cada capítulo) y Progreso (nivel, racha, logros y lo que domina de cada concepto).',
-      objetivo: '[data-grupo="aprender"]',
-    },
-    {
       titulo: 'Libro',
-      texto: 'Índice, Ejercicios, Conceptos animados, Glosario y Marcadores con sus notas. Mientras lee, «Libro» muestra u oculta el índice de capítulos y secciones.',
+      texto: 'El índice del libro, el glosario y sus marcadores con sus notas. Mientras lee, «Libro» muestra u oculta el índice de capítulos y secciones.',
       objetivo: '[data-grupo="libro"]',
     },
     {
-      titulo: 'Taller',
-      texto: 'Simulador, Protoboard, Banco (el Brymen y el FNIRSI, reales y virtuales, con sus prácticas), Calculadoras y Componentes animados. El simulador, la protoboard y el banco de pruebas le ofrecen un tutorial la primera vez que los abre.',
-      objetivo: '[data-grupo="taller"]',
+      titulo: 'Aprender',
+      texto: 'Cursos por temas, los ejercicios del libro, Repaso (tarjetas y test de cada capítulo), las animaciones de componentes y de conceptos, y Progreso (nivel, racha, logros y lo que domina de cada concepto).',
+      objetivo: '[data-grupo="aprender"]',
     },
     {
-      titulo: 'Proyectos',
-      texto: 'El kit de radio FM7303 completo y vivo, once consolas por dentro (foto, esquema, placa y averías) y las placas KiCad de los proyectos del libro.',
-      objetivo: '[data-grupo="proyectos"]',
+      titulo: 'Montar',
+      texto: 'Las doce prácticas del libro, cada una de cinco maneras (del banco virtual a medirla con su banco), el simulador con el editor de esquemas, la protoboard, las calculadoras y los proyectos: los del libro, el kit FM7303 y las consolas. El simulador, la protoboard y el banco le ofrecen un tutorial la primera vez que los abre.',
+      objetivo: '[data-grupo="montar"]',
+    },
+    {
+      titulo: 'Medir',
+      texto: 'Su banco: el Brymen y el FNIRSI reales, con cuál mide y lo que hace cada uno; las medidas del libro y de sus circuitos, la caracterización del banco y el cuaderno con todo lo medido. El botón del banco de la cabecera lo enseña y lo cambia desde cualquier página.',
+      objetivo: '[data-grupo="medir"]',
     },
     {
       titulo: 'Buscar y «Aa»',

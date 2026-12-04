@@ -2,10 +2,12 @@
 // 2.0 or older, and there is some progress or preference), never on a fresh install, never over a lesson; a non-modal
 // dialog that takes the focus, closed with «Entendido» or Esc for good (the device-local key epa:novedades-21, outside
 // the synchronised data).
+// 3.0 (point 6): the note is the 3.0 one — the new navigation — on a device used by any version before 3.0 (its own key
+// epa:novedades-30; closing it marks the 2.1 one too).
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { ESQUEMAS } from '../src/lib/esquemas';
 
-const CLAVE = 'epa:novedades-21';
+const CLAVE = 'epa:novedades-30';
 
 /** A device a 2.0 app used: its seal and some reading progress (once per context: reloads keep what the app wrote). */
 async function usado(page: Page, app = '2.0.0', tema = 'oscuro'): Promise<void> {
@@ -22,7 +24,7 @@ async function usado(page: Page, app = '2.0.0', tema = 'oscuro'): Promise<void> 
   );
 }
 
-const nota = (page: Page) => page.getByRole('dialog', { name: 'La 2.1 ordena la aplicación' });
+const nota = (page: Page) => page.getByRole('dialog', { name: 'La 3.0 ordena la aplicación para aprender, montar y medir' });
 
 test('instalación nueva: no aparece, y queda marcada para no aparecer después', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -48,10 +50,11 @@ test('un dispositivo de la 2.0: aparece una vez, con el foco, y Esc la cierra pa
   // a screen reader gets its title and its text: the dialog has the focus, a name and a description
   await expect(n).toBeFocused();
   await expect(n).toHaveAttribute('aria-describedby', 'novedades21-texto');
-  await expect(n).toContainText('Cinco grupos');
-  await expect(n).toContainText('al pie de «Aa»');
-  await expect(n).toContainText('Buscar');
-  await expect(n).toContainText('recuerda la última pestaña');
+  await expect(n).toContainText('Cinco destinos');
+  await expect(n).toContainText('Montar (Prácticas, Simulador, Protoboard, Calculadoras, Proyectos)');
+  await expect(n).toContainText('Cómo la hace');
+  await expect(n).toContainText('botón del banco');
+  await expect(n).toContainText('códigos QR del libro');
   // not modal: the page stays usable behind it
   await expect(n).toHaveAttribute('aria-modal', 'false');
   // the keyboard reaches its buttons
@@ -66,6 +69,15 @@ test('un dispositivo de la 2.0: aparece una vez, con el foco, y Esc la cierra pa
   await expect(page.locator('nav.carril')).toBeVisible();
   await page.waitForTimeout(1000);
   await expect(nota(page)).toHaveCount(0);
+  // the 2.1 note is marked as seen too
+  expect(await page.evaluate(() => localStorage.getItem('epa:novedades-21'))).toBe('1');
+});
+
+test('un dispositivo de la 2.5 también la ve (la navegación cambió en la 3.0)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await usado(page, '2.5.0');
+  await page.goto('#/');
+  await expect(nota(page)).toBeVisible();
 });
 
 test('«Entendido» la cierra; «Ver la guía» lleva a la navegación de la guía; nada entra en los datos sincronizados', async ({ browser }) => {
@@ -85,17 +97,18 @@ test('«Entendido» la cierra; «Ver la guía» lleva a la navegación de la gu�
     // the mark is not a store of the app's data: not in the seal's list
     const sello = await page.evaluate(() => JSON.parse(localStorage.getItem('epa:esquemas') ?? '{}'));
     expect(Object.keys(sello.almacenes ?? {})).not.toContain('novedades-21');
+    expect(Object.keys(sello.almacenes ?? {})).not.toContain('novedades-30');
     await ctx.close();
   }
 });
 
-test('datos ya de la 2.1, o de la 2.0 sin nada del lector: no aparece', async ({ browser }) => {
-  // (2.1.1: data sealed by 2.1.0 or by 2.1.1 itself: the note still compares with 2.1.0 and is not shown again)
-  for (const caso of ['2.1', '2.1.1', 'vacio'] as const) {
+test('datos ya de la 3.0, o de la 2.0 sin nada del lector: no aparece', async ({ browser }) => {
+  // (data sealed by 3.0.0 or a later 3.0.x: the note compares with 3.0.0 and is not shown again)
+  for (const caso of ['3.0', '3.0.1', 'vacio'] as const) {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     const page = await ctx.newPage();
-    if (caso === '2.1') await usado(page, '2.1.0');
-    else if (caso === '2.1.1') await usado(page, '2.1.1');
+    if (caso === '3.0') await usado(page, '3.0.0');
+    else if (caso === '3.0.1') await usado(page, '3.0.1');
     else {
       await page.addInitScript((almacenes) => {
         if (sessionStorage.getItem('sembrado21')) return;

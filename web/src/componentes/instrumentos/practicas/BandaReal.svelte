@@ -15,6 +15,8 @@
   import { noEnVivo } from '../../../lib/brymen-real/lectura';
   import { altoBrymen, altoFnirsi } from '../../../lib/guarda-medidor';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
+  // 3.0 (app30a): the instruments the user chose for his bench; one he left out is not read here
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
   import { pantallaFnirsiPara } from '../../../lib/fnirsi-real/comparar';
   import { exactitudFnirsi } from '../../../lib/registro-real/comparar';
   import { nombreForma } from '../../../lib/fnirsi-real/estado';
@@ -27,7 +29,9 @@
   import type { PantallaReal } from '../../../lib/brymen-real/protocolo';
   // 2.4: the reader's bench profile (appendix M): a FNIRSI reading corrected by what his practices measured, said so
   import { cargarPerfil, estadoPerfil } from '../../../lib/banco24/perfil.svelte';
-  import { corregirFnirsi } from '../../../lib/banco24/perfil';
+  // 3.0: first what the profile learnt from the bench notebook (its range, its frequency band), then the 2.4 results
+  import { corregirLecturaBrymen, corregirLecturaFnirsi } from '../../../lib/perfil30/corregir';
+  import { cargarAprendido, perfilAprendido } from '../../../lib/perfil30/aprendido.svelte';
   // 2.5: the lines of this band, as shown, into the bench notebook
   import { anotar } from '../../../lib/cuaderno/cuaderno.svelte';
   import { entradaBanda } from '../../../lib/cuaderno/desde';
@@ -36,6 +40,7 @@
 
   // 2.4: the profile is read once (it is small); nothing else changes without it
   $effect(() => void cargarPerfil().catch(() => undefined));
+  $effect(() => void cargarAprendido().catch(() => undefined));
   $effect(() => {
     const practica = p;
     const banco = b;
@@ -107,8 +112,8 @@
   // simulated FNIRSI multimeter's band (or the only one).
   const comparacionesValor = $derived.by((): { m: BandaMedidor; cs: (ComparacionValor | { aviso: string })[] }[] => {
     if (!r || !vigente) return [];
-    const lb = brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
-    const lf = fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'multimetro' ? fnirsiReal.multimetro : null;
+    const lb = bancoUsa('brymen') && brymenReal.estado === 'conectado' ? brymenReal.lectura : null;
+    const lf = bancoUsa('fnirsi') && fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'multimetro' ? fnirsiReal.multimetro : null;
     const paraBrymen = r.medidores.find((x) => x.id === 'bm') ?? r.medidores[0];
     const paraFnirsi = r.medidores.find((x) => x.id === 'fn') ?? r.medidores[0];
     return r.medidores.map((m) => {
@@ -118,7 +123,12 @@
       else if (lb && m === paraBrymen && noEnVivo(lb)) cs.push({ aviso: noEnVivo(lb)! });
       else if (lb && m === paraBrymen) {
         const t = lecturaPara(m, lb.principal, 'Su Brymen');
-        if (t && 'p' in t) cs.push(comparar(m, t.p.valor!, incertidumbre(t.p, lb), 'su Brymen', 'Brymen'));
+        if (t && 'p' in t) {
+          // (3.0: corrected only with what the profile learnt against values known beforehand, and said so)
+          const corr = corregirLecturaBrymen(perfilAprendido(), t.p.valor!, { unidad: t.p.unidad, prefijo: t.p.prefijo, decimales: t.p.decimales, ac: t.p.ac, frecuencia: null });
+          const u = incertidumbre(t.p, lb);
+          cs.push(corr ? { ...comparar(m, corr.valor, u, 'su Brymen, corregida', 'Brymen'), perfil: `Lectura ${corr.texto}.` } : comparar(m, t.p.valor!, u, 'su Brymen', 'Brymen'));
+        }
         else if (t) cs.push(t);
       }
       if (lf && m === paraFnirsi) {
@@ -131,7 +141,7 @@
             const u = exactitudFnirsi({ ...lf, pantalla: t.p }).incertidumbre;
             // 2.4: with the bench profile, the reading corrected by what his practices measured (and said so); without
             // it, the manufacturer's accuracy as before
-            const corr = t.p.unidad === 'V' ? corregirFnirsi(estadoPerfil.items, t.p.valor!, { ac: t.p.ac, decimales: t.p.decimales, frecuencia: lf.frecuencia }) : null;
+            const corr = corregirLecturaFnirsi(estadoPerfil.items, perfilAprendido(), t.p.valor!, { unidad: t.p.unidad, prefijo: t.p.prefijo, ac: t.p.ac, decimales: t.p.decimales, frecuencia: lf.frecuencia });
             cs.push(corr ? { ...comparar(m, corr.valor, u, 'su FNIRSI, corregida', 'FNIRSI'), perfil: `Lectura ${corr.texto}.` } : comparar(m, t.p.valor!, u, 'su FNIRSI', 'FNIRSI'));
           }
           else if (t) cs.push(t);
@@ -163,7 +173,7 @@
   let trazas = $state.raw<(Traza | null)[]>([null, null]);
   $effect(() => {
     const leer = () => {
-      const ts = fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'osciloscopio' ? fnirsiReal.trazas : [null, null];
+      const ts = bancoUsa('fnirsi') && fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'osciloscopio' ? fnirsiReal.trazas : [null, null];
       if (ts[0] !== trazas[0] || ts[1] !== trazas[1]) trazas = [ts[0] ?? null, ts[1] ?? null];
     };
     untrack(leer);
@@ -172,7 +182,7 @@
   });
   // (at once when a channel appears or goes)
   $effect(() => {
-    const ts = fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'osciloscopio' ? fnirsiReal.trazas : [null, null];
+    const ts = bancoUsa('fnirsi') && fnirsiReal.estado === 'conectado' && fnirsiReal.modo === 'osciloscopio' ? fnirsiReal.trazas : [null, null];
     untrack(() => {
       if (!ts[0] !== !trazas[0] || !ts[1] !== !trazas[1]) trazas = [ts[0] ?? null, ts[1] ?? null];
     });

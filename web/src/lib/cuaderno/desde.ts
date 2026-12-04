@@ -4,6 +4,7 @@
 import type { EntradaCuaderno } from './cuaderno.ts';
 import type { ItemPerfil } from '../banco24/perfil.ts';
 import type { Captura } from '../banda-real/captura.ts';
+import { NOMBRE_APARATO, esAlterna, pct, textoHz, textoRango, type MedidaPareada } from '../perfil30/aprendizaje.ts';
 
 type Nueva = Partial<EntradaCuaderno> & Pick<EntradaCuaderno, 'origen' | 'titulo'>;
 
@@ -57,13 +58,36 @@ export function entradaBanda(practica: number | null, libro: string | null, line
   };
 }
 
-/** A record of the real instruments (RegistroReal.svelte): its figures per instrument, and its CSV when small. */
-export function entradaRegistro(filas: string[][], csv: string, duracion: string): Nueva {
+/**
+ * A record of the real instruments (RegistroReal.svelte): its figures per instrument, and its CSV when small. 3.0:
+ * with the rows of its comparison table (both instruments on the same point) as paired measurements, which the bench
+ * profile learns from (lib/perfil30/aprendizaje.ts `medidasDeComparacion`).
+ */
+export function entradaRegistro(filas: string[][], csv: string, duracion: string, medidas: MedidaPareada[] = []): Nueva {
   return {
     origen: 'registro',
     titulo: `Registro de los aparatos (${duracion})`,
     tabla: { columnas: ['Aparato', 'Lecturas', 'Mínima', 'Máxima', 'Media', 'Duración'], filas },
     datos: csv,
+    medidas,
+  };
+}
+
+/**
+ * 3.0: a reading against a value known beforehand, written by the reader on the profile page (PerfilAprendido.svelte):
+ * one paired measurement. `medido` and `conocido` as he typed them («2,4987 V»).
+ */
+export function entradaConocida(m: MedidaPareada, medido: string, conocido: string, nota = ''): Nueva {
+  const donde = [m.funcion, esAlterna(m.funcion) && m.frecuencia ? `a ${textoHz(m.frecuencia)}` : '', m.rango ? textoRango(m.rango) : ''].filter(Boolean).join(', ');
+  return {
+    origen: 'nota',
+    titulo: `${NOMBRE_APARATO[m.aparato]} frente a un valor conocido: ${medido} con ${conocido}`,
+    tabla: {
+      columnas: ['Aparato', 'Función', 'Su lectura', 'Valor conocido', 'Qué es', 'Lecturas', 'Desvío'],
+      filas: [[NOMBRE_APARATO[m.aparato], donde, medido, conocido, m.que ?? '', String(m.n), pct(m.desvio)]],
+    },
+    nota,
+    medidas: [m],
   };
 }
 

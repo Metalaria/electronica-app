@@ -29,6 +29,8 @@ export const app = $state({
   /** Text the search opens with (e.g. from the index filter), consumed when it opens. */
   buscarTexto: '',
   ajustes: false,
+  /** 3.0 (point 6): the bench sheet is open (componentes/banco30/HojaBanco.svelte, from the header's chip or the strip). */
+  hojaBanco: false,
   figura: null as FiguraAbierta | null,
   /** Narrow layout of the pages (below 1024 px): the pages' own phone and tablet arrangements. */
   movil: false,

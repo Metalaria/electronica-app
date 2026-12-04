@@ -71,8 +71,41 @@ export const LIBRO22 = {
     "tipo_figura": "diagrama"
    }
   ],
-  "procedimiento": [],
-  "avisos": [],
+  "procedimiento": [
+   {
+    "t": "lista",
+    "ordenada": true,
+    "items": [
+     "Las dos resistencias, con el multímetro en ohmios y antes de montarlas.",
+     "La alimentación real.",
+     "V<sub>out</sub>, para compararla con la calculada con los valores medidos de las resistencias y de la alimentación.",
+     "V<sub>out</sub> con R1 = R2 = 1 MΩ.",
+     "V<sub>out</sub> con un LED y su resistencia conectados a la salida."
+    ]
+   },
+   {
+    "t": "p",
+    "html": "Los tres apartados siguientes dicen qué enseña cada una de esas medidas."
+   }
+  ],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Calcular con los valores nominales.</strong> Con resistencias del 5 %, el resultado puede desviarse un 3 % o más; se recalcula con los valores medidos."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Dar por buena la tensión que dice la pila.</strong> Una «de 9 V» nueva da 9,5 y usada da 8."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Olvidar que el multímetro carga.</strong> Con resistencias de 1 MΩ, sus 10 MΩ en paralelo con R2 desplazan el resultado de forma medible."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Pedirle corriente al divisor.</strong> Su impedancia de salida, 3,2 kΩ con 10 k y 4,7 k, la hunde en cuanto se conecta un LED."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
@@ -83,7 +116,14 @@ export const LIBRO22 = {
     "html": "Si esa diferencia es menor que la incertidumbre del multímetro (sección <a class=\"ref\" data-ref=\"sec-47.3\">48.3</a>), la ley de Ohm queda confirmada. Y si es mayor, hay algo que aprender: <strong>la discrepancia es el resultado interesante</strong>, no el fallo."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "<strong>Mide la alimentación real</strong>: el Brymen en voltios de continua, la punta roja en el positivo de la fuente y la negra en masa. Una pila «de 9 V» nueva da 9,5 y usada da 8.",
+   "<strong>Mide V<sub>out</sub></strong> en el punto medio. Calculado: 9 × 4 700 / 14 700 = 2,88 V. Compara la lectura con la incertidumbre del Brymen en ese rango, ±(0,02 % + 2 cuentas) (sección <a class=\"ref\" data-ref=\"sec-53.7\">55.7</a>).",
+   "<strong>Mide la corriente</strong>: el selector en mA, la punta roja en el borne mA µA y el multímetro <em>en serie</em>, abriendo el circuito entre la fuente y R1. Calculado: 9 / 14 700 = 0,61 mA.",
+   "<strong>La impedancia de salida</strong>: devuelve la punta roja al borne VΩ, desconecta la fuente y une a masa el extremo de R1 que iba a ella, y mide en ohmios entre la salida y masa: se lee R1 en paralelo con R2, el Thévenin del divisor, 3,2 kΩ.",
+   "<strong>El instrumento carga</strong>: con R1 = R2 = 1 MΩ la salida teórica es la mitad de la alimentación, y sale menos, porque los 10 MΩ del multímetro quedan en paralelo con R2.",
+   "<strong>Un divisor no alimenta nada</strong>: con un LED rojo y su resistencia de 330 Ω en la salida, la tensión se hunde, porque el divisor tiene 3,2 kΩ de impedancia de salida."
+  ]
  },
  "2": {
   "n": 2,
@@ -207,7 +247,12 @@ export const LIBRO22 = {
     "html": "Si coinciden dentro de las tolerancias, todo el capítulo <a class=\"ref\" data-ref=\"cap-3\">3</a> queda confirmado experimentalmente. Y si no coinciden, la diferencia señala exactamente cuál de los tres —R, C o la sonda— es el responsable."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "El generador da una <strong>cuadrada de 100 Hz</strong>, de 0 a 3 V (la salida de su DDS es siempre positiva). Cada semiciclo dura 5 ms: <strong>cinco constantes de tiempo</strong>. CH1 en el condensador y CH2 en el generador; disparo en CH2, flanco de subida, a la izquierda de la pantalla.",
+   "Con los <strong>cursores de tensión</strong> (sección <a class=\"ref\" data-ref=\"sec-21.11\">20.11</a>), pon uno en 0 V y otro en el 63,2 % de la tensión final: 1,90 V con 3 V.",
+   "Pasa a los <strong>cursores de tiempo</strong>: el primero en el flanco del generador y el segundo donde la carga cruza el 63,2 %. Esa diferencia de tiempos es τ; compárala con R·C = 1 ms.",
+   "<strong>El descubrimiento</strong>: con R = 1 MΩ y la cuadrada a 1 Hz, la sonda, de 10 MΩ, queda en paralelo con el condensador. La tensión final se queda en el 90,9 % y la constante efectiva baja a unos 91 ms."
+  ]
  },
  "3": {
   "n": 3,
@@ -220,6 +265,10 @@ export const LIBRO22 = {
    }
   ],
   "montaje": [
+   {
+    "t": "p",
+    "html": "Un diodo en serie con una resistencia y una fuente ajustable. Con R = 1 kΩ, el montaje es el de la figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-3\">21.9</a>."
+   },
    {
     "t": "figura",
     "src": "fig/montaje-p3.svg",
@@ -240,11 +289,7 @@ export const LIBRO22 = {
   "procedimiento": [
    {
     "t": "p",
-    "html": "Un diodo en serie con una resistencia y una fuente ajustable. Para cada tensión de la fuente se mide la tensión en el diodo y la caída en la resistencia, de la que sale la corriente. Con R = 1 kΩ, el montaje es el de la figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-3\">21.9</a>."
-   },
-   {
-    "t": "p",
-    "html": "Con <strong>R = 1 kΩ</strong> y barriendo de 0 a 5 V se recorren varias décadas de corriente, hasta unos 4,4 mA al final del barrido; los puntos de 10 y 100 mA exigen bajar R (a unos 330 Ω y a unos 39 Ω de 1 W, respectivamente). Los puntos característicos de un diodo de silicio ideal (n = 1):"
+    "html": "Punto a punto, con el multímetro. Para cada tensión de la fuente se mide la tensión en el diodo y la caída en la resistencia, de la que sale la corriente. Con <strong>R = 1 kΩ</strong> y barriendo de 0 a 5 V se recorren varias décadas de corriente, hasta unos 4,4 mA al final del barrido; los puntos de 10 y 100 mA exigen bajar R (a unos 330 Ω y a unos 39 Ω de 1 W, respectivamente). Los puntos característicos de un diodo de silicio ideal (n = 1):"
    },
    {
     "t": "tabla",
@@ -292,7 +337,20 @@ export const LIBRO22 = {
     "html": "Esa comprobación es más valiosa que memorizar «0,7 V»: muestra que la caída <strong>no es una constante</strong>, sino que depende de la corriente, y explica por qué un diodo en un circuito de microamperios cae mucho menos de lo que se supone."
    }
   ],
-  "avisos": [],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Las masas en XY.</strong> El osciloscopio referencia ambos canales a la misma masa, así que hay que colocar los componentes de modo que el punto común sea el correcto, o invertir un canal con la función matemática (sección <a class=\"ref\" data-ref=\"sec-21.12\">20.12</a>)."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Dar la caída por constante.</strong> No son «0,7 V»: depende de la corriente, y en un circuito de microamperios el diodo cae mucho menos de lo que se supone."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Tocar el diodo mientras se mide.</strong> El calor de los dedos baja su caída unos 2 mV por grado, y el dígito del multímetro se mueve."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
@@ -303,7 +361,13 @@ export const LIBRO22 = {
     "html": "Obtener ese número a partir de mediciones propias es la confirmación experimental de la física del capítulo <a class=\"ref\" data-ref=\"cap-26\">25</a>, y cuesta una tarde con un multímetro."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "El montaje: la fuente ajustable, <strong>R = 1 kΩ</strong> y el diodo. El Brymen mide V<sub>D</sub>, en voltios de continua sobre el diodo; el multímetro del FNIRSI, en serie con la resistencia y en su borne mA, mide la corriente. Si lo pusieras entre el diodo y uno de los puntos donde mide el Brymen, el Brymen mediría también la caída del amperímetro.",
+   "Sube la fuente de 0 a 5 V y <strong>anota cada punto</strong>. Por cada década de corriente la tensión sube una cantidad fija: unos 100 mV en un 1N4148 (59,5 mV en el diodo ideal).",
+   "Con 5 V se llega a unos <strong>4,4 mA</strong>; para 10 y 100 mA habría que bajar R. En una gráfica con la corriente en escala logarítmica los puntos forman una recta: la ecuación de Shockley.",
+   "La <strong>prueba de diodos</strong> del Brymen, con el diodo suelto y sin alimentación: da su caída a la corriente de prueba del instrumento.",
+   "<strong>En tiempo real, con el osciloscopio en XY</strong>: una senoide del generador, el diodo y 1 kΩ. La pinza de masa en el cátodo (la masa del FNIRSI va a batería y no está unida a la red): CH1 en el ánodo da V<sub>D</sub> (eje X) y CH2 en la masa del circuito, <em>invertido</em>, da I·R (eje Y). Solo se dibuja el primer cuadrante, porque la salida del DDS es siempre positiva."
+  ]
  },
  "4": {
   "n": 4,
@@ -388,7 +452,20 @@ export const LIBRO22 = {
     "html": "<strong>La caída del diodo real</strong>, midiendo entre sus terminales durante la conducción. No son 0,7 V: con corriente de pico alta puede llegar a 1 V (sección <a class=\"ref\" data-ref=\"sec-22.3\">21.3</a>)."
    }
   ],
-  "avisos": [],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Una carga de ¼ W.</strong> La de 110 Ω disipa unos 1,2 W con 11,5 V, así que tiene que ser de 2 W o más."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Buscar el rizado en acoplamiento DC.</strong> Encima de 12 V no se ve con resolución; en AC, sí (sección <a class=\"ref\" data-ref=\"sec-21.7\">20.7</a>)."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Fiarse del multímetro sin condensador.</strong> En continua promedia: marca unos 3,7 V con una señal que va de 0 a 12."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
@@ -396,10 +473,15 @@ export const LIBRO22 = {
    },
    {
     "t": "p",
-    "html": "Con secundario de 9 V, la práctica es completamente segura, y es la razón de hacerla así y no con un transformador de más tensión. El montaje está en la figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-4\">21.13</a>; la carga de 110 Ω disipa unos 1,2 W con 11,5 V, así que tiene que ser de 2 W o más, no de ¼ W."
+    "html": "Con secundario de 9 V, la práctica es completamente segura, y es la razón de hacerla así y no con un transformador de más tensión. El montaje está en la figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-4\">21.13</a>."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "Un secundario de <strong>9 V eficaces</strong> (12,7 V de pico), el diodo 1N4007 y 110 Ω de carga. <strong>Sin condensador</strong>, la salida son semiciclos: el osciloscopio los ve entre 0 y 12 V.",
+   "El <strong>multímetro en continua promedia</strong>: marca unos 3,7 V (4,0 V con un diodo ideal) aunque la señal real vaya de 0 a 12. El instrumento promedia y oculta la forma.",
+   "<strong>Con 1000 µF</strong>, la salida se mantiene cerca del pico. Para ver el rizado, CH1 en <strong>acoplamiento AC</strong> y 0,5 V/div. La fórmula ΔV = I/(f·C) da 2,0 V; el montaje real, del orden de 1,7 V.",
+   "<strong>La forma de la corriente</strong>: el Brymen en corriente, con la punta roja en el borne A y en serie con el diodo, y su función <strong>CREST</strong>, que según su manual vale en el rango de 10 A para cambios de más de 0,8 ms (sección <a class=\"ref\" data-ref=\"sec-53.7\">55.7</a>); o una resistencia pequeña en serie y el osciloscopio, como en el apartado del descubrimiento. El diodo conduce un pulso estrecho de 1 A o más para dar 100 mA de media."
+  ]
  },
  "5": {
   "n": 5,
@@ -493,7 +575,12 @@ export const LIBRO22 = {
     "html": "Merece la pena hacerlo <strong>primero punto a punto</strong>, porque el trabajo manual enseña qué significa cada punto de la curva, y después con el barrido, que muestra la curva completa de un golpe."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "El generador a la entrada, con una senoide de 3 V; CH1 en la entrada y CH2 en la salida. Calculado: f<sub>c</sub> = 1/(2π · 1600 · 100 nF) = <strong>995 Hz</strong>.",
+   "Recorre las frecuencias en <strong>progresión geométrica</strong>: 100, 200, 500, 1 k, 2 k, 5 k, 10 k y 20 k. En cada una pulsa AUTO y <strong>anota el punto</strong>: la relación entre el Vpp de CH2 y el de CH1, en decibelios.",
+   "En 1 kHz la salida es <strong>0,707 veces la entrada (−3 dB)</strong>. Para la fase, los cursores de tiempo entre los pasos por el centro de las dos señales: Δt · f · 360 = 45°.",
+   "De 2 kHz a 20 kHz la salida cae unos 19 dB: la asíntota de −20 dB/década de un filtro de primer orden."
+  ]
  },
  "6": {
   "n": 6,
@@ -506,6 +593,10 @@ export const LIBRO22 = {
    }
   ],
   "montaje": [
+   {
+    "t": "p",
+    "html": "Solo el generador y la sonda: la salida del generador a CH1, sin nada más en la protoboard (figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-6\">21.19</a>). En el 2C53T la FFT se enciende con la fila FFT del panel de CH1 en ON; a 200 µs/div sus barras quedan separadas 488,3 Hz (sección <a class=\"ref\" data-ref=\"sec-new-21-menus\">20.22</a>)."
+   },
    {
     "t": "figura",
     "src": "fig/montaje-p6.svg",
@@ -523,19 +614,63 @@ export const LIBRO22 = {
     "tipo_figura": "diagrama"
    }
   ],
-  "procedimiento": [],
-  "avisos": [],
+  "procedimiento": [
+   {
+    "t": "p",
+    "html": "En cada forma de onda del generador, la altura de cada armónico respecto a la fundamental:"
+   },
+   {
+    "t": "p",
+    "html": "<strong>Onda cuadrada</strong>: solo armónicos <strong>impares</strong>, con amplitud 1/n. El tercero está 9,5 dB por debajo de la fundamental, el quinto 14 dB, el séptimo 17 dB."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Onda triangular</strong> (en el generador del 2C53T, el diente de sierra con la simetría al 50 %, sección <a class=\"ref\" data-ref=\"sec-21.16\">20.16</a>): también solo impares, con amplitud <strong>1/n²</strong>. Caen mucho más rápido: el tercero, 19 dB por debajo."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Diente de sierra</strong>: <strong>todos</strong> los armónicos, pares e impares, con amplitud 1/n. Es la forma que sube en rampa lineal y cae de golpe, y tiene historia en el propio instrumento: en los osciloscopios analógicos, un diente de sierra aplicado a las placas de deflexión horizontal llevaba el haz de izquierda a derecha a velocidad constante y lo devolvía al principio casi al instante. Esa rampa era la base de tiempos, y su pendiente, el TIME/DIV (sección <a class=\"ref\" data-ref=\"sec-21.6\">20.6</a>). Se genera cargando un condensador con corriente constante y descargándolo de golpe con un interruptor, un oscilador de relajación como los de la sección <a class=\"ref\" data-ref=\"sec-28.5\">27.5</a>."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Senoide</strong>: solo la fundamental, y ahí está la comprobación del instrumento: los armónicos que aparezcan son distorsión del generador o del propio osciloscopio."
+   },
+   {
+    "t": "p",
+    "html": "Y la regla que unifica lo anterior: <strong>cuanto más suave es la forma de onda, más rápido caen sus armónicos</strong>. La triangular es continua y cae con 1/n²; la cuadrada tiene saltos y cae con 1/n. Un salto en la señal significa contenido de alta frecuencia, que es exactamente el hecho que gobierna todo el capítulo <a class=\"ref\" data-ref=\"cap-41\">42</a>."
+   }
+  ],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Tomar la barra más alta por la fundamental.</strong> Con la salida del generador del 2C53T, que va de 0 a la amplitud y lleva la mitad de continua, la más alta puede ser la barra 0, la continua (apartado «En el banco»)."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Atribuir a la señal lo que pone el instrumento.</strong> Con una senoide solo debe haber fundamental: lo que aparezca además es distorsión del generador o del propio osciloscopio."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Leer las barras del 2C53T como decibelios.</strong> Son alturas lineales, relativas a la más alta (apartado «Los ajustes que hacen falta»)."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
-    "html": "La comprobación cuantitativa que valida todo: medir la amplitud del tercer armónico de una cuadrada y comprobar que está <strong>9,5 dB por debajo</strong> de la fundamental, es decir, que mide un tercio de ella. En la protoboard solo hay que unir el generador y la sonda (figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-6\">21.19</a>). Con el 2C53T, CH1 → fila FFT en ON y 200 µs/div: las barras están separadas 488,3 Hz y la cuadrada de 1 kHz del propio generador pone su fundamental en la barra 2 y sus armónicos impares en la 6, la 10 y la 14. En la unidad comprobada, esas barras midieron 30, 8, 4 y 2 sobre la más alta, que era la de la barra 0, la continua: la salida del generador va de 0 a la amplitud y lleva la mitad de continua. El tercero salió en 8/30, algo menos de un tercio, porque las alturas se truncan a números enteros y la cuadrada no tenía exactamente el 50 %."
+    "html": "La comprobación cuantitativa que valida todo: medir la amplitud del tercer armónico de una cuadrada y comprobar que está <strong>9,5 dB por debajo</strong> de la fundamental, es decir, que mide un tercio de ella. Con el 2C53T a 200 µs/div, la cuadrada de 1 kHz del propio generador pone su fundamental en la barra 2 y sus armónicos impares en la 6, la 10 y la 14. En la unidad comprobada, esas barras midieron 30, 8, 4 y 2 sobre la más alta, que era la de la barra 0, la continua: la salida del generador va de 0 a la amplitud y lleva la mitad de continua. El tercero salió en 8/30, algo menos de un tercio, porque las alturas se truncan a números enteros y la cuadrada no tenía exactamente el 50 %."
    },
    {
     "t": "p",
     "html": "Ese número sale de 20·log(1/3) = −9,54 dB, y verlo aparecer en la pantalla es tan convincente como cualquier demostración algebraica; con un analizador o una FFT en decibelios, el acuerdo es de unas décimas de decibelio."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "La cuadrada de 1 kHz del generador a CH1, a 200 µs/div, y la FFT de CH1 (fila FFT en ON). Los cursores leen la frecuencia y el nivel de cada raya. El 2C53T dibuja barras en la esquina superior izquierda, con alturas relativas a la más alta y sin decibelios.",
+   "<strong>Onda cuadrada</strong>: solo armónicos impares, con amplitud 1/n. El tercero, <strong>9,5 dB</strong> por debajo de la fundamental; el quinto, 14 dB.",
+   "<strong>Onda triangular</strong> (el diente de sierra con la simetría al 50 %): también solo impares, con 1/n²: el tercero, 19 dB por debajo.",
+   "<strong>Diente de sierra</strong> (simetría al 100 %): todos los armónicos, pares e impares, con 1/n: el segundo, 6 dB por debajo.",
+   "<strong>Senoide</strong>: solo la fundamental. Lo que aparezca es distorsión del generador o del propio osciloscopio."
+  ]
  },
  "7": {
   "n": 7,
@@ -553,6 +688,10 @@ export const LIBRO22 = {
   ],
   "montaje": [
    {
+    "t": "p",
+    "html": "El astable con R<sub>A</sub> = 10 kΩ, R<sub>B</sub> = 47 kΩ y C = 1 µF, alimentado a 9 V, con el pin 5 a masa por 10 nF y el desacoplo de 100 nF junto al chip (figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-7\">21.22</a>). CH1 en la salida y CH2 en el condensador."
+   },
+   {
     "t": "figura",
     "src": "fig/montaje-p7.svg",
     "num": "21.22",
@@ -569,12 +708,36 @@ export const LIBRO22 = {
     "tipo_figura": "diagrama"
    }
   ],
-  "procedimiento": [],
-  "avisos": [],
+  "procedimiento": [
+   {
+    "t": "lista",
+    "ordenada": true,
+    "items": [
+     "La frecuencia y el ciclo de trabajo, para compararlos con la fórmula del apartado siguiente: 13,9 Hz y 55 %.",
+     "La tensión en el condensador, entre 1/3 y 2/3 de V<sub>CC</sub>.",
+     "La frecuencia con la alimentación entre 5 y 12 V.",
+     "La alimentación durante la conmutación, con acoplamiento AC."
+    ]
+   }
+  ],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Dejar el pin 5 al aire.</strong> Capta ruido y la frecuencia fluctúa: lleva 10 nF a masa."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Desacoplar poco un 555 bipolar.</strong> Su pico de corriente en cada conmutación contamina la alimentación y altera el resto del circuito."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Buscar un ciclo de trabajo por debajo del 50 %</strong> con el astable clásico: t<sub>alto</sub> siempre es mayor que t<sub>bajo</sub>."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
-    "html": "La práctica completa consiste en montar el astable, <strong>medir la frecuencia y compararla con la fórmula</strong>, y después hacer tres comprobaciones que enseñan más que el montaje:"
+    "html": "La práctica completa consiste en montar el astable, <strong>medir la frecuencia y compararla con la fórmula</strong>, y después hacer las otras tres medidas de «Lo que hay que medir», que enseñan más que el montaje:"
    },
    {
     "t": "p",
@@ -589,7 +752,12 @@ export const LIBRO22 = {
     "html": "<strong>Mirar la alimentación</strong> durante la conmutación con acoplamiento AC: en un 555 bipolar aparecen los picos, y ver cómo se reducen al añadir el condensador de desacoplo es la mejor lección posible de la sección <a class=\"ref\" data-ref=\"sec-15.7\">14.7</a>."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "El astable con <strong>R<sub>A</sub> = 10 kΩ, R<sub>B</sub> = 47 kΩ y C = 1 µF</strong> a 9 V. Calculado: t<sub>alto</sub> = 39,5 ms, t<sub>bajo</sub> = 32,6 ms, <strong>f = 13,9 Hz</strong>, ciclo del 55 %. CH1 en la salida y CH2 en el condensador.",
+   "Lee la frecuencia y el ciclo de trabajo en las medidas automáticas del FNIRSI (tecla PRM). El Brymen, en voltios de alterna, da la frecuencia en su pantalla secundaria.",
+   "<strong>La tensión en el condensador</strong> (CH2): dos exponenciales entre los umbrales de 1/3 y 2/3 de V<sub>CC</sub>, 3 y 6 V.",
+   "<strong>Cambia la alimentación</strong> entre 5 y 12 V: la frecuencia apenas cambia, porque los umbrales suben en la misma proporción."
+  ]
  },
  "8": {
   "n": 8,
@@ -598,13 +766,17 @@ export const LIBRO22 = {
   "que": [
    {
     "t": "p",
-    "html": "usar un transistor para encender un LED con una señal pequeña, viendo las regiones de corte y saturación."
+    "html": "Usar un transistor para encender un LED con una señal pequeña, viendo las regiones de corte y saturación."
+   },
+   {
+    "t": "p",
+    "html": "Un transistor permite que una corriente pequeña en la base controle una corriente mucho mayor en el colector. Como interruptor trabaja en dos extremos: en corte (base sin tensión) no conduce y el LED está apagado; en saturación (base con suficiente tensión) conduce a tope y el LED se enciende, con apenas 0,2 V entre colector y emisor."
    }
   ],
   "montaje": [
    {
     "t": "p",
-    "html": "un transistor NPN (p. ej. 2N3904 o BC547), un LED, Rb = 10 kΩ, R del LED = 330 Ω, fuente de 5-9 V. El montaje, con la base a masa por el cable de control, está en la figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-8\">21.24</a>."
+    "html": "Un transistor NPN (por ejemplo, 2N3904 o BC547), un LED, Rb = 10 kΩ, la resistencia del LED de 330 Ω y una fuente de 5 a 9 V. El montaje, con la base a masa por el cable de control, está en la figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-8\">21.24</a>."
    },
    {
     "t": "figura",
@@ -637,6 +809,14 @@ export const LIBRO22 = {
   ],
   "avisos": [
    {
+    "t": "p",
+    "html": "<strong>Esperar toda la alimentación en corte.</strong> Con la corriente minúscula del voltímetro el LED aún cae de 1 a 1,5 V; lo que delata el corte es que no circula corriente."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Una Rb demasiado grande.</strong> Con 9 V y la cuadrada de 3 V del DDS, el colector pide unos 20 mA y con Rb = 10 kΩ la base solo recibe 0,23 mA: conviene bajarla a 4,7 kΩ. Con 1 MΩ el transistor no satura y Vce se queda en un valor intermedio."
+   },
+   {
     "t": "caja",
     "tipo": "nota",
     "bloques": [
@@ -650,10 +830,15 @@ export const LIBRO22 = {
   "cierre": [
    {
     "t": "p",
-    "html": "el transistor como conmutador es el principio de toda la electrónica digital. Si aumentas Rb hasta que el transistor no llega a saturar (con 1 MΩ, por ejemplo), verás cómo Vce se queda en un valor intermedio: estarías usándolo como amplificador, no como interruptor. Ese es justamente el régimen del transistor 9018 del receptor del capítulo <a class=\"ref\" data-ref=\"cap-16\">15</a>, que hace de buffer del oscilador local en la región activa y nunca llega a saturar."
+    "html": "El transistor como conmutador es el principio de toda la electrónica digital. Si aumentas Rb hasta que el transistor no llega a saturar (con 1 MΩ, por ejemplo), verás cómo Vce se queda en un valor intermedio: estarías usándolo como amplificador, no como interruptor. Ese es justamente el régimen del transistor 9018 del receptor del capítulo <a class=\"ref\" data-ref=\"cap-16\">15</a>, que hace de buffer del oscilador local en la región activa y nunca llega a saturar."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "El LED con 330 Ω en el colector hacia +5 V, el emisor a masa y la base por R<sub>B</sub> = 10 kΩ. <strong>Base a 0 V</strong>: el LED, apagado. V<sub>CE</sub> es alta pero no toda la alimentación: con la corriente minúscula del voltímetro el LED aún cae de 1 a 1,5 V, y se leen unos 3,5 V.",
+   "<strong>Base a 5 V</strong> a través de R<sub>B</sub>: el LED se enciende y V<sub>CE</sub> cae a ≈ 0,2 V (saturación).",
+   "Sustituye el control por una <strong>cuadrada lenta del generador</strong> (2 Hz, 3 V) y observa con el osciloscopio cómo V<sub>CE</sub> conmuta entre los dos estados al ritmo de la base.",
+   "Sube R<sub>B</sub> hasta que el transistor no sature (con 1 MΩ, por ejemplo): V<sub>CE</sub> se queda en un valor intermedio, como amplificador y no como interruptor."
+  ]
  },
  "9": {
   "n": 9,
@@ -708,14 +893,32 @@ export const LIBRO22 = {
     ]
    }
   ],
-  "avisos": [],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Predecir Q con los 100 Ω nominales.</strong> La resistencia de la bobina y la impedancia de salida del generador están en serie con ellos."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Buscar f₀ en el máximo de una curva plana.</strong> El paso por cero del desfase entre los dos canales es más preciso."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Confundir resonancia y amortiguamiento.</strong> La frecuencia la fijan L y C; el amortiguamiento, R."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
     "html": "Anotar: los cuatro valores predichos, la tabla de amplitud frente a frecuencia, la curva dibujada, los tres desfases, el Q medido, el Q recalculado incluyendo la resistencia de la bobina, y la comparación final. Con eso, la práctica queda documentada y sirve de referencia para los capítulos <a class=\"ref\" data-ref=\"cap-25\">24</a> y <a class=\"ref\" data-ref=\"cap-36\">37</a>."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "<strong>La predicción</strong>: f₀ = 1/(2π√(LC)) = 5 033 Hz, Z₀ = √(L/C) = 316 Ω, Q = Z₀/R = 3,16, BW = f₀/Q = 1 592 Hz. CH1 en la salida del generador y CH2 sobre la resistencia, proporcional a la corriente.",
+   "<strong>Barre la frecuencia</strong> de 1 a 20 kHz y anota la amplitud sobre la resistencia en una docena de puntos, más densos cerca del máximo.",
+   "<strong>Localiza el máximo</strong> (f₀) y los <strong>puntos de −3 dB</strong>, donde la amplitud cae al 70,7 %: su diferencia es el ancho de banda, y Q = f₀/Δf.",
+   "El Q medido sale <strong>menor que 3,16</strong>: la resistencia de la bobina y la impedancia de salida del generador (unos 50 Ω) se suman a los 100 Ω. Con 20 Ω de bobina, son 170 Ω y Q = 1,86. Repite con R = 1 kΩ: f₀ no cambia y Q cae."
+  ]
  },
  "10": {
   "n": 10,
@@ -752,7 +955,7 @@ export const LIBRO22 = {
   "procedimiento": [
    {
     "t": "lista",
-    "ordenada": false,
+    "ordenada": true,
     "items": [
      "<strong>Compensar la sonda</strong> (sección <a class=\"ref\" data-ref=\"sec-21.5\">20.5</a>). Sin este paso, la medida es de la sonda y no del sistema.",
      "Aplicar la cuadrada del Arduino a la entrada de la puerta, la sonda a su salida, y ajustar la base de tiempos para que <strong>un solo flanco</strong> ocupe la mayor parte de la pantalla.",
@@ -764,6 +967,18 @@ export const LIBRO22 = {
    }
   ],
   "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>El flanco del generador</strong> puede ser más lento que el osciloscopio. Si el t<sub>r</sub> medido no cambia al quitar la sonda, lo que se está midiendo es el generador y no el instrumento: hace falta una fuente de flanco más rápido."
+   },
+   {
+    "t": "p",
+    "html": "<strong>El latiguillo de masa</strong> (sección <a class=\"ref\" data-ref=\"sec-21.8\">20.8</a>): con él, aparece timbre sobre el flanco. Con el muelle de masa, el flanco es limpio. La diferencia es la inductancia del bucle, y verla explica por qué la masa corta no es opcional."
+   },
+   {
+    "t": "p",
+    "html": "<strong>La sobreoscilación</strong>: un pequeño rebasamiento del 5 % es normal en un osciloscopio; uno mayor indica sonda mal compensada."
+   },
    {
     "t": "caja",
     "tipo": "importante",
@@ -781,7 +996,11 @@ export const LIBRO22 = {
     "html": "Una comprobación que conviene guardar en el cuaderno: <strong>el t</strong><strong><sub>r</sub></strong> <strong>del propio osciloscopio con cada sonda que se tenga</strong>. Es el número que fija hasta dónde puede afirmarse algo sobre un flanco, y no cambia hasta que cambia el instrumental."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "El generador del 2C53T no sirve aquí: sus flancos son lentos y su cuadrada llega a 3 V, por debajo de los 3,5 V que pide una entrada CMOS a 5 V. La fuente es una puerta <strong>74AC04</strong>, excitada por el pin 8 de un <strong>Arduino</strong> que conmuta de 0 a 5 V (<code>tone(8, 1000);</code>). La sonda ×10 compensada y 10 ns/div: un solo flanco ocupa la pantalla. Lo comprobado de la traza del 2C53T va de 1 µs/div a 20 ms/div; a 10 ns/div la pantalla dibuja el flanco, pero no está comprobado cuántas muestras hay debajo (el recuadro de esta práctica).",
+   "Con los <strong>cursores de tiempo</strong>, marca el <strong>10 % y el 90 %</strong> del salto, 0,5 V y 4,5 V. Esa diferencia es t<sub>r</sub>; BW = 0,35/t<sub>r</sub>. Por cálculo, el 2C53T mostraría unos 7 ns, su propio tiempo de subida, porque el flanco de la puerta es más rápido.",
+   "Repite con la sonda en <strong>×1</strong> (el conmutador de la sonda y el menú del canal) y 50 ns/div: unos 60 ns, los de la propia sonda."
+  ]
  },
  "11": {
   "n": 11,
@@ -794,6 +1013,10 @@ export const LIBRO22 = {
    }
   ],
   "montaje": [
+   {
+    "t": "p",
+    "html": "Hace falta un generador de banco con modulación: el DDS del 2C53T no pasa de 50 kHz ni modula. Su salida va a CH1; el demodulador, un 1N4148 seguido de 10 kΩ en paralelo con 10 nF (τ = 100 µs), lleva CH2 en su salida (figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-11\">21.31</a>)."
+   },
    {
     "t": "figura",
     "src": "fig/montaje-p11.svg",
@@ -811,8 +1034,35 @@ export const LIBRO22 = {
     "tipo_figura": "diagrama"
    }
   ],
-  "procedimiento": [],
-  "avisos": [],
+  "procedimiento": [
+   {
+    "t": "lista",
+    "ordenada": true,
+    "items": [
+     "El índice de modulación, con los cursores de tensión en el máximo y el mínimo de la envolvente.",
+     "El periodo de la envolvente, con los cursores de tiempo en dos máximos consecutivos: el de la moduladora.",
+     "La salida del demodulador, con el RC de la práctica y con uno más pequeño y otro más grande."
+    ]
+   }
+  ],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Sobremodular.</strong> Por encima del 100 % la envolvente se cruza y la señal demodulada sale distorsionada de forma irrecuperable."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Un RC del demodulador mal elegido.</strong> Demasiado corto, deja pasar la portadora; demasiado largo, no sigue las bajadas de la envolvente y aparece el corte diagonal."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Tomar por exacto el índice leído a 100 µs/div.</strong> Los máximos de las muestras pueden quedar algo por debajo de los picos de la portadora."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Buscar las bandas laterales con la FFT del 2C53T.</strong> En las bases comprobadas no pasa de 62,5 kHz."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
@@ -823,7 +1073,12 @@ export const LIBRO22 = {
     "html": "Y el experimento que enseña más: variar la constante de tiempo del RC del demodulador y ver aparecer los dos defectos —rizado de portadora con RC pequeña, distorsión diagonal con RC grande—, lo que convierte la doble condición anterior en algo visto."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "Hace falta un <strong>generador de banco con modulación</strong> (el DDS del 2C53T no pasa de 50 kHz ni modula): una portadora de 100 kHz modulada al 50 % por 1 kHz. En la pantalla, la portadora con su envolvente.",
+   "El <strong>índice de modulación</strong>, con los cursores de tensión en el máximo y el mínimo de la envolvente: m = (A<sub>máx</sub> − A<sub>mín</sub>)/(A<sub>máx</sub> + A<sub>mín</sub>). Con 3 V y 1 V, m = 0,5.",
+   "<strong>La moduladora, en el tiempo</strong>: los cursores de tiempo en dos máximos consecutivos de la envolvente; Δt = 1 ms y 1/Δt = 1 kHz. El espectro tiene tres líneas, en 99, 100 y 101 kHz, pero la FFT del 2C53T no llega ahí: en las bases comprobadas alcanza como mucho 62,5 kHz.",
+   "<strong>El demodulador</strong> (CH2): el diodo y el RC con τ = 100 µs, entre los 10 µs de la portadora y el 1 ms de la moduladora: sale el tono de 1 kHz. Cambia C a 1 nF (rizado de portadora) y a 100 nF (corte diagonal)."
+  ]
  },
  "12": {
   "n": 12,
@@ -841,6 +1096,10 @@ export const LIBRO22 = {
   ],
   "montaje": [
    {
+    "t": "p",
+    "html": "El del método del divisor del apartado «En el banco»: un electrolítico de 100 µF en serie con una resistencia de 100 Ω, alimentados por el generador, con CH1 en la entrada y CH2 sobre el condensador (figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-12\">21.33</a>)."
+   },
+   {
     "t": "figura",
     "src": "fig/montaje-p12.svg",
     "num": "21.33",
@@ -857,8 +1116,31 @@ export const LIBRO22 = {
     "tipo_figura": "diagrama"
    }
   ],
-  "procedimiento": [],
-  "avisos": [],
+  "procedimiento": [
+   {
+    "t": "lista",
+    "ordenada": true,
+    "items": [
+     "La capacidad con el multímetro, con el condensador sin alimentar y descargado.",
+     "Por divisor, a una frecuencia conocida, la relación entre la amplitud sobre el condensador y la de la entrada, y el desfase.",
+     "El valor que sale de ellos, para compararlo con el del multímetro."
+    ]
+   }
+  ],
+  "avisos": [
+   {
+    "t": "p",
+    "html": "<strong>Usar el modelo equivocado del medidor LCR.</strong> La capacidad o la inductancia salen bien, pero la resistencia que da no significa nada."
+   },
+   {
+    "t": "p",
+    "html": "<strong>No anotar la frecuencia de medida.</strong> Un condensador da valores distintos a 100 Hz y a 100 kHz, y los dos son correctos."
+   },
+   {
+    "t": "p",
+    "html": "<strong>Medir un condensador cargado o alimentado.</strong> Se mide sin alimentación y descargado."
+   }
+  ],
   "cierre": [
    {
     "t": "p",
@@ -870,13 +1152,17 @@ export const LIBRO22 = {
    },
    {
     "t": "p",
-    "html": "<strong>Por divisor</strong>: se pone el componente en serie con una resistencia conocida y se mide la relación de amplitudes y el desfase a una frecuencia (sección <a class=\"ref\" data-ref=\"sec-24.4\">23.4</a>). De ahí sale la impedancia compleja completa. La figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-12\">21.33</a> muestra ese montaje con un electrolítico de 100 µF y una resistencia de 100 Ω."
+    "html": "<strong>Por divisor</strong>: se pone el componente en serie con una resistencia conocida y se mide la relación de amplitudes y el desfase a una frecuencia (sección <a class=\"ref\" data-ref=\"sec-24.4\">23.4</a>). De ahí sale la impedancia compleja completa. Es el montaje de la figura <a class=\"ref\" data-ref=\"fig-new-22-montaje-12\">21.33</a>."
    },
    {
     "t": "p",
     "html": "Ambos métodos exigen más pasos que apretar un botón, y enseñan mucho más sobre lo que se está midiendo."
    }
   ],
-  "pasos": null
+  "pasos": [
+   "Con el circuito <strong>sin alimentar</strong> y el condensador descargado, el Brymen en su función de capacidad lee la capacidad.",
+   "<strong>Por divisor</strong>: el componente en serie con una resistencia conocida (100 Ω) y una senoide de 120 Hz; CH1 en la entrada y CH2 sobre el condensador.",
+   "Con r = Vpp(C)/Vpp(entrada) y el condensador casi ideal (90° de desfase), |Z| = 100 · r/√(1 − r²). A 120 Hz: <strong>13,3 Ω</strong>, y C = 1/(2π · 120 · |Z|) = 100 µF. A 100 kHz domina la ESR."
+  ]
  }
 } as unknown as Record<number, TextoPractica22>;

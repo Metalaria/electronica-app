@@ -27,6 +27,7 @@
     plano,
     titulo = '',
     antetitulo = 'Banco',
+    sinTitulo = false,
     volver = null,
     acciones,
     extra,
@@ -45,6 +46,8 @@
     /** 2.1: the page's title (the circuit, the practice) and the short line above it, before the simulation's state. */
     titulo?: string;
     antetitulo?: string;
+    /** 3.0 (point 6): the page's title is the practice frame's (componentes/practica30): only the line above stays. */
+    sinTitulo?: boolean;
     /** A way back when the bench was opened from somewhere else (the schematic editor). */
     volver?: { href: string; texto: string } | null;
     /** The page's buttons next to the title («Cambiar de circuito», «Usar un aparato real»). */
@@ -163,12 +166,12 @@
 </script>
 
 <div class="envoltura">
-<div class="banco" class:lateral-arriba={lateralArriba} class:cargando={!b.texto} data-segmento={segmento}>
+<div class="banco" class:sin-titulo={sinTitulo} class:lateral-arriba={lateralArriba} class:cargando={!b.texto} data-segmento={segmento}>
   <header class="cabeza">
     <div class="cabeza21">
       {#if volver}<a class="volver" href={volver.href}>{volver.texto}</a>{/if}
       <p class="antetitulo21">{antetitulo}{#if estado}{' · '}<span class="estado" class:error={!!b.error} aria-live="polite">{estado}</span>{/if}</p>
-      <h1 class="titulo21">{titulo}</h1>
+      {#if !sinTitulo}<h1 class="titulo21">{titulo}</h1>{/if}
     </div>
     {#if acciones}<div class="acciones">{@render acciones()}</div>{/if}
   </header>
@@ -320,6 +323,10 @@
   /* (no row gap: an area left empty would still add one; each part keeps its space under it) */
   .banco > :global(*) {
     margin-bottom: var(--e21-4);
+  }
+  /* 3.0: inside the practice's frame, which has the title just above */
+  .banco.sin-titulo {
+    padding-top: var(--e21-2);
   }
   .cabeza {
     grid-area: cabeza;

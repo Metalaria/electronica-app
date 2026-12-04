@@ -53,8 +53,8 @@ test.describe('escritorio', () => {
     await page.goto('#/');
     const c = carril(page);
     await expect(c.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
-    // 2.1: five groups, labels visible without hovering, and nothing in a «Más»
-    await expect(c.locator('.etiqueta')).toHaveText(['Inicio', 'Aprender', 'Libro', 'Taller', 'Proyectos']);
+    // 3.0 (point 6): five destinations, labels visible without hovering, and nothing in a «Más»
+    await expect(c.locator('.etiqueta')).toHaveText(['Inicio', 'Libro', 'Aprender', 'Montar', 'Medir']);
     await expect(c.getByRole('button', { name: /^Más/ })).toHaveCount(0);
     const cab = page.locator('header.barra');
     // a group of one part: its name, no tabs
@@ -62,8 +62,8 @@ test.describe('escritorio', () => {
 
     const grupos: [string, RegExp, string][] = [
       ['Aprender', /#\/cursos$/, 'Cursos'],
-      ['Taller', /#\/simulador$/, 'Simulador'],
-      ['Proyectos', /#\/fm7303$/, 'Kit FM7303'],
+      ['Medir', /#\/banco$/, 'Banco'],
+      ['Montar', /#\/instrumentos$/, 'Prácticas'],
     ];
     for (const [nombre, hash, parte] of grupos) {
       await c.getByRole('link', { name: nombre, exact: true }).click();
@@ -72,23 +72,23 @@ test.describe('escritorio', () => {
       await expect(c.locator('[aria-current="page"]')).toHaveCount(1);
       await expect(cab.getByRole('navigation', { name: `Partes de ${nombre}` }).locator('[aria-current="page"]')).toHaveText(parte);
     }
-    // the header's tabs: Proyectos → Consolas
-    const partes = cab.getByRole('navigation', { name: 'Partes de Proyectos' });
-    await expect(partes.getByRole('link')).toHaveText(['Kit FM7303', 'Consolas', 'Proyectos del libro']);
-    await partes.getByRole('link', { name: 'Consolas' }).click();
-    await expect(page).toHaveURL(/#\/consolas$/);
-    await expect(partes.getByRole('link', { name: 'Consolas' })).toHaveAttribute('aria-current', 'page');
-    // Taller → Protoboard, then away and back: the group returns where it was left
-    await c.getByRole('link', { name: 'Taller', exact: true }).click();
-    await cab.getByRole('navigation', { name: 'Partes de Taller' }).getByRole('link', { name: 'Protoboard' }).click();
-    await expect(page).toHaveURL(/#\/protoboard$/);
-    await c.getByRole('link', { name: 'Proyectos', exact: true }).click();
-    await expect(page).toHaveURL(/#\/consolas$/);
-    await c.getByRole('link', { name: 'Taller', exact: true }).click();
-    await expect(page).toHaveURL(/#\/protoboard$/);
+    // the header's tabs: Montar → Proyectos
+    const partes = cab.getByRole('navigation', { name: 'Partes de Montar' });
+    await expect(partes.getByRole('link')).toHaveText(['Prácticas', 'Simulador', 'Protoboard', 'Calculadoras', 'Proyectos']);
+    await partes.getByRole('link', { name: 'Proyectos' }).click();
+    await expect(page).toHaveURL(/#\/proyectos$/);
+    await expect(partes.getByRole('link', { name: 'Proyectos' })).toHaveAttribute('aria-current', 'page');
+    // Medir → Cuaderno, then away and back: the group returns where it was left
+    await c.getByRole('link', { name: 'Medir', exact: true }).click();
+    await cab.getByRole('navigation', { name: 'Partes de Medir' }).getByRole('link', { name: 'Cuaderno' }).click();
+    await expect(page).toHaveURL(/#\/instrumentos\/cuaderno$/);
+    await c.getByRole('link', { name: 'Montar', exact: true }).click();
+    await expect(page).toHaveURL(/#\/proyectos$/);
+    await c.getByRole('link', { name: 'Medir', exact: true }).click();
+    await expect(page).toHaveURL(/#\/instrumentos\/cuaderno$/);
     // the group on screen leads to its first part
-    await c.getByRole('link', { name: 'Taller', exact: true }).click();
-    await expect(page).toHaveURL(/#\/simulador$/);
+    await c.getByRole('link', { name: 'Medir', exact: true }).click();
+    await expect(page).toHaveURL(/#\/banco$/);
 
     // «Buscar» (header) opens the search; «Libro» goes to the reading, and there shows / hides the index
     await cab.getByRole('button', { name: 'Buscar' }).click();
@@ -288,7 +288,7 @@ test.describe('teléfono', () => {
     const tabs = page.locator('nav.pestanas');
     await expect(tabs).toBeVisible();
     await expect(page.locator('.carril')).toHaveCount(0);
-    await expect(tabs.locator('.etiqueta')).toHaveText(['Inicio', 'Aprender', 'Libro', 'Taller', 'Proyectos']);
+    await expect(tabs.locator('.etiqueta')).toHaveText(['Inicio', 'Libro', 'Aprender', 'Montar', 'Medir']);
     const libro = tabs.getByRole('link', { name: 'Libro' });
     await expect(libro).toHaveClass(/activa/);
     await expect(libro).toHaveAttribute('aria-current', 'page');
@@ -324,18 +324,18 @@ test.describe('teléfono', () => {
     await expect(ind).toBeHidden();
 
     // another group: its first part, its tabs in a row under the bar
-    await tabs.getByRole('link', { name: 'Taller' }).tap();
+    await tabs.getByRole('link', { name: 'Montar' }).tap();
+    await expect(page).toHaveURL(/#\/instrumentos$/);
+    await expect(tabs.getByRole('link', { name: 'Montar' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('header.barra .donde')).toHaveText('Montar');
+    const montar = page.getByRole('navigation', { name: 'Partes de Montar' });
+    await expect(montar.locator('[aria-current="page"]')).toHaveText('Prácticas');
+    // (3.0: the simulator is the second tab of «Montar»)
+    await montar.getByRole('link', { name: 'Simulador' }).tap();
     await expect(page).toHaveURL(/#\/simulador$/);
-    await expect(tabs.getByRole('link', { name: 'Taller' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('header.barra .donde')).toHaveText('Taller');
-    const taller = page.getByRole('navigation', { name: 'Partes de Taller' });
-    await expect(taller.locator('[aria-current="page"]')).toHaveText('Simulador');
-    // (2.5: the tab «Instrumentos» is «Banco», #/banco; #/instrumentos is still under it)
-    await taller.getByRole('link', { name: 'Banco' }).tap();
-    await expect(page).toHaveURL(/#\/banco$/);
-    await expect(taller.locator('[aria-current="page"]')).toHaveText('Banco');
+    await expect(montar.locator('[aria-current="page"]')).toHaveText('Simulador');
     await page.goBack();
-    await expect(page).toHaveURL(/#\/simulador$/);
+    await expect(page).toHaveURL(/#\/instrumentos$/);
 
     // the breadcrumb menu, as a sheet under the bar, closed by «Atrás»
     await page.goto('#/cap05/sec-5.8');

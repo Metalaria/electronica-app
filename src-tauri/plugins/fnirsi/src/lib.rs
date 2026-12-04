@@ -12,7 +12,11 @@
 //!   - `leer { espera, maximo }`: the reports received since the last call, one after another (64 bytes each, at
 //!     most `maximo` of them), waiting at most `espera` ms for the first one; `perdidos` counts the reports dropped
 //!     because the page did not ask in time;
-//!   - `cerrar`.
+//!   - `cerrar`;
+//!   - `pantalla { encendida }` (3.0, nothing to do with the instrument): on Android, sets or clears
+//!     FLAG_KEEP_SCREEN_ON on the app's window, so the screen stays on while the bench view
+//!     (web/src/lib/banco25b/pantalla.svelte.ts) is open; it lives here because this is the app's plugin that already
+//!     has an Android class. Elsewhere it is refused, and the page keeps the Screen Wake Lock API.
 //! The link streams by itself once subscribed (about 6 multimeter frames or 700 oscilloscope reports a second), so
 //! unlike the Brymen's cable the reports are read continuously here and queued for the page. The protocol is
 //! explained in web/src/lib/fnirsi-real/protocolo.ts. Errors are Spanish sentences for the reader.
@@ -54,6 +58,8 @@ pub const POSICIONES_ONDA: u32 = 100;
 pub const LARGO_LECTURA: u32 = 56;
 pub const DIR_TABLA_ONDA: u32 = 0x2000_0F5A;
 pub const LARGO_TABLA_ONDA: u32 = 200;
+/// 3.0: `pantalla` outside Android (the page uses the Screen Wake Lock API there).
+pub const PANTALLA_SOLO_ANDROID: &str = "Solo la aplicación de Android mantiene la pantalla encendida con su propia orden.";
 /// What the page is told when a request is refused.
 pub const RECHAZO: &str = "La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, y la lectura de su tabla.";
 
@@ -181,6 +187,13 @@ mod comandos {
         .await
     }
 
+    /// 3.0: the screen is kept on by the page itself on desktop (Screen Wake Lock API).
+    #[tauri::command]
+    pub async fn pantalla<R: Runtime>(_app: tauri::AppHandle<R>, encendida: bool) -> Result<(), String> {
+        let _ = encendida;
+        Err(PANTALLA_SOLO_ANDROID.into())
+    }
+
     /// These calls block (a read waits for its timeout, closing waits for the reader thread): never on the async
     /// runtime's threads.
     async fn en_hilo<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -219,6 +232,12 @@ mod comandos {
     pub async fn cerrar<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(), String> {
         app.state::<Estado<R>>().cerrar().await
     }
+
+    /// 3.0: FLAG_KEEP_SCREEN_ON on the app's window (FnirsiPlugin.pantalla, on the UI thread).
+    #[tauri::command]
+    pub async fn pantalla<R: Runtime>(app: tauri::AppHandle<R>, encendida: bool) -> Result<(), String> {
+        app.state::<Estado<R>>().pantalla(encendida).await
+    }
 }
 
 /// The plugin (`fnirsi`): register it with `.plugin(tauri_plugin_fnirsi::init())`.
@@ -229,7 +248,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             comandos::abrir,
             comandos::enviar,
             comandos::leer,
-            comandos::cerrar
+            comandos::cerrar,
+            comandos::pantalla
         ])
         .setup(|app, _api| {
             #[cfg(desktop)]

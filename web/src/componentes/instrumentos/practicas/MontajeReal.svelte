@@ -16,6 +16,8 @@
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
   import { noEnVivo } from '../../../lib/brymen-real/lectura';
   import { fnirsiReal } from '../../../lib/fnirsi-real/conexion.svelte';
+  // 3.0 (app30a): the instruments the user chose for his bench; one he left out is not read here
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
   import { leerValor } from '../../editor/valores';
   import { obtenerAlmacen } from '../../../lib/almacen';
   // 2.5: the checks and readings of the build into the bench notebook
@@ -91,9 +93,9 @@
   onDestroy(() => clearInterval(reloj));
   const lectura = $derived.by((): { l: LecturaMedidor; id: number; de: string } | null => {
     void tic;
-    const b = brymenReal.disponible ? brymenReal.vigente() : null;
+    const b = bancoUsa('brymen') && brymenReal.disponible ? brymenReal.vigente() : null;
     if (b) return { l: { pantalla: b.principal, diodo: b.diodo, continuidad: b.continuidad, hold: b.hold, fiable: true, noEnVivo: noEnVivo(b) }, id: brymenReal.paquetes, de: 'su Brymen' };
-    const f = fnirsiReal.disponible ? fnirsiReal.multimetroVigente() : null;
+    const f = bancoUsa('fnirsi') && fnirsiReal.disponible ? fnirsiReal.multimetroVigente() : null;
     if (f) return { l: { pantalla: f.funcion === 'vac' ? { ...f.pantalla, ac: true } : f.pantalla, diodo: f.pantalla.unidad === 'V' && f.funcion === 'diodo', continuidad: f.continuidad, hold: f.hold, fiable: f.fiable }, id: f.tick, de: 'su FNIRSI' };
     return null;
   });
@@ -257,7 +259,7 @@
 {:else if paso}
   <section class="montaje-real" aria-label={`Montar la práctica ${n} en su protoboard`} data-montaje-real={n} data-paso={paso.clave}>
     <header class="mr-cab">
-      <a class="mr-volver" href={`#/instrumentos/practica/${n}`}>← Práctica {n}</a>
+      <!-- (3.0: the way back to the practice's other ways is the frame's «Cómo la hace», componentes/practica30) -->
       <span class="mr-cuenta" aria-live="polite">Paso {i + 1} de {pasos.length}</span>
       <div class="mr-barra" role="progressbar" aria-valuemin={0} aria-valuemax={pasos.length} aria-valuenow={i + 1} aria-label="Pasos del montaje">
         <span style:width={`${((i + 1) / pasos.length) * 100}%`}></span>
@@ -351,9 +353,9 @@
 
 <style>
   .montaje-real {
-    max-width: 1100px;
+    max-width: 1500px;
     margin: 0 auto;
-    padding: 12px 16px 32px;
+    padding: 12px var(--e21-margen) 32px;
     font-family: var(--sans);
     color: var(--tinta);
   }
@@ -363,9 +365,6 @@
     align-items: center;
     gap: 8px 14px;
     margin-bottom: 10px;
-  }
-  .mr-volver {
-    font-weight: 600;
   }
   .mr-cuenta {
     color: var(--tinta-suave);

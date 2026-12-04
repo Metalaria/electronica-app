@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Entry page of the instruments: the two instruments in one line each, the twelve practices, and the
-  // free bench.
+  // «Montar › Prácticas» (#/instrumentos), 3.0 (point 6): the twelve practices of printed chapter 21, each with its
+  // five ways (componentes/practica30/MarcoPractica.svelte), and the free bench. «Caracterizar el banco» and the
+  // notebook, which were here, are in «Medir».
   import { onMount } from 'svelte';
   import { PRACTICAS } from './practicas/practicas';
   import { app } from '../../lib/estado.svelte';
@@ -8,6 +9,7 @@
   import { cargarLaboratorio, registroLab } from '../../lib/laboratorio.svelte';
   import { laboratorioDe } from './practicas/laboratorios';
   import { labCompletado } from '../../lib/laboratorio';
+  import { NOMBRE_FORMA, rutaForma } from '../practica30/MarcoPractica.svelte';
 
   onMount(() => void cargarLaboratorio());
   function avanceLab(n: number): string {
@@ -19,133 +21,121 @@
   }
 </script>
 
-<div class="portada">
-  <h1>Instrumentos</h1>
-  <p class="intro">
-    El <strong>Brymen BM869s</strong> y el <strong>FNIRSI 2C53T</strong> del libro, en virtual, midiendo circuitos que simula
-    ngspice: con sus escalas, su exactitud, la carga que añaden al circuito y las limitaciones del osciloscopio (25
-    muestras y 25 niveles por división en la traza, 8 bits, 50 MHz). Coloque las puntas tocando los nodos del dibujo.
-  </p>
+<div class="pagina21 portada" data-practicas>
+  <div class="secciones21">
+    <header class="cabeza21">
+      <h1 class="titulo21">Prácticas</h1>
+      <p class="nota21">
+        Las doce prácticas del capítulo {app.indice?.partes['cap22']?.num ?? '21'}, cada una de cinco maneras: en el banco virtual (el Brymen BM869s y el FNIRSI
+        2C53T dibujados, midiendo el circuito que simula ngspice), como laboratorio guiado, en la protoboard virtual, en su protoboard paso a paso y medida con
+        su banco real.
+      </p>
+    </header>
 
-  <h2>Prácticas del capítulo {app.indice?.partes['cap22']?.num ?? '21'}</h2>
-  <ol class="practicas">
-    {#each PRACTICAS as p (p.n)}
-      <li>
-        <a href={`#/instrumentos/practica/${p.n}`}>
-          <span class="n">{p.n}</span>
-          <span class="t">{p.titulo}</span>
-          <span class="o">{@html p.objetivo}</span>
-        </a>
-        <a class="lab" href={`#/instrumentos/laboratorio/${p.n}`} data-laboratorio-enlace={p.n}>Laboratorio guiado <span class="avance">· {avanceLab(p.n)}</span></a>
-      </li>
-    {/each}
-  </ol>
+    <ol class="practicas">
+      {#each PRACTICAS as p (p.n)}
+        <li>
+          <a class="principal" href={`#/instrumentos/practica/${p.n}`} data-practica-lista={p.n}>
+            <span class="n" aria-hidden="true">{p.n}</span>
+            <span class="t"><span class="solo-lector">Práctica {p.n}: </span>{p.titulo}</span>
+          </a>
+          <ul class="otras" aria-label={`Otras maneras de hacer la práctica ${p.n}`}>
+            <li><a class="lab" href={`#/instrumentos/laboratorio/${p.n}`} data-laboratorio-enlace={p.n}>Laboratorio guiado <span class="avance">· {avanceLab(p.n)}</span></a></li>
+            {#each ['protoboard', 'montaje', 'medir'] as const as f (f)}
+              <li><a class="lab" href={rutaForma(f, p.n)} data-forma-lista={f}>{NOMBRE_FORMA[f]}</a></li>
+            {/each}
+          </ul>
+        </li>
+      {/each}
+    </ol>
 
-  <!-- 2.4: the practices of the book's appendix M with the reader's real instruments -->
-  <h2>Caracterizar el banco</h2>
-  <p class="intro">
-    Las diez prácticas del apéndice M: medir su FNIRSI 2C53T y su Brymen BM869s reales antes de fiarse de ellos (barridos del generador, dos multímetros a la
-    vez, la ley de una unión), con los resultados de referencia del autor y el perfil de su banco.
-  </p>
-  <a class="boton primario" href="#/instrumentos/caracterizar" data-caracterizar-enlace>Caracterizar el banco</a>
-
-  <!-- 2.5: everything measured with the real instruments, in one timeline -->
-  <h2>Cuaderno de banco</h2>
-  <p class="intro">Lo que mide con sus aparatos reales, en una sola línea de tiempo, con sus notas y las fotos del montaje; se exporta entero en un ZIP.</p>
-  <a class="boton" href="#/instrumentos/cuaderno" data-cuaderno-enlace>Abrir el cuaderno de banco</a>
-
-  <h2>Banco libre</h2>
-  <p class="intro">Cualquier netlist del simulador en el banco: elija el circuito, conecte los instrumentos y mida.</p>
-  <a class="boton primario" href="#/instrumentos/libre">Abrir el banco libre</a>
+    <section class="seccion21" aria-labelledby="pr-libre">
+      <h2 class="subtitulo21" id="pr-libre">Banco libre</h2>
+      <p class="nota21">Cualquier netlist del simulador en el banco virtual: elija el circuito, conecte los instrumentos y mida.</p>
+      <a class="boton primario libre" href="#/instrumentos/libre">Abrir el banco libre</a>
+    </section>
+  </div>
 </div>
 
 <style>
   .portada {
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 20px 16px 60px;
     font-family: var(--sans);
-  }
-  h1 {
-    margin: 0 0 8px;
-    color: var(--titulos);
-  }
-  h2 {
-    margin: 28px 0 10px;
-    color: var(--titulos);
-    font-size: 19px;
-  }
-  .intro {
-    color: var(--tinta-suave);
-    max-width: 46em;
-    line-height: 1.5;
   }
   .practicas {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .practicas li {
-    display: grid;
-    grid-template-rows: 1fr auto;
-    gap: 4px;
+  .practicas > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px 10px;
+    border: 1px solid var(--v11-linea);
+    border-radius: var(--v11-radio-panel);
+    background: var(--v11-panel);
   }
-  .practicas a.lab {
+  .principal {
     display: flex;
     align-items: center;
+    gap: 12px;
     min-height: 48px;
-    padding: 0 12px;
-    color: var(--acento);
-    font-weight: 600;
-    font-size: 14px;
-  }
-  .avance {
-    color: var(--tinta-suave);
-    font-weight: 400;
-  }
-  .practicas a:not(.lab) {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 2px 10px;
-    height: 100%;
-    padding: 12px;
-    border: 1px solid var(--linea);
-    border-radius: 12px;
-    background: var(--superficie);
-    color: var(--tinta);
+    color: var(--v11-tinta);
     text-decoration: none;
   }
-  .practicas a:not(.lab):hover {
-    border-color: var(--acento-borde);
-    background: var(--acento-tinte);
+  .principal:hover .t {
+    color: var(--a21);
   }
   .n {
-    grid-row: span 2;
     display: inline-grid;
+    flex: none;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    background: var(--acento);
-    color: var(--sobre-acento);
-    font-weight: 800;
+    background: var(--a21-tinte);
+    color: var(--a21);
+    font-weight: 700;
   }
   .t {
-    font-weight: 700;
-    color: var(--titulos);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
   }
-  .o {
-    color: var(--tinta-suave);
-    font-size: 13.5px;
-    line-height: 1.35;
-    /* (2.5: the aim is the book's first paragraph of the practice; the card shows its first lines, the page all of it) */
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
-    overflow: hidden;
+  .otras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin: 0;
+    padding: 0 0 0 44px;
+    list-style: none;
+  }
+  .lab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--a21);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lab:hover {
+    text-decoration: underline;
+  }
+  .avance {
+    margin-left: 4px;
+    color: var(--v11-tinta-suave);
+    font-weight: 400;
+  }
+  .libre {
+    align-self: flex-start;
+  }
+  @media (pointer: coarse) {
+    .lab {
+      min-height: 48px;
+    }
   }
 </style>

@@ -17,6 +17,7 @@ async function abrir(page: Page, ruta: string, tema: 'oscuro' | 'sepia' = 'oscur
       localStorage.setItem('epa:sinc-ajustes', JSON.stringify({ auto: false }));
       localStorage.setItem('epa:protoboard-recorrido', '1');
       localStorage.setItem('epa:novedades-21', '1');
+      localStorage.setItem('epa:novedades-30', '1');
     } catch {
       /* private mode */
     }
@@ -71,8 +72,8 @@ test('media (tableta vertical, 800): carril de 80 con indicador de 56 × 32, sin
   expect(Math.round((await page.locator('.principal').boundingBox())!.x)).toBe(80);
   // the group's tabs are in the header (as on the desktop)
   await ir(page, '#/instrumentos');
-  // (2.5: the tab «Instrumentos» is «Banco», current on every #/instrumentos… route too)
-  await expect(page.locator('header.barra nav.grupo-pestanas a[aria-current="page"]')).toHaveText('Banco');
+  // (3.0: #/instrumentos is the list of the practices, «Montar › Prácticas»)
+  await expect(page.locator('header.barra nav.grupo-pestanas a[aria-current="page"]')).toHaveText('Prácticas');
   // in the reader the index is a drawer over the page, not a panel beside it
   await ir(page, '#/cap05/sec-5.3');
   await expect(page.locator('aside.lateral')).not.toHaveClass(/abierto/);
@@ -155,6 +156,8 @@ test('48 dp: los botones del Brymen y el FNIRSI dibujados, sus bornes y el selec
   if (info.project.name === 'telefono') await page.getByRole('tab', { name: 'Brymen' }).click();
   const svg = page.locator('svg.brymen');
   await expect(svg).toBeVisible();
+  // (3.0: the bench strip under the header moves the instrument down: its dial is brought into view first)
+  await svg.locator('[role="slider"]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   // every touch shape is at least 47.5 × 47.5 CSS px on screen
   const medidas = await page.locator('svg.brymen [data-toque], svg.cuerpo [data-toque]').evaluateAll((els) =>
     els.filter((e) => (e as SVGGraphicsElement).getBoundingClientRect().width > 0).map((e) => {

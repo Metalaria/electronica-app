@@ -14,7 +14,7 @@ export type TipoLugar = 'seccion' | 'instrumento' | 'consola' | 'proyecto' | 'ca
 export interface Lugar {
   id: string;
   titulo: string;
-  /** Where it is («Taller · Banco»), shown under the title. */
+  /** Where it is («Medir · Banco»), shown under the title. */
   donde: string;
   href: string;
   tipo: TipoLugar;
@@ -30,18 +30,19 @@ const SINONIMOS_PARTE: Record<string, string[]> = {
   progreso: ['logros', 'nivel', 'racha', 'puntos', 'dominio', 'estadisticas'],
   indice: ['libro', 'leer', 'lectura', 'capitulos', 'tabla de contenidos'],
   ejercicios: ['problemas', 'ejercicio', 'problema'],
-  conceptos: ['animaciones', 'fasores', 'fourier'],
+  // 3.0 (point 6): the old names (2.x) of what moved stay as synonyms, so a reader who searches by habit arrives
+  animaciones: ['conceptos', 'conceptos animados', 'componentes animados', 'componentes', 'animacion', 'fasores', 'fourier', '3d', 'modelos 3d'],
   glosario: ['terminos', 'diccionario', 'vocabulario'],
   marcadores: ['notas', 'favoritos', 'marcador'],
-  simulador: ['spice', 'ngspice', 'circuito', 'simulacion', 'editor de esquemas', 'esquema'],
+  practicas: ['practica', 'instrumentos', 'laboratorio', 'laboratorio guiado', 'montar', 'montajes', 'taller', 'capitulo 21'],
+  simulador: ['spice', 'ngspice', 'circuito', 'simulacion', 'editor de esquemas', 'esquema', 'taller'],
   protoboard: ['placa de pruebas', 'breadboard', 'montaje'],
-  // 2.5: the tab «Instrumentos» became «Banco» (the same pages, and its own)
-  banco: ['instrumentos', 'medir', 'aparatos', 'laboratorio', 'practicas', 'montajes', 'caracterizar', 'primer arranque', 'pantalla completa', 'registros'],
   calculadoras: ['formulas', 'calculadora', 'calcular'],
-  componentes: ['animaciones de componentes', 'transistor', 'diodo'],
-  fm7303: ['radio', 'fm', 'kit de radio', 'receptor'],
-  consolas: ['videojuegos', 'retro', 'placas de consolas'],
-  proyectos: ['kicad', 'placas', 'pcb', 'proyectos kicad'],
+  proyectos: ['kicad', 'placas', 'pcb', 'proyectos kicad', 'proyectos por etapas', 'etapas', 'consolas', 'kit fm7303', 'radio'],
+  banco: ['medir', 'aparatos', 'instrumentos', 'primer arranque', 'pantalla completa', 'vista de banco', 'banco virtual', 'banco libre'],
+  medidas: ['ordenes de medida', 'orden', 'del esquema a la medida', 'volver a medir', 'figuras medidas'],
+  caracterizar: ['caracterizar el banco', 'apendice m', 'practicas m'],
+  cuaderno: ['cuaderno de banco', 'registros', 'fnlink', 'perfil del banco', 'perfil'],
   guia: ['ayuda', 'manual', 'instrucciones', 'como se usa'],
   docente: ['profesor', 'examenes', 'clase', 'cursos propios'],
   sincronizacion: ['github', 'copia de seguridad', 'sincronizar', 'actualizaciones', 'token'],
@@ -83,7 +84,7 @@ function fijos(): Lugar[] {
     {
       id: 'instrumento:brymen',
       titulo: 'Brymen BM869s',
-      donde: 'Taller · Banco',
+      donde: 'Medir · Banco',
       href: '#/instrumentos/libre',
       tipo: 'instrumento',
       sinonimos: ['multimetro', 'polimetro', 'tester', 'voltimetro', 'amperimetro', 'ohmetro', 'BM869'],
@@ -91,14 +92,19 @@ function fijos(): Lugar[] {
     {
       id: 'instrumento:fnirsi',
       titulo: 'FNIRSI 2C53T',
-      donde: 'Taller · Banco',
+      donde: 'Medir · Banco',
       href: '#/instrumentos/libre',
       tipo: 'instrumento',
       sinonimos: ['osciloscopio', 'generador de señales', 'generador de funciones', '2C53T', 'scope'],
     },
   );
+  // 3.0 (point 6): the FM7303 kit and the consoles are part of «Montar › Proyectos»: their own entries
+  lista.push(
+    { id: 'lugar:fm7303', titulo: 'Kit FM7303', donde: 'Montar · Proyectos', href: '#/fm7303', tipo: 'seccion', sinonimos: ['radio', 'fm', 'kit de radio', 'receptor'] },
+    { id: 'lugar:consolas', titulo: 'Consolas', donde: 'Montar · Proyectos', href: '#/consolas', tipo: 'seccion', sinonimos: ['videojuegos', 'retro', 'placas de consolas'] },
+  );
   for (const c of CONSOLAS_LUGAR) {
-    lista.push({ id: `consola:${c.id}`, titulo: c.titulo, donde: 'Proyectos · Consolas', href: `#/consolas/${c.id}/foto`, tipo: 'consola', sinonimos: [...c.sinonimos, 'consola'] });
+    lista.push({ id: `consola:${c.id}`, titulo: c.titulo, donde: 'Montar · Proyectos · Consolas', href: `#/consolas/${c.id}/foto`, tipo: 'consola', sinonimos: [...c.sinonimos, 'consola'] });
   }
   return lista;
 }
@@ -121,7 +127,7 @@ export function prepararLugares(): Promise<void> {
           extra.push({
             id: `proyecto:${pl.id}`,
             titulo: p.placas.length > 1 ? `${p.titulo}: ${pl.titulo}` : p.titulo,
-            donde: `Proyectos · Proyectos del libro · capítulo ${p.capitulo}`,
+            donde: `Montar · Proyectos · capítulo ${p.capitulo}`,
             href: `#/proyectos/${pl.id}/placa`,
             tipo: 'proyecto',
             sinonimos: ['placa', 'kicad', 'proyecto'],
@@ -131,7 +137,7 @@ export function prepararLugares(): Promise<void> {
     }
     if (calculadoras.status === 'fulfilled' && calculadoras.value) {
       for (const f of calculadoras.value.formulas) {
-        extra.push({ id: `calculadora:${f.id}`, titulo: f.nombre, donde: `Taller · Calculadoras · ${f.seccion.num}`, href: `#/calculadoras/${f.id}`, tipo: 'calculadora', sinonimos: ['calculadora', 'formula', 'calcular'] });
+        extra.push({ id: `calculadora:${f.id}`, titulo: f.nombre, donde: `Montar · Calculadoras · ${f.seccion.num}`, href: `#/calculadoras/${f.id}`, tipo: 'calculadora', sinonimos: ['calculadora', 'formula', 'calcular'] });
       }
     }
     cargados = extra;

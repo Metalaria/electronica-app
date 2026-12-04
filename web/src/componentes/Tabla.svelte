@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { BTabla } from '../lib/tipos';
   import { prepararHtml, textoPlano } from '../lib/datos';
+  // 3.0: the living book — the author's measured data of this table and «Volver a medir con su banco»
+  import DatosMedidos from './libro-vivo/DatosMedidos.svelte';
 
   let { bloque, indice }: { bloque: BTabla; indice?: number } = $props();
 
@@ -52,4 +54,5 @@
       </tbody>
     </table>
   </div>
+  {#if bloque.label}<DatosMedidos label={bloque.label} num={bloque.num ?? null} tipo="tabla" />{/if}
 </figure>

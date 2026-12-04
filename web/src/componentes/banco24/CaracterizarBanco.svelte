@@ -6,26 +6,24 @@
   import { onMount } from 'svelte';
   import { practicaPorId, practicas, TITULOS_APENDICE } from '../../lib/banco24/practicas';
   import type { IdPractica } from '../../lib/banco24/tipos';
-  import { borrarDePerfil } from '../../lib/banco24/perfil.svelte';
-  import { fechaPerfil } from '../../lib/banco24/perfil';
   import BrymenReal from '../instrumentos/practicas/BrymenReal.svelte';
   import FnirsiReal from '../instrumentos/practicas/FnirsiReal.svelte';
   import ReferenciaAutor from './ReferenciaAutor.svelte';
-  import AbrirRegistros from './b/AbrirRegistros.svelte';
+  // 3.0 (app30a, point 1): what the user's bench can do
+  import { eleccionActual } from '../../lib/banco30/eleccion.svelte';
+  import { practicaPosible } from '../../lib/banco30/practicas';
   import { cargarContexto, contexto, estadoPerfil } from './comun.svelte';
   import { celdaES, conCifras, fechaRef } from '../../lib/banco24/referencia';
 
   let { n = null }: { n?: number | null } = $props();
   const practica = $derived(n ? practicaPorId(n) : undefined);
   const IDS: IdPractica[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  let borrando = $state('');
   // 2.5: the author's figures in the practice's text come from the shared file (`{id}` in practicas-a/b.ts)
   const cf = (t: string) => conCifras(t, contexto.ref);
 
   onMount(() => void cargarContexto());
 
   const items = $derived(Object.entries(estadoPerfil.items).sort((a, b) => a[0].localeCompare(b[0])));
-  const NOMBRE_APARATO: Record<string, string> = { fnirsi: 'FNIRSI 2C53T', brymen: 'Brymen BM869s' };
   const APARATO: Record<string, string> = {
     'fnirsi-multimetro': 'Multímetro del FNIRSI',
     'fnirsi-generador': 'Generador del FNIRSI',
@@ -39,11 +37,10 @@
 <svelte:head><title>{practica ? `Práctica M.${practica.id} · ` : ''}Caracterizar el banco · Electrónica Práctica Avanzada</title></svelte:head>
 
 <div class="cb" data-caracterizar={n ?? 'portada'}>
-  <nav class="miga" aria-label="Ruta">
-    <!-- 2.5: the breadcrumb starts at «Banco», the tab these pages are under now (componentes/banco25b) -->
-    <a href="#/banco">Banco</a> ›
-    {#if n}<a href="#/instrumentos/caracterizar">Caracterizar el banco</a> › <span>Práctica M.{n}</span>{:else}<span>Caracterizar el banco</span>{/if}
-  </nav>
+  {#if n}
+    <!-- 3.0 (point 6): «Medir › Caracterizar» is the tab; the breadcrumb starts there -->
+    <nav class="miga" aria-label="Ruta"><a href="#/instrumentos/caracterizar">Caracterizar el banco</a> › <span>Práctica M.{n}</span></nav>
+  {/if}
 
   {#if !n}
     <h1>Caracterizar el banco</h1>
@@ -79,46 +76,14 @@
       </div>
     {/if}
 
-    <h2>Sus aparatos</h2>
-    <div class="aparatos">
-      <FnirsiReal compacto sinConectar="Sin conectar: necesita el FNIRSI 2C53T con el firmware del enlace USB." />
-      <BrymenReal compacto sinConectar="Sin conectar: conecte el cable BU-86X del Brymen." />
-    </div>
-
+    <!-- 3.0 (point 6): the instruments are in the bench strip; the records of fnlink.py and the bench profile are parts
+         of the notebook («Medir › Cuaderno») -->
     <p class="intro">
       Sus resultados, al lado de los del autor, se pueden anotar en el <a href="#/instrumentos/cuaderno" data-cuaderno-enlace>cuaderno de banco</a>, con sus
-      notas y fotos del montaje.
+      notas y fotos del montaje. Lo que acepta de estas prácticas está en <a href="#/instrumentos/cuaderno/perfil" data-perfil-enlace>el perfil de su banco</a>
+      ({items.length ? `${items.length} ${items.length === 1 ? 'resultado' : 'resultados'}` : 'todavía vacío'}), y los registros de fnlink.py se abren en
+      <a href="#/banco/registros" data-registros-enlace>Cuaderno › Registros</a>.
     </p>
-
-    <h2 id="registros">Abrir registros de fnlink.py</h2>
-    <AbrirRegistros />
-
-    <h2 id="perfil">El perfil de su banco</h2>
-    <p class="intro">
-      Lo que usted acepta de estas prácticas se guarda aquí, por aparato (la aplicación los distingue solo por su tipo: no lee ningún número de
-      serie). La banda de tolerancias de las prácticas del capítulo 21 y estas mismas prácticas lo usan cuando existe, y lo dicen; si no, usan la
-      especificación del fabricante o las medidas del autor. Se sincroniza con el resto de sus datos.
-    </p>
-    {#if !items.length}
-      <p class="vacio" data-perfil-vacio>Todavía no ha guardado ningún resultado.</p>
-    {:else}
-      <ul class="perfil" data-perfil>
-        {#each items as [id, it] (id)}
-          <li data-perfil-item={id}>
-            <div>
-              <strong>{NOMBRE_APARATO[it.aparato]}</strong> · {it.texto}
-              <span class="de">Práctica <a href={`#/instrumentos/caracterizar/${it.practica.replace('pracM-', '')}`}>M.{it.practica.replace('pracM-', '')}</a>, {fechaPerfil(it.t)}.</span>
-            </div>
-            {#if borrando === id}
-              <span class="conf">¿Borrar? <button type="button" class="boton pequeno" onclick={() => void borrarDePerfil(id).then(() => (borrando = ''))} data-perfil-borrar-si>Sí, borrar</button>
-                <button type="button" class="boton pequeno" onclick={() => (borrando = '')}>No</button></span>
-            {:else}
-              <button type="button" class="boton pequeno" onclick={() => (borrando = id)} data-perfil-borrar={id}>Borrar</button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    {/if}
   {:else if !practica}
     <h1>Práctica M.{n}</h1>
     <p class="intro">{TITULOS_APENDICE[n as IdPractica] ?? ''}</p>
@@ -143,6 +108,8 @@
       <FnirsiReal compacto sinConectar="Sin conectar: necesita el FNIRSI 2C53T con el firmware del enlace USB." />
       <BrymenReal compacto sinConectar="Sin conectar: conecte el cable BU-86X del Brymen." />
     </div>
+    {@const posible = practicaPosible(practica.requisitos, eleccionActual())}
+    {#if !posible.posible}<p class="vacio" data-practica-no-posible>{posible.texto}</p>{/if}
 
     <section class="ejecutar" aria-label="Hacer la práctica">
       <h2>Hacer la práctica</h2>
@@ -281,26 +248,6 @@
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 10px;
     margin: 10px 0;
-  }
-  .perfil {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .perfil li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--linea);
-    font-size: 14.5px;
-  }
-  .de {
-    display: block;
-    color: var(--tinta-suave);
-    font-size: 13.5px;
   }
   .vacio {
     color: var(--tinta-suave);

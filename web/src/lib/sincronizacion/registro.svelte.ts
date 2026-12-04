@@ -47,6 +47,8 @@ import { cargarArranque, guardadoArranque } from '../banco25b/primer-arranque.sv
 import { cargarCuaderno, guardadoCuaderno } from '../cuaderno/cuaderno.svelte';
 import { CLAVE_CUADERNO, entradaValida } from '../cuaderno/cuaderno';
 import { CLAVE_ARRANQUE, estadoArranqueValido, unirArranque, type EstadoArranque } from '../banco25b/primer-arranque';
+import { cargarEleccion, guardadoEleccion } from '../banco30/eleccion.svelte';
+import { CLAVE_ELECCION, eleccionValida, unirEleccion, type EstadoEleccion } from '../banco30/eleccion';
 import { registroEtapaValido, unirRegistrosEtapa, type RegistroEtapa } from '../proyectos11/registro';
 
 export type Valores = Record<string, unknown>;
@@ -390,9 +392,27 @@ registrarSincronizable(
   }),
 );
 
+// 3.0 (app30a): the instruments the bench uses (lib/banco30/eleccion.ts) — one item; two devices' copies merged
+// without loss (every change of both kept, the newest in force). An older app keeps the store in the file untouched
+// (it does not know it).
+registrarSincronizable(
+  sincronizableGuardado(guardadoEleccion, {
+    clave: CLAVE_ELECCION,
+    nombre: 'Instrumentos del banco',
+    cargar: cargarEleccion,
+    tiempo: (v) => v.t,
+    valido: eleccionValida,
+    unir: (a, b) => unirEleccion(a as EstadoEleccion, b as EstadoEleccion),
+  }),
+);
+
 // 2.5 (app25c): the bench notebook (lib/cuaderno/cuaderno.ts) — one item per entry, last write wins per entry. The
 // photos of the set-ups are not in it (they stay on the device that took them: lib/cuaderno/fotos.ts). An older app
-// keeps the store in the file untouched (it does not know it).
+// keeps the store in the file untouched (it does not know it). 3.0: each entry carries its paired measurements
+// (`medidas`, schema 2: lib/esquemas.ts), which the bench profile learns from (lib/perfil30) — so the profile travels
+// with the notebook and needs no store of its own: an entry deleted on one device leaves the profile on all of them.
+// A 2.5 app keeps the field when it rewrites an entry (its note) and leaves it out of the ones it makes; 3.0 reads
+// both the same way (aprendizaje.ts `medidasDeEntrada`), so nothing is lost between versions.
 registrarSincronizable(
   sincronizableGuardado(guardadoCuaderno, {
     clave: CLAVE_CUADERNO,

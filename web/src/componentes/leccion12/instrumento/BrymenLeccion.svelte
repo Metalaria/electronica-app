@@ -15,6 +15,8 @@
   import type { WidgetInstrumento } from '../../../lib/leccion12/instrumento/tipos';
   import { brymenReal } from '../../../lib/brymen-real/conexion.svelte';
   import { claveInferida, inferirPosicion } from '../../instrumentos/brymen/sigueReal';
+  // 3.0 (app30c): a Brymen the reader left out of his bench (lib/banco30/eleccion.ts) is not followed
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
 
   let { w, alCambiar }: { w: WidgetInstrumento; alCambiar: (vars: Record<string, number>) => void } = $props();
 
@@ -63,7 +65,7 @@
   const pan = $derived(m.pantalla);
 
   // the real meter's selector, followed only when the inferred function changes (a hand on the drawn dial is not fought)
-  const inferida = $derived(brymenReal.estado === 'conectado' ? inferirPosicion(brymenReal.lectura) : null);
+  const inferida = $derived(bancoUsa('brymen') && brymenReal.estado === 'conectado' ? inferirPosicion(brymenReal.lectura) : null);
   const claveReal = $derived(claveInferida(inferida));
   let ultimaClave = '';
   $effect(() => {
@@ -92,7 +94,9 @@
     <button type="button" data-esperar="apo" onclick={() => esperar(APO_MS + 1000)}>Dejarlo 17 minutos sin tocar</button>
     <button type="button" data-esperar="luz" onclick={() => esperar(LUZ_MS + 1000)}>Esperar un minuto</button>
   </div>
-  {#if brymenReal.disponible}
+  {#if brymenReal.disponible && !bancoUsa('brymen')}
+    <p class="real" data-no-en-banco="brymen">Su banco no usa el Brymen (lo eligió en <a href="#/banco">Banco</a>): el dibujo no sigue al suyo.</p>
+  {:else if brymenReal.disponible}
     <div class="real" data-brymen-real-leccion>
       {#if brymenReal.estado === 'conectado'}
         <p>Su Brymen está conectado: el selector del dibujo sigue al suyo. Gire el de verdad.</p>

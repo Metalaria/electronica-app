@@ -2704,6 +2704,261 @@ Pruebas: `tests/banco25b-unidad.spec.ts` (en `pruebas:rapidas`) y `tests/banco25
 Pruebas: `tests/banco25c-unidad.spec.ts` (en `pruebas:rapidas`) y `tests/banco25c-navegador.spec.ts` (grupo
 `banco25c`).
 
+### El instrumento virtual del banco (3.0)
+
+Punto 1 del dueño (3-dic-2026): el generador del FNIRSI como fuente programable (FREQ `0x05` y la tabla `0x04`), el
+Brymen como voltímetro de referencia, el osciloscopio y el multímetro del FNIRSI, y cualquier medida del libro como una
+orden. Código en `web/src/lib/banco30/` y `web/src/componentes/banco30/`.
+
+- **Qué aparatos usa el banco** (`eleccion.ts`, `eleccion.svelte.ts`, `ElegirAparatos.svelte`): el FNIRSI solo, el
+  Brymen solo o los dos, en un solo sitio («Banco» y su primer arranque). Almacén nuevo `banco-instrumentos` (esquema 1
+  en `lib/esquemas.ts`, registrado en `registro.svelte.ts`); la unión de dos dispositivos no pierde nada: guarda los
+  cambios de los dos y vale el más nuevo. Lo respetan las prácticas M.1–M.10 («no se puede con este banco» cuando una
+  práctica usa el aparato que falta, `practicas.ts`; `banco24/motor-real.ts` lo trata como no conectado), las prácticas
+  y los laboratorios del capítulo 22 (las tarjetas del Brymen y del FNIRSI reales dicen que el banco no lo usa y no se
+  lee), la banda de tolerancias, el montaje guiado y la vista de banco.
+- **Estado real de cada aparato** (`estado.ts`, `EstadoAparatos.svelte`; en «Banco», en «Caracterizar el banco», en la
+  vista de banco y en las órdenes): del Brymen, la función y el rango por su pantalla (la aplicación no lee otra
+  posición del selector), sus indicadores (AUTO, HOLD, REL, MAX, MIN, AVG, REC, CREST, VFD, pila baja) y su lectura;
+  del FNIRSI, el enlace (parche, protocolo, mantenido o no), el modo por su octeto, la función y la lectura del
+  multímetro o las trazas del osciloscopio, y del generador solo lo que dicen el flujo de estado (onda, si es la tabla a
+  medida, frecuencia puesta, amplitud) y la respuesta a FREQ (la frecuencia REAL del divisor y si la salida estaba
+  encendida). Lo que no se sabe se dice así y por qué.
+- **El banco programable** (`tipos.ts`, `plan.ts`, `ejecutor.ts`, `lecturas.ts`, `tablas.ts`): un ejecutor de las
+  recetas del contrato `CONTRATO_RECETAS.md` (manual, modo, brymen, generador, onda, esperar, medir, barrer, calcular),
+  con el plan para los aparatos elegidos (lo del aparato que falta pasa a un paso a mano —un valor escrito queda marcado
+  como escrito— o la receta se declara «no se puede con este banco» según `requiere`; con solo el FNIRSI, su multímetro
+  mide lo que pedía al Brymen, salvo la frecuencia), la guarda de los medidores antes de cada lectura, N lecturas
+  estables con su mediana y su dispersión (la regla de la 2.4), cancelación, progreso, y la identidad de los aparatos
+  (nombre del enlace y del cable, parche y protocolo). Con los dos aparatos, en cada medida que tomen los dos se elige
+  quién mide (por defecto, lo que dice la receta; el Brymen es la referencia). `backend-real.ts` lo une a las dos
+  conexiones de siempre (ninguna ruta USB nueva, ningún filtro ampliado); `backend-simulado.ts` es el banco de las
+  pruebas (los medidores simulados de la aplicación, los decodificadores reales, el divisor del enlace).
+- **Lo que vio el dueño en su aparato** (2 y 3-dic-2026) y usa el ejecutor: FREQ y la tabla funcionan con el FNIRSI en
+  el multímetro, con las pinzas del generador en sus propias puntas, siempre que la salida del generador se haya dejado
+  encendida; con la salida detenida FREQ solo guarda el número y su respuesta lo dice (octeto 13 = 0): la aplicación lo
+  dice y pide arrancarla. La amplitud no se cambia por USB. El FNIRSI da 0 Hz en su trama de alterna por debajo de 1 V
+  más o menos: la aplicación lo explica y no lo toma como medida.
+- **Órdenes de medida** (`#/banco/ordenes`, `#/banco/ordenes/<id>`; `figuras.ts`, `resultado.ts`,
+  `PaginaOrdenes.svelte`): las figuras y tablas del libro con medidas (`web/public/libro/figuras-medidas.json`, que
+  escribe `contenido/figuras_medidas.py`), cada una con su plan en palabras, el estado de los aparatos, el progreso,
+  los pasos a mano, el resultado en tabla y en gráfica junto a las series del autor, y «Anotar en el cuaderno».
+
+Pruebas: `tests/banco30-unidad.spec.ts` (Node: elección y unión, plan, ejecutor con el banco simulado —barrido con la
+frecuencia real, cálculo, tablas planas, osciloscopio, guarda, cancelación, aparatos elegidos, salida detenida, 0 Hz—,
+franja de estado, fichero de prueba `tests/banco30/figuras-medidas.json` y el fichero de la aplicación) y
+`tests/banco30-navegador.spec.ts` (grupo `banco30`: elección y franja con el cable y el enlace falsos, órdenes con el
+fichero de prueba, una receta medida por las conexiones reales sobre los transportes falsos, el móvil del dueño), las
+dos en `pruebas:rapidas`.
+
+Sin comprobar en el aparato con esta aplicación: una receta entera con el FNIRSI y el Brymen reales, FREQ y la tabla
+enviados por ella con el FNIRSI en el multímetro, y el seguimiento del modo al pedirlo una receta.
+
+### El perfil del banco que aprende del cuaderno y el libro vivo (3.0)
+
+- **Perfil que aprende de cada medida** (punto 3 del dueño; `web/src/lib/perfil30/`): cada entrada del cuaderno de banco
+  en la que se midió lo mismo con los dos aparatos (el FNIRSI frente al Brymen) o frente a un valor conocido lleva sus
+  **medidas emparejadas** (`medidas`: aparato, función, escala —la unidad con su prefijo y los decimales de la
+  pantalla, `V/3`—, frecuencia en alterna, referencia, desvío en %, lecturas). El perfil se construye a partir de ellas
+  (`aprendizaje.ts` `aprender`): una corrección por aparato, función, escala y, en alterna, banda de frecuencia
+  (1-2-5 por década), con cada aportación y su entrada, la media de todas las lecturas, la más baja y la más alta, la
+  desviación típica entre aportaciones (dos o más) y las fechas; ninguna otra cifra de confianza. No se guarda aparte:
+  sale del cuaderno, así que una entrada borrada (aquí o, al sincronizar, en otro dispositivo) deja de contar, y dos
+  dispositivos con el mismo cuaderno aprenden lo mismo. Dan medidas emparejadas: los resultados de M.7 y M.8 guardados
+  en el perfil (escala de continua y respuesta en alterna), la tabla de comparaciones del registro de los aparatos
+  (las dos puntas en el mismo punto), una figura del libro vuelta a medir con los dos aparatos y una lectura frente a un
+  valor conocido anotada a mano en la página del perfil. Nada del banco simulado de las pruebas.
+- **Dónde se ve y dónde se usa**: «Caracterizar el banco › El perfil de su banco» (`componentes/perfil30/
+  PerfilAprendido.svelte`) enseña cada corrección, de qué entradas sale y el formulario del valor conocido; cada entrada
+  del cuaderno dice cuántas medidas aporta. La banda de tolerancias y la vista de banco (`perfil30/corregir.ts`)
+  corrigen la lectura del FNIRSI con lo aprendido para su escala (o para su banda en alterna, con la frecuencia de su
+  trama) y, si no hay, con los resultados de la 2.4 como antes; la del Brymen, solo con lo aprendido frente a un valor
+  conocido. La frase dice de dónde sale.
+- **Datos**: almacén `cuaderno-banco`, **esquema 2** (`lib/esquemas.ts`): la migración escribe las medidas de las
+  entradas de la 2.5 que guardan un resultado del perfil. Es un cambio aditivo: una 2.5 conserva el campo al reescribir
+  una entrada y lo deja fuera de las que hace, y la 3.0 las lee igual (`medidasDeEntrada`), así que el formato del
+  fichero de sincronización no cambia (sigue en 3). El perfil de la 2.4/2.5 (`banco-perfil`) no cambia: sigue siendo el
+  de las prácticas.
+- **El libro vivo** (punto 4, la parte de la aplicación; `web/src/lib/libro-vivo/`, `componentes/libro-vivo/`): bajo
+  cada figura o tabla del lector que tiene datos medidos en `web/public/libro/figuras-medidas.json` (el fichero del libro
+  `Fuentes/datos/figuras-medidas.json`, leído con `lib/banco30/figuras.ts`), «Datos medidos»: la gráfica y la tabla del
+  autor con su fecha y su fuente (un ejemplar de cada aparato), y, si la figura tiene receta, «Volver a medir con su
+  banco» con el ejecutor de recetas (`lib/banco30/ejecutor.ts`) y los aparatos elegidos en «Banco»: sus puntos sobre
+  los del autor, con la diferencia en el mismo punto (±2 % en x) y sin veredicto, y «Guardar en el cuaderno» (origen
+  «Barrido», enlace `#/abrir/<etiqueta>`), de donde aprende el perfil.
+
+Pruebas: `tests/perfil30-unidad.spec.ts` y `tests/perfil30-navegador.spec.ts` (las dos en `pruebas:rapidas`; la del
+navegador usa el banco simulado de `lib/banco30/backend-simulado.ts` con `window.__epaBancoSimulado`).
+
+Sin comprobar con los aparatos reales: volver a medir una figura con el banco real y la corrección aprendida en la banda
+con un medidor real.
+
+### Pantalla encendida en Android, la escala de cada medida y la FFT de la práctica 6 (3.0)
+
+- **La vista de banco mantiene la pantalla encendida en Android de forma nativa** (`lib/banco25b/pantalla.svelte.ts`
+  `Vela`): en la aplicación de Android, al abrir la vista se pone en la ventana de la actividad
+  `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` (orden `pantalla { encendida }` del complemento propio
+  `src-tauri/plugins/fnirsi`, `FnirsiPlugin.kt`, en el hilo de la interfaz; permiso `fnirsi:allow-pantalla` en
+  `capabilities/fnirsi.json`) y se quita al cerrarla y cuando la página se oculta (se vuelve a poner al volver). Está en
+  ese complemento porque es el de la aplicación que ya tiene clase de Android; no toca el FNIRSI. Si la orden falla se
+  prueba el Screen Wake Lock como antes; en el navegador y en la aplicación de escritorio, solo el Wake Lock (la orden
+  allí se rechaza). La vista sigue diciendo lo que el dispositivo ha permitido (`data-vela-via`: `android` o
+  `wake-lock`). Sin comprobar: el código de Kotlin lo compila la CI (aquí no hay SDK de Android) y el efecto en la
+  tableta o el móvil del dueño.
+- **La escala de cada medida de una receta** (`lib/banco30/lecturas.ts` `escalaPantalla`, `PuntoSerie.escala`): cada
+  lectura del Brymen y del multímetro del FNIRSI lleva la unidad con su prefijo y los decimales de su pantalla (`V/3`,
+  `mV/2`, el formato de `perfil30` `rangoDe`); un punto la guarda cuando todas sus lecturas estables la comparten (no
+  la llevan las trazas del osciloscopio, la frecuencia de la trama del FNIRSI, los valores escritos a mano ni los
+  cálculos). `medidasDeResultado` (`lib/libro-vivo/figura-viva.ts`) la pone como escala de cada medida emparejada, así
+  que el perfil aprende por escala también de una figura vuelta a medir (antes la dejaba vacía); un resultado sin
+  escala sigue contando como «escala sin anotar». La frase de una corrección en alterna dice la banda y, si la hay, la
+  escala.
+- **La FFT de la práctica 6 a 200 µs/div**, como la comprobó el libro (barras separadas 488,3 Hz en el 2C53T real; la
+  FFT llega a 62,5 kHz): la práctica y su laboratorio ponen y piden 200 µs/div, y los cursores quedan en 1 y 3 kHz con
+  esa escala. El osciloscopio simulado tiene esa base; con sus 300 muestras (2,4 ciclos) sus armónicos siguen dentro de
+  las tolerancias de la práctica.
+
+Pruebas: `tests/banco25b-unidad.spec.ts` (la vela con la orden nativa falsa, el Wake Lock y sus rechazos, cargada con
+el SSR de Vite), `tests/banco30-unidad.spec.ts` (la escala de cada lectura y de cada punto) y
+`tests/perfil30-unidad.spec.ts` (el perfil por escala desde una figura vuelta a medir); `cargo test` en
+`src-tauri/plugins/fnirsi`.
+
+### Del esquema a la medida (3.0)
+
+Punto 2 del dueño (3-dic-2026), un solo flujo guiado en `#/banco/circuito` («Banco › Medir su banco › Del esquema a la
+medida», y el botón «Medir con su banco» del editor de esquemas). Código en `web/src/lib/medida30/` y
+`web/src/componentes/medida30/`.
+
+1. **El circuito** (`fuente.ts`, `circuito.ts`): el dibujo del editor (`#/banco/circuito/editor[/<id>]`, su propia
+   netlist de `editor/netlist.ts`) o el circuito del banco de una práctica del capítulo 21
+   (`#/banco/circuito/practica/<n>`, el de `practicas/circuitos.ts` que usan el banco y los montajes de la 2.3). Se lee
+   como lo lee el banco (`leerCircuito`): la fuente del generador (la que se llama VG, como en las prácticas, o la
+   primera con valor AC o SIN a masa), las fuentes de continua del lector, si es lineal y las piezas con tolerancia (la
+   del libro en las prácticas; si no, 5 % en las resistencias y 10 % en condensadores y bobinas, y se dice).
+2. **Qué medir y la simulación** (`puntos.ts`, `simulacion.ts`): la tensión continua de un nudo, la corriente continua
+   por una resistencia y la tensión alterna (eficaz) de un nudo frente a la frecuencia. Todo respecto a masa: no está
+   comprobado si dentro del FNIRSI el COM del multímetro y la masa del generador están unidos, así que no se pide una
+   medida flotante con el generador conectado. Lo que el banco no alcanza se declara con su motivo (sin fuente de
+   continua, sin fuente para el generador, un circuito no lineal en alterna, un nudo que solo existe en el modelo de
+   la práctica —el cobre de la bobina de la 9—, frecuencias fuera de 1–50 000 Hz) y nunca se mide de otra forma. La
+   simulación es la de la aplicación (`simularTexto`, el ngspice del editor) sobre la banda de la 2.3 (los mismos
+   juegos de `banda-real/variantes.ts`): un `.op` por juego para la continua y un `.ac` de 100 puntos por década con la
+   fuente del generador en `AC 1` para la alterna.
+3. **El montaje**: en una práctica, sus guías de la 2.3 (la protoboard virtual y la suya, con las comprobaciones antes
+   de alimentar); en un dibujo del editor, la protoboard virtual («Ver en protoboard») y, en la suya, paso a paso, el
+   plan de la guía virtual (`montaje.ts`: la colocación automática y `planDeMontaje`).
+4. **La medida** (`receta.ts`): una receta del contrato de app30a escrita para los aparatos elegidos y ejecutada por su
+   ejecutor (`lib/banco30/ejecutor.ts`, sobre las conexiones reales de siempre). Cada medida con el Brymen (la
+   referencia) si el banco lo tiene, si no con el multímetro del FNIRSI; con los dos y «los dos a la vez», cada punto
+   con los dos (de esas parejas aprende el perfil). La aplicación solo escribe en el FNIRSI la tabla del generador (un
+   seno, 0x04) y su frecuencia (0x05, 1–50 000 Hz); la amplitud y la fuente de alimentación son pasos a mano, con la
+   salida del generador encendida antes de pasar al multímetro. Pinzas y puntas, una línea cada una (con el agujero de
+   la placa de la práctica cuando lo hay). La guarda de los medidores, antes de cada lectura (las corrientes van al
+   final y se pide volver a voltios). La entrada se mide una vez, a la primera frecuencia, con el aparato del barrido.
+5. **Lo simulado y lo medido** (`superponer.ts`): cada lectura con su valor simulado, su banda, la diferencia y la frase
+   de la banda de la 2.3 (dentro o fuera, nada más; la banda no cuenta el error de los aparatos). La alterna se compara
+   a la frecuencia REAL de cada punto (la del divisor; la pedida solo si la aplicación no pudo ponerla, y se dice),
+   interpolando el barrido simulado, escalado con la entrada medida; la continua, con la simulación rehecha con la
+   tensión de la fuente medida. «Guardar en el cuaderno» (`cuaderno.ts`): una entrada de origen «Banda de
+   tolerancias» con la tabla, la netlist y los datos de la medida, y sus medidas emparejadas (`medidasDeResultado` de
+   app30b), de las que aprende el perfil del banco; nada del banco simulado de las pruebas.
+
+La elección de aparatos se aplica también, desde la 3.0, a la tarjeta de banco de las lecciones
+(`leccion12/Banco.svelte`), a la lección del Brymen (`BrymenLeccion.svelte`), al registrador
+(`RegistroReal.svelte` y `lib/registro-real/registrador.svelte.ts`), a «Capturar para el libro», a la onda a medida
+(`OndaGenerador.svelte`) y a los aparatos dibujados del banco que siguen a los reales (`instrumentos/banco/Aparatos.svelte`).
+
+Pruebas: `tests/medida30-unidad.spec.ts` (el circuito, los puntos, la receta para cada elección de aparatos, la banda
+con un simulador exacto de un RC y con el ngspice de la aplicación en Node —`tests/medida30/sim-node.ts`—, el flujo
+entero sobre el banco simulado de app30a, la superposición, la entrada del cuaderno y sus parejas, el montaje de un
+dibujo) y `tests/medida30-navegador.spec.ts` (grupo `medida30`: un RC del editor simulado, montado, medido con el banco
+simulado a tres frecuencias —1694 Hz pedidos dan 1694,92 Hz—, superpuesto y guardado; la práctica 1; el móvil del
+dueño), las dos en `pruebas:rapidas`.
+
+Sin comprobar con los aparatos reales: el flujo entero con el FNIRSI y el Brymen de verdad (la receta, la frecuencia y
+la tabla enviadas desde ella, las medidas con el generador conectado al circuito y las corrientes con el multímetro del
+FNIRSI) y el montaje de un dibujo del editor en una protoboard real.
+
+### Navegación: aprender, montar y medir (3.0)
+
+Punto 6 del dueño (3-dic-2026), con la propuesta aprobada tal cual (A en las cuatro decisiones). Cinco destinos en el
+mismo carril (ordenador y tableta) y la misma barra inferior (teléfono) de la 2.2, con los mismos colores, tipos y
+componentes de la 2.1/2.2:
+
+| Destino | Pestañas |
+|---|---|
+| Inicio | — («Seguir», «Hoy», «Su curso» y, nuevo, «Montar · Medir»: la práctica que dejó en esta sesión y su banco) |
+| Libro | Índice · Glosario · Marcadores |
+| Aprender | Cursos · Ejercicios · Repaso · Animaciones · Progreso (y, sin pestaña, la práctica inteligente, el problema del día y el diagnóstico) |
+| Montar | Prácticas · Simulador · Protoboard · Calculadoras · Proyectos |
+| Medir | Banco · Medidas · Caracterizar · Cuaderno |
+
+Qué ruta marca qué destino y qué pestaña: `web/src/lib/navegacion30.ts` (puro; el registro de siempre,
+`lib/navegacion.svelte.ts` `GRUPOS`, lo usa). La lectura de una ruta está ahora en `lib/ruta-pura.ts` `leerRuta` (pura,
+la misma que usa el enrutador), para que las pruebas de Node comprueben todas las rutas.
+
+- **Una práctica, una página** (`componentes/practica30/MarcoPractica.svelte`): las cinco formas de la práctica n del
+  capítulo 21 conservan su dirección y se ven dentro del mismo marco — «Prácticas › Práctica n», el título del libro,
+  «Capítulo 21, sección 21.n · Leer en el libro» y **«Cómo la hace»**: Banco virtual (`#/instrumentos/practica/<n>`, la
+  del QR `prac-<n>`), Laboratorio guiado (`#/instrumentos/laboratorio/<n>`, con su avance), Protoboard virtual
+  (`#/protoboard/practica/<n>`), Su protoboard (`#/instrumentos/montaje/<n>`) y Medir con su banco
+  (`#/banco/circuito/practica/<n>`); al pie, la práctica anterior y la siguiente en la misma forma. `#/instrumentos` es la
+  lista de las doce con sus cinco formas y el banco libre.
+- **El banco desde cualquier sitio** (`componentes/banco30/`): el **chip del banco** en la cabecera de toda la app
+  (salvo en una plataforma que no lee ningún aparato y sin elección hecha) con un punto por aparato del banco (relleno:
+  conectado; anillo: sin conectar; cuadrado ámbar: conectando o error) y, en el ordenador, la elección y las lecturas;
+  abre la **hoja del banco** (`HojaBanco.svelte`: panel bajo la cabecera, hoja desde abajo en el teléfono; Atrás y `Esc`
+  la cierran) con `PanelBanco.svelte`: «¿Con qué aparatos mide?» (Los dos · Solo el FNIRSI · Solo el Brymen), el estado
+  real de cada aparato con Conectar y Desconectar, y la vista de banco. La **franja del banco** (`FranjaBanco.svelte`) va
+  bajo la cabecera en las páginas que usan los aparatos (las cinco formas de una práctica, el banco virtual, Caracterizar,
+  Medidas y Del esquema a la medida): la elección, cada aparato con su punto, lo que hace y su lectura, y «Vista de
+  banco». Las tres leen lo mismo (`lib/banco30/estado-vivo.svelte.ts`, sobre `lib/banco30/estado.ts`).
+- **Medir**: Banco (`#/banco`: el mismo panel, el primer arranque, qué medir, lo último del cuaderno y las lecciones de
+  los aparatos), Medidas (`#/banco/ordenes`: «Del esquema a la medida» y las figuras y tablas del libro; cada orden
+  enseña los datos del autor con lo suyo encima, el bloque del libro vivo), Caracterizar (M.1–M.10, sin los registros ni
+  el perfil, que se enlazan) y Cuaderno (Entradas, **Perfil del banco** en `#/instrumentos/cuaderno/perfil` y Registros
+  de fnlink.py en `#/banco/registros`).
+- **Lo que se ha quitado por estar dos veces**: la portada vieja de Instrumentos y la lista de prácticas de Banco (una sola
+  lista en Prácticas); «Abrir registros» en Banco y en Caracterizar (ahora en Cuaderno); el perfil dentro de Caracterizar
+  (ahora en Cuaderno); el estado de los aparatos en Medidas, Del esquema a la medida y Caracterizar, y el botón de la
+  vista de banco en cada práctica (ahora la franja y la hoja); el «Volver a medir» dentro del lector (lleva a la orden de
+  la figura: una sola pantalla que mide; `MedirFigura.svelte` ya no existe); la pestaña Protoboard dentro del simulador;
+  la portada de los proyectos por etapas (sus proyectos están en Montar › Proyectos); y las dos galerías de animaciones
+  en dos grupos (una pestaña, Animaciones, con los filtros Componentes · Conceptos · Componentes en 3D).
+- **Rutas**: todas las de la 2.x siguen. La única redirección es `#/etapas` (sin nada detrás) → `#/proyectos`, con
+  `history.replaceState` (`lib/ruta-pura.ts` `REDIRECCIONES_30`). Siguen igual los QR del libro (`epa://abrir/…`: figuras
+  y ejercicios al lector, `prac-<n>` a `#/instrumentos/practica/<n>`, `pracM-<n>` a `#/instrumentos/caracterizar/<n>`),
+  los `epa://leccion/…` de la 4.0/4.1, los enlaces guardados en el cuaderno sincronizado y la página `docs/a/`.
+- Buscar (`lib/lugares.ts`) tiene los nombres nuevos y, como sinónimos, los de la 2.x; la Guía de uso y el recorrido de
+  la app hablan de los cinco destinos.
+
+Pruebas: `tests/navegacion30-unidad.spec.ts` (en Node: cada ruta de `tests/qa/rutas.ts` con su destino y su pestaña;
+cada una de las 381 etiquetas con QR del libro 4.3 —copiadas en `tests/navegacion30/enlaces-app-4.3.json` desde
+`Fuentes/enlaces_app.json`— resuelta a una ruta que se abre; un `epa://leccion/…` por cada sección; los enlaces que
+guarda el cuaderno; la redirección) y `tests/navegacion30-navegador.spec.ts` (grupo `navegacion30`: las 381 etiquetas
+abiertas de verdad por `#/abrir/…`, las rutas de cada destino, el marco de la práctica, el chip, la hoja y la franja
+con el cable y el enlace falsos, axe en oscuro, sepia y claro, el teléfono de 412 px, la tableta y el ordenador).
+
+### El libro 4.4 en la aplicación (3.0)
+
+La 3.0 va con la edición 4.4.0 del libro (`indice.json`, `"edicion": "4.4.0"`), regenerada con `contenido/generar.py`
+y `EPA_FUENTES`. Lo que trae la 4.4 y cómo llega a la aplicación:
+
+- **Las figuras medidas** (`Fuentes/datos/figuras-medidas.json`, formato `epa-figuras-medidas-1`): las copia y las
+  comprueba `contenido/figuras_medidas.py` en `web/public/libro/figuras-medidas.json` (12 figuras y tablas, 5 con
+  receta). El campo `pdf` del libro (`M.4.pdf`, el fichero de la figura en el libro) pasa en la copia a `svg`, el de
+  la figura que publica la aplicación (`fig/M.4.svg`); las dos tablas no tienen. La aplicación no lo usa todavía; así
+  todo fichero que nombra el JSON publicado existe (`qa131-plataforma-unidad`).
+- **Las doce prácticas del capítulo 22** con los mismos apartados («El montaje», «Lo que hay que medir», «Los errores
+  típicos», «En el banco») y «En el banco, paso a paso»: `contenido/practicas22.py` las vuelve a leer en `libro22.ts`.
+  Las citas de las lecciones a bloques del capítulo 22 que cambiaron de texto o de número están puestas al día
+  (`contenido/lecciones11/cap22/*.yaml` y las lecciones de 24, 25, 42 y L.8 que lo citan). Las listas de pasos nuevas
+  dan 13 ejercicios «ordenar» nuevos en `practica/cap22.json`, registrados en `contenido/ids_practica.json`
+  (`node web/scripts/practica10.mjs --registrar-ids`); los ids de antes no cambian.
+- **Las cifras nuevas de `banco-referencia.json`** (figura M.9 al soltar el transistor y los hechos del 2 y 3 de
+  diciembre) y los textos del apéndice M, las novedades, los créditos y los preliminares.
+- `docs/a/index.html` (la página de los códigos cortos) dice la edición 4.4.0; los códigos no cambian (2605).
+
 ### Paratexto del libro (`contenido/paratexto/`)
 
 El paratexto de los capítulos (objetivos, términos clave, correspondencia con el grado, resumen, normas y lecturas,
@@ -3482,7 +3737,7 @@ fichero de datos. Quien prefiera dos tokens de permisos mínimos no puede: la ap
 | macOS | `~/Library/Application Support/es.gonzalomejias.electronica/lector.json` |
 | Android | almacenamiento interno de la aplicación (se borra al desinstalarla) |
 | Linux | `~/.local/share/es.gonzalomejias.electronica/lector.json` |
-| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:banco-perfil` (2.4: el perfil del banco de las prácticas del apéndice M), `epa:banco-primer-arranque` (2.5: por dónde va el primer arranque del banco), `epa:cuaderno-banco` (2.5: el cuaderno de banco, sin sus fotos, que van aparte en la base IndexedDB `epa-cuaderno` y no se sincronizan), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza), `epa:erratas-locales` y `epa:uso-local` (2.3: las notas de «Esto está mal» y los contadores de «Uso de la app»; solo de este dispositivo, no se sincronizan ni van en las copias) y, aparte, `epa-credencial:github` (el token) |
+| Navegador (desarrollo) | `localStorage`, claves `epa:dispositivo-local` (0.12: identificador de este dispositivo para su registro de actividad diaria; no se sincroniza), `epa:prefs`, `epa:posiciones`, `epa:marcadores`, `epa:notas`, `epa:ejercicios`, `epa:leidas`, `epa:deducciones`, `epa:calc-favoritos`, `epa:repaso-tarjetas`, `epa:repaso-diario`, `epa:repaso-ajustes`, `epa:repaso-tests`, `epa:repaso-fallos`, `epa:repaso-examenes`, `epa:progreso-diario`, `epa:progreso-objetivo`, `epa:progreso-xp`, `epa:cursos`, `epa:dominio`, `epa:problema-dia`, `epa:editor-circuitos`, `epa:protoboard-circuitos`, `epa:protoboard-recorrido`, `epa:protoboard-leccion`, `epa:medir-pista`, `epa:sinc-ajustes`, `epa:sinc-estado`, `epa:sinc-marcas`, `epa:sinc-version`, `epa:docente`, `epa:docente-resultados`, `epa:laboratorio` (1.1: los laboratorios guiados), `epa:proyectos` (1.1: los proyectos por etapas; sus circuitos van en `epa:editor-circuitos`), `epa:banco-perfil` (2.4: el perfil del banco de las prácticas del apéndice M), `epa:banco-primer-arranque` (2.5: por dónde va el primer arranque del banco), `epa:cuaderno-banco` (2.5: el cuaderno de banco, sin sus fotos, que van aparte en la base IndexedDB `epa-cuaderno` y no se sincronizan; esquema 2 desde la 3.0, que solo añade campos), `epa:banco-instrumentos` (3.0: los aparatos que el lector tiene en su banco, FNIRSI, Brymen o los dos), `epa:esquemas` (1.0: versión del formato de cada clave; no se sincroniza), `epa:erratas-locales` y `epa:uso-local` (2.3: las notas de «Esto está mal» y los contadores de «Uso de la app»; solo de este dispositivo, no se sincronizan ni van en las copias) y, aparte, `epa-credencial:github` (el token) |
 
 El token de GitHub va en otro fichero de la misma carpeta, `credenciales.json`, para que copiar `lector.json` no
 lo lleve consigo. `lector.json` guarda además el estado de la sincronización (`sinc-*`: ajustes, última versión

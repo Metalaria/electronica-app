@@ -19,6 +19,7 @@
   import EjerciciosInicio from './inicio/EjerciciosInicio.svelte';
   import NivelInicio from './inicio/NivelInicio.svelte';
   import SuCurso from './inicio/SuCurso.svelte';
+  import MontarMedir from './inicio/MontarMedir.svelte';
   import { destinoActual } from './inicio/destino.svelte';
 
   const destino = $derived(destinoActual());
@@ -56,7 +57,11 @@
         </ul>
       </section>
     </div>
-    <SuCurso actual={destino?.parte ?? ''} />
+    <div class="secciones21 derecha">
+      <SuCurso actual={destino?.parte ?? ''} />
+      <!-- 3.0 (point 6): learning, building and measuring — the practice left and the bench -->
+      <MontarMedir />
+    </div>
   </div>
 </div>
 
@@ -100,7 +105,8 @@
   /* the phone's tighter rhythm (InicioMovil.png: 32 between sections, 12 under a label) */
   @container inicio (max-width: 599px) {
     .columnas,
-    .izquierda {
+    .izquierda,
+    .derecha {
       gap: var(--e21-4);
     }
     .izquierda :global(.seccion21) {

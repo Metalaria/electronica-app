@@ -1,9 +1,10 @@
 <script lang="ts">
-  // The simulator's tabs: the book's netlists, the free netlist, the schematic editor and the breadboard.
+  // The simulator's tabs: the book's netlists, the free netlist and the schematic editor. (3.0, point 6: the
+  // breadboard is a tab of «Montar» of its own, not a second time here.)
   import { ruta } from '../../lib/ruta.svelte';
 
   const actual = $derived(
-    ruta.sim === 'nuevo' ? 'nuevo' : ruta.sim === 'editor' || ruta.sim.startsWith('editor/') ? 'editor' : ruta.sim === 'protoboard' || ruta.sim.startsWith('protoboard/') ? 'protoboard' : ruta.sim ? '' : 'libro',
+    ruta.sim === 'nuevo' ? 'nuevo' : ruta.sim === 'editor' || ruta.sim.startsWith('editor/') ? 'editor' : ruta.sim ? '' : 'libro',
   );
 </script>
 
@@ -12,7 +13,6 @@
   <a class="pestana21" href="#/simulador" aria-current={actual === 'libro' ? 'page' : undefined}>Netlists del libro</a>
   <a class="pestana21" href="#/simulador/nuevo" aria-current={actual === 'nuevo' ? 'page' : undefined}>Netlist libre</a>
   <a class="pestana21" href="#/editor" aria-current={actual === 'editor' ? 'page' : undefined}>Editor de esquemas</a>
-  <a class="pestana21" href="#/protoboard" aria-current={actual === 'protoboard' ? 'page' : undefined}>Protoboard</a>
 </nav>
 
 <style>

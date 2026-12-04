@@ -14,7 +14,9 @@
   // 2.5: the record's figures into the bench notebook
   import { anotar } from '../../../lib/cuaderno/cuaderno.svelte';
   import { entradaRegistro } from '../../../lib/cuaderno/desde';
+  import { medidasDeComparacion } from '../../../lib/perfil30/aprendizaje';
   import { formatoSI } from '../../grafica/formato';
+  import { bancoUsa } from '../../../lib/banco30/eleccion.svelte';
 
   const r = registradorReal;
   const n = r.nucleo;
@@ -24,8 +26,11 @@
   const MARGEN = 4;
   const ROTULO: Record<InstrumentoReal, string> = { brymen: 'Brymen (referencia)', fnirsi: 'FNIRSI' };
 
-  const disponible = brymenReal.disponible || fnirsiReal.disponible;
-  const conComparacion = brymenReal.disponible && fnirsiReal.disponible;
+  // 3.0 (app30c): only the instruments the reader chose for his bench (lib/banco30/eleccion.ts); the comparison needs both
+  const usaB = $derived(bancoUsa('brymen'));
+  const usaF = $derived(bancoUsa('fnirsi'));
+  const disponible = $derived((brymenReal.disponible && usaB) || (fnirsiReal.disponible && usaF));
+  const conComparacion = $derived(brymenReal.disponible && fnirsiReal.disponible && usaB && usaF);
 
   let abierto = $state(false);
   let confirmando = $state(false);
@@ -94,7 +99,11 @@
           ? 'Registro detenido.'
           : estado.hayInstrumento
             ? 'Listo para registrar.'
-            : 'Conecte el Brymen real o el FNIRSI real (en multímetro) para registrar lo que marcan.',
+            : usaB && usaF
+              ? 'Conecte el Brymen real o el FNIRSI real (en multímetro) para registrar lo que marcan.'
+              : usaB
+                ? 'Conecte el Brymen real para registrar lo que marca (su banco no usa el FNIRSI).'
+                : 'Conecte el FNIRSI real (en multímetro) para registrar lo que marca (su banco no usa el Brymen).',
   );
 
   interface Lado {
@@ -157,7 +166,8 @@
     const filas = conCifras.map((s) => [NOMBRE_INSTRUMENTO[s.i], String(s.lecturas), cifra(s.e!.min, s.e!), cifra(s.e!.max, s.e!), cifra(s.e!.media, s.e!, 1), duracion(s.e!.hasta - s.e!.desde)]);
     const largo = Math.max(0, ...conCifras.map((s) => s.e!.hasta - s.e!.desde));
     try {
-      await anotar(entradaRegistro(filas, csvRegistro({ brymen: n.series.brymen.muestras, fnirsi: n.series.fnirsi.muestras }, n.inicio), duracion(largo)));
+      // (3.0: the rows of its comparison table, both instruments on the same point, are what the bench profile learns from)
+      await anotar(entradaRegistro(filas, csvRegistro({ brymen: n.series.brymen.muestras, fnirsi: n.series.fnirsi.muestras }, n.inicio), duracion(largo), medidasDeComparacion(n.filas)));
       avisoError = false;
       aviso = 'Anotado en el cuaderno de banco (las cifras; el registro entero, si es pequeño).';
     } catch (e) {
