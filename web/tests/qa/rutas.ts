@@ -189,6 +189,22 @@ export function todasLasRutas(): Ruta[] {
   }
   r.push({ id: 'progreso', hash: '#/progreso', grupo: 'cursos', siempre: true, completa: true });
 
+  // ---- 4.0: the master classes (lib/clases40/ruta.ts): the list and, for each course with a class, its map, every
+  // block, the diagnostic test, the exam simulation, the project, the misconceptions and the projection
+  r.push({ id: 'clases', hash: '#/clases', grupo: 'clases', siempre: true, completa: true });
+  try {
+    const ic = leerJson<{ cursos: Record<string, unknown> }>('libro/clases40/indice.json');
+    for (const curso of Object.keys(ic.cursos)) {
+      const d = leerJson<{ clase: { bloques: { id: string }[] } }>(`libro/clases40/${curso}.json`);
+      r.push({ id: `clases:${curso}`, hash: `#/clases/${curso}`, grupo: 'clases', siempre: true, completa: true });
+      for (const b of d.clase.bloques) r.push({ id: `clases:${curso}/${b.id}`, hash: `#/clases/${curso}/${b.id}`, grupo: 'clases', completa: true });
+      for (const p of ['diagnostico', 'examen', 'proyecto', 'errores', 'proyeccion', 'proyeccion/aula'])
+        r.push({ id: `clases:${curso}/${p}`, hash: `#/clases/${curso}/${p}`, grupo: 'clases', completa: true });
+    }
+  } catch {
+    /* no classes compiled */
+  }
+
   // ---- 0.11 group B: mastery per concept, «Práctica inteligente» (global, a chapter, a section), problem of the day
   r.push({ id: 'progreso:dominio', hash: '#/progreso/dominio', grupo: 'aprendizaje', siempre: true, completa: true });
   r.push({ id: 'practicar', hash: '#/practicar', grupo: 'aprendizaje', siempre: true, completa: true });

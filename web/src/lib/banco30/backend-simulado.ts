@@ -76,6 +76,8 @@ export interface OpcionesSimulado {
    * the last frame (the first simulator's way).
    */
   retrasoTramas?: number;
+  /** 4.0 (app40g): CH1's input coupling at the start (default 'CC'); `acoplamientoCh1` changes it during a run. */
+  acoplamientoCh1?: 'CA' | 'CC';
 }
 
 /** The simulated generator's line (V per stored count, offset): the simulator's own, not a measurement. */
@@ -160,9 +162,12 @@ export class BancoSimulado implements BackendBanco {
   private cambio = 0;
   private programados: { t: number; f: () => void }[] = [];
   private readonly o: OpcionesSimulado;
+  /** 4.0 (app40g): CH1's coupling, as the user leaves it (AC takes the mean out of the trace, as the real input). */
+  acoplamientoCh1: 'CA' | 'CC';
 
   constructor(o: OpcionesSimulado = {}) {
     this.o = o;
+    this.acoplamientoCh1 = o.acoplamientoCh1 ?? 'CC';
     this.fnirsiConectado = o.fnirsi ?? true;
     this.brymenConectado = o.brymen ?? true;
     this.parche = o.parche ?? 8;
@@ -481,8 +486,10 @@ export class BancoSimulado implements BackendBanco {
   private traza(hora: number): Traza {
     const s = this.senal();
     const c = new Uint8Array(56);
-    // (settings bytes as leerAjustes reads them: CH1 DC, 1 V/div (index 6), probe X1, CH1 on, time base index)
-    c[0] = 1;
+    // (settings bytes as leerAjustes reads them: CH1 DC (or AC, app40g), 1 V/div (index 6), probe X1, CH1 on, time
+    // base index)
+    const ac = this.acoplamientoCh1 === 'CA';
+    c[0] = ac ? 0 : 1;
     c[1] = 1;
     c[2] = 6;
     c[3] = 6;
@@ -498,13 +505,14 @@ export class BancoSimulado implements BackendBanco {
     c[45] = indice;
     const ajustes = leerAjustes(c)!;
     const dt = ajustes.periodoMuestra;
+    const media = ac ? s.v.reduce((a, b) => a + b, 0) / s.v.length : 0;
     const n = 1023;
     const muestras = new Uint8Array(n);
     let min = 255;
     let max = 0;
     for (let k = 0; k < n; k++) {
       const fase = (((k * dt * s.f) % 1) + 1) % 1;
-      const v = s.v[Math.floor(fase * PUNTOS_ONDA) % PUNTOS_ONDA]!;
+      const v = s.v[Math.floor(fase * PUNTOS_ONDA) % PUNTOS_ONDA]! - media;
       const m = Math.max(0, Math.min(255, Math.round(ajustes.canales[0].cero + (v / ajustes.canales[0].voltiosDiv) * 25 + azar(hora + k) * 0.6)));
       muestras[k] = m;
       min = Math.min(min, m);

@@ -96,6 +96,13 @@ export const GRUPOS: Grupo[] = [
   // 3.1 (app31a): the FNIRSI's key orders (link patch 9) — the rules, the procedure, the simulated image, the PRM
   // reference; in the browser, the bench's setting and card, a practice's mode step and a recipe with keys
   { id: 'teclas31', ficheros: /teclas31-.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
+  // 4.0 (app40b): the master classes' ladder of models, design with specifications, uncertainty, datasheet and safety
+  // cards; the owner's phone, the tablet and the desktop
+  { id: 'clases40b', ficheros: /clases40b-.*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL], ['tableta', TABLETA]] },
+  // 4.0 (app40a): the master classes — the expression language and its symbolic check, the compiler, the stores, the
+  // routes (Node); the class map, a derivation, a concept question, resuming, projection with two windows, the
+  // themes (browser); desktop, the owner's phone and the tablet
+  { id: 'clases40', ficheros: /clases40-.*\.spec\.ts/, timeout: 300_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL], ['tableta', TABLETA]] },
   { id: 'brilliant10', ficheros: /brilliant10.*\.spec\.ts/, timeout: 240_000 },
   { id: 'brymen13', ficheros: /brymen1(3|41).*\.spec\.ts/, timeout: 240_000, dispositivos: [['escritorio', ESCRITORIO], ['movil', MOVIL]] },
   { id: 'contenido14', ficheros: /contenido14.*\.spec\.ts/, timeout: 180_000, dispositivos: [['telefono', PIXEL], ['escritorio', ESCRITORIO]] },
@@ -217,6 +224,15 @@ export const RAPIDAS: Rapida[] = [
   // 3.1 (app31a): the FNIRSI's key orders — every rule in Node; the setting, the card, a mode step and a recipe
   { f: 'teclas31-unidad.spec.ts' },
   { f: 'teclas31-navegador.spec.ts' },
+  // 4.0 (app40a): the master classes — the symbolic check, the compiler and the stores in Node; in the browser the
+  // map, a derivation, a concept question, resuming and projection
+  { f: 'clases40-unidad.spec.ts' },
+  { f: 'clases40-navegador.spec.ts' },
+  // 4.0 (app40c): the independent review's findings, each as a test in Node
+  { f: 'clases40-revision.spec.ts' },
+  // 4.0 (app40b): the ladder, the design and the uncertainty in Node; the two main cards in the browser
+  { f: 'clases40b-unidad.spec.ts' },
+  { f: 'clases40b-navegador.spec.ts' },
   { f: 'recorridos22-unidad.spec.ts' },
   { f: 'recorridos22-fnirsi-menu.spec.ts' },
   { f: 'taller21-unidad.spec.ts' },

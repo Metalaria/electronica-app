@@ -2836,9 +2836,11 @@ medida», y el botón «Medir con su banco» del editor de esquemas). Código en
    primera con valor AC o SIN a masa), las fuentes de continua del lector, si es lineal y las piezas con tolerancia (la
    del libro en las prácticas; si no, 5 % en las resistencias y 10 % en condensadores y bobinas, y se dice).
 2. **Qué medir y la simulación** (`puntos.ts`, `simulacion.ts`): la tensión continua de un nudo, la corriente continua
-   por una resistencia y la tensión alterna (eficaz) de un nudo frente a la frecuencia. Todo respecto a masa: no está
-   comprobado si dentro del FNIRSI el COM del multímetro y la masa del generador están unidos, así que no se pide una
-   medida flotante con el generador conectado. Lo que el banco no alcanza se declara con su motivo (sin fuente de
+   por una resistencia y la tensión alterna (eficaz) de un nudo frente a la frecuencia. Todo respecto a masa: el autor
+   ha medido con el FNIRSI apagado que el COM del multímetro está unido en continua a la masa del USB y a la del
+   generador (`banco-referencia.json`, `fnirsi_com_usb` y `fnirsi_com_generador`; el libro 4.6 lo cita en
+   `sec-new-47-cat`), y con el USB conectado el COM queda a la masa del ordenador: no se pide nunca una medida
+   flotante. Lo que el banco no alcanza se declara con su motivo (sin fuente de
    continua, sin fuente para el generador, un circuito no lineal en alterna, un nudo que solo existe en el modelo de
    la práctica —el cobre de la bobina de la 9—, frecuencias fuera de 1–50 000 Hz) y nunca se mide de otra forma. La
    simulación es la de la aplicación (`simularTexto`, el ngspice del editor) sobre la banda de la 2.3 (los mismos
@@ -2938,6 +2940,20 @@ cada una de las 381 etiquetas con QR del libro 4.3 —copiadas en `tests/navegac
 guarda el cuaderno; la redirección) y `tests/navegacion30-navegador.spec.ts` (grupo `navegacion30`: las 381 etiquetas
 abiertas de verdad por `#/abrir/…`, las rutas de cada destino, el marco de la práctica, el chip, la hoja y la franja
 con el cable y el enlace falsos, axe en oscuro, sepia y claro, el teléfono de 412 px, la tableta y el ordenador).
+
+### El libro 4.6 en la aplicación (4.0)
+
+La 4.0 va con la edición 4.6.0 del libro (`indice.json`, `"edicion": "4.6.0"`), regenerada con `contenido/generar.py`.
+La 4.6 abre un tomo IX, «Clases y proyectos de curso», con el apéndice N: una clase por curso (N.1 a N.11), con sus
+problemas, tablas de rúbrica y de proyecto y su catálogo de errores, de donde salen las clases magistrales. Los tomos
+ya no se fijan en `generar.py`: salen de `tomos.json` del libro, en su orden (los preliminares abren el primero y las
+novedades y los créditos cierran el último). Además trae la sección de categorías de medida e IEC 61010 en el capítulo
+de seguridad (con lo que publica cada instrumento y las masas del FNIRSI medidas por el autor), la incertidumbre GUM en
+el apéndice L, la lectura de hojas de datos en el capítulo 12 y la tabla de estimaciones del capítulo 0. La seguridad se
+ha reescrito donde decía que la sonda del FNIRSI tenía una categoría: el fabricante no publica ninguna, y con el FNIRSI
+no se mide nada conectado a la red; dos preguntas de repaso (apéndice D y capítulo 24) y una tarjeta de lección del
+capítulo 24 siguen ahora ese texto. Los ejercicios nuevos están registrados en `contenido/ids_practica.json`; los ids
+de antes no cambian. `docs/a/index.html` dice 4.6.0, con 2642 códigos.
 
 ### El libro 4.5 en la aplicación (3.1)
 
@@ -3210,6 +3226,262 @@ en ella. Las dos fotos PAL de nonSNES dicen ahora lo que son (la placa desnuda y
 vacías) y no marcan piezas que no se ven en ellas. Desde el 13-11 (propietario) la foto NTSC es la principal: el
 explorador abre en ella; la cara A PAL desnuda es la segunda pestaña, con sus recuadros de «dónde va la pieza» y su
 enlace al esquema PAL (desde el esquema, «Ver en la foto» abre la cara A).
+
+## Clases magistrales (4.0)
+
+Decisión del dueño (10-dic-2026): una clase magistral de 50–60 minutos por curso temático, once en total, con todo lo
+propuesto; lo que enseña sale de la edición 4.6 del libro. Las lecciones cortas siguen igual (sirven de repaso). El
+formato de los ficheros, sus reglas y la interfaz de los bloques de app40b están en el contrato de las clases
+(`CONTRATO_CLASES.md` del encargo 4.0); aquí, lo que hace la aplicación.
+
+**Dónde está.** «Aprender › Cursos»: `#/clases` (las once clases; un curso sin clase dice que llega con la edición
+4.6), `#/clases/<curso>` (el mapa), `#/clases/<curso>/<bloque>[/<n>]` (un bloque, en su tarjeta n),
+`#/clases/<curso>/diagnostico`, `…/examen`, `…/proyecto`, `…/errores`, `…/proyeccion` (el profesor) y
+`…/proyeccion/aula` (la vista del aula dentro de la app). Cada curso enlaza su clase («Clase magistral») y Buscar
+encuentra «Clases magistrales», «Clase de …», «simulacro», «proyectar»… Ninguna ruta anterior cambia
+(`lib/clases40/ruta.ts`, `lib/navegacion30.ts`, `tests/qa/rutas.ts`).
+
+**Una clase** (maquetas aprobadas: mapa, deducción guiada, pregunta de concepto en el teléfono, proyección):
+
+- **El mapa**: curso y minutos, el título, **la pregunta de la clase** con la **predicción** del lector (número,
+  opción o texto; se guarda al escribirla y queda fija al abrir el primer bloque), los bloques con sus minutos y su
+  estado (hecho · «Paso n de m» · pendiente), «Empezar la clase» / «Seguir con el bloque n» (donde lo dejó, también
+  otro día y en otro dispositivo), «Proyectar la clase»; al lado el montaje (una figura del libro), lo que necesita,
+  «En el libro» y, del curso, el diagnóstico, el simulacro, el proyecto y los errores que vigilar; y lo que esta
+  clase **no** tiene, con su porqué (`no_aplica`).
+- **Bloques** de 10–15 minutos, tarjeta a tarjeta, cada uno con su **comprobación** (la tarjeta que lo cierra).
+- **Deducción guiada**: pasos dados y pasos que escribe el lector como expresión (`+ − · / ^`, `||` o `‖` para «en
+  paralelo», paréntesis, subíndices `R_C`/`R_{C}`/`RC`, `sqrt exp ln log10 abs`, `π`, producto implícito `2R`,
+  `g_m v_be`). La comprobación es **simbólica** (`lib/clases40/simbolico.ts`, código propio, sin bibliotecas):
+  equivalencia evaluando en 48 puntos al azar de los dominios físicos de cada variable (semilla fija por paso), con
+  el límite del paso si lo tiene (r_o → ∞), y antes las **dimensiones** (sumar V con A, algo con unidades dentro de
+  `exp`, un resultado de otra dimensión). Lo que no es equivalente se explica: el **error típico** del fichero (la
+  maqueta: «falta el signo y falta r_o»), «está bien salvo el signo», «falta r_o: equivale a suponer r_o → ∞», «sobra
+  X», «es 2 veces la correcta», y, si no, un punto de ejemplo con lo que da la suya y lo que debería dar (solo con las
+  variables de las dos expresiones). Las **relaciones** que la deducción da (`relaciones`: v_be = v_i de un paso
+  anterior, g_m = I_C/V_T del título) se calculan en cada punto, así que −g_m·v_i·(R_C ∥ r_o) y −g_m·R_C se dan por
+  buenas y una variable ligada nunca «sobra». Cada intento dice cómo se ha leído («Leída como …»); un error de lectura
+  marca el signo donde está; como mucho 300 signos y 40 niveles. Solo cuenta como fallo un veredicto que prueba que la
+  forma está mal: ni un error de lectura, ni «sobra», ni un fallo del fichero cuestan XP. **Pistas por capas**; tras la
+  última, «Ver la solución» (el paso queda hecho, la tarjeta sin XP). Al acertar: «equivale a» otra forma aceptada
+  (la `muestra` de la clase: −g_m·v_be·R_C·r_o/(R_C + r_o)), nunca la misma que escribió.
+- **Ejemplo que se desvanece**: resuelto → con huecos (otros valores) → usted solo (otros valores); los resultados se
+  leen con unidad y prefijo («419 µA», «4k7») y su tolerancia.
+- **Estimar antes de calcular**: deslizador logarítmico (diez pasos por década), tolerancia en décadas, el
+  comentario del fichero; el cálculo largo de después lo recuerda («estimó 1 mA; sale 419 µA»). Solo la primera
+  comprobación puntúa; si falla, enseña el resultado y cuenta como solución vista.
+- **Preguntas de concepto** (al estilo de Mazur): cada opción incorrecta es un **error conceptual** con nombre del
+  catálogo del curso; al elegirla se anota (almacén `clases-errores`), se explica y se dice **«Este error vuelve a
+  salir en…»** con enlaces (un bloque de la clase, una lección, el libro, el simulacro, el proyecto). La primera
+  respuesta es la que cuenta; se puede volver a intentar. `#/clases/<curso>/errores` lista el catálogo con los que el
+  lector ha mostrado primero. Las opciones son botones que contestan al pulsarlos (`aria-pressed`), no un grupo de
+  radio.
+- **Cierre**: un problema de examen del libro corregido con rúbrica y el **resumen** que responde a la pregunta, con
+  la predicción al lado de lo que da el modelo y de lo que midió su banco («se quedó corto (35 %)»).
+- **Tarjetas de app40b** (escalera de modelos, diseño con especificaciones e inventario y Monte Carlo, medida con
+  incertidumbre, hoja de características, seguridad): `componentes/clases40/widgets/<Tipo>.svelte`, cargadas por
+  nombre; su estado viaja con el progreso de la clase y su resultado (valor ± U) es el que compara la pregunta.
+
+**Del curso**: la **prueba de diagnóstico** (5–10 preguntas, se ofrece al abrir la clase la primera vez, se puede
+saltar y repetir, no da XP; dice qué errores vigilar y en qué bloque se tratan, y los anota); el **simulacro de
+examen** (un problema largo del libro en varias partes, **con reloj**: al acabarse el tiempo avisa y se puede
+terminar «fuera de tiempo»; rúbrica que mira el planteamiento: los criterios automáticos —un número dentro de su
+tolerancia, una expresión comprobada de forma simbólica— se puntúan solos y el resto lo **autoevalúa** el lector con
+la solución delante; abrir la solución de una parte antes de entregar la deja **sin XP**, como en toda la app; cada
+intento se guarda); y el **proyecto del curso** (etapas enlazadas a lecciones, al bloque de la clase, a las
+prácticas del capítulo 21 impreso y a las órdenes de medida; lo que se marca y la medida anotada frente al modelo;
+la última etapa, el proyecto completo).
+
+**Proyección** (`lib/clases40/proyeccion.ts`): la vista del profesor (`…/proyeccion`) enseña a la izquierda lo que
+ve el aula y a la derecha, solo para él, el guion del paso, «Si algo sale raro», qué aparatos están conectados, el
+reloj de la clase (empezar, pausar) y Anterior · Revelar · Siguiente (también ← → y R). «Abrir la pantalla del
+aula»: en la **aplicación de escritorio** (Tauri) abre una **segunda ventana** («aula»): con una segunda pantalla, allí
+y a pantalla completa; con una, como ventana que se lleva al proyector, con «Poner el aula a pantalla completa» en la
+vista del profesor; Esc en el aula la saca y al salir de la proyección se cierra. La ventana del aula solo tiene los
+eventos de la app (`src-tauri/capabilities/proyeccion-aula.json`); abrirla, ponerla a pantalla completa y cerrarla es
+de la principal (`proyeccion-principal.json`), y las órdenes propias de la app (copia de seguridad, fallos, enlaces del
+libro) y los aparatos, solo de la principal (`build.rs` las declara en el manifiesto de la app; `default.json` las
+concede). En el **navegador** usa la **Presentation API** cuando el navegador dice que hay una pantalla o un receptor
+(se le pregunta al abrir la vista del profesor, y `start()` espera lo que tarde en elegirse) y, si no, otra ventana
+abierta en el mismo clic (permita las ventanas emergentes); si se cancela la elección, «Abrir en otra ventana del
+navegador». Los mensajes que llegan al aula se comprueban campo a campo. La pantalla del aula es una página ligera (`web/aula.html`, `src/aula.ts`), no una segunda
+copia de la app (que se quedaría con el bloqueo de una sola pestaña, los almacenes y la sincronización): recibe el
+estado por eventos de Tauri o por `BroadcastChannel` (y por la conexión de la presentación). Las **lecturas en
+directo** del FNIRSI (CH1, CH2, su cociente, las trazas) y del Brymen se leen en la ventana del profesor, la que
+tiene los aparatos (el estado vivo de la 3.0), y se envían ya formateadas; sin lectura reciente, «Sin lectura»
+(nunca un número que no se ha medido). La ganancia lleva signo solo si se mide (la fase de las dos trazas); si no,
+«en módulo»; con una traza en los topes, «(recortada)». En **Android** no hay segunda ventana: la tableta muestra la vista del
+profesor, o la **vista del aula dentro de la app** (`…/proyeccion/aula`, sin carril ni barra, con una barrita
+Anterior · Revelar · Siguiente) duplicando su pantalla en el proyector (Cast/Miracast del sistema); el guion, en ese
+caso, en otro aparato o en papel.
+
+**El contenido** (`contenido/clases40/<curso>.yaml`, `.errores.yaml`, `.diagnostico.yaml`, `.examen.yaml`,
+`.proyecto.yaml`): lo compila `python3 contenido/clases40.py` (lo llama `contenido/generar.py` al final; también suelto,
+sin Typst: solo lee `web/public/libro/partes/*.json`) a `web/public/libro/clases40/<curso>.json` e `indice.json`.
+Con un solo error no escribe nada. Comprueba: claves conocidas; ids estables y únicos en el curso; cada cita
+`capNN#n` existe y su bloque contiene las palabras citadas; **cada número** de un texto sale de un bloque citado o del
+modelo (con `comprobar`; un entero pequeño con unidad, «7 V», también se comprueba), y cada valor del modelo dice de
+dónde sale: `libro: [...]` (el bloque escribe esas cifras con esa unidad y su prefijo; sin unidad, sin prefijo) u
+`origen: inventario` (una pieza de la semilla del dueño, `contenido/clases40_inventario.py`, la misma que la app), y
+también cada `fijar`, `comprobar.con` e `inicio` de un diseño; un `datos: {}` es error en una clase final; el
+modelo evalúa; cada deducción con el gemelo en Python del comprobador simbólico (`contenido/clases40_expr.py`: los
+mismos puntos, las mismas reglas): la esperada y sus equivalentes lo son, ningún error típico se daría por bueno;
+los errores del catálogo y dónde reaparecen; lo que toda clase tiene y su `no_aplica`. Las tarjetas de app40b las
+comprueba `contenido/clases40_widgets.py`.
+
+El **piloto** es la clase de Electrónica analógica, «El amplificador en emisor común», en **borrador** (la franja
+«Borrador: contenido provisional» lo dice): ejercita todos los tipos de bloque; sus números son del libro (capítulo 26
+impreso 25, «Consecuencia de diseño», A_v = −I_C·R_C/V_T; V_T = 25,85 mV; V_BE 0,7 V; β = 150…) o los calcula su
+modelo con las resistencias del inventario del dueño. Su contenido definitivo, y las otras diez clases, se escriben
+desde la edición 4.6.
+
+**Datos** (nuevos almacenes sincronizados, aditivos; `FORMATO_DATOS` no cambia: una app anterior los deja intactos en
+el fichero): `clases` (la predicción, dónde está, cada tarjeta: hecha, primera respuesta, intentos, pistas, solución
+vista, su estado), `clases-errores` (cada error mostrado y dónde: unión de los sucesos), `clases-examenes` (cada
+intento: lo escrito, la solución vista —nunca se pierde al fusionar—, la autoevaluación), `clases-proyectos` (lo
+marcado y la medida de cada etapa), `clases-diagnosticos` y `clases-inventario` (el inventario de componentes de
+app40b). XP: 10 por tarjeta (5 a la segunda o con pistas), una vez, nada tras abrir la solución; las partes del
+simulacro y del cierre como un ejercicio resuelto.
+
+Pruebas: `tests/clases40-revision.spec.ts` (en Node; la revisión independiente de la 4.0, app40c: un caso por hallazgo
+—las relaciones en los dos gemelos, la búsqueda acotada con límites de tiempo, las 25 mutaciones de valores inventados,
+las fusiones con órdenes al azar, `completar`, las capacidades de Tauri, la Presentation API con un navegador de
+mentira, la pista, la incertidumbre de la referencia, el cierre— y los menores; y la segunda revisión, app40d: una
+relación que no da por buena la respuesta del paso que la define (veredicto `circular`, que no cuesta nada) ni sale
+de su dominio, las redes frente a una búsqueda exhaustiva en inventarios al azar y «Céntrelo» con el valor que centra,
+las alternativas con cantidades contadas, el examen tras entregar frente a una edición atrasada, los enteros con la
+unidad en palabras, un solo `start()` y la segunda pantalla con escalas distintas, el intervalo por Monte Carlo y los
+tipos nuevos del inventario), `tests/clases40-unidad.spec.ts` (en Node: el lenguaje, la comprobación simbólica con los errores de la
+maqueta, los mismos veredictos y puntos en Python y TypeScript, el compilador —al día con las fuentes y rechazando
+una copia rota del piloto—, cada deducción publicada, las fusiones de los almacenes, reanudar, las rutas) y
+`tests/clases40-navegador.spec.ts` (grupo `clases40`: el mapa, la predicción y reanudar tras recargar, la deducción
+con los dos intentos de la maqueta, la pregunta de concepto y su error, estimar, el ejemplo que se desvanece, el
+cierre con rúbrica, el simulacro con reloj, el diagnóstico, el proyecto, la proyección con dos ventanas y la vista
+del aula, axe en oscuro, sepia y claro; teléfono de 412 px, tableta y ordenador). Solo en los equipos del dueño: la
+segunda ventana de Tauri en Windows y macOS (y llevarla al proyector a pantalla completa), la Presentation API con una
+pantalla o un receptor reales, las lecturas en directo con el FNIRSI y el Brymen conectados, y duplicar la pantalla de
+la tableta Android en un proyector.
+
+### Escalera, diseño e incertidumbre (4.0)
+
+Puntos 3, 4, 5, 7 y 13 del encargo 4.0 (app40b): las cinco tarjetas de las clases que miden y diseñan. La forma de sus
+`datos` y lo que comprueba el compilador están en el contrato de las clases (§5.3); el compilador de app40a llama a
+`contenido/clases40_widgets.py` `validar(tipo, datos, ctx)`. Código puro en `web/src/lib/clases40/widgets/` y
+componentes en `web/src/componentes/clases40/widgets/` (uno por tipo; sus piezas en `partes/`). El motor los carga por
+nombre.
+
+- **La escalera de modelos** (`escalera`; `escalera.ts`, `sim.ts`, `Escalera.svelte`, maqueta «Escalera»): la misma
+  magnitud fila a fila. Primero los escalones del modelo de la clase (cálculos o expresiones del modelo de las
+  lecciones 1.1). Después la **simulación** con el ngspice de la aplicación: un esquema de las lecciones
+  (`lib/leccion11/esquemas/<nombre>`) con los valores del modelo y, si la clase lo pide, más parámetros del `.model`
+  del transistor (`VAF`…). Es un transitorio de periodos enteros, ya asentados los acoplos; la fundamental de la
+  entrada y la de la salida salen de una suma de Fourier, y su cociente es una ganancia con signo. Al final, **su
+  banco** con su incertidumbre. La barra del salto se resalta (la fila que más cambia respecto a la anterior, entre
+  modelo y simulación, o la que diga la clase). La predicción de la clase se sitúa entre dos filas, con el comentario
+  de la clase. «¿La diferencia es real?» compara simulación y banco, y «Rompa el último supuesto» mueve un valor del
+  modelo (la amplitud) y vuelve a simular: enseña la ganancia de la fundamental, la distorsión, los dos semiciclos y la
+  curva de salida. La frase «ya no son iguales» es de la clase, con su umbral, y se puede anotar un error del catálogo.
+  En proyección, las filas se revelan una a una.
+- **Diseño con especificaciones** (`diseno`; `inventario.ts`, `combinaciones.ts`, `diseno.ts`, `Diseno.svelte`,
+  maqueta «Diseño»): especificaciones (mínimo y/o máximo de un valor del modelo) y posiciones (los valores que elige
+  el lector). Cada posición es una combinación de hasta N piezas **de su inventario** (N ≤ 3; 4 solo si la semilla le
+  ofrece menos de 30 piezas), en serie y en paralelo: las redes serie-paralelo de 1…N piezas, una por valor (la de
+  menos piezas), contando las cantidades que anotó en **todo** el diseño (dos posiciones con la única 10 kΩ son dos
+  piezas). En los condensadores se intercambian la serie y el paralelo. La búsqueda (`Buscador`, segunda revisión):
+  los niveles de n piezas se construyen **completos** mientras caben en un presupuesto de uniones (la semilla con
+  cuatro piezas: todas, unas 17 700 redes) y los que no caben se **buscan** para cada valor pedido (una unión es
+  monótona en cada lado: la mejor pareja está junto al valor que necesita), con el mismo óptimo que una búsqueda
+  exhaustiva en inventarios al azar. El catálogo de cada posición se lista cerca de su nominal **y** de los valores
+  que centran la especificación (bisección del modelo); «Valor que busca» busca el valor escrito. Con cantidades
+  contadas se guardan redes del mismo valor con otras piezas (10 kΩ sola y 5 kΩ + 5 kΩ). Unos 200 ms con 241 valores
+  y cuatro piezas (la primera revisión midió 36 s y 1,4 GB con 37 condensadores; la segunda, que la poda centrada en
+  el nominal perdía el óptimo: 3,9 % donde había 0,31 %). Se hace después de dibujar la tarjeta, con «Calculando las
+  combinaciones de su inventario…». Debajo:
+  - la comprobación nominal con el modelo de la clase;
+  - el **Monte Carlo** con semilla (la de la clase o la del id de la tarjeta: las mismas copias en todos los
+    dispositivos). Cada pieza real varía por su cuenta, uniforme dentro de su tolerancia (la suya del inventario, si
+    no la de la clase; rectangular, como dice la GUM del libro). Los demás valores varían como diga la clase: tolerancia
+    relativa, intervalo «de 200 a 450», «± 20 mV» o desviación típica. Se ven el histograma con la banda de la
+    especificación, cuántas copias cumplen, la media, la desviación típica y el 95 % central;
+  - «**Céntrelo**»: la combinación del inventario cuyo nominal queda más cerca del centro de la especificación marcada.
+    Cambia una posición o, si ninguna basta, dos; con empate, la de menos piezas. Busca las redes junto a lo que
+    centra cada posición con el diseño del lector (bisección del modelo), no solo entre las listadas. Probarlo es ver la solución: la
+    tarjeta ya no da XP;
+  - «**Montarlo y medirlo**»: qué piezas poner y dónde, la medida de su copia con su incertidumbre y dónde cae entre
+    las copias simuladas;
+  - «Comprobar el diseño»: aprueba si cumple el nominal, no le faltan piezas y, con `exigir`, también esa fracción de
+    copias. Si no aprueba, cuenta como fallo y la tarjeta sigue abierta: el siguiente acierto puntúa.
+- **El inventario de componentes**: almacén nuevo `clases-inventario`, aditivo y sincronizado (lo registra app40a en
+  `lib/esquemas.ts` y `registro.svelte.ts`). Un ítem por pieza y, en cada una, gana la versión más nueva. La
+  **semilla** es el inventario real del dueño (resistencias de 10 Ω a 1 MΩ, ninguna mayor; 1N4148, 1N4007, 1N5408,
+  6A6 y puentes; BC547B/BC557B, BC337/BC327, BC517/BC516, BD139/BD140; electrolíticos de 1 µF a 1000 µF a 25 V y
+  50 V). Está en el código y no se guarda (el compilador tiene la misma en `contenido/clases40_inventario.py`). Quitar
+  una pieza guarda una copia `quitado`, y se puede volver a poner; quitar una que añadió el lector pide confirmación y
+  se puede deshacer. Los electrolíticos son un **rango** cuyos valores intermedios el dueño no anotó: un diseño solo los usa si la
+  clase pide una serie E dentro del rango, y entonces salen marcados «compruébelo». Las tolerancias de las series son
+  las de la tabla del libro (cap02, sec-2.5). Se edita en «Medir › Banco» (sección «Su inventario de componentes») y
+  dentro de cada tarjeta de diseño (`partes/Inventario.svelte`). Tipos preparados para lo que el dueño pueda añadir
+  (sin valores inventados: la semilla no cambia hasta que los dé): potenciómetros por valor y ley (lineal o
+  logarítmica), condensadores cerámicos por valor (`dielectrico: 'ceramico'`, que el diseño usa como cualquier
+  condensador), pulsadores, interruptores y circuitos integrados por referencia; el compilador los nombra con
+  `origen: inventario` y `pieza` / `referencia` / `ley` (tablas vacías en `clases40_inventario.py` hasta entonces).
+- **La incertidumbre** (`incertidumbre`; `incertidumbre.ts`, `estadistica.ts`, `banco.ts`, `Incertidumbre.svelte`):
+  sigue la sección de la GUM del libro (sec-new-47-gum, 48.4) y su notación: incertidumbres típicas de tipo A (s/√n,
+  ν = n − 1) y B (a/√3, a/√6, U/k, δr/(2·√3)), coeficientes de sensibilidad, correlación total entre lecturas del mismo
+  aparato en el mismo rango (la parte proporcional de la especificación se cancela en un cociente), ν_ef de
+  Welch-Satterthwaite y k de la t de Student al 95,45 %. U se da con dos cifras y el valor redondeado en la misma
+  posición, como en el libro. Cada término dice de qué dato sale:
+  - la exactitud del fabricante (las tablas de `dmm.ts`, del manual del Brymen y de los datos del FNIRSI);
+  - la corrección del perfil del banco del lector (`lib/perfil30`): la lectura corregida, su dispersión entre aportes y,
+    si se corrigió frente al Brymen, la especificación del Brymen en su lugar;
+  - la dispersión de las lecturas que guardó la receta (o la resolución, si no se movieron);
+  - del apéndice M (`banco-referencia.json`): la respuesta en alterna del FNIRSI del autor (tabla `tonos`) como término
+    mientras el perfil del lector no la tenga, y el factor entre CH1 y CH2 (`p1_misma_senal_ganancia`) en un cociente
+    por osciloscopio.
+
+  Lo que no se puede cuantificar se dice. «¿La diferencia es real?»: cabe si |d| ≤ √(U² + U_ref²). Una referencia del
+  modelo con `variaciones` lleva su U_ref (la GUM de esas entradas: tolerancias y ± rectangulares; con un intervalo
+  como β de 50 a 300, donde el modelo no es lineal, la mitad del 95 % central de un Monte Carlo de 4000 copias con
+  semilla, y la tarjeta lo dice); sin ellas, y la simulación (valores nominales), se toma como exacta y la tarjeta lo
+  dice.
+- **La medida en su banco** (`banco.ts`, `partes/MedidaBanco.svelte`): una tensión, una diferencia o una ganancia,
+  hecha receta de la 3.0 y ejecutada por su ejecutor con el corredor de «Del esquema a la medida»
+  (`medida30/MedirCircuito.svelte`). En el FNIRSI solo se escribe la tabla (un seno) y la frecuencia (1–50 000 Hz);
+  la amplitud y la alimentación son pasos a mano. Todo se mide respecto a masa, con una línea por pinza y punta y la
+  guarda de los medidores antes de cada lectura. Mide el Brymen si lo hay; si no, el multímetro del FNIRSI; una
+  ganancia por osciloscopio usa CH1 y CH2. No se ha añadido ninguna orden ni se han tocado los tres filtros. Cuando la
+  medida usa el FNIRSI, debajo va la nota del dueño sobre la entrada de su multímetro (también en el mapa de una clase
+  cuyo material usa el FNIRSI).
+- **La hoja de características** (`hoja`; `hoja.ts`, `Hoja.svelte`): los parámetros clave como hechos con su fuente
+  (fabricante, documento, revisión, página) y el enlace al PDF oficial, que se abre fuera; la hoja no se copia ni se
+  incrusta. Cada cifra debe estar también en un bloque citado del libro. Al lado, el valor del banco cuando lo hay (una
+  cifra del autor del apéndice M o la medida del lector en otra tarjeta, por el prop `resultados`), y si cae dentro del
+  margen del fabricante. Leerla deja la tarjeta hecha, sin XP (no se ha contestado nada); lo mismo la seguridad y la
+  escalera vista sin banco. En la escalera, mover el mando de «Rompa el último supuesto» no anota ningún error: roto el
+  modelo, pregunta si contaba con ello, y solo «No» anota el error del catálogo.
+- **La seguridad** (`seguridad`; `seguridad.ts`, `Seguridad.svelte`): el texto es el de los bloques citados del libro
+  (lo copia el compilador, con la ruta del lector). Los de cada aparato se ven solo si el banco lo usa. Las etiquetas
+  de la 4.6 que el libro aún no tiene salen como referencia, sin texto propio. Con el FNIRSI, la nota del dueño: lo
+  medido con el FNIRSI apagado (el COM de su multímetro unido a la masa del USB y a la del generador; con el USB
+  conectado, a la masa del ordenador), citando la etiqueta `sec-new-47-cat` del libro y no las cifras.
+
+Pruebas: `tests/clases40b-unidad.spec.ts` (Node). Comprueba:
+- k frente a la tabla del libro y la GUM frente al ejemplo del shunt del libro (9,998 A ± 0,015 A, k = 2,11), además
+  de casos hechos a mano;
+- el inventario, las combinaciones, el Monte Carlo (reproducible y frente a casos con solución exacta) y «Céntrelo»
+  frente a una búsqueda exhaustiva;
+- la escalera, con la simulación del ngspice de la aplicación en Node (`tests/clases40b/sim-node.ts`: la ganancia de
+  pequeña señal frente a la fórmula de la GUIA §5.4 ter al 1 %) y la fila del banco con el banco simulado de app30a;
+- el validador, con fichas sintéticas (`tests/clases40b/validar.py`).
+
+`tests/clases40b-navegador.spec.ts` (grupo `clases40b`: escritorio, teléfono del dueño y tableta) prueba la escalera y
+el diseño dentro del motor de app40a, con `datos` sintéticos servidos sobre el fichero de la clase piloto: el flujo
+entero en el escritorio y axe en oscuro, sepia y claro sin desplazamiento lateral. Las dos pruebas están en
+`pruebas:rapidas`. Con `EPA_CAPTURAS_40B=<carpeta>` guarda capturas.
+
+Sin comprobar con los aparatos reales: una medida de ganancia con el FNIRSI y el Brymen de verdad desde una clase
+(por multímetro y por osciloscopio), la corrección del perfil aprendido aplicada a una lectura real en la incertidumbre
+y el inventario sincronizado entre los dispositivos del dueño.
 
 ## Cursos, XP y logros (0.11)
 
@@ -3733,7 +4005,7 @@ tras más de un minuto; «Sincronizar ahora» lo hace al momento. «Desconectar�
 problemas, pasos vistos de las deducciones, tarjetas del repaso (SM-2) y su registro diario, ajustes del repaso,
 resultados de los tests, preguntas falladas, exámenes, calculadoras favoritas y los circuitos del editor de
 esquemas; desde la 0.11, también los XP, los logros, las lecciones superadas por la prueba de nivel y el resultado de
-cada prueba. **Qué no**: tema, tamaño de letra, índice abierto o cerrado, elección 2D/3D y el circuito libre del
+cada prueba; desde la 4.0, el progreso de las clases magistrales, los errores conceptuales mostrados, los simulacros, los proyectos de los cursos, las pruebas de diagnóstico y el inventario de componentes. **Qué no**: tema, tamaño de letra, índice abierto o cerrado, elección 2D/3D y el circuito libre del
 simulador (cosas de cada pantalla), sonido, vibración y recordatorio (de cada dispositivo), y los propios ajustes de
 sincronización.
 

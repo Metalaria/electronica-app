@@ -8,6 +8,7 @@
 
 import { normalizar } from './datos';
 import { GRUPOS, MAS, hrefDe, rutaContinuar } from './navegacion.svelte';
+import { CURSOS } from './aprendizaje/cursos';
 
 export type TipoLugar = 'seccion' | 'instrumento' | 'consola' | 'proyecto' | 'calculadora';
 
@@ -103,6 +104,18 @@ function fijos(): Lugar[] {
     { id: 'lugar:fm7303', titulo: 'Kit FM7303', donde: 'Montar · Proyectos', href: '#/fm7303', tipo: 'seccion', sinonimos: ['radio', 'fm', 'kit de radio', 'receptor'] },
     { id: 'lugar:consolas', titulo: 'Consolas', donde: 'Montar · Proyectos', href: '#/consolas', tipo: 'seccion', sinonimos: ['videojuegos', 'retro', 'placas de consolas'] },
   );
+  // 4.0: the master classes, one per course (#/clases, #/clases/<curso>), and the exam simulations and projects
+  lista.push({
+    id: 'lugar:clases',
+    titulo: 'Clases magistrales',
+    donde: 'Aprender · Cursos',
+    href: '#/clases',
+    tipo: 'seccion',
+    sinonimos: ['clase', 'clases', 'clase magistral', 'proyectar', 'proyeccion', 'aula', 'simulacro', 'examen', 'diagnostico', 'deduccion guiada', 'errores conceptuales'],
+  });
+  for (const c of CURSOS) {
+    lista.push({ id: `clase:${c.id}`, titulo: `Clase de ${c.nombre}`, donde: 'Aprender · Cursos · Clases', href: `#/clases/${c.id}`, tipo: 'seccion', sinonimos: ['clase magistral', c.nombre] });
+  }
   for (const c of CONSOLAS_LUGAR) {
     lista.push({ id: `consola:${c.id}`, titulo: c.titulo, donde: 'Montar · Proyectos · Consolas', href: `#/consolas/${c.id}/foto`, tipo: 'consola', sinonimos: [...c.sinonimos, 'consola'] });
   }

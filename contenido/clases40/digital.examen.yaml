@@ -1,0 +1,91 @@
+# Simulacro de examen del curso «Digital y programable» (4.0): el problema N.4 del libro 4.6, «Un inversor RTL y su
+# fan-out», con sus seis apartados y la rúbrica de la tabla N.7 (10 puntos).
+curso: digital
+estado: final
+titulo: "Simulacro: un inversor RTL y su fan-out"
+minutos: 45
+libro:
+  "apN#161": "El inversor de la clase (5 V, RC = 2 kΩ, RB = 10 kΩ"
+  "apN#162": "si cada una suma 5 pF"
+  "apN#164": "(a) IC(sat) = 4,9/2 = 2,45 mA"
+  "apN#165": "Rúbrica del problema N.4"
+modelo:
+  valores:
+    V_CC: { sim: "V_{CC}", unidad: V, valor: 5, libro: ["apN#161"] }
+    R_C: { sim: "R_{C}", unidad: Ω, valor: 2000, origen: inventario }
+    R_B: { sim: "R_{B}", unidad: Ω, valor: 10000, origen: inventario }
+    R_B2: { sim: "R_{B}", nombre: "la R_B del apartado f", unidad: Ω, valor: 50000, libro: ["apN#162"] }
+    beta: { sim: "β_{mín}", unidad: "", valor: 200, libro: ["apN#161"] }
+    beta_max: { sim: "β_{máx}", unidad: "", valor: 450, libro: ["apN#161"] }
+    V_CEsat: { sim: "V_{CE(sat)}", unidad: V, valor: 0.1, libro: ["apN#161"] }
+    V_BE: { sim: "V_{BE}", unidad: V, valor: 0.67, libro: ["apN#161"] }
+    V_b: { sim: "V_{B}", nombre: "base de cada puerta de carga", unidad: V, valor: 0.7, libro: ["apN#164"] }
+    margen: { sim: "margen", unidad: V, valor: 1, libro: ["apN#162"] }
+    C_e: { sim: "C_{e}", nombre: "capacidad de cada entrada", unidad: F, valor: 5.0e-12, libro: ["apN#162"] }
+    C_s: { sim: "C_{sonda}", unidad: F, valor: 2.0e-11, libro: ["apN#164"] }
+    C_obo: { sim: "C_{obo}", unidad: F, valor: 1.7e-12, libro: ["apN#164"] }
+  calculos:
+    I_Csat: { expr: "(V_CC - V_CEsat)/R_C", sim: "I_{C(sat)}", unidad: A }
+    I_Bmin: { expr: "I_Csat/beta", sim: "I_{B(mín)}", unidad: A }
+    V_IH: { expr: "V_BE + R_B*I_Bmin", sim: "V_{IH}", unidad: V }
+    V_OH1: { expr: "(V_CC/R_C + V_b/R_B)/(1/R_C + 1/R_B)", sim: "V_{OH}", nombre: "con una entrada", unidad: V }
+    V_OH2: { expr: "(V_CC/R_C + 2*V_b/R_B)/(1/R_C + 2/R_B)", sim: "V_{OH}", nombre: "con dos entradas", unidad: V }
+    V_OH5: { expr: "(V_CC/R_C + 5*V_b/R_B)/(1/R_C + 5/R_B)", sim: "V_{OH}", nombre: "con cinco entradas", unidad: V }
+    V_min: { expr: "V_IH + margen", sim: "V_{OH(mín)}", unidad: V }
+    N_max: { expr: "floor(R_B/R_C*(V_CC - V_min)/(V_min - V_b))", sim: "N", nombre: "fan-out máximo", unidad: "" }
+    tau5: { expr: "par(R_C, R_B/5)*(5*C_e + C_s + C_obo)", sim: "τ", unidad: s }
+    V_OH50: { expr: "(V_CC/R_C + V_b/R_B2)/(1/R_C + 1/R_B2)", sim: "V_{OH}", nombre: "con R_B = 50 kΩ y una entrada", unidad: V }
+enunciado: "El inversor de la clase: 5 V, R_{C} = 2 kΩ, R_{B} = 10 kΩ, BC547B con β de 200 a 450, V_{CE(sat)} = 0,1 V y V_{BE} = 0,67 V en saturación."
+partes:
+  - id: examen-a
+    enunciado: "La corriente de colector en saturación y la de base mínima. Dé la de base."
+    libro: ["apN#162", "apN#164", "apN#165"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_Bmin, unidad: A, tol: 0.01 }
+    rubrica:
+      - { id: vcesat, criterio: "Corriente de colector con V_{CE(sat)}", puntos: 1 }
+      - { id: beta, criterio: "Base con el β mínimo, no el típico", puntos: 1 }
+    solucion: "I_{C(sat)} = 4,9/2 = 2,45 mA; I_{B(mín)} = 2,45/200 = 12,3 µA."
+  - id: examen-b
+    enunciado: "V_{IH} en el peor caso."
+    libro: ["apN#164", "apN#165"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: V_IH, unidad: V, tol: 0.01 }
+    rubrica:
+      - { id: caida, criterio: "V_{IH} con la caída en R_{B}", puntos: 1 }
+    solucion: "V_{IH} = 0,67 + 10 kΩ × 12,3 µA = 0,79 V."
+  - id: examen-c
+    enunciado: "V_{OH} con 1, 2 y 5 entradas iguales conectadas a la salida. Dé la de cinco."
+    libro: ["apN#164", "apN#165"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_OH5, unidad: V, tol: 0.01 }
+    rubrica:
+      - { id: nodo, criterio: "Plantea el nodo de salida con N ramas", puntos: 1 }
+      - { id: cifras, criterio: "Cifras", puntos: 1 }
+    solucion: "4,28 V; 3,77 V; 2,85 V."
+  - id: examen-d
+    enunciado: "El fan-out máximo para que V_{OH} no baje de V_{IH} más 1 V de margen."
+    libro: ["apN#162", "apN#164", "apN#165"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: N_max, unidad: "", tol: 0.01 }
+    rubrica:
+      - { id: condicion, criterio: "Condición con margen escrita antes de calcular", puntos: 1 }
+      - { id: redondeo, criterio: "Redondea hacia abajo", puntos: 1 }
+    solucion: "V_{OH} ≥ 1,79 V: (5 − V)/2 = N·(V − 0,7)/10 da N ≤ 5 × (5 − 1,79)/(1,79 − 0,7) = 14,7: catorce entradas."
+  - id: examen-e
+    enunciado: "La constante de tiempo de subida con 5 entradas conectadas, si cada una suma 5 pF (con la sonda en ×10)."
+    libro: ["apN#162", "apN#164", "apN#165"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: tau5, unidad: s, tol: 0.03 }
+    rubrica:
+      - { id: thevenin, criterio: "Identifica la resistencia de Thévenin del colector", puntos: 1 }
+      - { id: capacidades, criterio: "Suma todas las capacidades", puntos: 1 }
+    solucion: "El colector ve R_{C} en paralelo con las cinco R_{B}: 2 ∥ 2 = 1 kΩ; con 25 pF más la sonda en ×10 (20 pF) y 1,7 pF, τ = 1 kΩ × 46,7 pF = 47 ns. La carga resistiva acelera la subida, pero la deja en un nivel más bajo."
+  - id: examen-f
+    enunciado: "Qué cambia si R_{B} pasa a 50 kΩ: dé V_{OH} con una entrada."
+    libro: ["apN#162", "apN#164", "apN#165"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: V_OH50, unidad: V, tol: 0.01 }
+    rubrica:
+      - { id: compromiso, criterio: "Dice qué mejora y qué empeora", puntos: 1 }
+    solucion: "La sobreexcitación baja de 19 a 3,8 (apaga antes), V_{IH} sube a 1,28 V y cada entrada carga cinco veces menos: con una entrada, V_{OH} = 4,84 V."

@@ -1,0 +1,89 @@
+# Exam simulation of the course «Consolas por dentro» (4.0): the timing of section N.11 recomputed for other clocks —
+# the VGA example, the 50 MHz FPGA, the 16 MHz Arduino design — and exercises N.21 and N.22 (apN#395–400, apN#419).
+# The book gives no rubric for this set (app40f, point 6; the rubric N.21 is that of problem N.11, the class's closing
+# problem): every criterion is a step of the book's solution (cited by its part), asked by its part, and the five parts
+# weigh the same, 2 points each out of 10.
+curso: consolas
+estado: final
+titulo: "Simulacro: la temporización de vídeo, con otros relojes"
+minutos: 40
+libro:
+  "apN#392": "La temporización de vídeo desde el reloj maestro"
+  "apN#395": "640 × 480 a 60 Hz con 25,175 MHz de reloj de píxel y 800 × 525 puntos por imagen"
+  "apN#396": "Con un divisor de 9, la PPU iría a 5,556 MHz y la imagen a 62,18 Hz, un 3,5 % rápida"
+  "apN#400": "con un divisor entero de 1 016, 15 748,0 Hz, un 0,014 % alta"
+  "apN#419": "Si el cristal de la consola tuviera un error de +100 ppm"
+modelo:
+  valores:
+    f_x: { sim: "f_{cristal}", nombre: "cristal maestro", unidad: Hz, valor: 21477272, libro: ["apN#392"] }
+    f_vga: { sim: "f_{píxel}", nombre: "reloj de píxel VGA", unidad: Hz, valor: 25175000, libro: ["apN#395"] }
+    p_vga: { sim: "puntos", nombre: "puntos por línea VGA", unidad: "", valor: 800, libro: ["apN#395"] }
+    l_vga: { sim: "líneas", nombre: "líneas por imagen VGA", unidad: "", valor: 525, libro: ["apN#395"] }
+    f_fpga: { sim: "f_{FPGA}", nombre: "reloj de la FPGA", unidad: Hz, valor: 50000000, libro: ["apN#396"] }
+    d_fpga: { sim: "divisor", nombre: "divisor entero", unidad: "", valor: 9, libro: ["apN#396"] }
+    f_ard: { sim: "f_{Arduino}", nombre: "reloj del Arduino", unidad: Hz, valor: 16000000, libro: ["apN#400"] }
+    d_ard: { sim: "divisor", nombre: "divisor entero del Arduino", unidad: "", valor: 1016, libro: ["apN#400"] }
+    ppm: { sim: "error", nombre: "error del cristal", unidad: "ppm", valor: 100, libro: ["apN#419"] }
+    N_p: { sim: "N_{p}", nombre: "puntos por línea", unidad: "", valor: 341, libro: ["apN#392"] }
+    N_l: { sim: "N_{l}", nombre: "líneas por imagen", unidad: "", valor: 262, libro: ["apN#392"] }
+    N_v: { sim: "N_{v}", nombre: "puntos visibles", unidad: "", valor: 256, libro: ["apN#419"] }
+  calculos:
+    f_ppu: { expr: "f_x/4", sim: "f_{PPU}", nombre: "reloj de la PPU", unidad: Hz, cifras: 7 }
+    f_linea: { expr: "f_ppu/N_p", sim: "f_{línea}", nombre: "líneas por segundo de la consola", unidad: Hz, cifras: 6 }
+    f_img: { expr: "f_ppu/(N_p*N_l)", sim: "f_{imagen}", nombre: "imágenes por segundo de la consola", unidad: Hz, cifras: 6 }
+    T_vga: { expr: "p_vga/f_vga", sim: "T_{línea}", nombre: "línea VGA", unidad: s, cifras: 4 }
+    f_img_vga: { expr: "f_vga/(p_vga*l_vga)", sim: "f_{imagen}", nombre: "imagen VGA", unidad: Hz, cifras: 4 }
+    ppu_fpga: { expr: "f_fpga/d_fpga", sim: "f_{PPU}", nombre: "PPU con el divisor de 9", unidad: Hz, cifras: 4 }
+    img_fpga: { expr: "ppu_fpga/(N_p*N_l)", sim: "f_{imagen}", nombre: "imagen con el divisor de 9", unidad: Hz, cifras: 4 }
+    err_fpga: { expr: "100*(img_fpga - f_img)/f_img", sim: "error", nombre: "error de la FPGA, en %", unidad: "" }
+    lin_ard: { expr: "f_ard/d_ard", sim: "f_{línea}", nombre: "pulsos de línea del Arduino", unidad: Hz, cifras: 6 }
+    err_ard: { expr: "100*(lin_ard - f_linea)/f_linea", sim: "error", nombre: "error del Arduino, en %", unidad: "" }
+    cpu_borrado: { expr: "(N_p - N_v)/3", sim: "ciclos", nombre: "ciclos de CPU en el borrado horizontal", unidad: "" }
+    img_ppm: { expr: "f_img*(1 + ppm/1000000)", sim: "f_{imagen}", nombre: "imagen con el cristal 100 ppm rápido", unidad: Hz, cifras: 6 }
+enunciado: "La temporización de la consola de la clase sale de un cristal de {{f_x}}, con {{N_p}} puntos por línea y {{N_l}} líneas por imagen. Rehágala con otros relojes: el de un monitor VGA, el de una FPGA de {{f_fpga}} y el de un Arduino de {{f_ard}}. El libro no da rúbrica para este problema: cada apartado vale lo mismo."
+partes:
+  - id: examen-a
+    enunciado: "Un monitor VGA usa {{f_vga}} de reloj de píxel y {{p_vga}} × {{l_vga}} puntos por imagen. ¿Cuánto dura una línea y cuántas imágenes por segundo dibuja?"
+    libro: ["apN#395"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_img_vga, unidad: Hz, tol: 0.001 }
+    rubrica:
+      - { id: cuenta, criterio: "La misma cuenta que en la consola: una línea de 800/25,175 MHz = 31,78 µs", puntos: 1 }
+      - { id: numero, criterio: "25 175 000/(800 × 525) = 59,94 Hz (dentro del 0,1 %)", puntos: 1, auto: true }
+    solucion: "Una línea de 800/25,175 MHz = 31,78 µs y 25 175 000/(800 × 525) = 59,94 Hz."
+  - id: examen-b
+    enunciado: "Una FPGA de 50 MHz recrea la PPU con un divisor entero. ¿Es entero el divisor que haría falta? Con 9, ¿en qué tanto por ciento se aparta la frecuencia de imagen, y qué hace falta para recrearla bien?"
+    libro: ["apN#396"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: err_fpga, unidad: "", tol: 0.03 }
+    rubrica:
+      - { id: noentero, criterio: "50/5,369318 = 9,31 no es entero; con 9, la PPU a 5,556 MHz y la imagen a 62,18 Hz, un 3,5 % rápida", puntos: 1 }
+      - { id: pll, criterio: "Hace falta un PLL que dé el reloj maestro o un múltiplo, y un solo dominio de reloj con señales de habilitación", puntos: 1 }
+    solucion: "50/5,369318 = 9,31: no es entero. Con 9, la PPU va a 5,556 MHz y la imagen a 62,18 Hz, un 3,5 % rápida: un televisor puede perder el sincronismo. Hace falta un PLL que dé el reloj maestro o un múltiplo, y un solo dominio de reloj con señales de habilitación."
+  - id: examen-c
+    enunciado: "Un Arduino de 16 MHz debe dar pulsos de línea a la frecuencia de la consola con un error menor del 0,02 %. ¿Qué divisor entero elige, y con qué error frente a la consola?"
+    libro: ["apN#400"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: err_ard, unidad: "", tol: 0.05 }
+    rubrica:
+      - { id: divisor, criterio: "16 MHz/15 745,8 Hz = 1 016,1: con 1 016, un 0,014 % alta; con 1 017, un 0,084 % baja: cumple 1 016", puntos: 1 }
+      - { id: oscilador, criterio: "Se suma el error de su propio oscilador, que no se conoce sin medirlo", puntos: 1 }
+    solucion: "16 MHz/15 745,8 Hz = 1 016,1: con 1 016, 15 748,0 Hz, un 0,014 % alta; con 1 017, un 0,084 % baja. Cumple 1 016, con el error de su oscilador sumado."
+  - id: examen-d
+    enunciado: "¿Cuántos ciclos de CPU de la consola caben en el borrado horizontal de una línea?"
+    libro: ["apN#419"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: cpu_borrado, unidad: "", tol: 0.01 }
+    rubrica:
+      - { id: puntos, criterio: "341 − 256 = 85 puntos de PPU en el borrado", puntos: 1 }
+      - { id: numero, criterio: "85/3 = 28,3 ciclos de CPU (dentro del 1 %)", puntos: 1, auto: true }
+    solucion: "341 − 256 = 85 puntos de PPU, 28,3 ciclos de CPU."
+  - id: examen-e
+    enunciado: "Si el cristal de la consola tuviera un error de +100 ppm, ¿cuánto cambiaría la frecuencia de imagen?"
+    libro: ["apN#419"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: img_ppm, unidad: Hz, tol: 0.000005 }
+    rubrica:
+      - { id: mismo, criterio: "Todo sale del mismo cristal: la imagen se acelera también 100 ppm", puntos: 1 }
+      - { id: numero, criterio: "De 60,0985 a 60,1045 Hz", puntos: 1, auto: true }
+    solucion: "Todo sale del mismo cristal: la imagen se acelera también 100 ppm, de 60,0985 a 60,1045 Hz."

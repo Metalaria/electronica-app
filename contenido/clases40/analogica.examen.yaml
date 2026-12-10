@@ -1,0 +1,108 @@
+# Simulacro de examen del curso «Electrónica analógica» (4.0): el problema N.3 del libro 4.6, «El emisor común de
+# la clase, a mano», con sus siete apartados y la rúbrica de la tabla N.5 (10 puntos, el planteamiento antes que la
+# cifra). Los datos del enunciado son los del libro (V_BE = 0,65 V fija); el modelo de abajo reproduce su solución.
+curso: analogica
+estado: final
+titulo: "Simulacro: el emisor común de la clase, a mano"
+minutos: 45
+libro:
+  "apN#124": "Toma VBE = 0,65 V, β = 290, VA = 100 V y VT = 25,69 mV"
+  "apN#125": "la frecuencia por debajo de la cual CE deja de desacoplar"
+  "apN#127": "IC = (0,818 − 0,65)/(220 × 291/290 + 9 091/290)"
+  "apN#128": "Rúbrica del problema N.3"
+  "apN#89": "se atenúa antes con 10 kΩ y 100 Ω"
+modelo:
+  valores:
+    V_CC: { sim: "V_{CC}", unidad: V, valor: 9, libro: ["apN#124"] }
+    R_1: { sim: "R₁", unidad: Ω, valor: 100000, origen: inventario }
+    R_2: { sim: "R₂", unidad: Ω, valor: 10000, origen: inventario }
+    R_C: { sim: "R_{C}", unidad: Ω, valor: 5100, origen: inventario }
+    R_E: { sim: "R_{E}", unidad: Ω, valor: 220, origen: inventario }
+    R_L: { sim: "R_{L}", unidad: Ω, valor: 10000, origen: inventario }
+    C_E: { sim: "C_{E}", unidad: F, valor: 0.0001, origen: inventario }
+    R_a1: { sim: "R_{at1}", nombre: "atenuador, arriba", unidad: Ω, valor: 10000, origen: inventario }
+    R_a2: { sim: "R_{at2}", nombre: "atenuador, abajo", unidad: Ω, valor: 100, origen: inventario }
+    V_BE: { sim: "V_{BE}", unidad: V, valor: 0.65, libro: ["apN#124"] }
+    beta: { sim: "β", unidad: "", valor: 290, libro: ["apN#124"] }
+    V_A: { sim: "V_{A}", unidad: V, valor: 100, libro: ["apN#124"] }
+    V_T: { sim: "V_{T}", unidad: V, valor: 0.02569, cifras: 4, libro: ["apN#124"] }
+  calculos:
+    V_BB: { expr: "V_CC*R_2/(R_1 + R_2)", sim: "V_{BB}", unidad: V }
+    R_B: { expr: "par(R_1, R_2)", sim: "R_{B}", unidad: Ω }
+    I_C: { expr: "(V_BB - V_BE)/(R_E*(beta + 1)/beta + R_B/beta)", sim: "I_{C}", unidad: A }
+    V_C: { expr: "V_CC - I_C*R_C", sim: "V_{C}", unidad: V }
+    V_E: { expr: "I_C*(beta + 1)/beta*R_E", sim: "V_{E}", unidad: V }
+    g_m: { expr: "I_C/V_T", sim: "g_{m}", unidad: S }
+    r_pi: { expr: "beta/g_m", sim: "r_{π}", unidad: Ω }
+    r_o: { expr: "V_A/I_C", sim: "r_{o}", unidad: Ω }
+    A_0: { expr: "-g_m*par(R_C, r_o)", sim: "A_{v}", nombre: "ganancia sin carga", unidad: "" }
+    A_L: { expr: "-g_m*par(R_C, R_L, r_o)", sim: "A_{v}", nombre: "ganancia con carga", unidad: "" }
+    Z_in: { expr: "par(R_B, r_pi)", sim: "Z_{in}", unidad: Ω }
+    A_sin_L: { expr: "-beta*par(R_C, R_L)/(r_pi + (beta + 1)*R_E)", sim: "A_{v}", nombre: "sin C_E, con carga", unidad: "" }
+    A_sin_0: { expr: "-beta*R_C/(r_pi + (beta + 1)*R_E)", sim: "A_{v}", nombre: "sin C_E, sin carga", unidad: "" }
+    v_max: { expr: "0.02*4*V_T", sim: "v_{pico}", nombre: "amplitud máxima de entrada", unidad: V }
+    r_e: { expr: "V_T/I_C", sim: "r_{e}", unidad: Ω }
+    R_s: { expr: "par(R_a1, R_a2)", sim: "R_{s}", nombre: "resistencia de la fuente (el atenuador)", unidad: Ω }
+    R_em: { expr: "par(R_E, r_e + par(R_s, R_B)/(beta + 1))", sim: "R", nombre: "lo que ve C_E", unidad: Ω }
+    f_CE: { expr: "1/(2*pi*C_E*R_em)", sim: "f", nombre: "corte de C_E", unidad: Hz }
+enunciado: "El amplificador de la clase (R₁ = 100 kΩ, R₂ = 10 kΩ, R_{C} = 5,1 kΩ, R_{E} = 220 Ω, C_{E} = 100 µF, V_{CC} = 9 V, carga de 10 kΩ, BC547B). Tome V_{BE} = 0,65 V, β = 290, V_{A} = 100 V y V_{T} = 25,69 mV."
+partes:
+  - id: examen-a
+    enunciado: "El punto de trabajo: I_{C}, V_{C} y V_{E}."
+    libro: ["apN#127", "apN#128"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_C, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: thevenin, criterio: "Thévenin de la base", puntos: 1 }
+      - { id: malla, criterio: "Malla con la corriente de base y R_{E}·(β + 1)/β; suponer V_{B} = V_{BB} sin justificarlo pierde 0,5", puntos: 1 }
+    solucion: "V_{BB} = {{V_BB}}; R_{B} = {{R_B}}; I_{C} = (V_{BB} − V_{BE})/(R_{E}·(β + 1)/β + R_{B}/β) = {{I_C}}; V_{C} = {{V_C}}; V_{E} = {{V_E}}."
+  - id: examen-b
+    enunciado: "Los parámetros de pequeña señal: g_{m}, r_{π} y r_{o}."
+    libro: ["apN#127", "apN#128"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: g_m, unidad: S, tol: 0.02 }
+    rubrica:
+      - { id: parametros, criterio: "g_{m} de I_{C}, no de β; r_{π} = β/g_{m}; r_{o} = V_{A}/I_{C}", puntos: 1 }
+    solucion: "g_{m} = I_{C}/V_{T} = {{g_m}}; r_{π} = β/g_{m} = {{r_pi}}; r_{o} = V_{A}/I_{C} = {{r_o}}."
+  - id: examen-c
+    enunciado: "La ganancia sin carga y con la carga de 10 kΩ. Dé la de con carga."
+    libro: ["apN#127", "apN#128"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: A_L, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: circuito, criterio: "Circuito de señal con la pila a masa y C_{E} en cortocircuito", puntos: 1 }
+      - { id: carga, criterio: "La carga en paralelo con R_{C} y r_{o}", puntos: 1 }
+    solucion: "Sin carga: −g_{m}·(R_{C} ∥ r_{o}) = {{A_0}}. Con carga: −g_{m}·(R_{C} ∥ R_{L} ∥ r_{o}) = {{A_L}}."
+  - id: examen-d
+    enunciado: "La impedancia de entrada."
+    libro: ["apN#127", "apN#128"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: Z_in, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: entrada, criterio: "R_{B} ∥ r_{π}, no r_{π} sola", puntos: 1 }
+    solucion: "Z_{in} = R_{B} ∥ r_{π} = {{Z_in}}."
+  - id: examen-e
+    enunciado: "La ganancia sin C_{E}, con la carga."
+    libro: ["apN#127", "apN#128"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: A_sin_L, unidad: "", tol: 0.03 }
+    rubrica:
+      - { id: reflejada, criterio: "R_{E} reflejada en la base por (β + 1)", puntos: 1 }
+      - { id: interpreta, criterio: "Interpreta la caída de la ganancia", puntos: 1 }
+    solucion: "−β·R/(r_{π} + (β + 1)·R_{E}) con R = R_{C} ∥ R_{L} y sin r_{o}, que con R_{E} sin desacoplar ya no cuenta: {{A_sin_L}} con carga y {{A_sin_0}} sin ella."
+  - id: examen-f
+    enunciado: "La amplitud máxima de entrada para un segundo armónico menor del 2 %."
+    libro: ["apN#125", "apN#127", "apN#128"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: v_max, unidad: V, tol: 0.03 }
+    rubrica:
+      - { id: limite, criterio: "Usa la condición de pequeña señal con una cifra, no «pequeña»", puntos: 1 }
+    solucion: "Segundo armónico ≈ v_{pico}/(4·V_{T}): v_{pico} ≤ 0,02 × 4 × V_{T} = {{v_max}}."
+  - id: examen-g
+    enunciado: "La frecuencia por debajo de la cual C_{E} deja de desacoplar, con el atenuador de 10 kΩ y 100 Ω delante."
+    libro: ["apN#125", "apN#127", "apN#128", "apN#89"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: f_CE, unidad: Hz, tol: 0.05 }
+    rubrica:
+      - { id: desacoplo, criterio: "Resistencia vista desde el emisor, no R_{E} sola", puntos: 1 }
+    solucion: "El emisor ve hacia el transistor r_{e} + (R_{s} ∥ R_{B})/(β + 1), en paralelo con R_{E}: {{R_em}}. C_{E} deja de desacoplar hacia 1/(2π·C_{E}·R) = {{f_CE}}."

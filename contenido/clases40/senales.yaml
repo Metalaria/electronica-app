@@ -1,0 +1,395 @@
+# Master class of the course «Señales, RF y comunicaciones» (4.0): sampling and aliasing, with the FNIRSI as the
+# sampler. Source: book 4.6, appendix N, section N.6 (apN#209–243), with the alias test of section 20.20 (cap21) and the
+# FNIRSI's checked trace density (section L.2). Every number is the book's (cited block) or the model's below; nothing
+# measured is written here (the book publishes no alias result: the learner's bench decides it).
+curso: senales
+id: muestreo-aliasing
+estado: final
+titulo: "Muestreo y aliasing: el FNIRSI como muestreador"
+minutos: 58
+
+libro:
+  "apN#209": "Señales, RF y Comunicaciones: Muestreo y Aliasing"
+  "apN#210": "su traza tiene 25 muestras por división horizontal"
+  "apN#212": "Con el osciloscopio a 1 ms/div, le das una senoide de 26 kHz"
+  "apN#213": "verás una senoide limpia de 1 kHz"
+  "apN#215": "26 kHz está a 1 kHz de 25 kHz"
+  "apN#217": "El alias de una senoide muestreada"
+  "apN#219": "Un ciclo por división en las 12 divisiones"
+  "apN#220": "por encima de fs/2 = 12,5 kHz, la frecuencia se refleja"
+  "apN#221": "Una conmutación de 250 kHz a 1 ms/div"
+  "apN#223": "con la captura finita de 1 024 muestras y la FFT del aparato"
+  "apN#225": "Ver una senoide de 10 kHz con al menos diez muestras de la traza por periodo"
+  "apN#227": "La prueba de alias de la sección 20.20"
+  "apN#229": "Los 250 MS/s del fabricante no son las muestras de la traza"
+  "apN#231": "votar qué frecuencia se verá"
+  "apN#234": "Un microcontrolador muestrea a 1 kHz una señal de un sensor"
+  "apN#235": "atenúe los 1,2 kHz al menos 20 dB"
+  "apN#237": "220 Ω ‖ 330 Ω y 10 Ω en serie (142 Ω) dan 112 Hz"
+  "apN#238": "Rúbrica del problema N.6"
+  "apN#2": "el 5 % en las resistencias"
+  "apN#419": "A 500 µs/div, ¿qué alias produce una senoide de 48 kHz"
+  "cap21#587": "la traza tiene 25 muestras por división horizontal"
+  "cap21#592": "La prueba de alias dice cuál es el caso en tu unidad"
+  "cap21#593": "Cómo detectar un alias: cambiar la base de tiempos"
+  "cap21#606": "Una conmutada de unos 250 kHz"
+  "cap30#101": "Muestreo y el Teorema de Nyquist"
+  "cap47#451": "Category IV 1000 Volts AC"
+  "cap47#452": "dan una categoría de medida ni citan la IEC 61010"
+  "cap47#453": "con el FNIRSI no se mide nada conectado a la red"
+  "cap47#455": "la entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#458": "las pinzas de masa de las sondas al mismo punto"
+
+modelo:
+  valores:
+    base: { sim: "base", nombre: "base de tiempos (por división)", unidad: s, valor: 0.001, libro: ["apN#212"] }
+    n_div: { sim: "n_{div}", nombre: "muestras de la traza por división", unidad: "", valor: 25, libro: ["apN#210"] }
+    f: { sim: "f", nombre: "frecuencia de la senoide del generador", unidad: Hz, valor: 26000, libro: ["apN#212"] }
+    divisiones: { sim: "divisiones", nombre: "divisiones horizontales de la pantalla", unidad: "", valor: 12, libro: ["apN#219"] }
+    n_fft: { sim: "256", nombre: "divisor de la regla de la FFT", unidad: "", valor: 256, libro: ["apN#223"] }
+    R: { sim: "R", nombre: "resistencia del filtro antialias", unidad: Ω, valor: 142, libro: ["apN#237"] }
+    C: { sim: "C", nombre: "condensador del filtro antialias", unidad: F, valor: 0.00001, origen: inventario }
+    f_util: { sim: "f_{útil}", nombre: "banda útil del sensor", unidad: Hz, valor: 50, libro: ["apN#234"] }
+    f_int: { sim: "f_{int}", nombre: "interferencia", unidad: Hz, valor: 1200, libro: ["apN#234"] }
+    f_adc: { sim: "f_{ADC}", nombre: "muestreo del microcontrolador", unidad: Hz, valor: 1000, libro: ["apN#234"] }
+    V_ref: { sim: "V_{ref}", nombre: "referencia del ADC", unidad: V, valor: 5, libro: ["apN#234"] }
+    n_adc: { sim: "2^{10}", nombre: "escalones del ADC de 10 bits", unidad: "", valor: 1024, libro: ["apN#237"] }
+    x_1db: { sim: "x_{1 dB}", nombre: "f/f_c con 1 dB de pérdida", unidad: "", valor: 0.509, libro: ["apN#237"] }
+    x_20db: { sim: "x_{20 dB}", nombre: "f/f_c con 20 dB de atenuación", unidad: "", valor: 9.95, libro: ["apN#237"] }
+    base_20: { sim: "base", nombre: "base de 20 ms/div", unidad: s, valor: 0.02, libro: ["apN#237"] }
+    base_2: { sim: "base", nombre: "base de 2 ms/div", unidad: s, valor: 0.002, libro: ["apN#237"] }
+  calculos:
+    f_s: { expr: "n_div/base", sim: "f_{s}", nombre: "frecuencia de muestreo de la traza", unidad: Hz }
+    m: { expr: "round(f/f_s)", sim: "m", nombre: "múltiplo más cercano", unidad: "" }
+    f_alias: { expr: "abs(f - m*f_s)", sim: "f_{alias}", nombre: "frecuencia aparente", unidad: Hz, cifras: 4 }
+    f_nyq: { expr: "f_s/2", sim: "f_{s}/2", nombre: "mitad de la frecuencia de la traza", unidad: Hz }
+    ciclos: { expr: "f_alias*divisiones*base", sim: "ciclos", nombre: "ciclos del alias en pantalla", unidad: "" }
+    res_fft: { expr: "n_div/(n_fft*base)", sim: "Δf", nombre: "separación de las barras de la FFT", unidad: Hz, cifras: 3 }
+    f_fft: { expr: "round(f_alias/res_fft)*res_fft", sim: "f_{FFT}", nombre: "barra de la FFT más cercana al alias", unidad: Hz, cifras: 4 }
+    f_c: { expr: "1/(2*pi*R*C)", sim: "f_{c}", nombre: "frecuencia de corte del filtro", unidad: Hz }
+    perdida_util: { expr: "10*log10(1 + (f_util/f_c)^2)", sim: "pérdida", nombre: "pérdida a 50 Hz (dB)", unidad: "" }
+    aten_int: { expr: "10*log10(1 + (f_int/f_c)^2)", sim: "atenuación", nombre: "atenuación a 1,2 kHz (dB)", unidad: "" }
+    alias_adc: { expr: "abs(f_int - round(f_int/f_adc)*f_adc)", sim: "f_{alias}", nombre: "la interferencia en los datos", unidad: Hz }
+    fc_min: { expr: "f_util/x_1db", sim: "f_{c,mín}", nombre: "corte mínimo (1 dB a 50 Hz)", unidad: Hz }
+    fc_max: { expr: "f_int/x_20db", sim: "f_{c,máx}", nombre: "corte máximo (20 dB a 1,2 kHz)", unidad: Hz }
+    fc_centro: { expr: "sqrt(fc_min*fc_max)", sim: "f_{c}", nombre: "corte centrado", unidad: Hz }
+    escalon: { expr: "V_ref/n_adc", sim: "escalón", nombre: "escalón del ADC", unidad: V }
+    fs_20: { expr: "n_div/base_20", sim: "f_{s}", nombre: "traza a 20 ms/div", unidad: Hz }
+    alias_20: { expr: "abs(f_int - round(f_int/fs_20)*fs_20)", sim: "f_{alias}", nombre: "lo que se ve a 20 ms/div", unidad: Hz }
+    fs_2: { expr: "n_div/base_2", sim: "f_{s}", nombre: "traza a 2 ms/div", unidad: Hz }
+    muestras_2: { expr: "fs_2/f_int", sim: "muestras", nombre: "muestras por periodo a 2 ms/div", unidad: "" }
+
+montaje:
+  texto: "FNIRSI: el generador a {{f}} en CH1, base de tiempos de {{base}} por división, {{n_div}} muestras de la traza por división."
+  figura: "cap21#606"
+  libro: ["apN#210", "cap21#606"]
+material: "El FNIRSI (su generador y CH1) y, para comprobar la frecuencia del generador, el contador del Brymen."
+en_el_libro:
+  - { texto: "Sección 20.20 · la prueba de alias", ref: "cap21#592" }
+  - { texto: "Sección 29.4 · el teorema de muestreo", ref: "cap30#101" }
+  - { texto: "Apéndice N · la clase de señales", ref: "apN#209" }
+  - { texto: "Ejercicios del capítulo 29", ref: "cap30#ejercicios" }
+
+pregunta_inicial:
+  texto: "Con el osciloscopio a {{base}} por división, le da una senoide de {{f}} de su propio generador. ¿Qué frecuencia cree que verá en la pantalla, y por qué?"
+  libro: ["apN#212"]
+  respuesta: { tipo: numero, unidad: Hz }
+  comparar_en: escalera
+  comparar:
+    - { calculo: f, rotulo: "La señal del generador" }
+    - { calculo: f_alias, rotulo: "El alias, si el convertidor muestrea a la densidad de la traza" }
+
+bloques:
+  - id: muestras
+    titulo: "Lo que guarda la traza: 25 muestras por división"
+    minutos: 12
+    resumen: "las muestras de la traza, la seguridad del banco y una estimación"
+    libro: ["apN#210", "cap21#587"]
+    comprobacion: estimar-fs
+    tarjetas:
+      - id: traza
+        tipo: explicacion
+        titulo: "La pantalla no enseña el muestreo de portada"
+        texto: "La traza del FNIRSI tiene {{n_div}} muestras por división, comprobado de 1 µs/div a 20 ms/div. Entre dos muestras pasa la base de tiempos dividida entre 25. A qué ritmo muestrea de verdad su convertidor no está comprobado: esta clase enseña la prueba que lo dice."
+        libro: ["apN#210", "cap21#587"]
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión y masas"
+        libro: ["cap47#455", "cap47#453"]
+        datos:
+          referencias: ["cap47#453", "cap47#455", "cap47#458", "cap47#452", "cap47#451"]
+          por_instrumento: { fnirsi: ["cap47#452", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi, brymen]
+      - id: concepto-portada
+        tipo: concepto
+        titulo: "El fabricante anuncia 250 MS/s. A 1 ms/div, ¿cuántas muestras por segundo tiene la traza?"
+        libro: ["apN#229"]
+        opciones:
+          - { texto: "25 000: lo que el aparato guarda en cada división", bien: true, porque: "Lo que llega a la pantalla son las muestras que el aparato guarda en cada división: 25 en cada milisegundo, 25 000 por segundo." }
+          - { texto: "250 MS/s: las de la portada", error: muestreo-portada }
+      - id: estimar-fs
+        tipo: estimar
+        titulo: "Antes de calcular"
+        texto: "¿De qué orden es la frecuencia de muestreo de la traza a {{base}} por división, en muestras por segundo?"
+        libro: ["apN#215"]
+        objetivo: f_s
+        unidad: Hz
+        decadas: [2, 9]
+        tolerancia: 0.5
+        antes_de: ejemplo-alias
+        comentarios:
+          bien: "Del orden de decenas de miles: son 25 muestras en cada milisegundo."
+          alto: "Se ha pasado en {{decadas}} décadas: el muestreo de portada no es el de la traza."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: son 25 muestras en cada milisegundo, no 25 por segundo."
+        proyeccion:
+          guion: ["Pida que cada uno escriba su estimación antes de enseñar la cuenta."]
+          revelar:
+            - { texto: "La traza guarda 25 muestras por división: f_{s} = 25 divididas por la base de tiempos." }
+
+  - id: deduccion
+    titulo: "La deducción: por qué dos senoides dan las mismas muestras"
+    minutos: 15
+    resumen: "deducción guiada en 5 pasos y la prueba de alias, paso a paso"
+    libro: ["apN#217"]
+    comprobacion: ejemplo-alias
+    tarjetas:
+      - id: deduccion-alias
+        tipo: deduccion
+        titulo: "El alias de una senoide muestreada"
+        libro: ["apN#217", "cap30#101"]
+        supuestos:
+          - "Muestras instantáneas, tomadas a ritmo fijo"
+          - "Nada filtra ni promedia antes de quedarse con una muestra de cada varias"
+        supuestos_enlace: escalera
+        variables:
+          f: { sim: "f", nombre: "frecuencia de la senoide", unidad: Hz, min: 100, max: 1000000, escala: log }
+          f_s: { sim: "f_{s}", nombre: "frecuencia de muestreo", unidad: Hz, min: 1000, max: 1000000, escala: log, alias: [fs] }
+          m: { sim: "m", nombre: "un entero", unidad: "", min: 1, max: 20 }
+        pasos:
+          - id: paso-muestras
+            titulo: "Las muestras"
+            texto: "Muestrear x(t) = cos(2πft + φ) cada T_{s} = 1/f_{s} da x[k] = cos(2πf·k/f_{s} + φ), con k entero."
+            libro: ["apN#217"]
+          - id: paso-multiplo
+            titulo: "Escriba usted otra frecuencia f′ que dé las mismas muestras que f"
+            texto: "Sume a f un múltiplo entero de f_{s}: el argumento del coseno crece en 2π·m·k, y m·k es entero. Escriba f′ con f, m y f_{s}."
+            pide: "f′"
+            unidad: Hz
+            esperada: "f + m*f_s"
+            equivalentes: ["m*f_s + f"]
+            errores:
+              - expr: "f + f_s"
+                titulo: "Es el caso m = 1"
+                explicacion: "Es verdad para m = 1, pero cualquier múltiplo entero de f_{s} sirve: el argumento crece en 2π·m·k y el coseno es periódico de periodo 2π. Escríbalo con m."
+            pistas:
+              - "Cambie f por f′ en 2πf·k/f_{s}: ¿qué tiene que sumar para que el coseno no cambie?"
+              - "El coseno no cambia si su argumento crece en un múltiplo de 2π: 2π·m·k, con m·k entero."
+            solucion: "f′ = f + m·f_{s}: las frecuencias f y f + m·f_{s} son indistinguibles después de muestrear."
+          - id: paso-signo
+            titulo: "Cambiar el signo tampoco cambia nada"
+            texto: "El coseno es par: cos(−θ) = cos θ, así que −f da las mismas muestras que f, con la fase cambiada de signo. De los dos pasos, f_{s} − f es indistinguible de f."
+            libro: ["apN#217"]
+          - id: paso-aparente
+            titulo: "Escriba usted la frecuencia aparente f_{alias}"
+            texto: "Toda frecuencia se ve como la que queda entre 0 y f_{s}/2: la distancia de f al múltiplo de f_{s} más cercano, m. Use abs( ) para el valor absoluto."
+            libro: ["apN#221"]
+            pide: f_alias
+            unidad: Hz
+            esperada: "abs(f - m*f_s)"
+            equivalentes: ["abs(m*f_s - f)"]
+            muestra: "abs(m*f_s - f)"
+            errores:
+              - expr: "f - m*f_s"
+                titulo: "Falta el valor absoluto"
+                explicacion: "Si f queda por debajo del múltiplo, la resta sale negativa. Una frecuencia negativa da las mismas muestras que la positiva (paso 3): la aparente es su valor absoluto."
+              - expr: "abs(f - f_s)"
+                titulo: "Vale solo con el primer múltiplo"
+                explicacion: "Eso supone m = 1. El múltiplo es el más cercano a f, m = round(f/f_{s}), y puede ser otro: 250 kHz a 25 kS/s es el décimo."
+            pistas:
+              - "La aparente es una distancia: de f al múltiplo de f_{s} más cercano."
+              - "Ese múltiplo es m·f_{s}; una distancia no es negativa."
+            solucion: "f_{alias} = |f − m·f_{s}|, con m = round(f/f_{s}): solo las frecuencias entre 0 y f_{s}/2 se ven como son (criterio de Nyquist)."
+        proyeccion:
+          guion: ["Escriba el paso 2 en la pizarra y deje dos minutos para que lo intenten."]
+          si_algo_sale_raro: ["Si alguien escribe f_{s} − f, es el paso 3 adelantado: está bien, y es lo que viene."]
+          revelar:
+            - { texto: "f y f + m·f_{s} dan las mismas muestras." }
+            - { texto: "f_{alias} = |f − m·f_{s}|" }
+      - id: ejemplo-alias
+        tipo: ejemplo
+        titulo: "La prueba de alias, paso a paso"
+        libro: ["apN#219", "apN#220", "apN#419"]
+        enunciado: "Con la base de tiempos en {{base}} por división y una senoide de {{f}}, ¿qué frecuencia muestra la traza si el convertidor muestrea a su densidad?"
+        pasos:
+          - { texto: "Frecuencia de la traza: f_{s} = 25 divididas por la base de tiempos", resultado: f_s }
+          - { texto: "El múltiplo más cercano: m = round(f/f_{s})", resultado: m }
+          - { texto: "La frecuencia aparente: f_{alias} = |f − m·f_{s}|", resultado: f_alias }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2], fijar: { f: 13000 } }
+          - { modo: solo, fijar: { base: 0.0005, f: 48000 } }
+      - id: concepto-plegado
+        tipo: concepto
+        titulo: "A 1 ms/div, el generador da 13 kHz. ¿Qué frecuencia muestra la traza?"
+        libro: ["apN#220"]
+        opciones:
+          - { texto: "12 kHz: por encima de f_{s}/2 se refleja", bien: true, porque: "f_{s} = 25 kHz y f_{s}/2 = 12,5 kHz: 13 kHz está por encima y se refleja, |13 − 25| = 12 kHz." }
+          - { texto: "13 kHz: está por debajo de los 25 kS/s", error: alias-sobre-fs }
+
+  - id: escalera
+    titulo: "La escalera de modelos: lo que de verdad verá"
+    minutos: 13
+    resumen: "del muestreo ideal a la prueba en su banco, y cómo se detecta"
+    libro: ["apN#223", "apN#227", "apN#231", "cap21#593"]
+    comprobacion: concepto-detectar
+    proyeccion:
+      titulo: "La senoide de 26 kHz, en directo"
+      guion:
+        - "Pida que voten qué frecuencia se verá antes de poner la base de tiempos."
+        - "Ponga 1 ms/div y pregunte si se puede saber desde la pantalla que es falsa."
+        - "Cambie la base de tiempos delante de todos."
+      si_algo_sale_raro:
+        - "Si no aparece ningún alias, ese es el resultado: el aparato hace algo más que quedarse con una muestra de cada varias, y la tabla de la sección 20.20 no vale para esa unidad."
+      revelar:
+        - { texto: "Un alias de una senoide es otra senoide perfecta." }
+        - { texto: "Al cambiar la base, un alias cambia de frecuencia; una señal real, no." }
+        - { figura: "cap21#606" }
+      lecturas:
+        - { fuente: fnirsi-ch1, magnitud: frecuencia, rotulo: "Frecuencia en CH1" }
+        - { fuente: fnirsi-ch1, magnitud: pp, rotulo: "Amplitud en CH1" }
+      trazas: true
+      minutos: 6
+    tarjetas:
+      - id: escalera-alias
+        tipo: escalera
+        titulo: "La misma traza, con modelos cada vez más reales"
+        texto: "Con un convertidor que promedia antes de reducir, el alias sale atenuado o no sale: el libro no da esa cifra, y su banco decide entre los dos casos."
+        libro: ["apN#223"]
+        datos:
+          magnitud: { rotulo: "Frecuencia aparente", unidad: Hz, cifras: 4 }
+          escalones:
+            - { id: ideal, titulo: "1 · Muestreo ideal", detalle: "a la densidad de la traza, con toda la amplitud", calculo: f_alias }
+            - { id: fft, titulo: "2 · La FFT del aparato", detalle: "la barra más cercana; regla comprobada solo a 100, 200 y 500 µs/div", calculo: f_fft }
+            - { id: reduce, titulo: "3 · Reduce sin filtrar", detalle: "se queda con una muestra de cada varias: aquí se decide si hay alias", calculo: f_alias }
+          # (the question is whether the alias appears at all: that is row 3, a converter that reduces without filtering
+          # against one that averages first, which the book cannot put a number on; apN#223)
+          salto: 2
+      - id: concepto-detectar
+        tipo: concepto
+        titulo: "En la pantalla hay una senoide limpia de 1 kHz. ¿Cómo sabe si es un alias?"
+        libro: ["apN#229", "cap21#593"]
+        opciones:
+          - { texto: "Cambiando la base de tiempos: un alias cambia de frecuencia", bien: true, porque: "Una señal real mantiene su frecuencia al cambiar la base; un alias la cambia. En la traza no hay nada más que lo delate." }
+          - { texto: "Mirando la forma: un alias se ve deformado", error: alias-se-ve-raro }
+          - { texto: "Con la FFT del aparato, que da la frecuencia real", error: fft-sin-alias }
+      - id: concepto-base-lenta
+        tipo: concepto
+        titulo: "Para ver mejor una señal rápida, ¿qué base de tiempos conviene?"
+        libro: ["apN#229", "cap21#593"]
+        opciones:
+          - { texto: "Una base corta: más muestras por segundo", bien: true, porque: "Con las mismas muestras por división, una base corta da más muestras por segundo y menos riesgo de alias." }
+          - { texto: "Una base lenta: enseña más tiempo y más detalle", error: base-lenta-detalle }
+
+  - id: antialias
+    titulo: "Diseño: el filtro antialias con su inventario"
+    minutos: 10
+    resumen: "una frecuencia de corte con especificaciones, tolerancias y Monte Carlo"
+    libro: ["apN#235", "apN#237", "apN#225"]
+    comprobacion: diseno-antialias
+    tarjetas:
+      - id: diseno-antialias
+        tipo: diseno
+        titulo: "Un paso bajo RC delante del ADC"
+        texto: "Un sensor útil hasta {{f_util}} lleva una interferencia de {{f_int}}. El filtro debe dejar los 50 Hz con menos de 1 dB de pérdida y atenuar los 1,2 kHz al menos 20 dB: la frecuencia de corte, entre 98 y 121 Hz."
+        libro: ["apN#235", "apN#237", "apN#2"]
+        datos:
+          especificaciones:
+            - { valor: f_c, min: 98, max: 121, unidad: Hz, rotulo: "Frecuencia de corte", centrar: true }
+            - { valor: perdida_util, max: 1, rotulo: "Pérdida a 50 Hz, en dB" }
+            - { valor: aten_int, min: 20, rotulo: "Atenuación a 1,2 kHz, en dB" }
+          posiciones:
+            - { valor: R, tipo: resistencia, rotulo: "R", donde: "en serie, entre el sensor y la entrada del ADC" }
+            - { valor: C, tipo: condensador, rotulo: "C", donde: "de la entrada del ADC a masa", serie: E6 }
+          max_partes: 3
+          inicio: { C: 0.00001 }
+          variaciones:
+            resistencias: 0.05
+            condensadores: 0.1
+          montecarlo: { muestras: 1000 }
+          histograma: { valor: f_c, barras: 12 }
+      - id: concepto-dos-muestras
+        tipo: concepto
+        titulo: "Una senoide de 10 kHz, con dos muestras de la traza por periodo. ¿Verá su forma?"
+        libro: ["apN#225", "apN#229"]
+        opciones:
+          - { texto: "No: para ver la forma hacen falta diez o más por periodo", bien: true, porque: "Con más de dos muestras y un filtro de reconstrucción ideal se reconstruye la señal, pero la pantalla no hace esa reconstrucción." }
+          - { texto: "Sí: dos por periodo es el criterio de Nyquist", error: dos-muestras }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 8
+    resumen: "el problema N.6 del libro y la respuesta a la pregunta de la clase"
+    libro: ["apN#234", "apN#235", "apN#237", "apN#238"]
+    problema:
+      enunciado: "Un microcontrolador muestrea a {{f_adc}} una señal de un sensor que interesa hasta {{f_util}} y que lleva una interferencia de {{f_int}}. Su ADC es de 10 bits con {{V_ref}} de referencia."
+      libro: ["apN#234"]
+      partes:
+        - id: cierre-a
+          enunciado: "¿A qué frecuencia aparecerá la interferencia en los datos?"
+          libro: ["apN#237", "apN#238"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: alias_adc, unidad: Hz, tol: 0.02 }
+          rubrica:
+            - { id: distancia, criterio: "Usa la distancia al múltiplo más cercano de f_{s}", puntos: 1 }
+            - { id: numero, criterio: "La frecuencia dentro del 2 %", puntos: 1, auto: true }
+          solucion: "|1,2 − 1| = 0,2 kHz: 200 Hz, ya fuera de los 50 Hz útiles pero dentro de lo que el programa ve."
+        - id: cierre-b
+          enunciado: "Un filtro RC de primer orden que deje los 50 Hz con menos de 1 dB de pérdida y atenúe los 1,2 kHz al menos 20 dB: ¿entre qué frecuencias de corte? Dé el corte centrado."
+          libro: ["apN#235", "apN#237", "apN#238"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: fc_centro, unidad: Hz, tol: 0.03 }
+          rubrica:
+            - { id: limites, criterio: "Traduce las dos condiciones en límites de f_{c}", puntos: 1 }
+            - { id: caben, criterio: "Comprueba que caben", puntos: 1 }
+            - { id: tolerancia, criterio: "Elige valores y comenta la tolerancia", puntos: 1 }
+          solucion: "1 dB en x = 0,509 y 20 dB en x = 9,95; la relación pedida, 24, supera 19,5: cabe. f_{c} entre 98 y 121 Hz; centrado, 109 Hz. Del inventario, 220 Ω ‖ 330 Ω y 10 Ω en serie (142 Ω) con 10 µF dan 112 Hz. Un electrolítico un 10 % por debajo lleva el corte a 124 Hz, fuera."
+        - id: cierre-c
+          enunciado: "¿Cuánto vale el escalón del ADC?"
+          libro: ["apN#237", "apN#238"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: escalon, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: referencia, criterio: "Divide la referencia entre 2^{10}", puntos: 1 }
+          solucion: "5/1 024 = 4,88 mV."
+        - id: cierre-d
+          enunciado: "¿Qué verá el FNIRSI a 20 ms/div con la interferencia sola?"
+          libro: ["apN#237", "apN#238"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: alias_20, unidad: Hz, tol: 0.02 }
+          rubrica:
+            - { id: traza, criterio: "Saca la frecuencia de la traza de la base de tiempos", puntos: 1 }
+            - { id: condicion, criterio: "Dice que vale si el convertidor muestrea así", puntos: 1 }
+          solucion: "A 20 ms/div, f_{s} de la traza = 25/20 ms = 1 250 Hz; |1 200 − 1 250| = 50 Hz, si el convertidor muestrea a la densidad de la traza: una senoide de 50 Hz que parece la red."
+        - id: cierre-e
+          enunciado: "¿Cómo sabe, en el osciloscopio, que lo que ve es un alias?"
+          libro: ["apN#237", "apN#238"]
+          puntos: 2
+          rubrica:
+            - { id: base, criterio: "Propone el cambio de base como prueba", puntos: 1 }
+            - { id: resultado, criterio: "Dice qué resultado espera en cada base", puntos: 1 }
+          solucion: "Cambiando la base. A 10 ms/div la traza parece un batido de 50 Hz y no es concluyente. A 2 ms/div, f_{s} = 12,5 kHz y 10,4 muestras por periodo: se ve sin ambigüedad la senoide de 1,2 kHz, si el convertidor muestrea a la densidad de la traza."
+    resumen_final:
+      libro: ["apN#213", "apN#227"]
+      respuesta: "Si el convertidor muestrea a la densidad de la traza, o se queda con una muestra de cada varias, verá una senoide limpia de {{f_alias}}: un ciclo por división, un alias perfectamente creíble. Si el aparato promedia antes, no la verá así. Lo decide su banco: el libro no publica el resultado del autor."
+      ideas:
+        - { titulo: "Lo que cuenta son las muestras por división.", texto: "La traza del FNIRSI guarda 25 por división: f_{s} es 25 divididas por la base de tiempos, no el muestreo de portada." }
+        - { titulo: "Por encima de f_{s}/2, la frecuencia se refleja.", texto: "La aparente es la distancia al múltiplo de f_{s} más cercano: |f − m·f_{s}|." }
+        - { titulo: "Un alias no se ve raro.", texto: "Es otra senoide perfecta; solo un cambio de base de tiempos lo delata." }
+        - { titulo: "El antialias va antes de muestrear.", texto: "Después, la FFT y cualquier filtro trabajan sobre las mismas muestras plegadas." }
+    proyeccion:
+      guion: ["Pida la predicción de cada uno y compárela en voz alta con la escalera."]
+
+no_aplica:
+  incertidumbre: "La prueba de alias se juzga en la traza, al cambiar la base de tiempos; las medidas de la app dan tensiones y ganancias, no la frecuencia aparente, y el autor no publica su resultado."
+  hoja: "Esta clase no lee ninguna hoja de datos: del convertidor del FNIRSI el libro solo sabe que no está comprobado a qué ritmo muestrea."

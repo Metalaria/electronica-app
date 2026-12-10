@@ -44,6 +44,8 @@ const SIMPLES = new Set([
   'ejercicios',
   'diagnostico',
   'cursos',
+  // 4.0: the master classes (lib/clases40/ruta.ts)
+  'clases',
   'progreso',
   'practicar',
   'problema',

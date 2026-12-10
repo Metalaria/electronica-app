@@ -29,7 +29,7 @@ export function tablaDeOnda(nombre: string): { id: FormaOnda | 'plana'; ciclo: n
 /** The unit of what a step «medir» takes. */
 export function unidadDe(magnitud: string): string {
   const m = magnitud.trim();
-  if (/^(V AC|V DC|Vpp|Vrms|Vmax|Vmin)$/.test(m)) return 'V';
+  if (/^(V AC|V DC|Vpp|Vrms|Vmax|Vmin|Vfund)$/.test(m)) return 'V';
   if (m === 'A AC' || m === 'A DC') return 'A';
   if (m === 'Hz' || m === 'Ω' || m === 'F' || m === '°C') return m;
   return '';
@@ -38,7 +38,8 @@ export function unidadDe(magnitud: string): string {
 export const MAGNITUDES_BRYMEN = ['V AC', 'V DC', 'Hz', 'Ω', 'F', 'A AC', 'A DC', '°C'];
 /** What the FNIRSI's multimeter takes (lib/banco30/lecturas.ts; «Hz» is the frequency its AC V screen shows). */
 export const MULTIMETRO_FNIRSI = ['V DC', 'V AC', 'Hz', 'Ω', 'A DC', 'A AC'];
-export const MAGNITUDES_FNIRSI = [...MULTIMETRO_FNIRSI, 'Vpp', 'Vmax', 'Vmin', 'Vrms'];
+// (4.0, app40f: «Vfund», the rms of the fundamental at the generator's frequency, by the sine fit of practice M.1)
+export const MAGNITUDES_FNIRSI = [...MULTIMETRO_FNIRSI, 'Vpp', 'Vmax', 'Vmin', 'Vrms', 'Vfund'];
 /**
  * What the FNIRSI's multimeter takes in the Brymen's place. Not «Hz»: its AC frames carry 0 Hz under about 1 V (owner,
  * 2-dic and 3-dic-2026), so a frequency comes from the Brymen or from the generator's divider (CONTRATO, change 8).
@@ -120,14 +121,22 @@ function erroresOnda(p: Record<string, unknown>, d: string, variable: string | n
   return e;
 }
 
-/** What is wrong with a recipe (Spanish sentences; empty when it is well formed). */
-export function erroresReceta(receta: unknown, dentro: string | false = false): string[] {
+/** The magnitudes the FNIRSI takes from a trace of its oscilloscope (lecturas.ts DEL_OSCILOSCOPIO is this list). */
+export const DEL_OSCILOSCOPIO_PLAN = ['Vpp', 'Vmax', 'Vmin', 'Vrms', 'Vfund'];
+
+/**
+ * What is wrong with a recipe (Spanish sentences; empty when it is well formed). `generadorAntes` (app40g): the
+ * generator's frequency was set before these steps (a step «generador» earlier, or a frequency sweep around them).
+ */
+export function erroresReceta(receta: unknown, dentro: string | false = false, generadorAntes = false): string[] {
   const e: string[] = [];
   if (!Array.isArray(receta)) return ['La receta no es una lista de pasos.'];
+  let generador = generadorAntes || dentro === 'frecuencia_hz';
   receta.forEach((x, k) => {
     const p = x as Record<string, unknown>;
     const d = `Paso ${k + 1}`;
     if (!p || typeof p !== 'object') return void e.push(`${d}: no es un paso.`);
+    if (p.accion === 'generador') generador = true;
     switch (p.accion) {
       case 'manual':
         if (typeof p.texto !== 'string' || !p.texto.trim()) e.push(`${d}: un paso manual lleva su texto.`);
@@ -158,6 +167,13 @@ export function erroresReceta(receta: unknown, dentro: string | false = false): 
         if (typeof p.a !== 'string' || !p.a) e.push(`${d}: falta la serie («a»).`);
         if (!Number.isInteger(p.lecturas) || (p.lecturas as number) < 1 || (p.lecturas as number) > 100) e.push(`${d}: de 1 a 100 lecturas.`);
         if (p.canal !== undefined && p.canal !== 1 && p.canal !== 2) e.push(`${d}: el canal es 1 o 2.`);
+        // (app40g, I4: the coupling a trace must have, only for what the FNIRSI's oscilloscope takes)
+        if (p.acoplamiento !== undefined && (!['AC', 'DC'].includes(p.acoplamiento as string) || p.instrumento !== 'fnirsi' || !DEL_OSCILOSCOPIO_PLAN.includes(p.magnitud as string)))
+          e.push(`${d}: «acoplamiento» (AC o DC) solo va en una medida del osciloscopio del FNIRSI.`);
+        // (app40g, point 6: «Vfund» fits the generator's frequency, so the recipe sets it first — a step «generador»
+        // before it, or a frequency sweep around it)
+        if (p.magnitud === 'Vfund' && !generador)
+          e.push(`${d}: «Vfund» se ajusta a la frecuencia del generador: ponga antes un paso «generador» (o mídalo dentro de un barrido de frecuencia).`);
         break;
       }
       case 'barrer':
@@ -166,7 +182,7 @@ export function erroresReceta(receta: unknown, dentro: string | false = false): 
         else if (!valoresBarrido(p as unknown as PasoBarrer).length) e.push(`${d}: el barrido no tiene ningún valor válido para «${String(p.variable)}».`);
         else if (p.variable !== 'frecuencia_hz' && !(Array.isArray(p.pasos) && p.pasos.some((q) => (q as Paso)?.accion === 'onda')))
           e.push(`${d}: un barrido de «${String(p.variable)}» necesita un paso «onda» dentro que la use.`);
-        e.push(...erroresReceta(p.pasos, String(p.variable)).map((x) => `${d}, ${x.charAt(0).toLowerCase()}${x.slice(1)}`));
+        e.push(...erroresReceta(p.pasos, String(p.variable), generador).map((x) => `${d}, ${x.charAt(0).toLowerCase()}${x.slice(1)}`));
         break;
       case 'calcular':
         if (!['cociente', 'cociente_pct', 'diferencia_pct', 'db'].includes(p.que as string)) e.push(`${d}: cálculo desconocido.`);
@@ -191,6 +207,11 @@ export function contarPasos(pasos: readonly PasoPlan[]): number {
   return n;
 }
 
+/**
+ * What the user is asked to measure by hand for a step of an instrument the bench does not use. Not «Vfund»: the rms
+ * of the fundamental comes from a sine fit on the FNIRSI's trace that no meter shows, so a recipe that needs it is not
+ * realisable without the FNIRSI (planificar; app40g, point 6).
+ */
 function textoMedirManual(p: PasoMedir, instrumento: Instrumento): string {
   const que =
     p.magnitud === 'Hz'
@@ -203,6 +224,23 @@ function textoMedirManual(p: PasoMedir, instrumento: Instrumento): string {
             ? 'la tensión continua'
             : `«${p.magnitud}»`;
   return `Su banco no usa ${NOMBRE_INSTRUMENTO[instrumento]}: mida ${que} con el aparato que tenga y escriba la lectura. Quedará anotada como escrita a mano.`;
+}
+
+/** The magnitudes only the FNIRSI connected to the app can give: none is shown on a meter's display (app40g, point 6). */
+const SOLO_FNIRSI_CONECTADO: Record<string, string> = {
+  Vfund: 'el valor eficaz de la fundamental, que la aplicación ajusta en la traza del osciloscopio del FNIRSI (práctica M.1)',
+};
+
+/** A step anywhere in the recipe that only the FNIRSI connected to the app can take, or null. */
+function soloFnirsi(pasos: readonly Paso[]): PasoMedir | null {
+  for (const p of pasos) {
+    if (p.accion === 'medir' && SOLO_FNIRSI_CONECTADO[p.magnitud]) return p;
+    if (p.accion === 'barrer') {
+      const q = soloFnirsi(p.pasos);
+      if (q) return q;
+    }
+  }
+  return null;
 }
 
 /** The instrument a step «medir» uses by default with this bench (the recipe's; «cualquiera»: the Brymen when it can). */
@@ -352,6 +390,9 @@ export function planificar(f: Pick<FiguraMedida, 'receta' | 'requiere' | 'sin_re
     const porque = faltan.includes('brymen') && e.fnirsi ? ' (aquí el Brymen es la referencia: el multímetro del FNIRSI no lo sustituye)' : '';
     return no(`No se puede con este banco: esta medida necesita ${faltan.map((k) => NOMBRE_INSTRUMENTO[k]).join(' y ')} y su banco usa ${usa}${porque}.`);
   }
+  // (app40g, point 6: what no meter shows is not asked by hand: without the FNIRSI the recipe is not realisable)
+  const solo = e.fnirsi ? null : soloFnirsi(f.receta);
+  if (solo) return no(`No se puede con este banco: «${solo.magnitud}» es ${SOLO_FNIRSI_CONECTADO[solo.magnitud]}, y su banco no usa el FNIRSI.`);
   const c: Contexto = { e, porMedida, cambios: [], conGenerador: usaGenerador(f.receta), alMultimetro: false, montajeDicho: false };
   const pasos = planificarPasos(f.receta, c);
   if (c.alMultimetro && c.conGenerador) c.cambios.push(GENERADOR_EN_MULTIMETRO);

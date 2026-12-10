@@ -1,0 +1,461 @@
+# Master class of the course «Sensores y microcontroladores» (4.0): the BC547B junction as a thermometer, from the
+# author's figure M.9 to the number an Arduino reads. Source: book 4.6, appendix N, section N.7 (apN#244–278), with the
+# BC547B and LM358 datasheets read in section 12.4 (cap12#100–107) and figure M.9 (apM#147). The 3,3 mV are the author's
+# measurement (banco-referencia.json: termometro_diferencia); how many degrees they are is computed, not measured
+# (section M.11). The learner's own junction is measured live on the bench, never written here.
+curso: sensores
+id: sensor-al-numero
+estado: final
+titulo: "Del sensor al número: la unión del BC547B como termómetro"
+minutos: 58
+
+libro:
+  "apN#244": "Sensores y Microcontroladores: del Sensor al Número"
+  "apN#245": "La clase usa la unión del BC547B como termómetro"
+  "apN#247": "Con 2,2 mA fijos, la unión del BC547B del autor bajó 3,3 mV"
+  "apN#248": "con su referencia de 5 V, tiene escalones de 4,88 mV"
+  "apN#250": "Dos milivoltios por grado"
+  "apN#252": "−2 mV por grado, de la ecuación de la unión"
+  "apN#254": "200 °C/W de la unión al aire"
+  "apN#255": "Con 2 kΩ desde 5 V"
+  "apN#256": "La calibración de un punto"
+  "apN#258": "la regla de −2 mV/°C, 1,65 °C"
+  "apN#260": "Sobremuestreando cuatro veces se gana un bit"
+  "apN#262": "La figura M.9 es la medida del autor"
+  "apN#264": "«La unión mide la temperatura del aire»"
+  "apN#266": "alguien que la coge con los dedos"
+  "apN#269": "Un BC547B con la base unida al colector se alimenta con 2 kΩ desde los 5 V del Arduino"
+  "apN#270": "(d) el autocalentamiento con 200 °C/W"
+  "apN#272": "(5 − 0,665)/2 kΩ = 2,17 mA"
+  "apN#273": "Rúbrica del problema N.7"
+  "apN#419": "Si la unión del BC547B marca 0,6000 V a 25 °C"
+  "apM#147": "Tensión en la unión del BC547B con una corriente fija de 2,2 mA"
+  "cap05#88": "La Ecuación de Shockley y la Curva Característica"
+  "cap17#121": "Con 5 V, cada paso vale 4,88 mV"
+  "cap17#124": "con una tolerancia inicial de 1,0 a 1,2 V que obliga a calibrarla una vez"
+  "cap12#100": "El BC547B: onsemi, BC546/D, revisión 8 (agosto de 2021)"
+  "cap12#101": "45 V entre colector y emisor"
+  "cap12#102": "tiene hFE de 200 como mínimo, 290 típica y 450 como máximo"
+  "cap12#103": "VBE(on) de 0,55 a 0,70 V a 2,0 mA y 5,0 V"
+  "cap12#104": "dentro de los 0,55 a 0,70 V de la hoja"
+  "cap12#105": "El LM358: Texas Instruments, SLOS068AB (revisada en octubre de 2024)"
+  "cap12#106": "tensión de desplazamiento de entrada de 3 mV típica y 7 mV como máximo"
+  "cap47#451": "Category IV 1000 Volts AC"
+  "cap47#453": "con el FNIRSI no se mide nada conectado a la red"
+  "cap47#455": "la entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#458": "las pinzas de masa de las sondas al mismo punto"
+
+modelo:
+  valores:
+    I: { sim: "I", nombre: "corriente fija del autor", unidad: A, valor: 0.0022, libro: ["apN#247"] }
+    dV: { sim: "ΔV", nombre: "cambio de la unión con la mano", unidad: V, valor: -0.0033, libro: ["apN#252"] }
+    V: { sim: "V", nombre: "tensión de la unión sin tocar", unidad: V, valor: 0.6649, cifras: 4, libro: ["apN#252"] }
+    V_g0: { sim: "V_{g0}", nombre: "banda prohibida extrapolada a 0 K", unidad: V, valor: 1.206, libro: ["apN#252"] }
+    T: { sim: "T", nombre: "temperatura supuesta", unidad: K, valor: 298.15, libro: ["apN#252"] }
+    V_T: { sim: "V_{T}", nombre: "tensión térmica", unidad: V, valor: 0.02569, libro: ["apN#252"] }
+    k_regla: { sim: "k", nombre: "la regla de los dos milivoltios", unidad: "V/°C", valor: -0.002, libro: ["apN#258"] }
+    V_j: { sim: "V_{j}", nombre: "tensión de la unión del problema", unidad: V, valor: 0.665, libro: ["apN#269"] }
+    V_5: { sim: "V_{5}", nombre: "alimentación del Arduino", unidad: V, valor: 5, libro: ["apN#269"] }
+    R_s: { sim: "R", nombre: "resistencia desde los 5 V", unidad: Ω, valor: 2000, origen: inventario }
+    V_ref11: { sim: "V_{ref}", nombre: "referencia interna", unidad: V, valor: 1.1, libro: ["apN#248"] }
+    n_adc: { sim: "1024", nombre: "escalones del ADC de 10 bits", unidad: "", valor: 1024, libro: ["apN#272"] }
+    R_th: { sim: "R_{th}", nombre: "resistencia térmica unión-aire", unidad: "°C/W", valor: 200, libro: ["apN#254"] }
+    pend_dec: { sim: "mV/década", nombre: "pendiente medida por década", unidad: V, valor: 0.0605, libro: ["apN#255"] }
+    dk: { sim: "Δk", nombre: "error de pendiente supuesto", unidad: "V/°C", valor: 0.0001, libro: ["apN#256"] }
+    dist: { sim: "distancia", nombre: "distancia al punto de calibración", unidad: "°C", valor: 20, libro: ["apN#256"] }
+  calculos:
+    coef: { expr: "(V - V_g0 - 3*V_T)/T", sim: "dV/dT", nombre: "coeficiente de temperatura en el punto", unidad: "V/°C" }
+    dT: { expr: "dV/coef", sim: "ΔT", nombre: "grados de la mano, con el coeficiente calculado", unidad: "°C" }
+    dT_regla: { expr: "dV/k_regla", sim: "ΔT", nombre: "grados de la mano, con la regla de 2 mV", unidad: "°C" }
+    coef_p: { expr: "(V_j - V_g0 - 3*V_T)/T", sim: "dV/dT", nombre: "coeficiente en el punto del problema", unidad: "V/°C" }
+    I_5: { expr: "(V_5 - V_j)/R_s", sim: "I", nombre: "corriente desde los 5 V", unidad: A }
+    esc_5: { expr: "V_5/n_adc", sim: "escalón", nombre: "escalón con la referencia de 5 V", unidad: V }
+    esc_11: { expr: "V_ref11/n_adc", sim: "escalón", nombre: "escalón con la referencia de 1,1 V", unidad: V }
+    esc_16: { expr: "esc_11/4", sim: "escalón", nombre: "escalón con dieciséis lecturas (dos bits más)", unidad: V }
+    grados_5: { expr: "esc_5/abs(coef_p)", sim: "°C/escalón", nombre: "grados por escalón, 5 V", unidad: "°C" }
+    grados_11: { expr: "esc_11/abs(coef_p)", sim: "°C/escalón", nombre: "grados por escalón, 1,1 V", unidad: "°C" }
+    grados_16: { expr: "esc_16/abs(coef_p)", sim: "°C/escalón", nombre: "grados por escalón, sobremuestreando", unidad: "°C" }
+    escalones_5: { expr: "abs(dV)/esc_5", sim: "escalones", nombre: "escalones que da la mano con 5 V", unidad: "" }
+    escalones_11: { expr: "abs(dV)/esc_11", sim: "escalones", nombre: "escalones que da la mano con 1,1 V", unidad: "" }
+    P: { expr: "I*V_j", sim: "P", nombre: "potencia en la unión", unidad: W }
+    dT_auto: { expr: "P*R_th", sim: "ΔT", nombre: "autocalentamiento", unidad: "°C" }
+    P_p: { expr: "I_5*V_j", sim: "P", nombre: "potencia en la unión del problema", unidad: W }
+    dT_auto_p: { expr: "P_p*R_th", sim: "ΔT", nombre: "autocalentamiento del problema", unidad: "°C" }
+    dI_rel: { expr: "0.01*V_5/(V_5 - V_j)", sim: "ΔI/I", nombre: "cambio relativo de la corriente", unidad: "" }
+    dV_alim: { expr: "pend_dec/ln(10)*ln(1 + dI_rel)", sim: "ΔV", nombre: "cambio de la unión por la alimentación", unidad: V }
+    dT_alim: { expr: "dV_alim/abs(coef_p)", sim: "ΔT", nombre: "grados falsos por la alimentación", unidad: "°C" }
+    err_cal: { expr: "dk*dist/abs(coef)", sim: "error", nombre: "error de la calibración de un punto", unidad: "°C" }
+
+montaje:
+  texto: "BC547B con la base unida al colector, alimentado con {{R_s}} desde los {{V_5}} del Arduino; la tensión de la unión al Brymen y a la entrada analógica."
+  figura: "apM#147"
+  libro: ["apN#269", "apM#147"]
+material: "El BC547B y la resistencia de 2 kΩ del inventario, el Arduino alimentado por USB y el Brymen en tensión continua."
+en_el_libro:
+  - { texto: "Sección 5.3 · la ecuación de la unión", ref: "cap05#88" }
+  - { texto: "Sección 16.5 · las entradas analógicas del Arduino", ref: "cap17#121" }
+  - { texto: "Apéndice N · la clase de sensores", ref: "apN#244" }
+  - { texto: "Ejercicios del capítulo 16", ref: "cap17#ejercicios" }
+
+pregunta_inicial:
+  texto: "Con {{I}} fijos, la unión del BC547B del autor bajó 3,3 mV cuando la cogió con la mano. ¿Cuántos grados cree que son? ¿Podrá un Arduino ver ese cambio?"
+  libro: ["apN#247"]
+  respuesta: { tipo: numero, unidad: "°C" }
+  comparar_en: escalera
+  comparar:
+    - { calculo: dT_regla, rotulo: "La regla de los dos milivoltios por grado" }
+    - { calculo: dT, rotulo: "El coeficiente calculado en el punto" }
+
+bloques:
+  - id: union
+    titulo: "La unión como termómetro"
+    minutos: 13
+    resumen: "la medida del autor, la seguridad del banco, la hoja y una estimación"
+    libro: ["apN#245", "apN#262", "apM#147"]
+    comprobacion: estimar-grados
+    tarjetas:
+      - id: figura-m9
+        tipo: explicacion
+        titulo: "Lo que midió el autor: la figura M.9"
+        texto: "Con {{I}} fijos, la unión marcó de 0,6648 a 0,6650 V sin tocarla y de 0,6614 a 0,6619 V entre dos dedos: 3,3 mV menos. Al soltarla recupera la mitad en unos 40 s. En medio, una pata salida de su agujero hizo leer al Brymen hasta 3,0 V: ese tramo no es temperatura."
+        figura: "apM#147"
+        libro: ["apN#262", "apM#147"]
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión y masas"
+        libro: ["cap47#455", "cap47#458"]
+        datos:
+          referencias: ["cap47#453", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [brymen, fnirsi]
+      - id: hoja-bc547b
+        tipo: hoja
+        titulo: "Lo que dice la hoja del BC547B"
+        libro: ["cap12#100", "cap12#104"]
+        datos:
+          componente: BC547B
+          fuente:
+            fabricante: "onsemi"
+            documento: "BC546/D, Amplifier Transistors NPN Silicon"
+            revision: "8, agosto de 2021"
+            url: "https://www.onsemi.com/download/data-sheet/pdf/bc546-d.pdf"
+            fecha: "consultado el 10 de diciembre de 2026"
+          parametros:
+            - id: vbe-on
+              nombre: "V_{BE(on)}"
+              unidad: V
+              min: 0.55
+              max: 0.7
+              pagina: 2
+              condiciones: "a 2,0 mA y 5,0 V"
+              libro: ["cap12#103"]
+              banco: { tarjeta: banco-union }
+            - id: hfe
+              nombre: "h_{FE} del grupo B"
+              unidad: ""
+              min: 200
+              tip: 290
+              max: 450
+              pagina: 2
+              condiciones: "a 2,0 mA y 5,0 V"
+              libro: ["cap12#102"]
+            - id: vceo
+              nombre: "Tensión máxima entre colector y emisor"
+              unidad: V
+              max: 45
+              pagina: 1
+              condiciones: "máximo absoluto: el límite que destruye, no el de trabajo"
+              libro: ["cap12#101"]
+      - id: estimar-grados
+        tipo: estimar
+        titulo: "Antes de calcular"
+        texto: "Dos milivoltios por grado: ¿de qué orden son los grados de los 3,3 mV de la mano?"
+        libro: ["apN#250"]
+        objetivo: dT
+        unidad: "°C"
+        decadas: [-2, 2]
+        tolerancia: 0.3
+        antes_de: ejemplo-coef
+        comentarios:
+          bien: "Un grado y medio: con dos milivoltios por grado, 3,3 mV son poco más de un grado."
+          alto: "Se ha pasado en {{decadas}} décadas: son milivoltios, y cada grado son unos dos."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: cada grado son unos dos milivoltios, no unos veinte."
+        proyeccion:
+          guion: ["Pida que cada uno escriba su estimación de grados antes de la deducción."]
+          revelar:
+            - { texto: "Dos milivoltios por grado: los 3,3 mV son un grado y medio." }
+
+  - id: deduccion
+    titulo: "La deducción: el coeficiente de temperatura de la unión"
+    minutos: 15
+    resumen: "de la ecuación de la unión a los grados, en 5 pasos"
+    libro: ["apN#252", "cap05#88"]
+    comprobacion: ejemplo-coef
+    tarjetas:
+      - id: deduccion-coef
+        tipo: deduccion
+        titulo: "−2 mV por grado, de la ecuación de la unión"
+        libro: ["apN#252", "cap05#88"]
+        supuestos:
+          - "n = 1 y corriente fija"
+          - "La mano cambia solo la temperatura de la unión"
+        supuestos_enlace: escalera
+        variables:
+          V: { sim: "V", nombre: "tensión de la unión", unidad: V, min: 0.5, max: 0.8 }
+          n: { sim: "n", nombre: "factor de idealidad", unidad: "", min: 1, max: 2 }
+          V_T: { sim: "V_{T}", nombre: "tensión térmica", unidad: V, min: 0.02, max: 0.03, alias: [VT] }
+          I: { sim: "I", nombre: "corriente", unidad: A, min: 0.00001, max: 0.01, escala: log }
+          I_S: { sim: "I_{S}", nombre: "corriente de saturación", unidad: A, min: 1.0e-16, max: 1.0e-12, escala: log, alias: [Is] }
+          V_g0: { sim: "V_{g0}", nombre: "banda prohibida a 0 K", unidad: V, min: 1.1, max: 1.3 }
+          T: { sim: "T", nombre: "temperatura", unidad: K, min: 250, max: 350 }
+          dV: { sim: "ΔV", nombre: "cambio de la tensión de la unión", unidad: V, min: -0.01, max: -0.0005, alias: [DV] }
+        pasos:
+          - id: paso-union
+            titulo: "La unión a corriente fija"
+            texto: "I = I_{S}·e^{V/(n·V_{T})}, con I_{S} que depende de la temperatura, y se mantiene I constante."
+            libro: ["apN#252"]
+          - id: paso-despejar
+            titulo: "Escriba usted V despejada de la ley de la unión"
+            texto: "Tome logaritmos en I = I_{S}·e^{V/(n·V_{T})}. Use ln( ) para el logaritmo neperiano."
+            pide: V
+            unidad: V
+            esperada: "n*V_T*ln(I/I_S)"
+            equivalentes: ["-n*V_T*ln(I_S/I)"]
+            errores:
+              - expr: "n*V_T*ln(I_S/I)"
+                titulo: "El cociente, al revés"
+                explicacion: "I/I_{S} es un número enorme y su logaritmo es positivo; con I_{S}/I la tensión le saldría negativa."
+              - expr: "V_T*ln(I/I_S)"
+                titulo: "Falta n"
+                explicacion: "El exponente es V/(n·V_{T}): al despejar V, multiplica n·V_{T}, no solo V_{T}. Quitar n vale solo si n = 1."
+            pistas:
+              - "Divida entre I_{S} y tome el logaritmo neperiano de los dos lados."
+              - "ln(I/I_{S}) = V/(n·V_{T})."
+            solucion: "V = n·V_{T}·ln(I/I_{S})"
+          - id: paso-derivar
+            titulo: "Derivar con I constante"
+            texto: "V_{T} = kT/q crece con T; I_{S} crece mucho más deprisa. Derivando V con I constante y sustituyendo la dependencia de I_{S}, sale el resultado de la sección 5.3: dV/dT ≈ (V − V_{g0} − 3·V_{T})/T."
+            libro: ["apN#252", "cap05#88"]
+          - id: paso-grados
+            titulo: "Escriba usted los grados ΔT que corresponden a un cambio ΔV"
+            texto: "ΔT = ΔV/(dV/dT). Escríbalo con ΔV (dV), V, V_{g0}, V_{T} y T."
+            pide: "ΔT"
+            unidad: K
+            esperada: "dV*T/(V - V_g0 - 3*V_T)"
+            equivalentes: ["dV/((V - V_g0 - 3*V_T)/T)"]
+            errores:
+              - expr: "-dV*T/(V - V_g0 - 3*V_T)"
+                titulo: "El signo"
+                explicacion: "ΔV y el coeficiente son negativos los dos: la unión baja cuando se calienta, y el cociente ya sale positivo. No hace falta otro signo menos."
+              - expr: "dV*T/(V - V_g0)"
+                titulo: "Falta −3·V_{T}"
+                explicacion: "El término −3·V_{T} viene de la dependencia de I_{S} con T³: no es despreciable frente a V − V_{g0}."
+            pistas:
+              - "Si el coeficiente es k voltios por grado, ΔV voltios son ΔV/k grados."
+              - "Divida ΔV entre (V − V_{g0} − 3·V_{T})/T."
+            solucion: "ΔT = ΔV·T/(V − V_{g0} − 3·V_{T}): con la unión del autor, −3,3 mV/(−2,07 mV/°C) = 1,6 °C."
+        proyeccion:
+          guion: ["Escriba la ley de la unión en la pizarra y deje que despejen V."]
+          revelar:
+            - { texto: "dV/dT ≈ (V − V_{g0} − 3·V_{T})/T" }
+      - id: ejemplo-coef
+        tipo: ejemplo
+        titulo: "El coeficiente en el punto de trabajo, paso a paso"
+        libro: ["apN#252", "apN#419"]
+        enunciado: "La unión marca {{V}} a {{T}}, con V_{g0} = {{V_g0}} y V_{T} = {{V_T}}. ¿Cuál es su coeficiente de temperatura, y cuántos grados son los 3,3 mV de la mano?"
+        pasos:
+          - { texto: "Coeficiente: dV/dT = (V − V_{g0} − 3·V_{T})/T", resultado: coef }
+          - { texto: "Grados: ΔT = ΔV/(dV/dT)", resultado: dT }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0], fijar: { V: 0.6 } }
+          - { modo: solo, fijar: { V: 0.7 } }
+      - id: concepto-coef
+        tipo: concepto
+        titulo: "¿El coeficiente de la unión es −2 mV/°C exactos?"
+        libro: ["apN#264"]
+        opciones:
+          - { texto: "No: depende del punto de trabajo y de la temperatura", bien: true, porque: "A 25 °C, −2,29 mV/°C a 0,6 V y −1,96 a 0,7 V: la fórmula da el de cada punto." }
+          - { texto: "Sí: es una constante del silicio", error: coef-exacto }
+
+  - id: escalera
+    titulo: "La escalera de modelos y su medida"
+    minutos: 12
+    resumen: "de la regla de los dos milivoltios a su unión, con su incertidumbre"
+    libro: ["apN#258", "apN#262", "apN#266"]
+    comprobacion: concepto-aire
+    proyeccion:
+      titulo: "La unión en directo, y alguien que la coge"
+      guion:
+        - "Pida que voten cuántos grados subirá."
+        - "Que alguien la coja con los dedos; después, que la suelte y esperen los 40 s en que recupera la mitad."
+      si_algo_sale_raro:
+        - "Un salto de voltios es una pata fuera de su agujero, como en la figura M.9: no es temperatura."
+      revelar:
+        - { texto: "Dos milivoltios por grado, más o menos: la tensión baja cuando la unión se calienta." }
+        - { figura: "apM#147" }
+      lecturas:
+        - { fuente: brymen, magnitud: pantalla, rotulo: "La unión · Brymen" }
+      minutos: 5
+    tarjetas:
+      - id: escalera-grados
+        tipo: escalera
+        titulo: "Los 3,3 mV de la mano, en grados"
+        texto: "Descontar el autocalentamiento apenas cambia la cuenta: es casi el mismo con la mano y sin ella, aunque los dedos cambian el camino del calor, algo que el autor no midió. Para una medida haría falta un termómetro de referencia junto a la unión, que el autor no puso."
+        libro: ["apN#258"]
+        datos:
+          magnitud: { rotulo: "Temperatura de la mano", unidad: "°C", cifras: 3 }
+          escalones:
+            - { id: regla, titulo: "1 · Regla de −2 mV/°C", detalle: "dos milivoltios por grado, en cualquier punto", calculo: dT_regla }
+            - { id: punto, titulo: "2 · Coeficiente en el punto", detalle: "(V − V_{g0} − 3·V_{T})/T con la unión del autor", calculo: dT }
+          comentarios:
+            - { entre: [0, 1], texto: "Las dos cuentas casi coinciden: lo que falta para una medida es un termómetro de referencia junto a la unión." }
+      - id: banco-union
+        tipo: incertidumbre
+        titulo: "La tensión de su unión, con su incertidumbre"
+        texto: "Su BC547B no es el del autor, y desde 5 V por 2 kΩ la corriente es de unos 2,17 mA, no de 2,2. La diferencia con la unión del autor dice cuánto cambia de un ejemplar a otro: por eso hay que calibrar."
+        libro: ["apN#262", "apN#255", "apN#272"]
+        datos:
+          magnitud: { rotulo: "Tensión de la unión", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "la base y el colector unidos, con el emisor a masa" }
+            alimentacion: "Los 5 V del Arduino por la resistencia de 2 kΩ a la base y el colector unidos; el emisor a la masa del Arduino. No toque el transistor."
+            lecturas: 10
+          referencias:
+            - { calculo: V, rotulo: "La unión del autor, sin tocar (figura M.9)" }
+        proyeccion:
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "La unión · Brymen" }
+      - id: concepto-aire
+        tipo: concepto
+        titulo: "¿Qué temperatura mide la unión del BC547B?"
+        libro: ["apN#264", "apN#254"]
+        opciones:
+          - { texto: "La suya: el aire más su calentamiento, más o menos lo que le dé el montaje", bien: true, porque: "Con 2,2 mA y 0,665 V disipa 1,46 mW: con 200 °C/W, 0,29 °C por encima del aire." }
+          - { texto: "La del aire de la sala", error: union-mide-aire }
+
+  - id: arduino
+    titulo: "Hasta el número: lo que ve el Arduino"
+    minutos: 10
+    resumen: "escalones del ADC, la referencia de 1,1 V y el sobremuestreo"
+    libro: ["apN#248", "apN#258", "apN#260", "cap17#121", "cap17#124"]
+    comprobacion: concepto-bits
+    tarjetas:
+      - id: escalones
+        tipo: explicacion
+        titulo: "Escalones de milivoltios, y de grados"
+        texto: "Con la referencia de 5 V, el escalón es de {{esc_5}}: el cambio de la mano no llega a un escalón. Con la interna de 1,1 V, {{esc_11}} ({{grados_11}}), y lo ve como unos tres escalones, pero su tolerancia de 1,0 a 1,2 V obliga a calibrarla. Sobremuestreando dieciséis veces, unos {{grados_16}} por escalón, si el ruido cumple la condición."
+        libro: ["apN#248", "cap17#124"]
+      - id: hoja-lm358
+        tipo: hoja
+        titulo: "La alternativa del amplificador: lo que dice la hoja del LM358"
+        texto: "Su desplazamiento está en serie con la unión: 3 mV típicos y 7 como máximo son 1,45 y 3,4 °C. La calibración de un punto quita un desplazamiento fijo, no su deriva. El LM358 no está en su inventario."
+        libro: ["cap12#105", "apN#260"]
+        datos:
+          componente: LM358
+          fuente:
+            fabricante: "Texas Instruments"
+            documento: "SLOS068, LM158, LM258, LM358 y LM2904"
+            revision: "AB, octubre de 2024"
+            url: "https://www.ti.com/lit/pdf/slos068"
+            fecha: "consultado el 10 de diciembre de 2026"
+          parametros:
+            - id: vos
+              nombre: "Tensión de desplazamiento de entrada"
+              unidad: V
+              tip: 0.003
+              max: 0.007
+              pagina: 10
+              condiciones: "con 5 V de alimentación y 25 °C"
+              libro: ["cap12#106"]
+      - id: concepto-bits
+        tipo: concepto
+        titulo: "Un ADC con más bits en su hoja, ¿mide con más exactitud?"
+        libro: ["apN#264"]
+        opciones:
+          - { texto: "No: da más resolución; la exactitud la fijan la referencia, el desplazamiento y la calibración", bien: true, porque: "Más bits son escalones más finos, no un valor más verdadero." }
+          - { texto: "Sí: más bits, más exactitud", error: bits-exactitud }
+      - id: concepto-sobremuestreo
+        tipo: concepto
+        titulo: "Sobremuestrear dieciséis veces, ¿gana dos bits siempre?"
+        libro: ["apN#264"]
+        opciones:
+          - { texto: "Solo si el ruido hace que las lecturas cambien de escalón", bien: true, porque: "Con una entrada demasiado limpia, dieciséis lecturas iguales promedian lo mismo que una." }
+          - { texto: "Sí: promediar siempre gana bits", error: sobremuestreo-siempre }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 8
+    resumen: "el problema N.7 del libro y la respuesta a la pregunta de la clase"
+    libro: ["apN#269", "apN#270", "apN#272", "apN#273"]
+    problema:
+      enunciado: "Un BC547B con la base unida al colector se alimenta con {{R_s}} desde los {{V_5}} del Arduino y su tensión va a la entrada analógica, con la referencia interna de {{V_ref11}}. A 25 °C la unión marca {{V_j}}."
+      libro: ["apN#269"]
+      partes:
+        - id: cierre-a
+          enunciado: "¿Cuánta corriente pasa por la unión?"
+          libro: ["apN#272", "apN#273"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: I_5, unidad: A, tol: 0.02 }
+          rubrica:
+            - { id: resta, criterio: "Resta la tensión de la unión a la alimentación", puntos: 1 }
+          solucion: "(5 − 0,665)/2 kΩ = 2,17 mA."
+        - id: cierre-b
+          enunciado: "¿Cuál es el coeficiente de temperatura en ese punto, con V_{g0} = 1,206 V?"
+          libro: ["apN#272", "apN#273"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: coef_p, unidad: "V/°C", tol: 0.02 }
+          rubrica:
+            - { id: formula, criterio: "Usa la fórmula en el punto de trabajo", puntos: 1 }
+            - { id: kelvin, criterio: "Con la temperatura en kelvin", puntos: 1 }
+          solucion: "(0,665 − 1,206 − 0,0771)/298,15 = −2,07 mV/°C."
+        - id: cierre-c
+          enunciado: "¿Cuántos grados vale un escalón, sin sobremuestreo?"
+          libro: ["apN#272", "apN#273"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: grados_11, unidad: "°C", tol: 0.03 }
+          rubrica:
+            - { id: escalon, criterio: "Da el escalón en mV y en °C", puntos: 1 }
+            - { id: sobremuestreo, criterio: "Añade el sobremuestreo de dieciséis lecturas con su condición", puntos: 1 }
+          solucion: "1,1/1 024 = 1,07 mV: 0,52 °C; con dieciséis lecturas, dos bits más: 0,13 °C, si el ruido lo permite."
+        - id: cierre-d
+          enunciado: "¿Cuánto se calienta la unión por sí misma, con 200 °C/W?"
+          libro: ["apN#272", "apN#273"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: dT_auto_p, unidad: "°C", tol: 0.05 }
+          rubrica:
+            - { id: potencia, criterio: "Calcula la potencia con la tensión de la unión", puntos: 1 }
+            - { id: termica, criterio: "Aplica la resistencia térmica", puntos: 1 }
+          solucion: "2,17 mA × 0,665 V = 1,44 mW; × 200 °C/W = 0,29 °C."
+        - id: cierre-e
+          enunciado: "¿Qué error introduce un cambio del 1 % en los 5 V?"
+          libro: ["apN#272", "apN#273"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: dT_alim, unidad: "°C", tol: 0.05 }
+          rubrica:
+            - { id: logaritmica, criterio: "Propaga el cambio de corriente por la ley logarítmica, no lineal", puntos: 2 }
+          solucion: "La corriente cambia 0,05/4,335 = 1,15 %; la unión, 26,3 mV × ln 1,0115 = 0,30 mV: 0,15 °C."
+        - id: cierre-f
+          enunciado: "¿Por qué hay que calibrar, y con cuántos puntos?"
+          libro: ["apN#272", "apN#273"]
+          puntos: 1
+          rubrica:
+            - { id: puntos, criterio: "Distingue desplazamiento y pendiente", puntos: 1 }
+          solucion: "La referencia interna va de 1,0 a 1,2 V y la tensión de la unión cambia de un ejemplar a otro: un punto fija el desplazamiento; dos, también la pendiente."
+    resumen_final:
+      libro: ["apN#248"]
+      respuesta: "Con el coeficiente del libro, los 3,3 mV son unos {{dT}} (calculado, no medido: a cuántos grados corresponden no está comprobado). El Arduino con su referencia de 5 V no ve el cambio, que es menos de un escalón; con la de 1,1 V lo ve como unos tres escalones, y sobremuestreando, a unos {{grados_16}} por escalón."
+      ideas:
+        - { titulo: "Unos dos milivoltios por grado.", texto: "El coeficiente es (V − V_{g0} − 3·V_{T})/T: depende del punto de trabajo." }
+        - { titulo: "La unión mide su propia temperatura.", texto: "El aire, más su calentamiento, más lo que le quite o le dé el montaje." }
+        - { titulo: "Resolución no es exactitud.", texto: "La referencia y la calibración fijan la exactitud; los bits y el sobremuestreo, la resolución." }
+        - { titulo: "La alimentación es parte del termómetro.", texto: "Un 1 % en los 5 V son 0,15 °C falsos." }
+    proyeccion:
+      guion: ["Pida la predicción de cada uno y compárela en voz alta con la escalera."]
+
+no_aplica:
+  diseno: "El diseño del libro para esta clase se resuelve con el sobremuestreo, sin piezas que elegir del inventario; la alternativa del LM358 necesita un operacional que el inventario no tiene."

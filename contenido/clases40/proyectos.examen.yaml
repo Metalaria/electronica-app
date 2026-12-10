@@ -1,0 +1,90 @@
+# Exam simulation of the course «Proyectos completos» (4.0): problem 54.A of the book, «Un robot móvil de 2 kg»
+# (cap57#163–175): forces, torque, motor current, bridge, odometry-free budget and autonomy. The book gives no rubric
+# for it (app40f, point 6): every criterion is a step of the book's solution (cited by its part) and the five parts
+# weigh the same, 2 points each out of 10 (the autonomy and what sinks it are one part).
+curso: proyectos
+estado: final
+titulo: "Simulacro: un robot móvil de 2 kg, por presupuesto"
+minutos: 50
+libro:
+  "cap57#163": "Un robot móvil de 2 kg"
+  "cap57#165": "Un robot diferencial de 2 kg con ruedas de 65 mm y 150 mm de vía debe llegar a 0,5 m/s"
+  "cap57#167": "4,79 N en total"
+  "cap57#168": "cada una da 4,79 × 0,0325/2 = 0,078 N·m"
+  "cap57#169": "En el motor son 0,078/(30 × 0,7) = 3,71 mN·m, y la corriente, 3,71/11,58 = 0,32 A"
+  "cap57#170": "disipa 0,5 × 0,32² = 51 mW por canal"
+  "cap57#172": "unas 12,8 horas rodando sin parar"
+modelo:
+  valores:
+    m: { sim: "m", nombre: "masa", unidad: kg, valor: 2, libro: ["cap57#165"] }
+    g: { sim: "g", nombre: "gravedad", unidad: "m/s²", valor: 9.81, libro: ["cap57#167"] }
+    th: { sim: "θ", nombre: "pendiente de la rampa", unidad: "°", valor: 10, libro: ["cap57#165"] }
+    Crr: { sim: "C_{rr}", nombre: "coeficiente de rodadura", unidad: "", valor: 0.02, libro: ["cap57#165"] }
+    a: { sim: "a", nombre: "aceleración en la rampa", unidad: "m/s²", valor: 0.5, libro: ["cap57#167"] }
+    r: { sim: "r", nombre: "radio de la rueda", unidad: m, valor: 0.0325, libro: ["cap57#168"] }
+    v: { sim: "v", nombre: "velocidad pedida", unidad: "m/s", valor: 0.5, libro: ["cap57#165"] }
+    N: { sim: "N", nombre: "reducción", unidad: "", valor: 30, libro: ["cap57#169"] }
+    eta: { sim: "η", nombre: "rendimiento de la reductora", unidad: "", valor: 0.7, libro: ["cap57#169"] }
+    k: { sim: "k", nombre: "constante del motor", unidad: "V·s/rad", valor: 0.01158, libro: ["cap57#165"] }
+    R_on: { sim: "R", nombre: "resistencia por canal del puente", unidad: Ω, valor: 0.5, libro: ["cap57#170"] }
+    V_bat: { sim: "V", nombre: "tensión nominal de la batería", unidad: V, valor: 11.1, libro: ["cap57#165"] }
+    C_bat: { sim: "Q", nombre: "capacidad de la batería", unidad: "Ah", valor: 2.5, libro: ["cap57#165"] }
+    uso: { sim: "uso", nombre: "parte que conviene usar", unidad: "", valor: 0.8, libro: ["cap57#172"] }
+    P_mot: { sim: "P_{motores}", nombre: "motores rodando en llano", unidad: W, valor: 0.24, libro: ["cap57#172"] }
+    P_el: { sim: "P_{electrónica}", nombre: "la electrónica", unidad: W, valor: 1.5, libro: ["cap57#172"] }
+  calculos:
+    F: { expr: "m*g*sin(th*pi/180) + Crr*m*g*cos(th*pi/180) + m*a", sim: "F", nombre: "fuerza en la rampa", unidad: N }
+    tau_r: { expr: "F*r/2", sim: "τ", nombre: "par por rueda", unidad: "N·m" }
+    rpm: { expr: "v/r*60/(2*pi)", sim: "n", nombre: "velocidad de la rueda (rpm)", unidad: "" }
+    tau_m: { expr: "tau_r/(N*eta)", sim: "τ_{motor}", nombre: "par en el motor", unidad: "N·m" }
+    I_m: { expr: "tau_m/k", sim: "I", nombre: "corriente por motor", unidad: A }
+    P_pte: { expr: "R_on*I_m^2", sim: "P", nombre: "disipación por canal del puente", unidad: W }
+    E: { expr: "V_bat*C_bat*uso", sim: "E", nombre: "energía aprovechable (Wh)", unidad: "" }
+    t_aut: { expr: "E/(P_mot + P_el)", sim: "t", nombre: "autonomía rodando (horas)", unidad: "" }
+enunciado: "Un robot diferencial de {{m}}, con ruedas de radio {{r}}, debe llegar a {{v}} y subir una rampa de {{th}} acelerando a {{a}}. Coeficiente de rodadura, {{Crr}}. Motorreductores de 1:{{N}} con k = {{k}} y una reductora de rendimiento {{eta}}, un puente TB6612FNG y una batería de tres celdas de ion de litio de {{V_bat}} nominales y {{C_bat}}. El libro no da rúbrica para este problema: cada apartado vale lo mismo."
+partes:
+  - id: examen-a
+    enunciado: "¿Qué fuerza hace falta en el peor caso, la rampa?"
+    libro: ["cap57#163", "cap57#167"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: F, unidad: N, tol: 0.02 }
+    rubrica:
+      - { id: tres, criterio: "En la rampa: m·g·sen 10° = 3,41 N, la rodadura 0,39 N y acelerar a 0,5 m/s², 1,0 N", puntos: 1 }
+      - { id: numero, criterio: "4,79 N en total (dentro del 2 %): en llano, 2,39 N; el peor caso es la rampa", puntos: 1, auto: true }
+    solucion: "m·g·sen 10° = 3,41 N, la rodadura 0,39 N y acelerar a 0,5 m/s², 1,0 N: 4,79 N en total. En llano, con 1 m/s², 2,39 N: el peor caso es la rampa."
+  - id: examen-b
+    enunciado: "¿Qué par da cada rueda, y a qué velocidad gira?"
+    libro: ["cap57#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: tau_r, unidad: "N·m", tol: 0.03 }
+    rubrica:
+      - { id: numero, criterio: "Las dos ruedas se reparten la fuerza: 4,79 × 0,0325/2 = 0,078 N·m (dentro del 3 %)", puntos: 1, auto: true }
+      - { id: velocidad, criterio: "Para 0,5 m/s, ω = 0,5/0,0325 = 15,4 rad/s, 147 rpm", puntos: 1 }
+    solucion: "4,79 × 0,0325/2 = 0,078 N·m por rueda. Para 0,5 m/s, ω = 0,5/0,0325 = 15,4 rad/s, 147 rpm."
+  - id: examen-c
+    enunciado: "¿Qué corriente pide cada motor?"
+    libro: ["cap57#169"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_m, unidad: A, tol: 0.03 }
+    rubrica:
+      - { id: reductora, criterio: "En el motor: 0,078/(30 × 0,7) = 3,71 mN·m", puntos: 1 }
+      - { id: numero, criterio: "La corriente, 3,71/11,58 = 0,32 A (dentro del 3 %)", puntos: 1, auto: true }
+    solucion: "En el motor son 0,078/(30 × 0,7) = 3,71 mN·m, y la corriente, 3,71/11,58 = 0,32 A."
+  - id: examen-d
+    enunciado: "¿Sirve el puente? ¿Cuánto disipa por canal, y qué hay que vigilar?"
+    libro: ["cap57#170"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_pte, unidad: W, tol: 0.05 }
+    rubrica:
+      - { id: margen, criterio: "0,32 A, muy por debajo de los 1,2 A del TB6612FNG, que disipa 0,5 × 0,32² = 51 mW por canal; el bloqueo, 2 A, lo vigila el firmware", puntos: 1 }
+      - { id: tension, criterio: "Los 12,6 V de la batería llena caben con poco margen: un TVS en la entrada", puntos: 1 }
+    solucion: "0,32 A está muy por debajo de los 1,2 A del TB6612FNG, que disipa 0,5 × 0,32² = 51 mW por canal. Los 12,6 V de la batería llena caben con poco margen: un TVS en la entrada. El bloqueo, 2 A, supera su corriente continua: el firmware corta si el motor se para."
+  - id: examen-e
+    enunciado: "¿Cuánto dura la batería rodando en llano a 0,3 m/s, y qué hunde esa cifra en la práctica?"
+    libro: ["cap57#172"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_aut, unidad: "", tol: 0.03 }
+    rubrica:
+      - { id: numero, criterio: "1,74 W en total; 27,8 Wh, de los que se usa el 80 %: unas 12,8 horas (dentro del 3 %)", puntos: 1, auto: true }
+      - { id: electronica, criterio: "Se hunde con aceleraciones, giros, rampas y carga; y la electrónica, que no para nunca, suele pesar más que los motores", puntos: 1 }
+    solucion: "Unos 0,24 W eléctricos de los motores y 1,5 W de la electrónica: 1,74 W. La batería da 11,1 × 2,5 = 27,8 Wh; con el 80 %, 22,2 Wh: unas 12,8 horas. La cifra se hunde con las aceleraciones, los giros, las rampas y cualquier carga añadida, y en la práctica la electrónica, que no para nunca, suele pesar más que los motores."

@@ -108,6 +108,8 @@ export function ubicar(r: RutaLeida): Ubicacion {
     case 'marcadores':
       return u('libro', 'marcadores');
     case 'cursos':
+    // 4.0: the master classes, one per course (lib/clases40/ruta.ts), are part of the courses
+    case 'clases':
       return u('aprender', 'cursos');
     case 'ejercicios':
       return u('aprender', 'ejercicios');

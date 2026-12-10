@@ -42,7 +42,7 @@ export interface Copia {
 export interface AlmacenConocido {
   clave: string;
   nombre: string;
-  valido?: (v: unknown) => boolean;
+  valido?: (v: unknown, id?: string) => boolean;
   unir?: (a: unknown, b: unknown) => unknown;
   maximo?: number;
 }
@@ -135,7 +135,7 @@ export function leerCopia(texto: string, almacenes: AlmacenConocido[]): CopiaLei
         if (!esLapida(limpia)) {
           let bueno = true;
           try {
-            bueno = !a.valido || a.valido(limpia.v);
+            bueno = !a.valido || a.valido(limpia.v, id);
           } catch {
             bueno = false;
           }

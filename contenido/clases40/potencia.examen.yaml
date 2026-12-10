@@ -1,0 +1,82 @@
+# Simulacro de examen del curso «Potencia y energía» (4.0): el problema N.5 del libro 4.6, «Una fuente de 5 V de red,
+# sobre el papel», con la rúbrica de la tabla N.9 (10 puntos). Es un ejercicio de cálculo: la red no se lleva al banco.
+# Los apartados (b) y (c) del libro van juntos en uno, porque la rúbrica los puntúa juntos («Condensador»).
+curso: potencia
+estado: final
+titulo: "Simulacro: una fuente de 5 V de red, sobre el papel"
+minutos: 45
+libro:
+  "apN#197": "Una fuente de 5 V de red, sobre el papel"
+  "apN#199": "Una fuente con transformador de 9 V eficaces"
+  "apN#200": "(c) el rizado con el comercial de 4 700 µF"
+  "apN#202": "(a) Vp = 9 × √2 = 12,73 V"
+  "apN#203": "Rúbrica del problema N.5"
+modelo:
+  valores:
+    V_ef: { sim: "V_{ef}", unidad: V, valor: 9, libro: ["apN#199"] }
+    V_D: { sim: "V_{D}", unidad: V, valor: 0.8, libro: ["apN#199"] }
+    V_reg: { sim: "V_{o}", nombre: "salida del 7805", unidad: V, valor: 5, libro: ["apN#197"] }
+    V_dif: { sim: "V_{dif}", nombre: "diferencia mínima del 7805", unidad: V, valor: 2, libro: ["apN#199"] }
+    I: { sim: "I", unidad: A, valor: 0.5, libro: ["apN#199"] }
+    dV_obj: { sim: "ΔV", unidad: V, valor: 1, libro: ["apN#200"] }
+    C_c: { sim: "C", nombre: "el comercial", unidad: F, valor: 0.0047, libro: ["apN#200"] }
+    k_red: { sim: "k", nombre: "red un 10 % baja", unidad: "", valor: 0.9, libro: ["apN#202"] }
+    f_r: { sim: "f_{rizado}", unidad: Hz, valor: 100, libro: ["apN#202"] }
+    f: { sim: "f", nombre: "red", unidad: Hz, valor: 50, libro: ["apN#202"] }
+  calculos:
+    V_p: { expr: "V_ef*sqrt(2) - 2*V_D", sim: "V_{p}", unidad: V, cifras: 4 }
+    C_n: { expr: "I/(f_r*dV_obj)", sim: "C", unidad: F }
+    dV_c: { expr: "I/(f_r*C_c)", sim: "ΔV", unidad: V }
+    V_pb: { expr: "k_red*V_ef*sqrt(2) - 2*V_D", sim: "V_{p}", nombre: "pico con la red baja", unidad: V }
+    valle: { expr: "V_pb - dV_c", sim: "V_{valle}", unidad: V }
+    theta: { expr: "acos(1 - dV_c/V_p)*180/pi", sim: "θ", unidad: "°" }
+    t_c: { expr: "theta/360/f", sim: "t_{c}", unidad: s }
+    I_pulso: { expr: "I/f_r/t_c", sim: "I_{pulso}", unidad: A }
+    P: { expr: "(V_p - dV_c/2 - V_reg)*I", sim: "P", unidad: W }
+enunciado: "Una fuente con transformador de 9 V eficaces, puente rectificador (0,8 V por diodo a la corriente de trabajo), condensador y un regulador de 5 V que necesita 2 V de diferencia, para 0,5 A."
+partes:
+  - id: examen-a
+    enunciado: "El regulador es un 7805. Calcule el pico en el condensador."
+    libro: ["apN#199", "apN#202", "apN#203"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: V_p, unidad: V, tol: 0.01 }
+    rubrica:
+      - { id: pico, criterio: "Eficaz por √2 y las dos caídas del puente, no una", puntos: 1 }
+    solucion: "V_{p} = 9 × √2 = 12,73 V; en el condensador, 12,73 − 1,6 = 11,13 V."
+  - id: examen-b
+    enunciado: "El condensador para 1 V de rizado, y el rizado con el comercial de 4 700 µF. Dé el condensador."
+    libro: ["apN#200", "apN#202", "apN#203"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: C_n, unidad: F, tol: 0.02 }
+    rubrica:
+      - { id: frecuencia, criterio: "La frecuencia del rizado es 100 Hz en onda completa", puntos: 1 }
+      - { id: despeja, criterio: "Despeja C", puntos: 1 }
+    solucion: "C = I/(f_{rizado}·ΔV) = 0,5/(100 × 1) = 5 000 µF. Con el comercial: 0,5/(100 × 4 700 µF) = 1,06 V."
+  - id: examen-c
+    enunciado: "Si cumple con la red un 10 % baja: dé el valle del rizado."
+    libro: ["apN#200", "apN#202", "apN#203"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: valle, unidad: V, tol: 0.01 }
+    rubrica:
+      - { id: valle, criterio: "Calcula el valle con la red baja", puntos: 1 }
+      - { id: compara, criterio: "Lo compara con la salida más la diferencia mínima", puntos: 1 }
+    solucion: "Pico: 0,9 × 12,73 − 1,6 = 9,86 V; valle: 9,86 − 1,06 = 8,79 V ≥ 5 + 2 = 7 V: cumple."
+  - id: examen-d
+    enunciado: "El ángulo y el tiempo de conducción, y la corriente media de cada pulso. Dé el tiempo."
+    libro: ["apN#202", "apN#203"]
+    puntos: 3
+    respuesta: { tipo: numero, calculo: t_c, unidad: s, tol: 0.03 }
+    rubrica:
+      - { id: angulo, criterio: "Ángulo de cos θ", puntos: 1 }
+      - { id: tiempo, criterio: "Tiempo", puntos: 1 }
+      - { id: pulso, criterio: "Corriente de pulso como carga entre tiempo", puntos: 1 }
+    solucion: "cos θ = 1 − 1,06/11,13 → θ = 25,3°, que a 50 Hz son 25,3/360 × 20 ms = 1,40 ms; cada pulso repone 0,5 A × 10 ms = 5 mC: 3,6 A de media en el pulso."
+  - id: examen-e
+    enunciado: "La potencia del regulador."
+    libro: ["apN#202", "apN#203"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P, unidad: W, tol: 0.03 }
+    rubrica:
+      - { id: media, criterio: "Usa la tensión media de entrada", puntos: 1 }
+      - { id: disipador, criterio: "Concluye sobre el disipador", puntos: 1 }
+    solucion: "Con la entrada media 11,13 − 0,53 = 10,6 V: (10,6 − 5) × 0,5 = 2,8 W; necesita disipador."

@@ -13,6 +13,7 @@
   import Pestanas from './componentes/Pestanas.svelte';
   import { indiceOculto, recordarRuta } from './lib/navegacion.svelte';
   import { usaBanco } from './lib/navegacion30';
+  import { esAula } from './lib/clases40/ruta';
   import Barra from './componentes/Barra.svelte';
   import Lector from './componentes/Lector.svelte';
   import Glosario from './componentes/Glosario.svelte';
@@ -34,6 +35,8 @@
   import CapaRecorridos from './componentes/recorridos/CapaRecorridos.svelte';
 
   let oscuroSistema = $state(false);
+  // 4.0: the audience's screen of a projected class (#/clases/<curso>/proyeccion/aula) has no rail, bar nor header
+  const aula = $derived(esAula(ruta.vista, ruta.ancla));
 
   // Effective theme.
   const tema: TemaEfectivo = $derived(
@@ -202,8 +205,8 @@
 
 <!-- 1.0 accessibility: the first stop of Tab on every page (WCAG 2.4.1), visible only while it has the focus -->
 <a class="saltar-contenido" href="#contenido" data-saltar-contenido onclick={saltar}>Saltar al contenido</a>
-<div class="app" class:movil={app.movil} class:compacta={app.compacta} data-ventana={app.ventana} data-vista={ruta.vista}>
-  {#if app.cargado && ruta.vista !== 'leccion'}
+<div class="app" class:movil={app.movil} class:compacta={app.compacta} class:aula data-ventana={app.ventana} data-vista={ruta.vista}>
+  {#if app.cargado && ruta.vista !== 'leccion' && !aula}
     {#if app.compacta}
       <Pestanas inerte={app.lateral} />
     {:else}
@@ -214,7 +217,7 @@
   <!-- 2.1: while the phone's index drawer is open (a scrim over the page), the page behind it is inert: a screen reader
        or the keyboard does not wander under the drawer -->
   <div class="principal" inert={app.cajon && app.lateral}>
-    {#if ruta.vista !== 'leccion'}<Barra />{/if}
+    {#if ruta.vista !== 'leccion' && !aula}<Barra />{/if}
     {#if app.cargado && usaBanco(ruta)}
       <!-- 3.0 (point 6): the bench strip under the header on the pages that use the instruments (its own chunk) -->
       {#await import('./componentes/banco30/FranjaBanco.svelte') then F}<F.default />{/await}
@@ -345,6 +348,16 @@
           <m.default />
         {:catch e}
           <ErrorCarga grande titulo="No se pudieron abrir los cursos" error={e} />
+        {/await}
+      {:else if ruta.vista === 'clases'}
+        <!-- 4.0: the master classes (componentes/clases40/): the list, a class map, a block, the course's diagnostic
+             test, exam simulation, project, misconceptions and the projection (presenter and audience). -->
+        {#await import('./componentes/clases40/PaginaClases.svelte')}
+          <div class="cargando" aria-live="polite"><span class="punto"></span> Abriendo la clase…</div>
+        {:then m}
+          <m.default />
+        {:catch e}
+          <ErrorCarga grande titulo="No se pudo abrir la clase" error={e} />
         {/await}
       {:else if ruta.vista === 'progreso' && ruta.ancla === 'dominio'}
         <!-- 0.11 group B: mastery per concept, weakest first, with «Practicar esto». -->
@@ -531,7 +544,8 @@
     padding-left: env(safe-area-inset-left);
   }
   /* a lesson is full screen (no rail): its own sides */
-  .app[data-vista='leccion'] .principal {
+  .app[data-vista='leccion'] .principal,
+  .app.aula .principal {
     margin-left: 0;
     padding-left: env(safe-area-inset-left);
   }

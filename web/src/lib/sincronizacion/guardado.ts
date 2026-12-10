@@ -1060,11 +1060,11 @@ export function sincronizableGuardado<T>(
     /** Loads the module (its memory) if needed. */
     cargar?: () => Promise<unknown>;
     tiempo?: (v: T) => number | undefined;
-    valido?: (v: unknown) => boolean;
+    valido?: (v: unknown, id?: string) => boolean;
     maximo?: number;
     porDefecto?: (id: string) => unknown;
     /** The store's merge of two versions of an item in the file (registro.svelte.ts `Sincronizable.unir`). */
-    unir?: (a: unknown, b: unknown) => unknown;
+    unir?: (a: unknown, b: unknown, id?: string) => unknown;
   },
 ) {
   // (1.1, enlaces11: a module's Guardado must mark its writes under the store's key — without marks a change of the

@@ -477,7 +477,19 @@ export class EjecutorReceta {
     if (traza) {
       if (f.modo !== 'osciloscopio') return { hora: 0, v: { valor: null, cuenta: 0, aviso: `Ponga el FNIRSI en el osciloscopio: «${p.magnitud}» se toma de su traza.` } };
       const canal = p.canal ?? 1;
-      return { hora: f.horaTraza, v: valorFnirsiTraza(f.trazas[canal - 1] ?? null, p.magnitud, canal) };
+      // (4.0, app40f: «Vfund» fits the generator's frequency, the divider's real one when the link gave it)
+      const f0 = this.generador ? (this.generador.real ?? this.generador.pedida) : null;
+      const t = f.trazas[canal - 1] ?? null;
+      // (4.0, app40g, I4: a step that asks for a coupling refuses a trace taken with the other one — a ripple read
+      // in DC would be its supply's level plus the ripple; the record's own settings say which it was)
+      if (t && p.acoplamiento) {
+        const tiene = t.ajustes.canales[t.canal]?.acoplamiento ?? null;
+        if (tiene !== (p.acoplamiento === 'AC' ? 'CA' : 'CC')) {
+          const ahora = tiene ? ` (ahora está en ${tiene === 'CA' ? 'AC' : 'DC'})` : ' (la traza no dice en cuál está)';
+          return { hora: f.horaTraza, v: { valor: null, cuenta: 0, aviso: `Ponga CH${canal} en acoplamiento ${p.acoplamiento}${ahora}: la aplicación no puede cambiarlo por USB.` } };
+        }
+      }
+      return { hora: f.horaTraza, v: valorFnirsiTraza(t, p.magnitud, canal, f0) };
     }
     if (f.modo !== 'multimetro') return { hora: 0, v: { valor: null, cuenta: 0, aviso: `Ponga el FNIRSI en el multímetro: «${p.magnitud}» se toma de él. Ahora está ${textoModo(f.modoNumero)}.` } };
     return { hora: f.horaLectura, v: valorFnirsiMultimetro(f.lectura, p.magnitud) };

@@ -1,0 +1,82 @@
+# Exam simulation of the course «Diseño de placas» (4.0): problem 14.A of the book, «Hasta qué frecuencia sirve el
+# desacoplo» (cap15#283–297), with exercise N.17 of appendix N (apN#419) for the track's resistance. The book gives no
+# rubric for it (app40f, point 6): every criterion is a step of the book's solution (cited by its part) and the five
+# parts weigh the same, 2 points each out of 10.
+curso: placas
+estado: final
+titulo: "Simulacro: hasta qué frecuencia sirve el desacoplo"
+minutos: 35
+libro:
+  "cap15#283": "Hasta qué frecuencia sirve el desacoplo"
+  "cap15#285": "Cada contacto de la protoboard aporta unos 5 nH, y hay medio centímetro de patilla e hilo, a unos 10 nH/cm."
+  "cap15#288": "suman del orden de 15 nH"
+  "cap15#289": "9,425 Ω"
+  "cap15#290": "Y el punto de cruce, la resonancia serie, cae en"
+  "cap15#291": "4,11 MHz"
+  "cap15#292": "A 100 MHz presenta 9,4 Ω"
+  "cap15#293": "en protoboard, el desacoplo solo funciona hasta unos pocos megahercios"
+  "apN#419": "¿Cuántos cuadros y qué resistencia tiene una pista de 0,25 mm y 80 mm en cobre de 35 µm? ¿Qué cae con 300 mA?"
+  "apN#318": "200 cuadros de 0,491 mΩ"
+modelo:
+  valores:
+    C: { sim: "C", nombre: "condensador de desacoplo", unidad: F, valor: 1.0e-7, libro: ["cap15#285"] }
+    L_c: { sim: "L_{contacto}", nombre: "un contacto de la protoboard", unidad: H, valor: 5.0e-9, libro: ["cap15#285"] }
+    L_h: { sim: "L_{hilo}", nombre: "medio centímetro de patilla e hilo", unidad: H, valor: 5.0e-9, libro: ["cap15#288"] }
+    f_ev: { sim: "f", nombre: "frecuencia a la que se mira", unidad: Hz, valor: 1.0e+8, libro: ["cap15#292"] }
+    R_sq: { sim: "R_{□}", nombre: "resistencia por cuadro (35 µm)", unidad: Ω, valor: 0.000491, libro: ["apN#318"] }
+    w: { sim: "w", nombre: "anchura de la pista", unidad: m, valor: 0.00025, libro: ["apN#419"] }
+    largo: { sim: "longitud", nombre: "longitud de la pista", unidad: m, valor: 0.08, libro: ["apN#419"] }
+    I: { sim: "I", nombre: "corriente", unidad: A, valor: 0.3, libro: ["apN#419"] }
+  calculos:
+    L: { expr: "2*L_c + L_h", sim: "L", nombre: "inductancia del camino", unidad: H }
+    f_res: { expr: "1/(2*pi*sqrt(L*C))", sim: "f", nombre: "resonancia serie", unidad: Hz }
+    X_L: { expr: "2*pi*f_ev*L", sim: "X_{L}", nombre: "reactancia de la inductancia a 100 MHz", unidad: Ω }
+    cuadros: { expr: "largo/w", sim: "cuadros", nombre: "cuadros de la pista", unidad: "" }
+    R: { expr: "R_sq*cuadros", sim: "R", nombre: "resistencia de la pista", unidad: Ω }
+    V_R: { expr: "R*I", sim: "V", nombre: "caída con 300 mA", unidad: V }
+enunciado: "Se monta en protoboard un circuito digital con un condensador de desacoplo de {{C}} junto al integrado, conectado con los hilos habituales. Cada contacto de la protoboard aporta unos {{L_c}}, y hay medio centímetro de patilla e hilo. Después, una pista de placa para comparar. El libro no da rúbrica para este problema: cada apartado vale lo mismo."
+partes:
+  - id: examen-a
+    enunciado: "¿Cuánta inductancia tiene el camino del condensador?"
+    libro: ["cap15#283", "cap15#285", "cap15#288"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: L, unidad: H, tol: 0.05 }
+    rubrica:
+      - { id: suma, criterio: "Dos contactos de unos 5 nH y medio centímetro a unos 10 nH/cm, otros 5 nH, en serie", puntos: 1 }
+      - { id: numero, criterio: "Del orden de 15 nH (dentro del 5 %)", puntos: 1, auto: true }
+    solucion: "Dos contactos de unos 5 nH y medio centímetro a unos 10 nH/cm, otros 5 nH: del orden de 15 nH."
+  - id: examen-b
+    enunciado: "¿Hasta qué frecuencia desacopla?"
+    libro: ["cap15#290", "cap15#291", "cap15#292"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_res, unidad: Hz, tol: 0.03 }
+    rubrica:
+      - { id: resonancia, criterio: "El punto de cruce de las dos reactancias es la resonancia serie: f = 1/(2π√(L·C))", puntos: 1 }
+      - { id: numero, criterio: "4,11 MHz (dentro del 3 %): por encima, el condensador se comporta como una inductancia", puntos: 1, auto: true }
+    solucion: "f = 1/(2π√(L·C)) = 4,11 MHz: por encima, el condensador se comporta como una inductancia."
+  - id: examen-c
+    enunciado: "¿Qué impedancia presenta a 100 MHz?"
+    libro: ["cap15#289", "cap15#292"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: X_L, unidad: Ω, tol: 0.03 }
+    rubrica:
+      - { id: inductancia, criterio: "A 100 MHz domina la inductancia: el condensador da 0,016 Ω", puntos: 1 }
+      - { id: numero, criterio: "9,4 Ω (dentro del 3 %), cuando el objetivo es estar por debajo de decenas de miliohmios", puntos: 1, auto: true }
+    solucion: "A 100 MHz la inductancia da 9,4 Ω y el condensador, 0,016 Ω: domina la inductancia, cuando el objetivo de una red de alimentación es estar por debajo de decenas de miliohmios."
+  - id: examen-d
+    enunciado: "Valore: ¿sirve poner un condensador mejor?"
+    libro: ["cap15#293"]
+    puntos: 2
+    rubrica:
+      - { id: hilos, criterio: "En protoboard el desacoplo solo funciona hasta unos pocos megahercios: lo estropean los hilos, no el condensador", puntos: 1 }
+      - { id: acortar, criterio: "Un condensador mejor no ayuda; acortar el camino, sí, pero en protoboard hay un mínimo", puntos: 1 }
+    solucion: "En protoboard el desacoplo solo funciona hasta unos pocos megahercios, no porque el condensador sea malo sino porque los hilos lo estropean. Un condensador mejor no ayuda; acortar el camino, sí, hasta un mínimo."
+  - id: examen-e
+    enunciado: "En placa, una pista de 0,25 mm y 80 mm en cobre de 35 µm lleva 300 mA. ¿Qué cae en ella?"
+    libro: ["apN#419", "apN#318"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_R, unidad: V, tol: 0.03 }
+    rubrica:
+      - { id: cuadros, criterio: "320 cuadros; 0,491 × 320 = 157 mΩ", puntos: 1 }
+      - { id: numero, criterio: "Con 300 mA, 47 mV (dentro del 3 %)", puntos: 1, auto: true }
+    solucion: "320 cuadros; 0,491 × 320 = 157 mΩ; con 300 mA, 47 mV."

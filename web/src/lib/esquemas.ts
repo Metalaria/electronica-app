@@ -81,6 +81,17 @@ export const ESQUEMAS: Readonly<Record<string, number>> = {
   // not under any key: lib/cuaderno/fotos.ts). 3.0: schema 2, every entry with its paired measurements (`medidas`,
   // what the bench profile learns from: lib/perfil30/aprendizaje.ts) — `cuadernoConMedidas` below
   'cuaderno-banco': 2,
+  // 4.0 (app40a): the master classes (lib/clases40/almacenes.svelte.ts) — the progress of each class and card, the
+  // misconceptions shown, the exam simulations, the course projects and the diagnostic tests, synchronised as stores
+  // of the same names; new keys, so no migration (FORMATO_DATOS stays: an older app keeps them in the file untouched)
+  clases: 1,
+  'clases-errores': 1,
+  'clases-examenes': 1,
+  'clases-proyectos': 1,
+  'clases-diagnosticos': 1,
+  // 4.0 (app40b): the learner's component inventory (lib/clases40/widgets/inventario.svelte.ts), synchronised as store
+  // `clases-inventario`; a new key, so no migration
+  'clases-inventario': 1,
   'editor-circuitos': 2,
   'protoboard-circuitos': 2,
   'protoboard-recorrido': 1,
