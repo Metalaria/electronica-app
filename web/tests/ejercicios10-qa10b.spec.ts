@@ -137,7 +137,8 @@ test('qa10b·a4 «Solo lo que la aplicación corrige sola» deja fuera todo ejer
   // exercises (ejnuevos11-unidad) and the 55 checkable ones of the book expansions (ampliaciones11-unidad): 348 + 85.
   // 1.2: book 4.0/4.1 took them all in (none «nuevo»): 475 of the book's
   // (2.3, book 4.2: + 7 of appendix L, ej-L.1 to ej-L.7; ej-L.8 keeps a self-assessed part)
-  expect(auto.filter((e) => !e.nuevo)).toHaveLength(482);
+  // (4.0: the 33 of appendix N (edición 4.6), all checked entirely by the app, none with a self-assessed part)
+  expect(auto.filter((e) => !e.nuevo)).toHaveLength(515);
   expect(auto.filter((e) => e.nuevo)).toHaveLength(0);
   // and each of them is graded without a self-assessment: answering nothing leaves no part pending
   // (review 11a: a text alone on one that 1.0 self-assessed is a 1.0 answer, graded as 1.0 did — one self-assessed open

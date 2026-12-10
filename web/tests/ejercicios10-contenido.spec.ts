@@ -117,7 +117,8 @@ test('cada ejercicio y problema del libro tiene enunciado, comprobación o autoe
   const items = (Object.entries(ej.items) as [string, any][]).filter(([, it]) => !it.nuevo && !it.ampliacion);
   // 486 in 1.0; 1.2 (book 4.1): 637, with the 1.1 expansions, the 30 new exercises of 4.0 and the 4.1 additions;
   // 2.3 (book 4.2): 645, with the eight of appendix L
-  expect(items.length).toBe(645);
+  // 4.0: the 33 of appendix N (edición 4.6): 678
+  expect(items.length).toBe(678);
   expect(ej.version).toBe(2);
   // every exercise block item and every problem of the parts is in ejercicios.json (none forgotten)
   const delLibro = new Set<string>();
@@ -154,7 +155,7 @@ test('cada ejercicio y problema del libro tiene enunciado, comprobación o autoe
     }
   }
   expect(sinAlgo).toEqual([]);
-  expect(auto + autoev).toBe(645);
+  expect(auto + autoev).toBe(678); // 4.0: the 33 of appendix N (edición 4.6)
   expect(auto).toBeGreaterThanOrEqual(300);
 });
 

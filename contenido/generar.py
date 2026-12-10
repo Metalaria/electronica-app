@@ -52,8 +52,14 @@ import ampliaciones                  # noqa: E402
 import banco_referencia              # noqa: E402
 import figuras_medidas               # noqa: E402
 import practicas22                   # noqa: E402
+import clases40                      # noqa: E402  (4.0: the master classes)
 
-ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
+# The volumes come from the book's tomos.json, in its order (4.0: edition 4.6 adds volume IX with appendix N; the
+# preliminaries open the first volume and the novedades and credits close the last one, as in the book's construir.py)
+try:
+    ROMAN = list(json.load(open(os.path.join(V3, 'tomos.json'), encoding='utf-8')).keys())
+except OSError:  # no book sources (EPA_FUENTES unset or missing): nothing is generated, the module must still import
+    ROMAN = []
 
 
 def load_json(path):
@@ -67,7 +73,7 @@ def write_json(path, obj):
 
 
 def reading_order():
-    """[(file, volume)] in reading order: preliminaries first, novedades and credits closing volume VIII."""
+    """[(file, volume)] in reading order: preliminaries first, novedades and credits closing the last volume."""
     tomos = load_json(os.path.join(V3, 'tomos.json'))
     order = []
     for r in ROMAN:
@@ -298,6 +304,7 @@ def main():
     ok = figuras_medidas.main() == 0 and ok  # 3.0: the book's measured figures and their recipes: figuras-medidas.json
     ok = practicas22.main() == 0 and ok  # 2.5: chapter 22's practices from the book: practicas/libro22.ts (needs partes/)
     ok = practica() and ok            # 0.10 «Aprender haciendo»: libro/practica/ (needs all of the above)
+    ok = clases40.main([]) == 0 and ok  # 4.0: the master classes, libro/clases40/ (needs partes/, lecciones11/)
     ok = miniaturas() and ok           # 0.10 list thumbnails: web/public/miniaturas/ (needs spice.json, ejercicios.json)
     ok = proporciones() and ok         # 0.12: size of each netlist's drawing (needs spice.json and the figures' data)
     if check_figs:
