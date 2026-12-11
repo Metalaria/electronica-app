@@ -241,6 +241,12 @@ test('la respuesta, los resultados en palabras y lo que confirma cada tecla', ()
   expect(respuestaTecla(Uint8Array.from(r, (x, k) => (k === 0 ? 0x85 : x)), 5)).toBeNull();
   expect(respuestaTecla(Uint8Array.from(r, (x, k) => (k === 2 ? 2 : x)), 5)).toBe('rechazada');
   expect(respuestaTecla(Uint8Array.from(r, (x, k) => (k === 3 ? 0 : x)), 5)).toBe('rechazada');
+  expect(respuestaTecla(Uint8Array.from(r, (x, k) => (k === 3 ? 15 : x)), 5)).toBe('rechazada');
+  // 4.0.1: a longer response (20 bytes with the AUTO gate, 46 with the image of 11-dic-2026) is the same answer
+  for (const largo of [20, 46]) {
+    const larga = Uint8Array.from(r, (x, k) => (k === 3 ? largo : k >= 24 && k < 8 + largo ? 7 : x));
+    expect(respuestaTecla(larga, 5)).toEqual(respuestaTecla(r, 5));
+  }
   // every result in plain words, each its own
   const textos = Array.from({ length: 9 }, (_, k) => textoResultado(k));
   expect(new Set(textos).size).toBe(9);

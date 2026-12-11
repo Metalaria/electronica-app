@@ -2985,6 +2985,21 @@ y `EPA_FUENTES`. Lo que trae la 4.4 y cómo llega a la aplicación:
   diciembre) y los textos del apéndice M, las novedades, los créditos y los preliminares.
 - `docs/a/index.html` (la página de los códigos cortos) dice la edición 4.4.0; los códigos no cambian (2605).
 
+### La imagen del FNIRSI del 11-dic-2026 (4.0.1)
+
+Nota del dueño del 11-dic-2026 sobre la imagen que lleva desde ese día su ejemplar (sha256 `8d89bf633696773b3cd8f8748cea6ab10627ef28d40ff5f82bba687d65f36b73`, la del parche 9
+más `--key-watch` y `--generator-off-at-start`; un ejemplar). El protocolo sigue siendo el 1 y el parche el 9, y las
+respuestas solo crecen por el final, pero la respuesta a `KEY` sí creció: eran 16 bytes, 20 con la puerta de AUTO y
+46 con esta imagen (tras los 20, si hay un bloqueo del teclado en pie, las teclas descartadas y veinticuatro
+contadores de teclas). Hasta la 4.0.0 la aplicación tomaba cualquier respuesta que no fuera de 16 bytes por un
+rechazo, así que con esta imagen fallaba toda orden de tecla («El FNIRSI ha rechazado la orden de tecla: su firmware
+con el enlace no es el que esta versión espera»). Desde la 4.0.1 acepta 16 bytes o más y lee solo los 16 primeros. Lo
+añadido no se usa todavía.
+
+La misma imagen arranca el generador con la salida apagada. La aplicación ya lo veía en el último byte de la
+respuesta a la frecuencia y pedía arrancarla a mano con la tecla azul mantenida en el generador; eso no cambia. Los
+filtros de lo que la aplicación escribe en el FNIRSI tampoco cambian.
+
 ### Órdenes de tecla del FNIRSI (3.1)
 
 Decisión del dueño del 4-dic-2026, con el parche 9 de `Metalaria/fnirsi-2c53t-link` hecho con `--key-orders` y
