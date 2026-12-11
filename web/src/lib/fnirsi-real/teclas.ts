@@ -261,11 +261,16 @@ export interface RespuestaTecla {
   exploraciones: number;
 }
 
-/** What `informe` is to the KEY request `secuencia`: its contents, 'rechazada' (a status other than 0, or not 16 bytes), or null (another report). */
+/**
+ * What `informe` is to the KEY request `secuencia`: its contents, 'rechazada' (a status other than 0, or fewer than 16
+ * bytes), or null (another report). 4.0.1: the link's responses only grow at the end, and the KEY response did grow
+ * (20 bytes with the AUTO gate, 46 with the image of 11-dic-2026: lock state and key counters after the 16); only the
+ * first 16 are read, so a longer response is the same answer and not a refusal.
+ */
 export function respuestaTecla(informe: ArrayLike<number>, secuencia: number): RespuestaTecla | 'rechazada' | null {
   const a = respuestaA(informe, ORDEN_TECLA, secuencia);
   if (!a) return null;
-  if (a.estado !== 0 || informe[3] !== 16) return 'rechazada';
+  if (a.estado !== 0 || (informe[3] ?? 0) < 16) return 'rechazada';
   const b = (k: number) => informe[k] ?? 0;
   return {
     numero: b(8),

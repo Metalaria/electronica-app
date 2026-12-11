@@ -52,7 +52,8 @@
 // NOTA_PARCHE9.md is the only source): order 0x06 «KEY» stores ONE key order that FNIRSI's own key scan (every 10 ms)
 // sends when no physical key was pressed for 300 ms; the factory handler of that key does the rest. Request: [1]
 // sequence, [2] key code (0 = ask how the last order went), [3] 0, [4…7] 0x3159454B little-endian («KEY1»; any other
-// value: status 2 and nothing stored). Response 0x86, status 0, 16 bytes from [8] (teclas.ts respuestaTecla). A link
+// value: status 2 and nothing stored). Response 0x86, status 0, 16 bytes from [8], or more (4.0.1: later images append
+// to it; teclas.ts respuestaTecla reads the first 16). A link
 // says it has it with bit 7 (0x80) of its capabilities byte; bits 5 (0x20) and 6 (0x40) say the image changes two
 // screens (the generator shows the frequency that plays; the V~ screen marks the frequency it does not have or the
 // one above 1 kHz) and change nothing of the protocol: they are only shown. What the app sends with it, and the
