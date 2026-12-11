@@ -31,5 +31,7 @@ export default defineConfig({
     target: ['es2021', 'chrome105', 'safari15'],
     chunkSizeWarningLimit: 900,
     sourcemap: false,
+    // 4.0: a second page, the audience's screen of a projected class (aula.html, src/aula.ts)
+    rollupOptions: { input: { main: 'index.html', aula: 'aula.html' } },
   },
 });

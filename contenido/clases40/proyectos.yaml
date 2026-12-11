@@ -1,0 +1,372 @@
+# Master class of the course «Proyectos completos» (4.0): designing by budget — energy, error and parts — with the
+# environmental station of chapter 50. Source: book 4.6, appendix N, section N.10 (apN#349–383), with the phases of
+# section 50.2. The book gives no prices and the class uses none (apN#350): cost is counted in charge and in parts. The
+# author has not measured this station; the bench step (the Brymen in series) is the learner's.
+curso: proyectos
+id: diseno-presupuesto
+estado: final
+titulo: "Diseñar por presupuesto: energía, error y piezas"
+minutos: 58
+
+libro:
+  "apN#349": "Proyectos Completos: Diseñar por Presupuesto"
+  "apN#350": "El libro no da precios, y la clase no usa ninguno"
+  "apN#352": "La estación mide cada cinco minutos y va con pilas de 3 000 mA·h"
+  "apN#353": "Transmitiendo en cada medida gasta unos 13 500 mA·h al año: no llega"
+  "apN#355": "La radio son 150 mA durante 3 s, casi medio culombio por envío"
+  "apN#357": "La autonomía a partir de las fases"
+  "apN#359": "Dónde se va la carga transmitiendo cada hora"
+  "apN#360": "El presupuesto de error de la temperatura"
+  "apN#361": "El coste en piezas"
+  "apN#363": "La autonomía con 3 000 mA·h y envío cada hora"
+  "apN#365": "Es el problema de examen"
+  "apN#367": "El presupuesto se comprueba midiendo la corriente de cada fase con el Brymen en serie"
+  "apN#369": "«Lo que más corriente pide es lo que más gasta»"
+  "apN#371": "la barra de carga por ciclo de cada fase"
+  "apN#374": "una especificación de dos años con un 20 % de margen (es decir, diseñada para 2,4 años)"
+  "apN#375": "(d) el intervalo de envío necesario si el suelo es de 50 µA"
+  "apN#377": "(a) 3 000/2,4 = 1 250 mA·h al año"
+  "apN#378": "Rúbrica del problema N.10"
+  "apN#419": "Por cada media hora: 6 × 13 000 + 450 000 = 528 000 µA·s"
+  "cap49#44": "Arquitectura del Sistema"
+  "cap47#451": "Category IV 1000 Volts AC"
+  "cap47#453": "con el FNIRSI no se mide nada conectado a la red"
+  "cap47#458": "los 5 V de un Arduino alimentado por USB"
+
+modelo:
+  valores:
+    I_rep: { sim: "I_{reposo}", nombre: "corriente en reposo", unidad: A, valor: 0.00001, libro: ["apN#357"] }
+    t_rep: { sim: "t_{reposo}", nombre: "tiempo de reposo por ciclo", unidad: s, valor: 300, libro: ["apN#357"] }
+    I_med: { sim: "I_{medida}", nombre: "corriente al medir", unidad: A, valor: 0.025, libro: ["apN#357"] }
+    t_med: { sim: "t_{medida}", nombre: "tiempo de medida", unidad: s, valor: 0.4, libro: ["apN#357"] }
+    I_tx: { sim: "I_{radio}", nombre: "corriente al transmitir", unidad: A, valor: 0.15, libro: ["apN#357"] }
+    t_tx: { sim: "t_{radio}", nombre: "tiempo de transmisión", unidad: s, valor: 3, libro: ["apN#357"] }
+    n_env: { sim: "n", nombre: "ciclos de medida por envío", unidad: "", valor: 12, libro: ["apN#357"] }
+    ciclos: { sim: "ciclos", nombre: "ciclos de cinco minutos en un año", unidad: "", valor: 105120, libro: ["apN#357"] }
+    C_bat: { sim: "Q_{pilas}", nombre: "capacidad de las pilas", unidad: "A·h", valor: 3, libro: ["apN#352"] }
+    I_reg: { sim: "I_{regulador}", nombre: "regulador en vacío", unidad: A, valor: 0.00005, libro: ["apN#357"] }
+    I_dk: { sim: "I_{DevKit}", nombre: "placa DevKit (el mayor de sus 5 a 10 mA)", unidad: A, valor: 0.01, libro: ["apN#357"] }
+    T_obj: { sim: "T", nombre: "autonomía de diseño, con el margen", unidad: "años", valor: 2.4, libro: ["apN#374"] }
+    horas: { sim: "horas", nombre: "horas de un año", unidad: "", valor: 8760, libro: ["apN#377"] }
+    I_60: { sim: "I", nombre: "suelo y reposo juntos", unidad: A, valor: 0.00006, libro: ["apN#377"] }
+  calculos:
+    Q_rep: { expr: "I_rep*t_rep", sim: "Q_{reposo}", nombre: "carga del reposo por ciclo", unidad: C }
+    Q_med: { expr: "I_med*t_med", sim: "Q_{medida}", nombre: "carga de una medida", unidad: C }
+    Q_tx: { expr: "I_tx*t_tx", sim: "Q_{radio}", nombre: "carga de un envío", unidad: C }
+    Q_ciclo: { expr: "Q_rep + Q_med + Q_tx", sim: "Q", nombre: "carga por ciclo transmitiendo en cada medida", unidad: C }
+    Q_ano_cada: { expr: "Q_ciclo*ciclos/3600", sim: "Q", nombre: "carga por año transmitiendo en cada medida", unidad: "A·h" }
+    envios_reposo: { expr: "Q_tx/Q_rep", sim: "veces", nombre: "ciclos de reposo que cuesta un envío", unidad: "" }
+    Q_hora: { expr: "n_env*(Q_rep + Q_med) + Q_tx", sim: "Q", nombre: "carga entre dos envíos", unidad: C }
+    t_env: { expr: "n_env*t_rep", sim: "t", nombre: "tiempo entre dos envíos", unidad: s }
+    I_media: { expr: "Q_hora/t_env", sim: "I", nombre: "corriente media", unidad: A }
+    Q_ano: { expr: "I_media*horas", sim: "Q", nombre: "carga por año", unidad: "A·h" }
+    autonomia: { expr: "C_bat/Q_ano", sim: "T", nombre: "autonomía, en años", unidad: "años" }
+    parte_tx: { expr: "100*Q_tx/Q_hora", sim: "%", nombre: "parte de la transmisión, en %", unidad: "" }
+    parte_med: { expr: "100*n_env*Q_med/Q_hora", sim: "%", nombre: "parte de las medidas, en %", unidad: "" }
+    parte_rep: { expr: "100*n_env*Q_rep/Q_hora", sim: "%", nombre: "parte del reposo, en %", unidad: "" }
+    autonomia_reg: { expr: "C_bat/(Q_ano + I_reg*horas)", sim: "T", nombre: "autonomía con el regulador de 50 µA", unidad: "años" }
+    autonomia_dk: { expr: "C_bat/(Q_ano + I_dk*horas)", sim: "T", nombre: "autonomía con la placa DevKit", unidad: "años" }
+    dias_dk: { expr: "365*autonomia_dk", sim: "días", nombre: "días con la placa DevKit", unidad: "" }
+    Q_max_ano: { expr: "C_bat/T_obj", sim: "Q", nombre: "carga máxima por año", unidad: "A·h" }
+    Q_lim_hora: { expr: "Q_max_ano/horas*3600", sim: "Q", nombre: "carga máxima por hora", unidad: C }
+    Q_sin_rep: { expr: "n_env*Q_med + Q_tx", sim: "Q", nombre: "una hora sin el reposo", unidad: C }
+    Q_disp: { expr: "Q_lim_hora - (I_60*3600 + n_env*Q_med)", sim: "Q", nombre: "lo que queda por hora para transmitir", unidad: C }
+    intervalo: { expr: "Q_tx/Q_disp", sim: "horas", nombre: "horas entre envíos con 50 µA de suelo", unidad: "" }
+
+montaje:
+  texto: "La estación del capítulo 50: reposo de {{I_rep}} durante {{t_rep}}, medida de {{I_med}} durante {{t_med}}, radio de {{I_tx}} durante {{t_tx}}; pilas de {{C_bat}}."
+  libro: ["apN#357", "apN#352"]
+material: "Papel y la app para los presupuestos; en el banco, el Brymen en serie para la corriente de cada fase."
+en_el_libro:
+  - { texto: "Sección 50.2 · la arquitectura de la estación", ref: "cap49#44" }
+  - { texto: "Apéndice N · la clase de proyectos", ref: "apN#349" }
+  - { texto: "Ejercicios del capítulo 50", ref: "cap49#ejercicios" }
+
+pregunta_inicial:
+  texto: "La estación mide cada cinco minutos y va con pilas de 3 000 mA·h. ¿Cuántos años cree que dura si transmite una vez por hora?"
+  libro: ["apN#352"]
+  respuesta: { tipo: numero, unidad: "años" }
+  comparar_en: escalera
+  comparar:
+    - { calculo: autonomia, rotulo: "Con los valores típicos de las fases" }
+    - { calculo: autonomia_reg, rotulo: "Con un regulador de 50 µA en vacío" }
+
+bloques:
+  - id: fases
+    titulo: "Las fases: corriente por tiempo"
+    minutos: 13
+    resumen: "la carga de cada fase, una estimación y la seguridad del banco"
+    libro: ["apN#350", "apN#355", "apN#357"]
+    comprobacion: concepto-corriente
+    tarjetas:
+      - id: tres-presupuestos
+        tipo: explicacion
+        titulo: "Tres presupuestos a la vez, y ningún precio"
+        texto: "La clase diseña la estación del capítulo 50 con tres presupuestos: de energía, de error y de coste. El libro no da precios, y la clase no usa ninguno: el coste se cuenta en energía, la carga de las pilas que gasta cada decisión, y en piezas. Si quiere añadir dinero, ponga sus propios precios."
+        libro: ["apN#350"]
+      - id: estimar-envio
+        tipo: estimar
+        titulo: "Antes de calcular"
+        texto: "La radio son {{I_tx}} durante {{t_tx}}; dormir son {{I_rep}} durante {{t_rep}}. ¿Cuántos ciclos de reposo cuesta un envío?"
+        libro: ["apN#355"]
+        objetivo: envios_reposo
+        unidad: ""
+        decadas: [0, 4]
+        tolerancia: 0.3
+        antes_de: ejemplo-autonomia
+        comentarios:
+          bien: "Unos 150: casi medio culombio por envío frente a 3 mC por reposo, doce horas y media durmiendo."
+          alto: "Se ha pasado en {{decadas}} décadas: compare corriente por tiempo, no solo corrientes."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: la radio pide quince mil veces la corriente del reposo, aunque dure cien veces menos."
+        proyeccion:
+          guion: ["Pida la estimación antes de poner las barras de carga de cada fase."]
+          revelar:
+            - { texto: "Un envío cuesta lo que 150 ciclos de reposo: doce horas y media durmiendo." }
+      - id: concepto-corriente
+        tipo: concepto
+        titulo: "¿Qué gasta más pilas en la estación?"
+        libro: ["apN#369", "apN#359"]
+        opciones:
+          - { texto: "Lo que más carga mueve: corriente por tiempo", bien: true, porque: "Transmitiendo cada hora, la radio es el 74 % de la carga; el reposo, el 6 %." }
+          - { texto: "Lo que más corriente pide en cada instante", error: mas-corriente-mas-gasta }
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir la corriente: baja tensión"
+        libro: ["cap47#458", "apN#367"]
+        datos:
+          referencias: ["cap47#453", "cap47#458", "cap47#451", "apN#367"]
+          por_instrumento: { brymen: ["cap47#451", "apN#367"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [brymen]
+
+  - id: deduccion
+    titulo: "La deducción: la autonomía a partir de las fases"
+    minutos: 15
+    resumen: "cinco pasos, de la carga de cada fase al suelo que no se duerme"
+    libro: ["apN#357"]
+    comprobacion: ejemplo-autonomia
+    tarjetas:
+      - id: deduccion-autonomia
+        tipo: deduccion
+        titulo: "La autonomía a partir de las fases"
+        libro: ["apN#357"]
+        supuestos:
+          - "Los valores típicos de cada fase de la sección 50.2"
+          - "Toda la carga de las pilas aprovechable, sin el frío"
+        supuestos_enlace: escalera
+        variables:
+          I_reposo: { sim: "I_{reposo}", nombre: "corriente en reposo", unidad: A, min: 0.000001, max: 0.001, escala: log }
+          t_reposo: { sim: "t_{reposo}", nombre: "tiempo de reposo", unidad: s, min: 10, max: 10000, escala: log }
+          I_medida: { sim: "I_{medida}", nombre: "corriente al medir", unidad: A, min: 0.001, max: 0.1, escala: log }
+          t_medida: { sim: "t_{medida}", nombre: "tiempo de medida", unidad: s, min: 0.01, max: 10, escala: log }
+          I_radio: { sim: "I_{radio}", nombre: "corriente al transmitir", unidad: A, min: 0.01, max: 1, escala: log }
+          t_radio: { sim: "t_{radio}", nombre: "tiempo de transmisión", unidad: s, min: 0.1, max: 30, escala: log }
+          Q_pilas: { sim: "Q_{pilas}", nombre: "carga de las pilas", unidad: C, min: 1000, max: 100000, escala: log }
+          I_med: { sim: "I_{med}", nombre: "corriente media", unidad: A, min: 0.00001, max: 0.01, escala: log }
+          I_suelo: { sim: "I_{suelo}", nombre: "corriente que no se duerme", unidad: A, min: 0.000001, max: 0.01, escala: log }
+        pasos:
+          - id: paso-fases
+            titulo: "La carga de cada fase"
+            texto: "Q = I·t, por ciclo: reposo, 10 µA × 300 s = 3 000 µA·s; medida, 25 mA × 0,4 s = 10 000; transmisión, 150 mA × 3 s = 450 000."
+            libro: ["apN#357"]
+          - id: paso-ciclo
+            titulo: "Escriba usted la carga Q de un ciclo, transmitiendo en cada medida"
+            texto: "Un ciclo tiene las tres fases, cada una con su corriente y su tiempo."
+            pide: Q
+            unidad: C
+            esperada: "I_reposo*t_reposo + I_medida*t_medida + I_radio*t_radio"
+            equivalentes: ["I_radio*t_radio + I_medida*t_medida + I_reposo*t_reposo"]
+            errores:
+              - expr: "(I_reposo + I_medida + I_radio)*(t_reposo + t_medida + t_radio)"
+                titulo: "Cada corriente dura su propio tiempo"
+                explicacion: "Multiplicar la suma de corrientes por el tiempo total cuenta la radio durante los cinco minutos. Cada fase es su corriente por su tiempo."
+            pistas:
+              - "La carga de una fase es su corriente por su tiempo."
+              - "Sume las tres fases."
+            solucion: "Q = I_{reposo}·t_{reposo} + I_{medida}·t_{medida} + I_{radio}·t_{radio}: 463 000 µA·s."
+          - id: paso-media
+            titulo: "Escriba usted la corriente media de ese ciclo"
+            texto: "La corriente media es la carga del ciclo entre su duración."
+            pide: I_media
+            unidad: A
+            esperada: "(I_reposo*t_reposo + I_medida*t_medida + I_radio*t_radio)/(t_reposo + t_medida + t_radio)"
+            errores:
+              - expr: "(I_reposo + I_medida + I_radio)/3"
+                titulo: "La media de las corrientes"
+                explicacion: "Cada corriente pesa lo que dura: la media de las tres corrientes da a la radio el mismo peso que a los cinco minutos de reposo."
+            pistas:
+              - "Divida la carga del ciclo entre la duración del ciclo."
+            solucion: "I = Q/(t_{reposo} + t_{medida} + t_{radio})"
+          - id: paso-hora
+            titulo: "Transmitir cada hora"
+            texto: "En una hora, 12 ciclos de reposo y medida y un envío: 12 × 13 000 + 450 000 = 606 000 µA·s, 0,168 mA de media, 1 475 mA·h al año: 2,0 años con 3 000 mA·h."
+            libro: ["apN#357"]
+          - id: paso-suelo
+            titulo: "Escriba usted la autonomía con un suelo que no se duerme"
+            texto: "Con la carga de las pilas Q_{pilas}, la corriente media I_{med} y una corriente que no se duerme nunca, I_{suelo}."
+            pide: T
+            unidad: s
+            esperada: "Q_pilas/(I_med + I_suelo)"
+            errores:
+              - expr: "Q_pilas/I_med"
+                titulo: "Falta el suelo"
+                explicacion: "Una corriente que no se duerme se suma siempre: un regulador de 50 µA en vacío baja la autonomía de 2,0 a 1,57 años."
+            pistas:
+              - "El suelo se suma a la corriente media."
+            solucion: "T = Q_{pilas}/(I_{med} + I_{suelo})"
+        proyeccion:
+          guion: ["Escriba las tres fases en la pizarra y pida la carga de un ciclo antes de seguir."]
+          revelar:
+            - { texto: "Q = Σ I·t: la radio, 450 000 µA·s; la medida, 10 000; el reposo, 3 000." }
+      - id: ejemplo-autonomia
+        tipo: ejemplo
+        titulo: "La autonomía, paso a paso"
+        libro: ["apN#357", "apN#377", "apN#419"]
+        enunciado: "Con las fases de la estación y un envío cada {{n_env}} ciclos de cinco minutos, calcule la carga entre dos envíos, la corriente media, la carga por año y la autonomía con {{C_bat}}."
+        pasos:
+          - { texto: "Carga entre dos envíos: n·(Q_{reposo} + Q_{medida}) + Q_{radio}", resultado: Q_hora }
+          - { texto: "Corriente media: esa carga entre el tiempo entre envíos", resultado: I_media }
+          - { texto: "Carga por año: la corriente media por las 8 760 horas", resultado: Q_ano }
+          - { texto: "Autonomía: la capacidad de las pilas entre la carga por año", resultado: autonomia }
+        fases:
+          - { modo: resuelto, fijar: { n_env: 6 } }
+          - { modo: huecos, huecos: [1, 3] }
+          - { modo: solo, fijar: { I_rep: 0.00006 } }
+      - id: concepto-dormir
+        tipo: concepto
+        titulo: "El microcontrolador duerme a 10 µA. ¿Basta eso para que las pilas duren?"
+        libro: ["apN#369", "apN#357"]
+        opciones:
+          - { texto: "No: el suelo lo pone todo lo que no duerme", bien: true, porque: "Un regulador, un LED, un conversor USB: una placa DevKit, con sus 5 a 10 mA fijos, la deja en 12 a 24 días." }
+          - { texto: "Sí: si el microcontrolador duerme, todo duerme", error: dormir-basta }
+
+  - id: escalera
+    titulo: "La escalera de modelos: la autonomía, cada vez más real"
+    minutos: 12
+    resumen: "de los valores típicos a la placa que no duerme"
+    libro: ["apN#363", "apN#371", "apN#359"]
+    comprobacion: concepto-piezas
+    proyeccion:
+      titulo: "La carga de cada fase, con el intervalo de envío"
+      guion:
+        - "Ponga la barra de carga por ciclo de cada fase, y mueva el intervalo de envío como un mando que la cambia en directo."
+      si_algo_sale_raro:
+        - "Una corriente de reposo de miliamperios en un ESP32 «dormido» es la placa DevKit, no el microcontrolador."
+      revelar:
+        - { texto: "Transmitiendo cada hora: reposo 6 %, medida 20 %, transmisión 74 %." }
+      lecturas:
+        - { fuente: brymen, magnitud: pantalla, rotulo: "Corriente · Brymen en serie" }
+      minutos: 5
+    tarjetas:
+      - id: escalera-autonomia
+        tipo: escalera
+        titulo: "La autonomía con 3 000 mA·h y envío cada hora"
+        texto: "Quedan dos escalones sin número: con el frío, que quita capacidad a las pilas, menos, en una cifra que el libro no da; y la medida del criterio de aceptación, la corriente media de un ciclo completo, que el autor no ha hecho en esta estación."
+        libro: ["apN#363"]
+        datos:
+          magnitud: { rotulo: "Autonomía, en años", unidad: "", cifras: 3 }
+          escalones:
+            - { id: tipicos, titulo: "1 · Valores típicos", detalle: "las fases de la sección 50.2", calculo: autonomia }
+            - { id: regulador, titulo: "2 · Regulador de 50 µA", detalle: "una corriente que no se duerme", calculo: autonomia_reg }
+            - { id: devkit, titulo: "3 · Placa DevKit", detalle: "con 10 mA fijos: menos de un mes", calculo: autonomia_dk }
+          salto: 2
+      - id: concepto-piezas
+        tipo: concepto
+        titulo: "La versión autónoma pide el módulo desnudo y un regulador de bajo consumo: más piezas. ¿Cuesta más?"
+        libro: ["apN#369", "apN#361"]
+        opciones:
+          - { texto: "Depende de la especificación: cada pieza que quita una corriente de reposo ahorra pilas cada día", bien: true, porque: "El coste se cuenta en todo lo que consume el diseño en su vida: con pilas, la DevKit arruina la autonomía." }
+          - { texto: "Sí: más piezas, más coste", error: mas-piezas-mas-coste }
+
+  - id: error-piezas
+    titulo: "Los presupuestos de error y de piezas"
+    minutos: 10
+    resumen: "±0,5 °C en todo el margen, y el coste contado sin precios"
+    libro: ["apN#360", "apN#361", "apN#365"]
+    comprobacion: concepto-exactitud
+    tarjetas:
+      - id: presupuesto-error
+        tipo: explicacion
+        titulo: "El presupuesto de error de la temperatura"
+        texto: "La especificación pide ±0,5 °C de −10 a +50 °C. El BME280 da ±0,5 °C solo cerca de 25 °C y ±1 °C de 0 a 65 °C: por sí solo no cumple en todo el margen, y la electrónica de una caja pequeña lo calienta. Opciones: calibrarlo en varios puntos, separar el sensor o medir con la radio apagada."
+        libro: ["apN#360"]
+      - id: presupuesto-piezas
+        tipo: explicacion
+        titulo: "El coste en piezas, sin un solo precio"
+        texto: "La versión base usa la placa DevKit, que cuesta pocas piezas y arruina la autonomía con pilas; la autónoma pide el módulo desnudo y un regulador de bajo consumo: más piezas para menos carga. El presupuesto dice cuál conviene según la especificación. Elegir el intervalo de envío y el suelo para dos años con margen es el problema del cierre."
+        libro: ["apN#361", "apN#365"]
+      - id: concepto-exactitud
+        tipo: concepto
+        titulo: "El BME280 anuncia ±0,5 °C. ¿Cumple la especificación de ±0,5 °C de −10 a +50 °C?"
+        libro: ["apN#369", "apN#360"]
+        opciones:
+          - { texto: "No por sí solo: esa exactitud es solo cerca de 25 °C", bien: true, porque: "De 0 a 65 °C da ±1 °C, y una caja caliente lo empeora." }
+          - { texto: "Sí: es la exactitud de su portada", error: exactitud-portada }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 8
+    resumen: "el problema N.10 del libro y la respuesta a la pregunta de la clase"
+    libro: ["apN#374", "apN#375", "apN#377", "apN#378"]
+    problema:
+      enunciado: "La estación de la clase, con las fases de la sección 50.2, pilas de {{C_bat}} y una especificación de dos años con un 20 % de margen, es decir, diseñada para {{T_obj}}."
+      libro: ["apN#374"]
+      partes:
+        - id: cierre-a
+          enunciado: "¿Cuál es la carga máxima por año?"
+          libro: ["apN#377", "apN#378"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: Q_max_ano, unidad: "A·h", tol: 0.01 }
+          rubrica:
+            - { id: margen, criterio: "Convierte la especificación con margen en carga por año", puntos: 2 }
+          solucion: "3 000/2,4 = 1 250 mA·h al año."
+        - id: cierre-b
+          enunciado: "¿Llega transmitiendo cada hora con el suelo de 10 µA? Dé la carga por año."
+          libro: ["apN#377", "apN#378"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: Q_ano, unidad: "A·h", tol: 0.02 }
+          rubrica:
+            - { id: fase, criterio: "Carga por fase como corriente por tiempo", puntos: 1 }
+            - { id: hora, criterio: "Suma por hora", puntos: 1 }
+            - { id: compara, criterio: "Compara con la carga máxima", puntos: 1 }
+          solucion: "1 475 mA·h al año: no llega con margen (2,0 años)."
+        - id: cierre-c
+          enunciado: "¿Qué suelo máximo admite con envío cada hora? Dé la carga máxima por hora."
+          libro: ["apN#377", "apN#378"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: Q_lim_hora, unidad: C, tol: 0.01 }
+          rubrica:
+            - { id: limite, criterio: "Plantea el límite antes de buscar la cifra", puntos: 1 }
+            - { id: concluye, criterio: "Concluye que no basta ni con suelo cero", puntos: 1 }
+          solucion: "Sin el reposo, una hora son 12 × 10 000 + 450 000 = 570 000 µA·s; el límite, 1 250 mA·h/8 760 h = 0,1427 mA de media, 513 700 µA·s por hora: ni con suelo cero cumple. Hay que transmitir menos."
+        - id: cierre-d
+          enunciado: "¿Cada cuántas horas hay que transmitir si el suelo es de 50 µA?"
+          libro: ["apN#377", "apN#378"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: intervalo, unidad: "", tol: 0.03 }
+          rubrica:
+            - { id: despeja, criterio: "Despeja el intervalo y redondea hacia arriba", puntos: 1 }
+            - { id: cifra, criterio: "La cifra", puntos: 1 }
+          solucion: "Con 60 µA durante la hora (216 000 µA·s) y las medidas (120 000), quedan 513 700 − 336 000 = 177 700 µA·s: un envío de 450 000 cada 2,5 horas, es decir, cada 3 horas."
+        - id: cierre-e
+          enunciado: "Proponga una forma de cumplir los ±0,5 °C en todo el margen."
+          libro: ["apN#377", "apN#378"]
+          puntos: 1
+          rubrica:
+            - { id: causa, criterio: "Una propuesta que ataca la causa: el margen de temperatura o el calentamiento", puntos: 1 }
+          solucion: "Calibrar el BME280 en varios puntos del margen, o un sensor dedicado más exacto, y medir con la radio apagada y el sensor separado de la electrónica."
+    resumen_final:
+      libro: ["apN#353"]
+      respuesta: "Transmitiendo en cada medida gasta unos 13 500 mA·h al año: no llega. Transmitiendo cada hora, unos 1 500 mA·h al año: llega, y dura unos {{autonomia}} años. La transmisión es el 74 % de la carga cuando se envía cada hora: por eso es lo primero que se recorta."
+      ideas:
+        - { titulo: "Gasta lo que más carga mueve.", texto: "Corriente por tiempo: la radio, aunque dure poco." }
+        - { titulo: "El suelo se suma siempre.", texto: "Lo que no duerme, un regulador o una placa DevKit, pone el límite." }
+        - { titulo: "La exactitud depende del margen.", texto: "La de la portada vale cerca de 25 °C; en todo el margen hay que calibrar." }
+        - { titulo: "El coste, sin precios.", texto: "En carga de las pilas y en piezas: el libro no da ningún precio." }
+    proyeccion:
+      guion: ["Pida la predicción de cada uno y compárela con la escalera."]
+
+no_aplica:
+  diseno: "El diseño de esta clase es elegir el intervalo de envío y el suelo de reposo, que es el problema del cierre; no hay piezas que elegir del inventario."
+  incertidumbre: "El presupuesto se comprueba midiendo corrientes en serie, que la medida de la app no hace, y el autor no ha medido esta estación."
+  hoja: "El libro no cita para esta clase ninguna hoja de datos con su documento: las cifras del BME280 y de la radio son las del capítulo 50."

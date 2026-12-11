@@ -45,7 +45,7 @@ export interface PuntoPosible {
 
 /** What the flow never offers, whatever the circuit (said once on the page). */
 export const NO_SE_OFRECE = [
-  'Tensiones entre dos nudos que no sean masa: todas las medidas son respecto a masa (nudo 0). No está comprobado si dentro del FNIRSI el COM del multímetro y la masa del generador están unidos, así que la aplicación no le pide una medida flotante con el generador conectado.',
+  'Tensiones entre dos nudos que no sean masa: todas las medidas son respecto a masa (nudo 0). El autor ha medido, con el FNIRSI apagado, que el COM de su multímetro está unido en continua a la masa del USB y a la masa de su generador (el libro lo recoge en sec-new-47-cat); con el USB conectado a un ordenador, ese COM queda a la masa del ordenador. Así que el COM va siempre a la masa del circuito y la aplicación no le pide una medida flotante.',
   'Corriente alterna: la banda y el barrido solo se hacen con tensiones.',
   'Formas de onda (osciloscopio): las de las prácticas se miden en su banco, con la banda de tolerancias de la 2.3.',
 ];

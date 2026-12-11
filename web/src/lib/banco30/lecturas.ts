@@ -9,8 +9,11 @@ import { medirTraza, subidas, voltios, CUENTAS_POR_DIVISION, type Traza } from '
 import { noEnVivo, textoPantalla } from '../brymen-real/lectura.ts';
 import { altoBrymen, altoFnirsi } from '../guarda-medidor.ts';
 import type { FuncionBrymen, Magnitud } from './tipos.ts';
-import { unidadDe } from './plan.ts';
+import { DEL_OSCILOSCOPIO_PLAN, unidadDe } from './plan.ts';
 import { rangoDe } from '../perfil30/aprendizaje.ts';
+import { afinarFundamental, ajustarTonos } from '../banco24/respuesta.ts';
+import { RechazoBanco, modulo } from '../banco24/comun-b.ts';
+import { formatoSI } from '../../componentes/grafica/formato.ts';
 
 /**
  * One usable value (SI) and the weight of one count of the display it came from; or why there is none. `escala` (3.0,
@@ -106,8 +109,13 @@ export function textoCeroHz(voltios: number | null): string {
 /** The same, short, for a card's line. */
 export const CERO_HZ_CORTO = '0 Hz: por debajo de 1 V más o menos el FNIRSI no da la frecuencia (visto por el dueño en su aparato); no es una medida';
 
-/** The magnitudes the FNIRSI takes from its oscilloscope. */
-export const DEL_OSCILOSCOPIO = ['Vpp', 'Vmax', 'Vmin', 'Vrms'];
+/**
+ * The magnitudes the FNIRSI takes from its oscilloscope. «Vfund» (4.0, app40f): the rms of the FUNDAMENTAL at the
+ * generator's frequency, from the least-squares sine fit of practice M.1 (lib/banco24/respuesta.ts) on the 1023
+ * samples of one record — what the book measures a small gain with (apN#110: «con el ajuste de senos de la práctica
+ * M.1… en las 1 024 muestras»): the noise and the harmonics, which inflate a plain rms, are left out.
+ */
+export const DEL_OSCILOSCOPIO = DEL_OSCILOSCOPIO_PLAN;
 
 /** A reading of the FNIRSI's multimeter for a step «medir» in `magnitud`. */
 export function valorFnirsiMultimetro(l: LecturaFnirsi | null, magnitud: Magnitud): Valor {
@@ -164,8 +172,85 @@ export function eficazTraza(t: Traza): number | null {
   return Math.sqrt(suma / (b - a));
 }
 
-/** A trace of the FNIRSI's oscilloscope for a step «medir» in `magnitud`. */
-export function valorFnirsiTraza(t: Traza | null, magnitud: Magnitud, canal: 1 | 2): Valor {
+/** Least whole periods of the signal in a record for «Vfund» (app40g, I2: with about 2 the ±0.5 % search hits its edge). */
+export const PERIODOS_MINIMOS_FUNDAMENTAL = 5;
+/** Least peak to peak, in counts, of a trace worth fitting (the same as eficazTraza's). */
+export const CUENTAS_MINIMAS_FUNDAMENTAL = 8;
+/** Most of the record the fitted sine may leave unexplained before there is said to be no signal at f0 (app40g, I1). */
+export const SIN_EXPLICAR_MAXIMO_FUNDAMENTAL = 0.9;
+
+type Fundamental = { valor: number } | { aviso: string };
+
+/** One fit per record and frequency: the executor looks at the same trace every 100 ms until a new one arrives. */
+const fundamentales = new WeakMap<Traza, Map<number, Fundamental>>();
+
+/**
+ * The rms of the fundamental of a trace (4.0, app40f): a mean and one sinusoid fitted by least squares to all its
+ * samples, the frequency let move by up to ±0.5 % around `f0` to where least is left over (as practice M.1 does:
+ * afinarFundamental, ajustarTonos with the tone 1 alone). Volts rms (the fitted amplitude over √2), or why not.
+ *
+ * app40g (I1, I2): a trace that is flat, or only noise, is not blamed on the generator: under 8 counts of peak to
+ * peak there is nothing to fit, and a fit that leaves more than 90 % of the record unexplained finds no signal at the
+ * generator's frequency (probe and circuit). The record must hold at least 5 periods (with about 2 the search refused
+ * one fit in five at its edge); and when the search ends at its edge on a time base the app has not checked, the
+ * notice speaks of the time base, not of the generator. The result is kept per record and frequency.
+ */
+export function fundamentalTraza(t: Traza, f0: number | null): Fundamental {
+  if (f0 === null || !Number.isFinite(f0) || f0 <= 0) return { aviso: 'No se sabe a qué frecuencia está el generador: sin ella no se ajusta la fundamental.' };
+  let porFrecuencia = fundamentales.get(t);
+  const guardada = porFrecuencia?.get(f0);
+  if (guardada) return guardada;
+  const r = ajustarFundamental(t, f0);
+  if (!porFrecuencia) fundamentales.set(t, (porFrecuencia = new Map()));
+  porFrecuencia.set(f0, r);
+  return r;
+}
+
+function ajustarFundamental(t: Traza, f0: number): Fundamental {
+  const canal = `CH${t.canal + 1}`;
+  const sinSenal: Fundamental = { aviso: `En ${canal} no hay una señal a la frecuencia del generador: compruebe la sonda y el circuito.` };
+  let min = 255;
+  let max = 0;
+  for (const m of t.muestras) {
+    if (m < min) min = m;
+    if (m > max) max = m;
+  }
+  if (max - min < CUENTAS_MINIMAS_FUNDAMENTAL)
+    return { aviso: `La traza de ${canal} es casi plana (menos de ${CUENTAS_MINIMAS_FUNDAMENTAL} cuentas de pico a pico): no hay una señal que ajustar. Compruebe la sonda y el circuito, o baje los voltios por división.` };
+  const periodo = t.ajustes.periodoMuestra;
+  const periodos = t.muestras.length * periodo * f0;
+  if (!(periodos >= PERIODOS_MINIMOS_FUNDAMENTAL))
+    return {
+      aviso: `En la traza de ${canal} caben ${Number.isFinite(periodos) ? periodos.toFixed(1).replace('.', ',') : '0'} periodos de la señal y el ajuste de la fundamental pide al menos ${PERIODOS_MINIMOS_FUNDAMENTAL}: ponga una base de tiempos más lenta.`,
+    };
+  const v = Float64Array.from(t.muestras, (m) => voltios(t, m));
+  try {
+    const f = afinarFundamental(v, periodo, f0, [1]);
+    const a = ajustarTonos(v, periodo, f, [1]);
+    if (a.sinExplicar > SIN_EXPLICAR_MAXIMO_FUNDAMENTAL) return sinSenal;
+    return { valor: modulo(a.amplitudes[0]!) / Math.SQRT2 };
+  } catch (e) {
+    if (!(e instanceof RechazoBanco)) return { aviso: `La fundamental de ${canal} no se puede ajustar en esta traza.` };
+    if (e.tipo !== 'borde') return { aviso: e.message };
+    // (the search ended at its edge: noise alone does that too, so first whether there is a signal at f0 at all)
+    try {
+      if (ajustarTonos(v, periodo, f0, [1]).sinExplicar > SIN_EXPLICAR_MAXIMO_FUNDAMENTAL) return sinSenal;
+    } catch {
+      return { aviso: e.message };
+    }
+    if (!t.ajustes.tiempoComprobado)
+      return {
+        aviso: `La fundamental de ${canal} no sale a menos del 0,5 % de ${formatoSI(f0, 'Hz', 5)}, y la base de tiempos de ${formatoSI(t.ajustes.tiempoDiv, 's', 3)}/div no está comprobada en la aplicación: su escala de tiempo puede no ser la que se cree. Ponga una base de tiempos comprobada, de 1 µs a 20 ms por división.`,
+      };
+    return { aviso: e.message };
+  }
+}
+
+/**
+ * A trace of the FNIRSI's oscilloscope for a step «medir» in `magnitud`. `f0`: the generator's frequency (the real one
+ * of the divider when known), which «Vfund» fits.
+ */
+export function valorFnirsiTraza(t: Traza | null, magnitud: Magnitud, canal: 1 | 2, f0: number | null = null): Valor {
   if (!t) return no(`El osciloscopio del FNIRSI no está enviando trazas de CH${canal}: compruebe que el canal está encendido y en RUN.`);
   if (t.saturada) return no(`La traza de CH${canal} toca los topes del convertidor: su tamaño real es mayor que el que se ve. Suba los voltios por división.`);
   const m = medirTraza(t);
@@ -180,6 +265,10 @@ export function valorFnirsiTraza(t: Traza | null, magnitud: Magnitud, canal: 1 |
     case 'Vrms': {
       const v = eficazTraza(t);
       return v === null ? no(`En la traza de CH${canal} no caben dos periodos enteros: cambie la base de tiempos.`) : { valor: v, cuenta, aviso: '' };
+    }
+    case 'Vfund': {
+      const r = fundamentalTraza(t, f0);
+      return 'aviso' in r ? no(r.aviso) : { valor: r.valor, cuenta, aviso: '' };
     }
     case 'Hz': {
       if (m.frecuencia === null) return no(`En la traza de CH${canal} no caben dos periodos enteros: cambie la base de tiempos.`);

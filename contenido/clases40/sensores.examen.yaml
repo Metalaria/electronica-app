@@ -1,0 +1,87 @@
+# Exam simulation of the course «Sensores y microcontroladores» (4.0): problem 16.A of the book, «Por qué el fabricante
+# limita la impedancia de fuente» (cap17#296–314), the ATmega328P's ADC. The book gives no rubric for it (app40f,
+# point 6): every criterion is a step of the book's analysis (cited by its part) and the five parts weigh the same, 2
+# points each out of 10.
+curso: sensores
+estado: final
+titulo: "Simulacro: por qué el fabricante limita la impedancia de fuente"
+minutos: 40
+libro:
+  "cap17#296": "Por qué el fabricante limita la impedancia de fuente"
+  "cap17#298": "condensador de muestreo de 14 pF, resistencia interna de hasta 100 kΩ"
+  "cap17#301": "el convertidor dedica 1,5 ciclos a la adquisición, es decir, 12 µs"
+  "cap17#303": "El error residual tras 12 µs es 1024"
+  "cap17#304": "0,42 LSB"
+  "cap17#305": "El límite de 10 kΩ del fabricante es exactamente la impedancia que garantiza el establecimiento a media LSB"
+  "cap17#306": "con 100 kΩ salen τ = 1,4 µs, 8,6 constantes y 0,19 LSB"
+  "cap17#309": "20,5 LSB"
+  "cap17#310": "el error es sistemático"
+  "cap17#311": "un seguidor de tensión entre el divisor y el ADC"
+modelo:
+  valores:
+    C_m: { sim: "C_{m}", nombre: "condensador de muestreo", unidad: F, valor: 1.4e-11, libro: ["cap17#298"] }
+    R_int: { sim: "R_{int}", nombre: "resistencia interna máxima", unidad: Ω, valor: 100000, libro: ["cap17#298"] }
+    ciclos: { sim: "ciclos", nombre: "ciclos de adquisición", unidad: "", valor: 1.5, libro: ["cap17#298"] }
+    f_clk: { sim: "f_{ADC}", nombre: "reloj del ADC", unidad: Hz, valor: 125000, libro: ["cap17#298"] }
+    R_f: { sim: "R_{fuente}", nombre: "fuente recomendada", unidad: Ω, valor: 10000, libro: ["cap17#298"] }
+    R_f2: { sim: "R_{fuente}", nombre: "el divisor de 100 kΩ", unidad: Ω, valor: 100000, libro: ["cap17#298"] }
+    I_fuga: { sim: "I_{fuga}", nombre: "fuga máxima de la entrada", unidad: A, valor: 0.000001, libro: ["cap17#298"] }
+    V_ref: { sim: "V_{ref}", nombre: "referencia", unidad: V, valor: 5, libro: ["cap17#298"] }
+    n: { sim: "1024", nombre: "códigos del ADC", unidad: "", valor: 1024, libro: ["cap17#303"] }
+  calculos:
+    t_adq: { expr: "ciclos/f_clk", sim: "t", nombre: "tiempo de adquisición", unidad: s }
+    R_tot1: { expr: "R_f + R_int", sim: "R", nombre: "fuente e interna en serie", unidad: Ω }
+    tau1: { expr: "(R_f + R_int)*C_m", sim: "τ", nombre: "constante con 10 kΩ", unidad: s }
+    err1: { expr: "n*exp(-t_adq/tau1)", sim: "error", nombre: "error residual con 10 kΩ (LSB)", unidad: "" }
+    tau2: { expr: "(R_f2 + R_int)*C_m", sim: "τ", nombre: "constante con 100 kΩ", unidad: s }
+    err2: { expr: "n*exp(-t_adq/tau2)", sim: "error", nombre: "error residual con 100 kΩ (LSB)", unidad: "" }
+    tau_trampa: { expr: "R_f2*C_m", sim: "τ", nombre: "constante olvidando la resistencia interna", unidad: s }
+    err_trampa: { expr: "n*exp(-t_adq/tau_trampa)", sim: "error", nombre: "error olvidando la resistencia interna (LSB)", unidad: "" }
+    e_fuga: { expr: "I_fuga*R_f2", sim: "error", nombre: "error de la fuga con 100 kΩ", unidad: V }
+    lsb_fuga: { expr: "e_fuga/(V_ref/n)", sim: "LSB", nombre: "error de la fuga en LSB", unidad: "" }
+enunciado: "La hoja de datos del microcontrolador recomienda no atacar la entrada del ADC desde más de {{R_f}}. Se quiere medir a través de un divisor de {{R_f2}}. ADC de 10 bits a {{V_ref}} con condensador de muestreo de {{C_m}}, resistencia interna de hasta {{R_int}}, adquisición de {{ciclos}} ciclos de un reloj de {{f_clk}} y fuga de entrada de hasta {{I_fuga}} (ATmega328P). El libro no da rúbrica para este problema: cada apartado vale lo mismo."
+partes:
+  - id: examen-a
+    enunciado: "Con la fuente de 10 kΩ y la resistencia interna máxima, ¿qué error residual queda tras la adquisición, en LSB, en el peor caso de un salto de fondo de escala?"
+    libro: ["cap17#296", "cap17#301", "cap17#303", "cap17#304"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: err1, unidad: "", tol: 0.05 }
+    rubrica:
+      - { id: adquisicion, criterio: "1,5 ciclos de un reloj de 125 kHz: 12 µs de adquisición, con la resistencia interna en serie con la de la fuente", puntos: 1 }
+      - { id: numero, criterio: "1024·e^{−t/τ} con τ = 1,54 µs: 0,42 LSB (dentro del 5 %)", puntos: 1, auto: true }
+    solucion: "12 µs de adquisición; τ = {{R_tot1}} × 14 pF = 1,54 µs; 12 µs son 7,8 constantes: 1024·e^{−7,8} = 0,42 LSB, justo por debajo de media LSB."
+  - id: examen-b
+    enunciado: "¿Y con el divisor de 100 kΩ? ¿Qué explica eso del límite del fabricante?"
+    libro: ["cap17#304", "cap17#305"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: err2, unidad: "", tol: 0.05 }
+    rubrica:
+      - { id: numero, criterio: "τ = 2,8 µs, 4,3 constantes: 14 LSB (dentro del 5 %)", puntos: 1, auto: true }
+      - { id: limite, criterio: "El límite de 10 kΩ es la impedancia que garantiza el establecimiento a media LSB", puntos: 1 }
+    solucion: "τ = 2,8 µs, 4,3 constantes: 14 LSB, casi un 1,4 % del fondo de escala. El límite de 10 kΩ es la impedancia que garantiza el establecimiento a media LSB."
+  - id: examen-c
+    enunciado: "¿Qué se concluiría si se olvidara la resistencia interna? Calcule el error con solo los 100 kΩ de la fuente."
+    libro: ["cap17#306"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: err_trampa, unidad: "", tol: 0.1 }
+    rubrica:
+      - { id: numero, criterio: "Con 100 kΩ solos, τ = 1,4 µs, 8,6 constantes y 0,19 LSB (dentro del 10 %)", puntos: 1, auto: true }
+      - { id: trampa, criterio: "Se concluiría, equivocadamente, que el establecimiento no importa", puntos: 1 }
+    solucion: "Con 100 kΩ solos, τ = 1,4 µs, 8,6 constantes y 0,19 LSB: se concluiría, equivocadamente, que el establecimiento no importa."
+  - id: examen-d
+    enunciado: "Valore la fuga: ¿cuánto error da con el divisor de 100 kΩ, en LSB?"
+    libro: ["cap17#309", "cap17#310"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: lsb_fuga, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: numero, criterio: "1 µA × 100 kΩ = 100 mV: 20,5 LSB (dentro del 2 %)", puntos: 1, auto: true }
+      - { id: sistematico, criterio: "Es sistemático: no se promedia ni se filtra, siempre desplaza en la misma dirección", puntos: 1 }
+    solucion: "1 µA × 100 kΩ = 100 mV: 20,5 LSB. Es sistemático: siempre desplaza en la misma dirección."
+  - id: examen-e
+    enunciado: "Proponga la solución."
+    libro: ["cap17#311"]
+    puntos: 2
+    rubrica:
+      - { id: seguidor, criterio: "Un seguidor de tensión entre el divisor y el ADC, que resuelve los dos problemas", puntos: 1 }
+      - { id: alternativas, criterio: "Sin integrado, el divisor a 10 kΩ total; con señal lenta, 100 nF en la entrada, que quitan el establecimiento y no la fuga", puntos: 1 }
+    solucion: "Un seguidor de tensión entre el divisor y el ADC resuelve los dos problemas. Sin integrado, un divisor de 10 kΩ total. Para señales lentas, 100 nF en la entrada quitan el error de establecimiento, no el de la fuga."

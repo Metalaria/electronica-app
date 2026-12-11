@@ -1,0 +1,443 @@
+# Clase magistral del curso «Potencia y energía» (4.0): la fuente lineal, rectificador, filtro y rizado.
+# Contenido de la sección N.5 del libro 4.6 (apéndice N). Todo se alimenta del generador del FNIRSI (senoide de 50 Hz
+# entre 0 y 3 V): la red se estudia sobre el papel. Las cifras de la simulación del libro (con la ley medida del
+# 1N4148 y los 52 Ω del generador) se citan como valores del libro; las fórmulas las calcula el modelo de abajo. La
+# carga de 1 kΩ es la del apéndice M, que el libro cuenta en el inventario y la semilla de la aplicación ya tiene
+# (`origen: inventario`).
+curso: potencia
+id: fuente-lineal
+estado: final
+titulo: "La fuente lineal: rectificador, filtro y rizado"
+minutos: 55
+
+libro:
+  "apN#1": "en el banco solo se trabaja a baja tensión"
+  "apN#172": "La clase se apoya en los rectificadores"
+  "apN#173": "el generador en senoide de 50 Hz y 3 V de amplitud"
+  "apN#175": "Con 100 µF y 1 kΩ detrás del diodo, ¿cuánto rizado queda?"
+  "apN#176": "unos 250 mV de pico a pico sobre 1,77 V de continua"
+  "apN#178": "2 V entre 1 kΩ: 2 mA"
+  "apN#180": "El rizado de un rectificador con condensador"
+  "apN#182": "Con 100 µF y 10 kΩ, la carga ligera"
+  "apN#183": "Con 100 µF y 1 kΩ: diez veces más corriente"
+  "apN#186": "El salto mayor es el de la conducción"
+  "apN#188": "dar al menos 1,5 V con menos de 50 mV de rizado a una carga de 1 kΩ"
+  "apN#189": "En el banco"
+  "apN#192": "Lo que no se midió ese día es el rizado"
+  "apN#194": "«El condensador se carga al valor eficaz»"
+  "apN#196": "la resistencia de 10 Ω va en el retorno común del condensador y de RL"
+  "apN#199": "Una fuente con transformador de 9 V eficaces"
+  "apN#202": "(a) Vp = 9 × √2 = 12,73 V"
+  "apN#203": "Rúbrica del problema N.5"
+  "apN#67": "Con una tolerancia del ±20 % en el electrolítico (hipótesis del ejemplo)"
+  "cap00#242": "El rizado de un rectificador"
+  "cap22#154": "Práctica 4: rectificador de media onda con y sin condensador de filtro"
+  "cap22#155": "Rectificación de media onda con su rizado y los pulsos estrechos de corriente del diodo"
+  "cap12#108": "El LM317: Texas Instruments, SLVS044Z"
+  "cap12#109": "tensión de referencia de 1,2 V como mínimo, 1,25 V típica y 1,3 V como máximo"
+  "cap12#110": "el inventario de las clases no lo incluye"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+
+modelo:
+  valores:
+    V_p: { sim: "V_{p}", nombre: "pico del generador", unidad: V, valor: 3, libro: ["apN#173"] }
+    f: { sim: "f", nombre: "frecuencia del generador", unidad: Hz, valor: 50, libro: ["apN#173"] }
+    V_d: { sim: "V_{D}", nombre: "caída del diodo (caída constante)", unidad: V, valor: 0.6, libro: ["apN#178"] }
+    C: { sim: "C", nombre: "condensador de filtro", unidad: F, valor: 0.0001, origen: inventario }
+    R_L: { sim: "R_{L}", nombre: "carga (la de 1 kΩ del apéndice M)", unidad: Ω, valor: 1000, origen: inventario }
+    V_est: { sim: "V", nombre: "continua estimada", unidad: V, valor: 2, libro: ["apN#178"] }
+    V_DC: { sim: "V_{DC}", nombre: "continua de la simulación del libro", unidad: V, valor: 1.77, libro: ["apN#176"] }
+    dV_sim: { sim: "ΔV", nombre: "rizado de la simulación del libro", unidad: V, valor: 0.25, libro: ["apN#176"] }
+    frac: { sim: "t_{c}/T", nombre: "fracción del periodo en que conduce el diodo", unidad: "", valor: 0.36, libro: ["apN#183"] }
+    V_DCd: { sim: "V_{DC}", nombre: "continua del diseño (simulación del libro)", unidad: V, valor: 1.78, libro: ["apN#188"] }
+    C_d: { sim: "C", nombre: "condensador del diseño", unidad: F, valor: 0.0001, origen: inventario }
+    V_ef: { sim: "V_{ef}", nombre: "secundario del problema", unidad: V, valor: 9, libro: ["apN#199"] }
+    V_Dp: { sim: "V_{D}", nombre: "caída de cada diodo del puente", unidad: V, valor: 0.8, libro: ["apN#199"] }
+    I_p: { sim: "I", nombre: "corriente del problema", unidad: A, valor: 0.5, libro: ["apN#199"] }
+    f_r: { sim: "f_{rizado}", nombre: "frecuencia del rizado en onda completa", unidad: Hz, valor: 100, libro: ["apN#202"] }
+    dV_p: { sim: "ΔV", nombre: "rizado pedido en el problema", unidad: V, valor: 1, libro: ["apN#202"] }
+  calculos:
+    T: { expr: "1/f", sim: "T", nombre: "periodo", unidad: s }
+    I_est: { expr: "V_est/R_L", sim: "I", nombre: "corriente estimada", unidad: A }
+    dV_est: { expr: "I_est/(f*C)", sim: "ΔV", nombre: "rizado con la corriente estimada", unidad: V }
+    I: { expr: "V_DC/R_L", sim: "I", nombre: "corriente de la carga", unidad: A }
+    Q: { expr: "I*T", sim: "Q", nombre: "carga que sale en un periodo", unidad: C }
+    dV: { expr: "I/(f*C)", sim: "ΔV", nombre: "rizado por la fórmula", unidad: V }
+    dV_tc: { expr: "dV*(1 - frac)", sim: "ΔV", nombre: "rizado descontando la conducción", unidad: V }
+    I_pulso: { expr: "I/frac", sim: "I_{D}", nombre: "corriente media del diodo mientras conduce", unidad: A }
+    dV_d: { expr: "V_DCd/R_L/(f*C_d)", sim: "ΔV", nombre: "rizado del diseño (cota por exceso)", unidad: V }
+    V_pp: { expr: "V_ef*sqrt(2) - 2*V_Dp", sim: "V_{p}", nombre: "pico en el condensador del problema", unidad: V, cifras: 4 }
+    C_p: { expr: "I_p/(f_r*dV_p)", sim: "C", nombre: "condensador del problema", unidad: F }
+
+montaje:
+  texto: "El generador en senoide de {{f}}, de 0 a {{V_p}} · un 1N4148 en serie · el electrolítico de {{C}} y la carga de {{R_L}} en paralelo a la salida"
+  figura: "cap22#154"
+  libro: ["apN#173", "apN#175", "cap22#154"]
+material: "El generador del FNIRSI, un 1N4148, electrolíticos de 100 µF y de 1000 µF, una carga de 1 kΩ, el osciloscopio y el Brymen."
+en_el_libro:
+  - { texto: "Sección N.5 · la fuente lineal, sobre el papel y en baja tensión", ref: "apN#172" }
+  - { texto: "Capítulo 21 · la práctica 4, el rectificador", ref: "cap22#154" }
+  - { texto: "Ejercicios del apéndice N", ref: "apN#ejercicios" }
+
+pregunta_inicial:
+  texto: "Con {{C}} y {{R_L}} detrás del diodo, ¿cuánto rizado de pico a pico queda, en voltios? ¿Y si cambia el condensador por uno diez veces mayor: diez veces menos?"
+  libro: ["apN#175"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: escalera
+  comparar:
+    - { calculo: dV, rotulo: "La fórmula I/(f·C)" }
+    - { calculo: dV_sim, rotulo: "La simulación del libro" }
+    - { tarjeta: escalera-rizado, rotulo: "Su medida" }
+
+bloques:
+  - id: rizado
+    titulo: "El rizado: de la descarga del condensador a I/(f·C)"
+    minutos: 15
+    resumen: "la estimación por la carga del periodo y la deducción en seis pasos"
+    libro: ["apN#180", "apN#178"]
+    comprobacion: deduccion-rizado
+    tarjetas:
+      - id: rectificador
+        tipo: explicacion
+        titulo: "El diodo carga el condensador cerca del pico"
+        texto: "La onda del generador va de 0 a {{V_p}}: el diodo no rectifica una alterna simétrica, carga el condensador hasta cerca del pico y se bloquea el resto del ciclo. Es lo que hace en una fuente: para el filtro importan el pico y el periodo. Mientras bloquea, el condensador alimenta la carga solo."
+        figura: "cap22#155"
+        libro: ["apN#173", "cap22#155"]
+      - id: estimar-rizado
+        tipo: estimar
+        titulo: "Antes de calcular: la carga de un periodo"
+        texto: "La continua, el pico menos el diodo y algo más: cerca de 2 V. La corriente, 2 V entre {{R_L}}. En un periodo de 20 ms sale esa carga del condensador de {{C}}. ¿De qué orden es el rizado, en voltios?"
+        libro: ["apN#178", "cap00#242"]
+        objetivo: dV_est
+        unidad: V
+        decadas: [-4, 1]
+        tolerancia: 0.3
+        antes_de: ejemplo-rizado
+        comentarios:
+          bien: "Eso es: 2 mA sacan 40 µC en 20 ms, que en 100 µF son 0,4 V: el orden del rizado, por exceso."
+          alto: "Se ha pasado en {{decadas}} décadas: ΔV = Q/C, con Q = I·T."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 40 µC en 100 µF son décimas de voltio."
+      - id: deduccion-rizado
+        tipo: deduccion
+        titulo: "El rizado de un rectificador con condensador"
+        libro: ["apN#180", "apN#194"]
+        figura: "cap22#155"
+        supuestos:
+          - "El rizado es pequeño frente a la tensión"
+          - "La descarga dura casi el periodo entero (media onda)"
+        supuestos_enlace: escalera
+        variables:
+          V_p: { sim: "V_{p}", nombre: "tensión de pico del condensador", unidad: V, min: 0.5, max: 20 }
+          t: { sim: "t", nombre: "tiempo desde que el diodo se bloquea", unidad: s, min: 0.0001, max: 0.02, escala: log }
+          R_L: { sim: "R_{L}", nombre: "carga", unidad: Ω, min: 100, max: 100000, escala: log, alias: [RL] }
+          C: { sim: "C", nombre: "condensador", unidad: F, min: 0.00001, max: 0.01, escala: log }
+          I: { sim: "I", nombre: "corriente de la carga", unidad: A, min: 0.0001, max: 1, escala: log }
+          f: { sim: "f", nombre: "frecuencia del rizado", unidad: Hz, min: 10, max: 200, escala: log }
+          t_c: { sim: "t_{c}", nombre: "tiempo que conduce el diodo", unidad: s, min: 0.0001, max: 0.004, escala: log, alias: [tc] }
+        pasos:
+          - id: paso-descarga
+            titulo: "Mientras el diodo bloquea: escriba la descarga v(t)"
+            texto: "El condensador alimenta la carga solo: es una descarga RC desde V_{p}."
+            libro: ["apN#180"]
+            pide: v
+            unidad: V
+            esperada: "V_p*exp(-t/(R_L*C))"
+            errores:
+              - expr: "V_p*(1 - exp(-t/(R_L*C)))"
+                titulo: "Esa es la carga, no la descarga"
+                explicacion: "El condensador parte de V_{p} y va perdiendo tensión: e^{−t/(R_{L}C)}, que vale 1 en t = 0."
+            pistas:
+              - "La tensión de un condensador que se descarga por R_{L} cae como e^{−t/τ}, con τ = R_{L}·C."
+            solucion: "v(t) = V_{p}·e^{−t/(R_{L}C)}"
+          - id: paso-recta
+            titulo: "Si el rizado es pequeño, la descarga es casi una recta"
+            texto: "Para t ≪ R_{L}·C, e^{−t/(R_{L}C)} ≈ 1 − t/(R_{L}C): la tensión baja a ritmo constante I/C, con I = V/R_{L}."
+            libro: ["apN#180"]
+          - id: paso-duracion
+            titulo: "La descarga dura casi un periodo entero: T = 1/f en media onda"
+            texto: "Desde que el diodo se bloquea, poco después del pico, hasta que la entrada vuelve a superar la tensión del condensador: medio periodo en onda completa."
+            libro: ["apN#180"]
+          - id: paso-formula
+            titulo: "Escriba el rizado ΔV con I, f y C"
+            texto: "La carga que sale del condensador, I·T, baja su tensión en ΔV = Q/C."
+            libro: ["apN#180"]
+            pide: dV
+            unidad: V
+            esperada: "I/(f*C)"
+            errores:
+              - expr: "I/(2*f*C)"
+                titulo: "Eso es en onda completa"
+                explicacion: "En media onda la descarga dura casi un periodo entero; en onda completa, medio. Aquí es media onda."
+            pistas:
+              - "Q = I·T y ΔV = Q/C."
+              - "T = 1/f."
+            solucion: "ΔV ≈ I·T/C = I/(f_{rizado}·C)"
+          - id: paso-conduccion
+            titulo: "Lo que la aproximación olvida: escriba ΔV con el tiempo de conducción t_{c}"
+            texto: "La descarga dura en realidad T − t_{c}, con t_{c} el tiempo que conduce el diodo."
+            libro: ["apN#180", "apN#194"]
+            pide: dV
+            unidad: V
+            esperada: "I*(1/f - t_c)/C"
+            errores:
+              - expr: "I/(f*C)"
+                titulo: "Es la fórmula del paso 4, otra vez"
+                explicacion: "I/(f·C) es una cota por exceso: vale cuando el diodo conduce poco tiempo. Aquí conduce más de un tercio del periodo, y hay que descontarlo."
+                error: rizado-formula-siempre
+              - expr: "I*t_c/C"
+                titulo: "Esa es la carga que repone el diodo"
+                explicacion: "Mientras conduce el diodo, el condensador se carga; la descarga es el resto del periodo, T − t_{c}."
+            pistas:
+              - "ΔV = I·(duración de la descarga)/C."
+              - "La descarga dura T − t_{c}, con T = 1/f."
+            solucion: "ΔV ≈ I·(T − t_{c})/C"
+          - id: paso-pico
+            titulo: "El precio: el pico de corriente del diodo"
+            texto: "El diodo repone en t_{c} toda la carga del periodo: su corriente media mientras conduce es I·T/t_{c}, varias veces la de la carga. El ángulo sale de cos θ = 1 − ΔV/V_{p}, con V_{p} la amplitud de la parte alterna: aquí 1,5 V, no 3 V."
+            libro: ["apN#180"]
+        proyeccion:
+          guion: ["Antes del paso 5, pregunte si el condensador se descarga de verdad el periodo entero."]
+          si_algo_sale_raro: ["Si alguien pone 2f, pregunte cuántas veces carga el condensador un rectificador de media onda."]
+          revelar:
+            - { texto: "ΔV ≈ I/(f·C): una cota por exceso." }
+            - { figura: "cap22#155" }
+
+  - id: ejemplos
+    titulo: "Con carga ligera y con carga pesada"
+    minutos: 11
+    resumen: "ejemplo resuelto que se desvanece y dos preguntas de concepto"
+    libro: ["apN#182", "apN#183"]
+    comprobacion: concepto-diodo
+    tarjetas:
+      - id: ejemplo-rizado
+        tipo: ejemplo
+        titulo: "El rizado por la fórmula"
+        libro: ["apN#182", "apN#183", "apN#188"]
+        enunciado: "Con C = {{C}}, una carga de {{R_L}} y una continua de {{V_DC}}, calcule la corriente, la carga que sale en un periodo y el rizado por la fórmula."
+        pasos:
+          - { texto: "Corriente de la carga: I = V_{DC}/R_{L}", resultado: I, tol: 0.01 }
+          - { texto: "Carga que sale en un periodo: Q = I·T", resultado: Q, tol: 0.01 }
+          - { texto: "Rizado: ΔV = Q/C = I/(f·C)", resultado: dV, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2], fijar: { R_L: 10000, V_DC: 2.24 } }
+          - { modo: solo, fijar: { C: 0.001, V_DC: 1.78 } }
+        proyeccion:
+          guion: ["Tras cada fase, diga lo que dio la simulación del libro: 250 mV con 1 kΩ, 36 mV con 10 kΩ, unos 25 mV con 1000 µF."]
+      - id: concepto-pico
+        tipo: concepto
+        titulo: "Un transformador de 9 V eficaces con un rectificador y un condensador. ¿A qué tensión se carga el condensador?"
+        libro: ["apN#194"]
+        opciones:
+          - { texto: "A unos 9 V, el valor eficaz", error: carga-eficaz }
+          - { texto: "Al pico menos la caída del diodo: unos 12 V", bien: true, porque: "Por eso un regulador de 9 V pide un transformador de 12 V." }
+      - id: concepto-diodo
+        tipo: concepto
+        titulo: "¿Cómo es la corriente del diodo de un rectificador con condensador?"
+        libro: ["apN#194", "apN#183"]
+        opciones:
+          - { texto: "Pulsos cortos cerca del pico, varias veces la corriente de la carga", bien: true, porque: "Solo conduce cuando la entrada supera la tensión del condensador, y en ese rato repone la carga de todo el periodo." }
+          - { texto: "La de la carga, durante todo el semiciclo", error: conduce-semiciclo }
+          - { texto: "La de la carga, pero solo cerca del pico", error: corriente-diodo-carga }
+
+  - id: escalera
+    titulo: "La escalera del rizado y su medida"
+    minutos: 13
+    resumen: "de la fórmula a la simulación, y la continua en su banco"
+    libro: ["apN#186", "apN#189", "apN#192"]
+    comprobacion: concepto-medir
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión, masas y la polaridad del electrolítico"
+        libro: ["apN#1", "apN#196", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+        datos:
+          referencias: ["apN#1", "apN#196", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["apN#196", "apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi, brymen]
+      - id: escalera-rizado
+        tipo: escalera
+        titulo: "El rizado con 100 µF y 1 kΩ, cinco veces"
+        texto: "El salto mayor es el de la conducción: con una fuente de 3 V y un diodo de 0,6 V, la fuente real se aparta del modelo de libro. Su rizado se mide con el FNIRSI en acoplamiento AC: en DC a 1 V/div, el escalón de 40 mV del convertidor no deja ver bien un rizado pequeño."
+        libro: ["apN#186", "apN#176"]
+        datos:
+          magnitud: { rotulo: "Rizado de pico a pico", unidad: V, cifras: 3 }
+          escalones:
+            - { id: estimada, titulo: "1 · Con la corriente estimada", detalle: "I/(f·C) con 2 mA", calculo: dV_est }
+            - { id: calculada, titulo: "2 · Con la corriente calculada", detalle: "I/(f·C) con {{I}}", calculo: dV }
+            - { id: conduccion, titulo: "3 · Descontando la conducción", detalle: "el diodo conduce el 36 % del periodo", calculo: dV_tc, libro: ["apN#183"] }
+            - { id: libro, titulo: "4 · La simulación del libro", detalle: "el diodo medido y los 52 Ω del generador", calculo: dV_sim }
+          banco:
+            titulo: "5 · Su medida"
+            detalle: "CH1 del FNIRSI en la salida, en acoplamiento AC"
+            medida:
+              tipo: tension
+              metodo: osciloscopio
+              acoplamiento: AC
+              puntos:
+                - { rotulo: "la salida: el condensador y la carga" }
+              generador:
+                frecuencia: f
+                amplitud: "Ponga el generador en senoide de 3 V de amplitud: la onda va de 0 a 3 V."
+                entrada: "el ánodo del 1N4148"
+              lecturas: 5
+          salto: 2
+          comentarios:
+            - { entre: [1, 2], texto: "Contaba con la fórmula de siempre: supone que el condensador se descarga el periodo entero, y aquí el diodo conduce más de un tercio." }
+        proyeccion:
+          guion: ["Vote si el rizado bajará a la décima parte con diez veces más condensador; ponga los dos condensadores."]
+          si_algo_sale_raro: ["Un electrolítico al revés se calienta y puede estallar aunque la tensión sea baja: positivo siempre hacia el diodo."]
+          revelar:
+            - { texto: "La fórmula se pasa un 30 o 40 %: el diodo conduce más de un tercio del periodo." }
+          trazas: true
+      - id: banco-continua
+        tipo: incertidumbre
+        titulo: "La continua de su rectificador, con su incertidumbre"
+        texto: "El autor no midió el rizado de este montaje: su medida es la suya. El Brymen da la continua; el rizado, con el FNIRSI en acoplamiento AC y escala sensible."
+        libro: ["apN#192", "apN#176", "apN#173"]
+        datos:
+          magnitud: { rotulo: "Continua de la salida", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "la salida: el condensador y la carga, respecto a masa" }
+            alimentacion: "El generador en senoide de 50 Hz y 3 V, de 0 a 3 V: pinza roja al ánodo del 1N4148, pinza negra a la masa del montaje."
+            lecturas: 5
+          referencias:
+            - { calculo: V_DC, rotulo: "La simulación del libro" }
+        proyeccion:
+          titulo: "La continua, en directo"
+          guion: ["Pregunte cuánto queda del pico de 3 V después del diodo y de los 52 Ω."]
+          revelar:
+            - { texto: "Unos 1,77 V con 1 kΩ: el pico, menos el diodo y lo que cae en el generador." }
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Brymen · salida" }
+            - { fuente: fnirsi-ch2, magnitud: pp, rotulo: "Rizado · CH2 en la salida, en acoplamiento AC" }
+          trazas: true
+          minutos: 5
+      - id: concepto-medir
+        tipo: concepto
+        titulo: "¿Cómo mide un rizado de 20 mV con el FNIRSI?"
+        libro: ["apN#194", "apN#186"]
+        opciones:
+          - { texto: "En DC, a la escala de la continua, a 1 V/div", error: rizado-dc-escala }
+          - { texto: "En acoplamiento AC y con una escala sensible", bien: true, porque: "A 1 V/div el escalón del convertidor es de 40 mV, y un rizado de 20 mV no aparece." }
+
+  - id: diseno
+    titulo: "Diseño: menos de 50 mV de rizado a 1 kΩ"
+    minutos: 10
+    resumen: "el condensador con su inventario, la tolerancia y el regulador"
+    libro: ["apN#188", "cap12#109"]
+    comprobacion: concepto-regulador
+    tarjetas:
+      - id: diseno-condensador
+        tipo: diseno
+        titulo: "Al menos 1,5 V con menos de 50 mV de rizado"
+        texto: "Se diseña con la cota por exceso, I/(f·C): si cumple con ella, cumple. La simulación del libro da 54 mV con 470 µF (casi) y 25,5 mV con 1000 µF; con un −20 % en el electrolítico, unos 32 mV. La continua la deja en 1,78 V el diodo, no el condensador."
+        libro: ["apN#188", "apN#67"]
+        datos:
+          especificaciones:
+            - { valor: dV_d, max: 0.05, unidad: V, rotulo: "Rizado con la carga de 1 kΩ" }
+            - { valor: V_DCd, min: 1.5, unidad: V, rotulo: "Continua de salida" }
+          posiciones:
+            - { valor: C_d, tipo: condensador, rotulo: "C", donde: "de la salida a masa, positivo hacia el diodo", serie: E6, tension_minima: 25 }
+          max_partes: 3
+          inicio: { C_d: 0.0001 }
+          variaciones:
+            condensadores: 0.2
+          montecarlo: { muestras: 2000 }
+          histograma: { valor: dV_d, barras: 16 }
+          banco:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "la salida, con la carga de 1 kΩ" }
+            alimentacion: "El generador en senoide de 50 Hz y 3 V: pinza roja al ánodo del 1N4148, negra a la masa."
+            lecturas: 5
+      - id: hoja-lm317
+        tipo: hoja
+        titulo: "Lo que dice la hoja del LM317"
+        texto: "El regulador de la fuente del libro. El inventario de las clases no lo incluye: se lee, no se monta."
+        libro: ["cap12#108", "cap12#109", "cap12#110"]
+        datos:
+          componente: LM317
+          fuente:
+            fabricante: "Texas Instruments"
+            documento: "SLVS044Z, hoja de datos del LM317"
+            revision: "Z, abril de 2025"
+            url: "https://www.ti.com/lit/pdf/SLVS044"
+            fecha: "consultado el 10 de diciembre de 2026"
+          parametros:
+            - id: vref
+              nombre: "Tensión de referencia"
+              unidad: V
+              min: 1.2
+              tip: 1.25
+              max: 1.3
+              pagina: 8
+              condiciones: "con 3 a 40 V entre entrada y salida y de 10 mA a 1,5 A"
+              libro: ["cap12#109"]
+            - id: iadj
+              nombre: "Corriente del terminal de ajuste"
+              unidad: A
+              tip: 0.00005
+              max: 0.0001
+              pagina: 8
+              libro: ["cap12#109"]
+            - id: margen
+              nombre: "Margen recomendado entre entrada y salida"
+              unidad: V
+              tip: 3
+              pagina: 13
+              condiciones: "con una pila de 9 V, la salida queda en unos 6 V como mucho"
+              libro: ["cap12#109", "cap12#110"]
+      - id: concepto-regulador
+        tipo: concepto
+        titulo: "Detrás del filtro va un regulador lineal. ¿Se come cualquier rizado?"
+        libro: ["apN#194", "cap12#109"]
+        opciones:
+          - { texto: "Sí: para eso está el regulador", error: regulador-come-rizado }
+          - { texto: "Solo si el valle del rizado no baja de la salida más su caída mínima", bien: true, porque: "Por debajo, el rizado pasa a la salida: el LM317 recomienda 3 V de margen." }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 6
+    resumen: "dos apartados de la fuente de red, sobre el papel, y la respuesta"
+    libro: ["apN#199", "apN#202", "apN#203"]
+    problema:
+      enunciado: "Una fuente con transformador de 9 V eficaces, puente rectificador (0,8 V por diodo), condensador y un regulador 7805, para 0,5 A. Es un ejercicio de cálculo: la red no se lleva al banco."
+      libro: ["apN#199", "apN#203"]
+      partes:
+        - id: cierre-a
+          enunciado: "El pico en el condensador."
+          libro: ["apN#202", "apN#203"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: V_pp, unidad: V, tol: 0.01 }
+          rubrica:
+            - { id: pico, criterio: "Eficaz por √2 y las dos caídas del puente, no una", puntos: 1 }
+            - { id: numero, criterio: "El pico dentro del 1 %", puntos: 1, auto: true }
+          solucion: "V_{p} = 9 × √2 = 12,73 V; en el condensador, 12,73 − 1,6 = 11,13 V."
+        - id: cierre-b
+          enunciado: "El condensador para 1 V de rizado."
+          libro: ["apN#202", "apN#203"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: C_p, unidad: F, tol: 0.02 }
+          rubrica:
+            - { id: frecuencia, criterio: "La frecuencia del rizado es 100 Hz en onda completa", puntos: 1 }
+            - { id: despeja, criterio: "Despeja C", puntos: 1 }
+            - { id: numero, criterio: "C dentro del 2 %", puntos: 1, auto: true }
+          solucion: "C = I/(f_{rizado}·ΔV) = 0,5/(100 × 1) = 5 000 µF."
+    resumen_final:
+      respuesta: "La fórmula da {{dV}} con 100 µF; la simulación del libro, unos {{dV_sim}}, porque el diodo conduce más de un tercio del periodo. Con diez veces más condensador, sí: unas diez veces menos, porque el rizado es pequeño frente a la tensión."
+      ideas:
+        - { titulo: "El rizado es la carga del periodo.", texto: "ΔV ≈ I/(f·C): una cota por exceso." }
+        - { titulo: "El condensador se carga al pico.", texto: "Al pico menos la caída del diodo, no al valor eficaz." }
+        - { titulo: "El diodo trabaja a pulsos.", texto: "Repone en poco tiempo la carga de todo el periodo: su corriente de pico es varias veces la de la carga." }
+        - { titulo: "La red, sobre el papel.", texto: "En el banco, el generador; la fuente de red se calcula con lápiz." }
+    proyeccion:
+      guion: ["Compare las predicciones con la escalera: ¿quién usó la fórmula de siempre?"]

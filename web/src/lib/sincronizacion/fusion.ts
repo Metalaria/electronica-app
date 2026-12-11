@@ -102,8 +102,9 @@ export function ganadora(a: Entrada | undefined, b: Entrada | undefined): Entrad
 
 /** A store's merge of two versions of an item (registro.svelte.ts `unir`), with the check of its values. */
 export interface Union {
-  unir: (a: unknown, b: unknown) => unknown;
-  valido?: (v: unknown) => boolean;
+  /** `id`: the item's (a store whose items differ by id: 4.0 `clases`, a class or a card). */
+  unir: (a: unknown, b: unknown, id?: string) => unknown;
+  valido?: (v: unknown, id?: string) => boolean;
 }
 
 /**
@@ -119,7 +120,7 @@ export function fusionarColecciones(a: Coleccion | undefined, b: Coleccion | und
     if (!entradaValida(e)) continue;
     const x = r[id];
     if (union && x && !esLapida(x) && !esLapida(e)) {
-      const u = unidos(union, x.v, e.v);
+      const u = unidos(union, x.v, e.v, id);
       if (u !== undefined) {
         const hu = huella(u);
         if (hu !== huella(x.v)) r[id] = { t: Math.max(x.t, e.t) + 1, v: u };
@@ -131,11 +132,11 @@ export function fusionarColecciones(a: Coleccion | undefined, b: Coleccion | und
   return r;
 }
 
-function unidos(union: Union, a: unknown, b: unknown): unknown {
-  if (union.valido && (!union.valido(a) || !union.valido(b))) return undefined;
+function unidos(union: Union, a: unknown, b: unknown, id: string): unknown {
+  if (union.valido && (!union.valido(a, id) || !union.valido(b, id))) return undefined;
   try {
-    const u = union.unir(a, b);
-    return u === undefined || (union.valido && !union.valido(u)) ? undefined : u;
+    const u = union.unir(a, b, id);
+    return u === undefined || (union.valido && !union.valido(u, id)) ? undefined : u;
   } catch {
     return undefined;
   }
@@ -415,7 +416,7 @@ export function porAplicar(
   c: Coleccion,
   tiene: Map<string, string>,
   tocado: (id: string) => boolean,
-  valido?: (v: unknown) => boolean,
+  valido?: (v: unknown, id?: string) => boolean,
   previos: Record<string, Sincronizado> = {},
 ): { poner: Record<string, unknown>; quitar: string[]; rechazados: Set<string> } {
   const poner: Record<string, unknown> = {};
@@ -429,7 +430,7 @@ export function porAplicar(
     }
     let bueno = true;
     try {
-      bueno = !valido || valido(e.v);
+      bueno = !valido || valido(e.v, id);
     } catch {
       bueno = false;
     }

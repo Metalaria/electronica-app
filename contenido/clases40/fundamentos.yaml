@@ -1,0 +1,403 @@
+# Clase magistral del curso «Fundamentos» (4.0): el divisor de tensión con carga, de Ohm a Thévenin.
+# Contenido de la sección N.1 del libro 4.6 (apéndice N). Cada número es del libro (bloque citado) o lo calcula el
+# modelo de abajo (el del libro: el voltímetro como una resistencia en paralelo con la salida). Las resistencias del
+# montaje son del inventario del dueño; las de entrada de los instrumentos, del libro (10 MΩ del manual del Brymen,
+# 1 MΩ de la sonda en ×1). Nada medido en el fichero: lo medido viene del banco del lector.
+curso: fundamentos
+id: divisor-carga
+estado: final
+titulo: "El divisor de tensión con carga: de Ohm a Thévenin"
+minutos: 55
+
+libro:
+  "apN#1": "la entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "apN#5": "La clase se apoya en las secciones 1.10"
+  "apN#7": "Dos resistencias de 1 MΩ en serie, alimentadas con una pila de 9 V"
+  "apN#8": "El voltímetro no es un observador: forma parte del circuito"
+  "apN#10": "el error de carga es, en relativo, la resistencia de Thévenin del nodo dividida entre la del instrumento"
+  "apN#12": "El divisor cargado y su equivalente de Thévenin"
+  "apN#14": "Un divisor de 10 kΩ y 10 kΩ con 9 V, medido con el Brymen"
+  "apN#15": "El mismo divisor con resistencias de 1 MΩ, y los tres instrumentos"
+  "apN#16": "Al revés: de la lectura a la resistencia del voltímetro"
+  "apN#18": "en cinco escalones"
+  "apN#19": "Aquí está el salto, y la respuesta a la pregunta"
+  "apN#20": "Dónde se rompe cada modelo"
+  "apN#22": "Un divisor que dé 3,00 V ± 2 % con la pila de 9 V a una carga de 100 kΩ"
+  "apN#23": "El primer intento, sin la carga"
+  "apN#24": "El diseño que la cuenta"
+  "apN#25": "centrar el diseño no basta si la tolerancia es del orden de la especificación"
+  "apN#27": "Las cifras del autor que sirven a esta clase"
+  "apN#29": "Tu medida: el divisor de 1 MΩ y 1 MΩ con la pila"
+  "apN#31": "«El voltímetro mide sin tocar nada»"
+  "apN#33": "¿más o menos de 4,4 V?"
+  "apN#36": "Un divisor de dos resistencias de 100 kΩ se alimenta con una pila de 9 V"
+  "apN#39": "(a) VTh = 9 × 100/200 = 4,5 V"
+  "apN#40": "Rúbrica del problema N.1"
+  "cap00#242": "El error de carga de un instrumento"
+  "cap01#105": "El divisor de tensión (12 V, 10 kΩ y 5 kΩ) y el efecto de la carga"
+  "cap23#175": "Una red lineal de dos terminales y sus equivalentes de Thévenin y de Norton"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+
+modelo:
+  valores:
+    V: { sim: "V", nombre: "pila", unidad: V, valor: 9, libro: ["apN#7"] }
+    R_1: { sim: "R₁", nombre: "resistencia de arriba", unidad: Ω, valor: 1000000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "resistencia de abajo", unidad: Ω, valor: 1000000, origen: inventario }
+    R_L: { sim: "R_{L}", nombre: "entrada del voltímetro (el Brymen)", unidad: Ω, valor: 10000000, libro: ["apN#8"] }
+    R_x1: { sim: "R_{×1}", nombre: "entrada de la sonda en ×1", unidad: Ω, valor: 1000000, libro: ["apN#15"] }
+    V_obj: { sim: "V_{o}", nombre: "salida que pide el diseño", unidad: V, valor: 3, libro: ["apN#22"] }
+    R_c: { sim: "R_{c}", nombre: "carga del diseño", unidad: Ω, valor: 100000, origen: inventario }
+    R_p: { sim: "R", nombre: "cada resistencia del problema", unidad: Ω, valor: 100000, origen: inventario }
+  calculos:
+    V_Th: { expr: "V*R_2/(R_1 + R_2)", sim: "V_{Th}", nombre: "tensión en vacío del nodo", unidad: V, cifras: 4 }
+    R_Th: { expr: "par(R_1, R_2)", sim: "R_{Th}", nombre: "resistencia de Thévenin", unidad: Ω }
+    V_o: { expr: "V_Th*R_L/(R_L + R_Th)", sim: "V_{o}", nombre: "lectura del voltímetro", unidad: V, cifras: 4 }
+    eps: { expr: "R_Th/(R_Th + R_L)", sim: "ε", nombre: "error de carga (fracción)", unidad: "" }
+    eps_pc: { expr: "100*R_Th/(R_Th + R_L)", sim: "ε", nombre: "error de carga", unidad: "%" }
+    V_x1: { expr: "V_Th*R_x1/(R_x1 + R_Th)", sim: "V_{o}", nombre: "lectura con la sonda en ×1", unidad: V, cifras: 4 }
+    V_od: { expr: "V*par(R_2, R_c)/(R_1 + par(R_2, R_c))", sim: "V_{o}", nombre: "salida del diseño con su carga", unidad: V, cifras: 4 }
+    err_d: { expr: "100*(V_od - V_obj)/V_obj", sim: "error", nombre: "error de la salida del diseño", unidad: "%" }
+    R_Th_p: { expr: "par(R_p, R_p)", sim: "R_{Th}", nombre: "R_Th del problema", unidad: Ω }
+    V_x1_p: { expr: "V/2*R_x1/(R_x1 + R_Th_p)", sim: "V_{o}", nombre: "lectura ×1 del problema", unidad: V, cifras: 5 }
+    V_vacio_d: { expr: "V*R_2/(R_1 + R_2)", sim: "V_{o}", nombre: "salida del diseño en vacío", unidad: V }
+
+montaje:
+  texto: "Pila de {{V}} · R₁ {{R_1}} · R₂ {{R_2}} · el voltímetro: {{R_L}} del Brymen, o {{R_x1}} de la sonda en ×1"
+  figura: "cap01#105"
+  libro: ["apN#7", "apN#15", "cap01#105"]
+material: "La pila de 9 V, dos resistencias de 1 MΩ, el Brymen en tensión continua y el FNIRSI con su sonda en ×10 y en ×1."
+en_el_libro:
+  - { texto: "Sección N.1 · el divisor de tensión con carga", ref: "apN#5" }
+  - { texto: "Capítulo 22 · el teorema de Thévenin", ref: "cap23#175" }
+  - { texto: "Ejercicios del apéndice N", ref: "apN#ejercicios" }
+
+pregunta_inicial:
+  texto: "Dos resistencias de {{R_1}} en serie, con la pila de {{V}}, deberían dar {{V_Th}} en su punto medio. ¿Qué marcará el Brymen en ese punto, y por qué no {{V_Th}}?"
+  libro: ["apN#7"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: escalera
+  comparar:
+    - { calculo: V_Th, rotulo: "El divisor ideal" }
+    - { calculo: V_o, rotulo: "Con los 10 MΩ del Brymen" }
+    - { tarjeta: banco-divisor, rotulo: "Su banco" }
+
+bloques:
+  - id: thevenin
+    titulo: "De Ohm a Thévenin: el divisor cargado"
+    minutos: 15
+    resumen: "la estimación del error de carga y la deducción en cinco pasos"
+    libro: ["apN#12", "apN#10"]
+    comprobacion: deduccion-divisor
+    tarjetas:
+      - id: voltimetro-resistencia
+        tipo: explicacion
+        titulo: "El voltímetro es una resistencia más"
+        texto: "Un voltímetro necesita una corriente para medir: entre sus puntas es una resistencia, de {{R_L}} en el Brymen, en paralelo con R₂. Visto desde el punto medio, el divisor es una fuente de {{V_Th}} con {{R_Th}} en serie, y el voltímetro forma un divisor con ella."
+        figura: "cap01#105"
+        libro: ["apN#8", "apN#31", "cap01#105"]
+      - id: estimar-carga
+        tipo: estimar
+        titulo: "Antes de calcular: ¿cuánto le quita el Brymen?"
+        texto: "La regla: el error de carga, en relativo, es la resistencia de Thévenin del nodo entre la del instrumento, si es pequeña. Con {{R_Th}} frente a {{R_L}}, ¿de qué orden es el error, como fracción?"
+        libro: ["apN#10", "cap00#242"]
+        objetivo: eps
+        unidad: ""
+        decadas: [-5, 0]
+        tolerancia: 0.3
+        antes_de: ejemplo-divisor
+        comentarios:
+          bien: "Eso es: 500 kΩ frente a 10 MΩ, un 5 %, algo menos."
+          alto: "Se ha pasado en {{decadas}} décadas: divida la resistencia del nodo entre la del instrumento."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 500 kΩ no es poco frente a 10 MΩ."
+      - id: deduccion-divisor
+        tipo: deduccion
+        titulo: "El divisor cargado y su equivalente de Thévenin"
+        libro: ["apN#12"]
+        figura: "cap23#175"
+        supuestos:
+          - "El voltímetro es una resistencia pura R_{L} (en continua)"
+          - "La pila es una fuente ideal de tensión V"
+        supuestos_enlace: escalera
+        variables:
+          V: { sim: "V", nombre: "tensión de la pila", unidad: V, min: 1, max: 20 }
+          R_1: { sim: "R₁", nombre: "resistencia de arriba", unidad: Ω, min: 100, max: 10000000, escala: log, alias: [R1] }
+          R_2: { sim: "R₂", nombre: "resistencia de abajo", unidad: Ω, min: 100, max: 10000000, escala: log, alias: [R2] }
+          R_L: { sim: "R_{L}", nombre: "resistencia del voltímetro", unidad: Ω, min: 1000, max: 100000000, escala: log, alias: [RL] }
+          V_Th: { sim: "V_{Th}", nombre: "tensión en vacío del nodo", unidad: V, min: 0.000001, max: 20, escala: log, alias: [Vth] }
+          R_Th: { sim: "R_{Th}", nombre: "resistencia de Thévenin", unidad: Ω, min: 50, max: 5000000, escala: log, alias: [Rth] }
+        pasos:
+          - id: paso-kcl
+            titulo: "Ley de Kirchhoff de corrientes en el nodo"
+            texto: "Toda la corriente que llega por R₁ sale por R₂ o por R_{L}; cada corriente es una tensión entre una resistencia: (V − V_{o})/R₁ = V_{o}/R₂ + V_{o}/R_{L}."
+            libro: ["apN#12"]
+          - id: paso-despejar
+            titulo: "Despeje usted V_{o}"
+            texto: "Multiplique por R₁·R₂·R_{L} y agrupe los términos en V_{o}."
+            pide: V_o
+            unidad: V
+            esperada: "V*R_2*R_L/(R_1*R_2 + R_1*R_L + R_2*R_L)"
+            equivalentes: ["V*(R_2||R_L)/(R_1 + R_2||R_L)"]
+            errores:
+              - expr: "V*R_2/(R_1 + R_2)"
+                titulo: "Es el divisor en vacío"
+                explicacion: "Ha dejado fuera R_{L}: así sería si el voltímetro no tomara corriente. Toma la que pasa por su resistencia, en paralelo con R₂."
+                error: voltimetro-ideal
+              - expr: "V*R_L/(R_1 + R_L)"
+                titulo: "Falta R₂"
+                explicacion: "R₂ y R_{L} están las dos entre el nodo y masa: las dos se llevan corriente del nodo."
+            pistas:
+              - "Pase todo a un lado: V/R₁ = V_{o}·(1/R₁ + 1/R₂ + 1/R_{L})."
+              - "Multiplique los dos lados por R₁·R₂·R_{L} y despeje V_{o}."
+            solucion: "V_{o} = V·R₂·R_{L}/(R₁·R₂ + R₁·R_{L} + R₂·R_{L})"
+          - id: paso-paralelo
+            titulo: "Reconocer el paralelo: la rama de abajo es R₂ ∥ R_{L}"
+            texto: "Dividiendo numerador y denominador del paso 2 por (R₂ + R_{L}) aparece el divisor con la rama de abajo ya combinada: V_{o} = V·(R₂ ∥ R_{L})/(R₁ + R₂ ∥ R_{L})."
+            libro: ["apN#12"]
+          - id: paso-thevenin
+            titulo: "Escriba V_{o} con V_{Th} y R_{Th}"
+            texto: "Separe lo que no depende de la carga: V_{Th} = V·R₂/(R₁ + R₂) es la tensión en vacío, y R_{Th} = R₁ ∥ R₂, lo que se ve desde el nodo con la pila cambiada por un cortocircuito."
+            libro: ["apN#12"]
+            relaciones: { V_Th: "V*R_2/(R_1 + R_2)", R_Th: "R_1*R_2/(R_1 + R_2)" }
+            pide: V_o
+            unidad: V
+            esperada: "V_Th*R_L/(R_L + R_Th)"
+            errores:
+              - expr: "V_Th*R_Th/(R_L + R_Th)"
+                titulo: "El divisor, al revés"
+                explicacion: "La tensión que se queda el voltímetro es la de su propia resistencia: R_{L} va en el numerador."
+              - expr: "V_Th*R_L/(R_L + R_1 + R_2)"
+                titulo: "R_{Th} no es R₁ + R₂"
+                explicacion: "Con la pila cambiada por un cortocircuito, R₁ y R₂ quedan en paralelo vistas desde el nodo, no en serie."
+                error: thevenin-fuente
+            pistas:
+              - "Es un divisor entre R_{Th} y R_{L}, alimentado por V_{Th}."
+              - "V_{o} = V_{Th}·R_{L}/(R_{L} + R_{Th})."
+            solucion: "V_{o} = V_{Th}·R_{L}/(R_{L} + R_{Th})"
+          - id: paso-error
+            titulo: "El error de carga, (V_{Th} − V_{o})/V_{Th}"
+            texto: "Escriba el error relativo ε en función de R_{Th} y R_{L}."
+            libro: ["apN#12"]
+            pide: epsilon
+            unidad: ""
+            esperada: "R_Th/(R_Th + R_L)"
+            errores:
+              - expr: "R_L/(R_Th + R_L)"
+                titulo: "Esa es la fracción que queda"
+                explicacion: "R_{L}/(R_{Th} + R_{L}) es V_{o}/V_{Th}, lo que llega al voltímetro; el error es lo que falta hasta 1."
+              - expr: "R_Th/R_L"
+                titulo: "Esa es la aproximación"
+                explicacion: "R_{Th}/R_{L} vale solo si R_{Th} ≪ R_{L}: es la regla de la estimación. Aquí se pide la forma exacta."
+            pistas:
+              - "ε = 1 − V_{o}/V_{Th}, con la V_{o} del paso 4."
+              - "1 − R_{L}/(R_{L} + R_{Th}) = R_{Th}/(R_{Th} + R_{L})."
+            solucion: "ε = R_{Th}/(R_{Th} + R_{L}) ≈ R_{Th}/R_{L} si R_{Th} ≪ R_{L}"
+        proyeccion:
+          guion: ["Escriba en la pizarra la ecuación del nodo y deje que despejen V_{o} antes de enseñar el paso 4."]
+          si_algo_sale_raro: ["Si alguien suma R₁ y R₂ para R_{Th}, pregunte qué se hace con la pila para calcularla."]
+          revelar:
+            - { texto: "V_{o} = V_{Th}·R_{L}/(R_{L} + R_{Th}): el voltímetro forma un divisor con el nodo." }
+            - { figura: "cap23#175" }
+
+  - id: ejemplos
+    titulo: "El mismo divisor con tres instrumentos"
+    minutos: 12
+    resumen: "ejemplo resuelto que se desvanece y dos preguntas de concepto"
+    libro: ["apN#14", "apN#15", "apN#16"]
+    comprobacion: concepto-paralelo
+    tarjetas:
+      - id: ejemplo-divisor
+        tipo: ejemplo
+        titulo: "La lectura de un divisor cargado"
+        libro: ["apN#14", "apN#15"]
+        enunciado: "Un divisor de R₁ = {{R_1}} y R₂ = {{R_2}} con la pila de {{V}}, medido con un voltímetro de {{R_L}}. Calcule la lectura y el error de carga."
+        pasos:
+          - { texto: "Tensión en vacío: V_{Th} = V·R₂/(R₁ + R₂)", resultado: V_Th }
+          - { texto: "Resistencia de Thévenin: R_{Th} = R₁ ∥ R₂", resultado: R_Th }
+          - { texto: "Lectura: V_{o} = V_{Th}·R_{L}/(R_{L} + R_{Th})", resultado: V_o, tol: 0.002 }
+          - { texto: "Error de carga: ε = R_{Th}/(R_{Th} + R_{L}), en tanto por ciento", resultado: eps_pc, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 3], fijar: { R_1: 10000, R_2: 10000 } }
+          - { modo: solo, fijar: { R_L: 1000000 } }
+        proyeccion:
+          guion: ["En la fase 3, la sonda en ×1: pregunte si 3,000 V frente a 4,286 V es un factor de sonda equivocado o es carga."]
+      - id: concepto-paralelo
+        tipo: concepto
+        titulo: "Sobre R₂ = 10 kΩ, ¿qué carga baja más la tensión del nodo: 10 MΩ o 10 kΩ?"
+        libro: ["apN#31"]
+        opciones:
+          - { texto: "La de 10 kΩ: divide por dos; la de 10 MΩ casi no se nota", bien: true, porque: "El paralelo con una resistencia mayor cambia menos el conjunto." }
+          - { texto: "La de 10 MΩ: es una resistencia más grande", error: paralelo-mayor }
+      - id: concepto-cociente
+        tipo: concepto
+        titulo: "1 MΩ y 1 MΩ, o 10 kΩ y 10 kΩ: el mismo cociente. ¿Marcan lo mismo con el Brymen?"
+        libro: ["apN#31", "apN#14", "apN#15"]
+        opciones:
+          - { texto: "No: con carga manda el valor absoluto, y el de 1 MΩ tiene una R_{Th} cien veces mayor", bien: true, porque: "En vacío dan lo mismo; con el Brymen, 4,4978 V frente a 4,286 V." }
+          - { texto: "Sí: un divisor da siempre el cociente de sus resistencias", error: cociente-siempre }
+
+  - id: escalera
+    titulo: "La escalera de modelos y su medida"
+    minutos: 13
+    resumen: "del divisor ideal a su lectura del Brymen, con su incertidumbre"
+    libro: ["apN#18", "apN#19", "apN#20", "apN#29"]
+    comprobacion: concepto-coinciden
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión y masas"
+        libro: ["apN#1", "apN#27", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+        datos:
+          referencias: ["apN#1", "apN#27", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["apN#27", "apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi, brymen]
+      - id: escalera-divisor
+        tipo: escalera
+        titulo: "La tensión del punto medio, en cinco escalones"
+        texto: "El divisor de 1 MΩ y 1 MΩ con la pila. La comparación honrada de su medida es con el escalón 2 y la banda del 3."
+        libro: ["apN#18", "apN#19", "apN#20", "apN#8"]
+        datos:
+          magnitud: { rotulo: "Tensión del punto medio", unidad: V, cifras: 4 }
+          escalones:
+            - { id: ideal, titulo: "1 · Divisor ideal", detalle: "V·R₂/(R₁ + R₂), sin nada conectado", calculo: V_Th }
+            - { id: voltimetro, titulo: "2 · Con el voltímetro", detalle: "los 10 MΩ del Brymen en paralelo con R₂", calculo: V_o }
+            - { id: tolerancia, titulo: "3 · Con la tolerancia", detalle: "5 %: en vacío, de 4,275 a 4,725 V; la carga la desplaza", calculo: V_o, libro: ["apN#19"] }
+            - { id: pila, titulo: "4 · Con la pila real", detalle: "su resistencia interna no cambia nada que se pueda medir", calculo: V_o, libro: ["apN#19"] }
+          banco:
+            titulo: "5 · Su medida"
+            detalle: "el Brymen en el punto medio"
+            medida:
+              tipo: tension
+              funcion: "V DC"
+              puntos:
+                - { rotulo: "el punto medio del divisor, respecto a masa" }
+              alimentacion: "Pila de {{V}}: un extremo del divisor al positivo, el otro al negativo, que es la masa."
+              lecturas: 5
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Contaba con algo de carga, pero no con toda: el Brymen le quita un 4,8 % a este nodo." }
+      - id: banco-divisor
+        tipo: incertidumbre
+        titulo: "Su lectura, con su incertidumbre"
+        texto: "Mida antes R₁ y R₂ con el Brymen en ohmios: la tolerancia pesa más que la lectura. Después, la misma medida con el FNIRSI en ×10 y en ×1."
+        libro: ["apN#29", "apN#16", "apN#19", "apN#33"]
+        datos:
+          magnitud: { rotulo: "Tensión del punto medio", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el punto medio del divisor, respecto a masa" }
+            alimentacion: "Pila de {{V}}: un extremo del divisor al positivo, el otro al negativo, que es la masa."
+            lecturas: 5
+          referencias:
+            - { calculo: V_o, rotulo: "Con los 10 MΩ del Brymen", variaciones: { R_1: 0.05, R_2: 0.05 } }
+            - { calculo: V_Th, rotulo: "El divisor ideal" }
+        proyeccion:
+          titulo: "El punto medio, en directo"
+          guion:
+            - "Pida la predicción a mano alzada: ¿más o menos de 4,4 V?"
+            - "Mida con el Brymen, después con el FNIRSI en ×10 y en ×1, y revele el escalón 2."
+          si_algo_sale_raro:
+            - "Una lectura que no se queda quieta en el nodo de 1 MΩ es la red: acercar y alejar la mano lo confirma; un nodo de 10 kΩ no lo hace."
+          revelar:
+            - { texto: "Con el voltímetro: {{V_o}}. El voltímetro forma parte del circuito." }
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Brymen · punto medio" }
+          minutos: 6
+      - id: concepto-coinciden
+        tipo: concepto
+        titulo: "El Brymen y el FNIRSI en ×10 marcan lo mismo en el punto medio. ¿Es la lectura buena?"
+        libro: ["apN#31", "apN#15"]
+        opciones:
+          - { texto: "No: los dos tienen 10 MΩ, cargan igual y coinciden en la misma lectura baja", bien: true, porque: "Que coincidan dice que tienen la misma entrada, no que no carguen." }
+          - { texto: "Sí: dos instrumentos distintos que coinciden tienen razón", error: dos-coinciden }
+          - { texto: "Sí: el voltímetro mide sin tocar nada", error: voltimetro-ideal }
+
+  - id: diseno
+    titulo: "Diseño: 3,00 V a una carga de 100 kΩ"
+    minutos: 10
+    resumen: "un divisor diseñado para su carga, con su inventario y Monte Carlo"
+    libro: ["apN#22", "apN#23", "apN#24", "apN#25"]
+    comprobacion: concepto-thevenin
+    tarjetas:
+      - id: diseno-divisor
+        tipo: diseno
+        titulo: "Un divisor de 3,00 V ± 2 % para una carga de 100 kΩ"
+        texto: "Se empieza en el primer intento del libro: 10 kΩ + 10 kΩ arriba y 10 kΩ abajo dan 3,000 V en vacío y 2,81 V con la carga. La rama de abajo, ya en paralelo con la carga, tiene que valer la mitad de la de arriba."
+        libro: ["apN#22", "apN#23", "apN#24", "apN#25"]
+        datos:
+          especificaciones:
+            - { valor: err_d, min: -2, max: 2, unidad: "%", rotulo: "Error de la salida con la carga", centrar: true }
+          posiciones:
+            - { valor: R_1, tipo: resistencia, rotulo: "R₁", donde: "entre el positivo de la pila y la salida" }
+            - { valor: R_2, tipo: resistencia, rotulo: "R₂", donde: "entre la salida y masa" }
+          max_partes: 3
+          inicio: { R_1: [10000, 10000], R_2: 10000 }
+          variaciones:
+            resistencias: 0.05
+            valores:
+              R_c: 0.05
+          montecarlo: { muestras: 5000 }
+          histograma: { valor: err_d, barras: 16 }
+          banco:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "la salida del divisor, con la carga de 100 kΩ puesta" }
+            alimentacion: "Pila de {{V}}: el divisor al positivo, la masa al negativo, y 100 kΩ de la salida a masa."
+            lecturas: 5
+      - id: concepto-thevenin
+        tipo: concepto
+        titulo: "Para calcular la R_{Th} del divisor, ¿qué se hace con la pila?"
+        libro: ["apN#31", "apN#12"]
+        opciones:
+          - { texto: "Se cambia por un cortocircuito: R_{Th} = R₁ ∥ R₂", bien: true, porque: "Las fuentes independientes se anulan: una de tensión, por un cortocircuito; una de corriente, por un circuito abierto." }
+          - { texto: "Se deja puesta, porque es parte del circuito", error: thevenin-fuente }
+          - { texto: "Se quita y queda abierta: R_{Th} = R₁ + R₂", error: thevenin-fuente, porque: "Abierta es como se anula una fuente de corriente; la pila es de tensión y se cambia por un cortocircuito." }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 5
+    resumen: "dos apartados del problema N.1 y la respuesta a la pregunta"
+    libro: ["apN#36", "apN#39", "apN#40"]
+    problema:
+      enunciado: "Un divisor de dos resistencias de 100 kΩ con la pila de 9 V; su punto medio se mide con el FNIRSI en ×1 (1 MΩ)."
+      libro: ["apN#36", "apN#40"]
+      partes:
+        - id: cierre-a
+          enunciado: "Calcule el equivalente de Thévenin del punto medio: V_{Th} y R_{Th}."
+          libro: ["apN#39", "apN#40"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: R_Th_p, unidad: Ω, tol: 0.01 }
+          rubrica:
+            - { id: anula, criterio: "Anula la pila para calcular R_{Th}", puntos: 1 }
+            - { id: vacio, criterio: "V_{Th} como divisor en vacío", puntos: 1 }
+            - { id: numero, criterio: "R_{Th} dentro del 1 %", puntos: 1, auto: true }
+          solucion: "V_{Th} = 9 × 100/200 = 4,5 V; R_{Th} = 100 ∥ 100 = 50 kΩ."
+        - id: cierre-b
+          enunciado: "¿Qué lee el FNIRSI con la sonda en ×1?"
+          libro: ["apN#39", "apN#40"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: V_x1_p, unidad: V, tol: 0.005 }
+          rubrica:
+            - { id: modelo, criterio: "Escribe el instrumento como una resistencia en paralelo con la salida", puntos: 1 }
+            - { id: divisor, criterio: "Divisor R_{L}/(R_{L} + R_{Th}) bien planteado", puntos: 1 }
+            - { id: numero, criterio: "La lectura dentro del 0,5 %", puntos: 1, auto: true }
+          solucion: "×1: 4,5 × 1 000/1 050 = 4,2857 V, un 4,76 % bajo."
+    resumen_final:
+      respuesta: "El Brymen marca {{V_o}}, no {{V_Th}}: visto desde el punto medio, el divisor es una fuente de {{V_Th}} con {{R_Th}} en serie, y el voltímetro, con sus {{R_L}}, forma un divisor con ella."
+      ideas:
+        - { titulo: "El voltímetro forma parte del circuito.", texto: "Es una resistencia en paralelo con lo que mide." }
+        - { titulo: "Thévenin dice cuánto carga.", texto: "El error relativo es R_{Th}/(R_{Th} + R_{L}): casi R_{Th}/R_{L} si es pequeño." }
+        - { titulo: "Se diseña para la carga.", texto: "Un divisor se calcula con lo que va a llevar conectado, no en vacío." }
+        - { titulo: "La tolerancia puede mandar.", texto: "Centrar el diseño no basta si la tolerancia es del orden de la especificación." }
+    proyeccion:
+      guion: ["Pida la predicción de cada uno y compárela con la escalera: ¿quién contaba con el voltímetro?"]
+
+no_aplica:
+  hoja: "El libro lee tres hojas de datos (BC547B, LM358 y LM317) y ninguna es de esta clase: la cifra que importa aquí, la entrada del Brymen, es de su manual, no de una hoja de un componente."

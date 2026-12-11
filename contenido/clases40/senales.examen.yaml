@@ -1,0 +1,80 @@
+# Exam simulation of the course «Señales, RF y comunicaciones» (4.0): problem 29.A of the book, «El filtro
+# antialiasing imposible» (cap30#301–319). The book gives no rubric for it (app40f, point 6): every criterion is a step of
+# the book's analysis (cited by its part) and the five parts weigh the same, 2 points each out of 10.
+curso: senales
+estado: final
+titulo: "Simulacro: el filtro antialiasing imposible"
+minutos: 40
+libro:
+  "cap30#301": "El filtro antialiasing imposible"
+  "cap30#303": "Se quiere digitalizar audio hasta 20 kHz con un convertidor de 12 bits, muestreando a 44,1 kHz."
+  "cap30#306": "La primera frecuencia que se pliega dentro de la banda útil es fs − fmax"
+  "cap30#307": "6,02"
+  "cap30#308": "20·n dB por década"
+  "cap30#310": "24,1 kHz"
+  "cap30#311": "n ≥ 45,7"
+  "cap30#312": "El filtro es imposible. Un orden 46 no se construye"
+  "cap30#313": "le bastan orden 9 para 74 dB"
+  "cap30#314": "Muestreando a 96 kHz, la banda de transición pasa de 20 a 76 kHz"
+  "cap30#315": "6,4"
+  "cap30#316": "orden 7 para los 12 bits del enunciado"
+modelo:
+  valores:
+    f_max: { sim: "f_{máx}", nombre: "banda de audio", unidad: Hz, valor: 20000, libro: ["cap30#303"] }
+    f_s: { sim: "f_{s}", nombre: "muestreo", unidad: Hz, valor: 44100, libro: ["cap30#303"] }
+    N: { sim: "N", nombre: "bits del convertidor", unidad: "", valor: 12, libro: ["cap30#303"] }
+    f_s2: { sim: "f_{s}", nombre: "muestreo sobremuestreado", unidad: Hz, valor: 96000, libro: ["cap30#314"] }
+    k_bit: { sim: "6,02", nombre: "dB por bit", unidad: "", valor: 6.02, libro: ["cap30#307"] }
+    k_0: { sim: "1,76", nombre: "constante de la relación señal/ruido", unidad: "", valor: 1.76, libro: ["cap30#307"] }
+  calculos:
+    f_stop: { expr: "f_s - f_max", sim: "f_{stop}", nombre: "primera frecuencia que se pliega", unidad: Hz }
+    A: { expr: "k_bit*N + k_0", sim: "A", nombre: "atenuación exigida (dB)", unidad: "" }
+    n: { expr: "A/(20*log10(f_stop/f_max))", sim: "n", nombre: "orden del Butterworth", unidad: "" }
+    f_stop2: { expr: "f_s2 - f_max", sim: "f_{stop}", nombre: "primera frecuencia que se pliega a 96 kHz", unidad: Hz }
+    n2: { expr: "A/(20*log10(f_stop2/f_max))", sim: "n", nombre: "orden a 96 kHz", unidad: "" }
+enunciado: "Se quiere digitalizar audio hasta {{f_max}} con un convertidor de {{N}} bits, muestreando a {{f_s}}. Determine la banda de transición disponible, calcule el orden de filtro necesario, valore el resultado y proponga la salida. El libro no da rúbrica para este problema: cada apartado vale lo mismo."
+partes:
+  - id: examen-a
+    enunciado: "¿Cuál es la primera frecuencia que se pliega dentro de la banda útil? Dé la banda de transición."
+    libro: ["cap30#301", "cap30#306", "cap30#310"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_stop, unidad: Hz, tol: 0.01 }
+    rubrica:
+      - { id: plegado, criterio: "La primera que se pliega es f_{s} − f_{máx}: lo que llegue por encima se superpone a la señal", puntos: 1 }
+      - { id: numero, criterio: "f_{stop} = 44,1 − 20 = 24,1 kHz (dentro del 1 %): banda de transición de 20 a 24,1 kHz", puntos: 1, auto: true }
+    solucion: "f_{stop} = 44,1 − 20 = 24,1 kHz: la banda de transición va de 20 a 24,1 kHz."
+  - id: examen-b
+    enunciado: "¿Cuánto debe atenuar el filtro a esa frecuencia para quedar por debajo del ruido de cuantificación de 12 bits?"
+    libro: ["cap30#307", "cap30#311"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: A, unidad: "", tol: 0.01 }
+    rubrica:
+      - { id: formula, criterio: "Por debajo del ruido de cuantificación: A ≥ 6,02·N + 1,76 dB", puntos: 1 }
+      - { id: numero, criterio: "74,0 dB para 12 bits (dentro del 1 %)", puntos: 1, auto: true }
+    solucion: "A ≥ 6,02 × 12 + 1,76 = 74,0 dB."
+  - id: examen-c
+    enunciado: "¿Qué orden de Butterworth, con el corte en f_{máx}, hace falta?"
+    libro: ["cap30#307", "cap30#308", "cap30#310", "cap30#311", "cap30#312"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: n, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: pendiente, criterio: "A ≈ 20·n·log10(f_{stop}/f_{máx}): la pendiente asintótica de un Butterworth con el corte en f_{máx}", puntos: 1 }
+      - { id: numero, criterio: "n ≥ 45,7 (dentro del 2 %)", puntos: 1, auto: true }
+    solucion: "n ≥ 74,0/(20·log10(24,1/20)) = 45,7: orden 46."
+  - id: examen-d
+    enunciado: "Valore el resultado: ¿se puede construir? ¿Y con un elíptico?"
+    libro: ["cap30#312", "cap30#313"]
+    puntos: 2
+    rubrica:
+      - { id: imposible, criterio: "Un orden 46 no se construye: veintitrés secciones de segundo orden, tolerancias, deriva térmica y retardo de grupo", puntos: 1 }
+      - { id: eliptico, criterio: "Un elíptico con 0,1 dB de rizado basta con orden 9 para 74 dB, con un retardo de grupo muy irregular", puntos: 1 }
+    solucion: "Un orden 46 sería una cascada de veintitrés secciones de segundo orden, con sensibilidad a las tolerancias, deriva térmica y un retardo de grupo enorme. Un elíptico con 0,1 dB de rizado se queda en orden 9 para 74 dB, con un retardo de grupo muy irregular cerca del corte."
+  - id: examen-e
+    enunciado: "Proponga la salida: ¿qué orden basta muestreando a 96 kHz?"
+    libro: ["cap30#314", "cap30#315", "cap30#316"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: n2, unidad: "", tol: 0.03 }
+    rubrica:
+      - { id: sobremuestreo, criterio: "Sobremuestrear: a 96 kHz la banda de transición pasa de 20 a 76 kHz; después, filtro digital y diezmado", puntos: 1 }
+      - { id: numero, criterio: "n ≥ 6,4 (dentro del 3 %): orden 7 para los 12 bits", puntos: 1, auto: true }
+    solucion: "A 96 kHz la banda de transición va de 20 a 76 kHz: n ≥ 6,4, orden 7 para 12 bits. Después se filtra en digital y se diezma hasta 44,1 kHz: por eso los convertidores de audio sobremuestrean."

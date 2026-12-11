@@ -40,12 +40,13 @@ const O = { titulo: 'Examen de prueba', notas: 'Conteste en el espacio reservado
 
 // ------------------------------------------------------------------ bank
 
-test('banco: los 645 ejercicios y problemas y las 1124 preguntas, en el orden del libro, con su concepto', () => {
+test('banco: los 678 ejercicios y problemas y las 1124 preguntas, en el orden del libro, con su concepto', () => {
   // (486 and 1028 in 1.0 and 1.1; book 4.1: 637 as in tests/ejercicios10-contenido.spec.ts; 2.3, book 4.2: + the eight
   // exercises of appendix L and the six questions of its self-assessment)
-  expect(banco.filter((e) => e.k === 'ejercicio')).toHaveLength(645);
+  // 4.0: the 33 of appendix N (edición 4.6): 22 exercises and 11 problems
+  expect(banco.filter((e) => e.k === 'ejercicio')).toHaveLength(678);
   expect(bancoDe(L.banco).filter((e) => e.nuevo)).toHaveLength(0);
-  expect(banco.filter((e) => e.tipo === 'problema')).toHaveLength(119);
+  expect(banco.filter((e) => e.tipo === 'problema')).toHaveLength(130);
   expect(banco.filter((e) => e.k === 'pregunta')).toHaveLength(1124);
   expect(new Set(banco.map((e) => `${e.k}:${e.ref}`)).size).toBe(banco.length);
   expect([...banco].sort((a, b) => a.orden - b.orden).map((e) => e.ref)).toEqual(banco.map((e) => e.ref));
@@ -57,7 +58,8 @@ test('banco: los 645 ejercicios y problemas y las 1124 preguntas, en el orden de
   // 1.1 «razonar»: 181 self-assessed ones became self-checked, 173 entirely and 8 with an optional open part
   // (175 + 173 and 125 + 8 of 486); 1.2, book 4.1: 632 of 637 checked by the app, 475 entirely and 157 in part;
   // 2.3, book 4.2: appendix L's eight, seven entirely and L.8 in part (482 and 158)
-  expect(banco.filter((e) => e.k === 'ejercicio' && e.auto)).toHaveLength(482);
+  // 4.0: the 33 of appendix N (edición 4.6), all entirely (515 and 158)
+  expect(banco.filter((e) => e.k === 'ejercicio' && e.auto)).toHaveLength(515);
   expect(banco.filter((e) => e.k === 'ejercicio' && e.mixto)).toHaveLength(158);
 });
 
@@ -69,8 +71,9 @@ test('filtros: capítulo, concepto, tipo y «solo lo que se corrige solo»', () 
   const porConcepto = filtrar(banco, { ...FILTROS_VACIOS, partes: ['cap05'], conceptos: [conc] });
   expect(porConcepto.length).toBeGreaterThan(0);
   expect(porConcepto.every((e) => e.concepto === conc)).toBe(true);
-  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['problema'] })).toHaveLength(119);
-  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['ejercicio', 'problema'], soloAuto: true })).toHaveLength(482);
+  // 4.0: the 33 of appendix N (edición 4.6): 11 more problems, and all 33 checked entirely by the app
+  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['problema'] })).toHaveLength(130);
+  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['ejercicio', 'problema'], soloAuto: true })).toHaveLength(515);
   expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['pregunta'], partes: ['cap05', 'cap09'] }).every((e) => e.k === 'pregunta')).toBe(true);
 });
 
@@ -364,7 +367,7 @@ test('PDF del índice de un curso', async () => {
   expect(l.titulo).toBe('Diodos');
 });
 
-test('SVG del libro: las 1079 ecuaciones y las 952 figuras se convierten a vectores (las de tramas o máscaras se rasterizan en la aplicación)', () => {
+test('SVG del libro: las 1108 ecuaciones y las 974 figuras se convierten a vectores (las de tramas o máscaras se rasterizan en la aplicación)', () => {
   const aproximadas: string[] = [];
   let n = 0;
   for (const dir of ['ec', 'fig']) {
@@ -379,7 +382,9 @@ test('SVG del libro: las 1079 ecuaciones y las 952 figuras se convierten a vecto
   }
   // (1.1: the book's 795 + 880 and the expansions' 121 + 55, counted apart; book 4.1 has them all, and its additions)
   // (2.3, book 4.2: the three display equations of appendix L)
-  expect(n).toBe(1079 + 952);
+  // (4.0, book 4.6: this test is not in the quick set and had fallen behind, at 1091 + 974 in 3.1; edition 4.6 adds
+  // 17 display equations and no figure)
+  expect(n).toBe(1108 + 974);
   // only figures (never an equation) use patterns or a mask
   expect(aproximadas.every((x) => x.startsWith('fig/'))).toBe(true);
   // (19 of the book's in 1.1; 23 with the four of the 1.1 expansions: inversor-spwm, inversor-trifasico, modbus-trama,

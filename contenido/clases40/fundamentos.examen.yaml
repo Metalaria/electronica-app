@@ -1,0 +1,85 @@
+# Simulacro de examen del curso «Fundamentos» (4.0): el problema N.1 del libro 4.6, «Un divisor, tres instrumentos
+# y una pila», con sus seis apartados y la rúbrica de la tabla N.1 (10 puntos, el planteamiento antes que la cifra).
+curso: fundamentos
+estado: final
+titulo: "Simulacro: un divisor, tres instrumentos y una pila"
+minutos: 45
+libro:
+  "apN#36": "Un divisor de dos resistencias de 100 kΩ se alimenta con una pila de 9 V"
+  "apN#37": "si la pila tuviera 500 mA·h (dato del enunciado)"
+  "apN#39": "(a) VTh = 9 × 100/200 = 4,5 V"
+  "apN#40": "Rúbrica del problema N.1"
+modelo:
+  valores:
+    V: { sim: "V", unidad: V, valor: 9, libro: ["apN#36"] }
+    R: { sim: "R", nombre: "cada resistencia del divisor", unidad: Ω, valor: 100000, origen: inventario }
+    R_B: { sim: "R_{L}", nombre: "entrada del Brymen", unidad: Ω, valor: 10000000, libro: ["apN#36"] }
+    R_x1: { sim: "R_{L}", nombre: "entrada del FNIRSI en ×1", unidad: Ω, valor: 1000000, libro: ["apN#36"] }
+    eps_max: { sim: "ε", nombre: "error máximo del apartado d", unidad: "", valor: 0.001, libro: ["apN#39"] }
+    eps_e: { sim: "ε", nombre: "error máximo del apartado e", unidad: "", valor: 0.01, libro: ["apN#39"] }
+    Q: { sim: "Q", nombre: "capacidad de la pila", unidad: "A·h", valor: 0.5, libro: ["apN#37"] }
+  calculos:
+    V_Th: { expr: "V/2", sim: "V_{Th}", unidad: V }
+    R_Th: { expr: "par(R, R)", sim: "R_{Th}", unidad: Ω }
+    V_Br: { expr: "V_Th*R_B/(R_B + R_Th)", sim: "V_{o}", nombre: "lectura del Brymen", unidad: V, cifras: 5 }
+    V_1: { expr: "V_Th*R_x1/(R_x1 + R_Th)", sim: "V_{o}", nombre: "lectura en ×1", unidad: V, cifras: 5 }
+    e_Br: { expr: "100*R_Th/(R_Th + R_B)", sim: "ε", nombre: "error del Brymen", unidad: "%" }
+    e_1: { expr: "100*R_Th/(R_Th + R_x1)", sim: "ε", nombre: "error en ×1", unidad: "%" }
+    R_min: { expr: "R_Th*(1 - eps_max)/eps_max", sim: "R_{L}", nombre: "entrada mínima", unidad: Ω }
+    R_Th_max: { expr: "R_x1*eps_e/(1 - eps_e)", sim: "R_{Th}", nombre: "R_Th máxima", unidad: Ω }
+    I_pila: { expr: "V/(2*R)", sim: "I", nombre: "corriente de la pila", unidad: A }
+    t_pila: { expr: "Q/I_pila", sim: "t", nombre: "duración de la pila", unidad: h }
+enunciado: "Un divisor de dos resistencias de 100 kΩ se alimenta con una pila de 9 V, y su punto medio se va a medir con el Brymen (10 MΩ), con el FNIRSI en ×1 (1 MΩ) y con el FNIRSI en ×10 (10 MΩ)."
+partes:
+  - id: examen-a
+    enunciado: "El equivalente de Thévenin del punto medio: dé R_{Th}."
+    libro: ["apN#37", "apN#39", "apN#40"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_Th, unidad: Ω, tol: 0.01 }
+    rubrica:
+      - { id: anula, criterio: "Anula la pila para calcular R_{Th}", puntos: 1 }
+      - { id: vacio, criterio: "V_{Th} como divisor en vacío", puntos: 1 }
+    solucion: "V_{Th} = 9 × 100/200 = 4,5 V; R_{Th} = 100 ∥ 100 = 50 kΩ."
+  - id: examen-b
+    enunciado: "La lectura de cada instrumento. Dé la del FNIRSI en ×1."
+    libro: ["apN#37", "apN#39", "apN#40"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_1, unidad: V, tol: 0.002 }
+    rubrica:
+      - { id: modelo, criterio: "Escribe el instrumento como una resistencia en paralelo con la salida", puntos: 1 }
+      - { id: cada, criterio: "Usa la resistencia de cada instrumento y no una sola", puntos: 1 }
+    solucion: "Brymen: 4,5 × 10 000/10 050 = 4,4776 V. ×10: igual. ×1: 4,5 × 1 000/1 050 = 4,2857 V."
+  - id: examen-c
+    enunciado: "El error de carga de cada uno. Dé el del FNIRSI en ×1, en tanto por ciento."
+    libro: ["apN#37", "apN#39", "apN#40"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: e_1, unidad: "%", tol: 0.01 }
+    rubrica:
+      - { id: divisor, criterio: "Divisor R_{L}/(R_{L} + R_{Th}) bien planteado", puntos: 1 }
+      - { id: cifras, criterio: "Cifras y unidades coherentes; un error de cálculo con el planteamiento correcto pierde solo 0,5", puntos: 1 }
+    solucion: "Brymen y ×10: 50/10 050 = 0,50 %. ×1: 50/1 050 = 4,76 %."
+  - id: examen-d
+    enunciado: "La resistencia de entrada mínima para que el error no pase del 0,1 %."
+    libro: ["apN#37", "apN#39", "apN#40"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: R_min, unidad: Ω, tol: 0.01 }
+    rubrica:
+      - { id: despeja, criterio: "Despeja R_{L} de ε = R_{Th}/(R_{Th} + R_{L}); vale R_{Th}/R_{L} si lo justifica", puntos: 1 }
+    solucion: "R_{L} ≥ 50 kΩ × 0,999/0,001 = 50 MΩ: ningún instrumento del banco la tiene."
+  - id: examen-e
+    enunciado: "Un divisor del inventario que siga dando 4,5 V y cuyo error con la sonda en ×1 no pase del 1 %: dé la R_{Th} máxima."
+    libro: ["apN#37", "apN#39", "apN#40"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_Th_max, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: condicion, criterio: "Fija la condición sobre R_{Th}", puntos: 1 }
+      - { id: inventario, criterio: "Elige valores del inventario y comprueba el error", puntos: 1 }
+    solucion: "R_{Th} ≤ 1 MΩ × 0,01/0,99 = 10,1 kΩ, así que cada resistencia ≤ 20,2 kΩ: 10 kΩ y 10 kΩ dan R_{Th} = 5 kΩ y un error del 0,50 % con la sonda en ×1."
+  - id: examen-f
+    enunciado: "Cuánto tarda en gastar la pila la versión de 100 kΩ, si tuviera 500 mA·h, y qué cuesta bajar la impedancia del divisor."
+    libro: ["apN#37", "apN#39", "apN#40"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: t_pila, unidad: h, tol: 0.02 }
+    rubrica:
+      - { id: consumo, criterio: "Corriente de la pila y duración; comenta el compromiso entre carga y consumo", puntos: 1 }
+    solucion: "Con 100 kΩ y 100 kΩ la pila da 9/200 kΩ = 45 µA: 500/0,045 = 11 100 h. Con 10 kΩ y 10 kΩ, 0,45 mA: 1 110 h. Bajar la impedancia del divisor cuesta energía."

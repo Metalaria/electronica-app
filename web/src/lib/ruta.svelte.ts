@@ -52,7 +52,7 @@ import { rutaDeHashEnlace } from './enlaces';
 import { destinoRetirado } from './datos';
 import { leerRuta, redireccion30 } from './ruta-pura';
 
-export type Vista = 'inicio' | 'parte' | 'glosario' | 'marcadores' | 'simulador' | 'componentes' | 'conceptos' | 'consolas' | 'instrumentos' | 'fm7303' | 'repaso' | 'ejercicios' | 'calculadoras' | 'proyectos' | 'sincronizacion' | 'diagnostico' | 'leccion' | 'cursos' | 'progreso' | 'practicar' | 'problema' | 'docente' | 'guia' | 'etapas' | 'abrir' | 'banco';
+export type Vista = 'inicio' | 'parte' | 'glosario' | 'marcadores' | 'simulador' | 'componentes' | 'conceptos' | 'consolas' | 'instrumentos' | 'fm7303' | 'repaso' | 'ejercicios' | 'calculadoras' | 'proyectos' | 'sincronizacion' | 'diagnostico' | 'leccion' | 'cursos' | 'progreso' | 'practicar' | 'problema' | 'docente' | 'guia' | 'etapas' | 'abrir' | 'banco' | 'clases';
 
 export interface AnclaLectura {
   /** Index of the top-level block at the top of the screen. */

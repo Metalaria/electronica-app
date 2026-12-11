@@ -1,0 +1,79 @@
+# Proyecto del curso «Fundamentos» (4.0): el comprobador de pilas de 9 V de la tabla N.2 del libro 4.6. Todo en la
+# protoboard con la pila de 9 V y el generador del FNIRSI (baja tensión). Las piezas son del inventario del dueño
+# (`origen: inventario`): el LED rojo es el del apéndice M, que el libro cuenta en el inventario y la semilla ya tiene.
+# Lo que se mide entre dos puntos que no son masa (la caída del 1N4007, la caída en 330 Ω) se mide con el Brymen, que
+# flota; el COM del FNIRSI va siempre a masa (apN#1).
+curso: fundamentos
+estado: final
+titulo: "Un comprobador de pilas, etapa a etapa"
+libro:
+  "apN#45": "Un comprobador que enciende un LED cuando la pila de 9 V está por encima de un umbral"
+  "apN#46": "El proyecto del curso de fundamentos, por etapas"
+  "apN#47": "El umbral de un transistor solo no es brusco"
+  "apN#1": "lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota"
+modelo:
+  valores:
+    R_1: { sim: "R₁", nombre: "resistencia de arriba del divisor", unidad: Ω, valor: 100000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "resistencia de abajo del divisor", unidad: Ω, valor: 10000, origen: inventario }
+    R_LED: { sim: "R", nombre: "resistencia del LED, en el colector", unidad: Ω, valor: 330, origen: inventario }
+    R_B: { sim: "R_{B}", nombre: "resistencia entre el generador y la base", unidad: Ω, valor: 10000, origen: inventario }
+    C_B: { sim: "C", nombre: "electrolítico de la base", unidad: F, valor: 0.0001, origen: inventario }
+    LED: { sim: "LED", nombre: "el LED rojo del apéndice M, en el circuito", tipo: interruptor, valor: 1, origen: inventario, pieza: diodo, referencia: "LED rojo" }
+    D_1: { sim: "D", nombre: "el 1N4007 de la protección, en el circuito", tipo: interruptor, valor: 1, origen: inventario, pieza: diodo, referencia: "1N4007" }
+  calculos: {}
+texto: "Un comprobador que enciende un LED cuando la pila está por encima de un umbral. Se monta en la protoboard con piezas del inventario, y cada etapa se mide antes de añadir la siguiente."
+etapas:
+  - id: etapa-divisor
+    titulo: "El divisor que lleva la pila a la base"
+    texto: "{{R_1}} arriba y {{R_2}} abajo: su V_{Th} y su R_{Th}. Mida la pila y el punto medio con el Brymen, y la carga de la sonda en ×1 y en ×10."
+    libro: ["apN#46", "apN#45"]
+    lecciones: ["cap01/sec-1.10", "cap23/sec-23.6"]
+    clase: thevenin
+    practicas: [1]
+    comprobar:
+      - { id: montado, texto: "Montado en la protoboard" }
+      - { id: pila, texto: "Tensión de la pila medida con el Brymen" }
+      - { id: medio, texto: "Punto medio medido con el Brymen y con la sonda en ×1 y ×10" }
+  - id: etapa-diodo
+    titulo: "Protección contra la pila puesta al revés"
+    texto: "Un 1N4007 en serie: mida su caída con la corriente del circuito, con el Brymen entre ánodo y cátodo. Ninguno de los dos extremos es masa: el COM del FNIRSI no va ahí, va siempre a masa."
+    libro: ["apN#46", "apN#1"]
+    lecciones: ["cap05/sec-5.6", "cap10/sec-10.7"]
+    comprobar:
+      - { id: montado, texto: "Diodo en serie" }
+      - { id: caida, texto: "Caída del diodo medida con el Brymen" }
+  - id: etapa-interruptor
+    titulo: "El BC547B como interruptor del LED"
+    texto: "El LED rojo del inventario y {{R_LED}} en el colector: V_{CE} encendido y apagado, y la corriente del LED por la caída en {{R_LED}}, que se mide con el Brymen entre sus dos extremos: ninguno es masa, y el COM del FNIRSI va siempre a masa."
+    libro: ["apN#46", "apN#1"]
+    lecciones: ["cap06/sec-6.7"]
+    practicas: [8]
+    comprobar:
+      - { id: vce, texto: "V_{CE} medida encendido y apagado" }
+      - { id: led, texto: "Corriente del LED por la caída en 330 Ω, con el Brymen" }
+  - id: etapa-umbral
+    titulo: "El umbral: dónde empieza a conducir"
+    texto: "El generador del FNIRSI en «Direct current» (0,1 a 3 V) en lugar del divisor, con {{R_B}} hasta la base, del orden de la R_{Th} del divisor; directo a la base pasarían decenas de miliamperios. La corriente del LED frente a la tensión del generador: la caída en {{R_LED}}, con el Brymen; el COM del FNIRSI, a masa."
+    libro: ["apN#46", "apN#47", "apN#1"]
+    lecciones: ["cap05/sec-5.3", "cap06/sec-6.5"]
+    comprobar:
+      - { id: resistencia, texto: "10 kΩ entre el generador y la base" }
+      - { id: curva, texto: "Corriente del LED frente a la tensión del generador" }
+  - id: etapa-condensador
+    titulo: "Un condensador de 100 µF en la base"
+    texto: "Un electrolítico de {{C_B}} del inventario, para que el LED no parpadee con la carga de la pila: mida la constante de tiempo con el osciloscopio al conectar la pila, con la pinza de masa de la sonda a masa."
+    libro: ["apN#46"]
+    lecciones: ["cap03/sec-3.2"]
+    comprobar:
+      - { id: montado, texto: "Condensador puesto, positivo hacia la base" }
+      - { id: tau, texto: "Constante de tiempo medida" }
+  - id: etapa-final
+    final: true
+    titulo: "El comprobador terminado"
+    texto: "La tensión de pila a la que se enciende el LED, calculada con el divisor y comprobada con la pila nueva y con una gastada. El umbral de un transistor solo no es brusco: el LED se enciende poco a poco."
+    libro: ["apN#46", "apN#47"]
+    lecciones: ["cap23/sec-23.6", "cap06/sec-6.7"]
+    comprobar:
+      - { id: calculada, texto: "Tensión de encendido calculada con el divisor" }
+      - { id: nueva, texto: "Comprobado con una pila nueva" }
+      - { id: gastada, texto: "Comprobado con una pila gastada" }

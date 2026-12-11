@@ -41,6 +41,7 @@
   import { PASOS_LAB, PRACTICA_DE_SECCION } from '../instrumentos/practicas/mapa';
   import { cargarLaboratorio, registroLab } from '../../lib/laboratorio.svelte';
   import { proyectoIndice } from '../../lib/proyectos11/indice';
+  import { cargarIndiceClases } from '../../lib/clases40/datos';
   import { cargarProyectos, etapaPendiente, etapasHechas, registroEtapa } from '../../lib/proyectos11/estado.svelte';
 
   const indice = $derived(app.indice!);
@@ -225,6 +226,10 @@
         {/if}
         <!-- (1.2: a course whose parts are not book chapters has no Repaso questions to test with) -->
         {#if !curso.unidades}<a class="boton" href={`#/cursos/${curso.id}/prueba`} data-prueba-nivel><Compass size={18} aria-hidden="true" /> Prueba de nivel</a>{/if}
+        <!-- 4.0: the course's master class (componentes/clases40/), when the course has one -->
+        {#await cargarIndiceClases() then ic}
+          {#if ic?.cursos[curso.id]}<a class="boton" href={`#/clases/${curso.id}`} data-clase-del-curso={curso.id}>Clase magistral</a>{/if}
+        {/await}
       </div>
       {#if dominioPartes(curso.partes)}
         {@const dc = dominioPartes(curso.partes)!}
@@ -318,6 +323,8 @@
     <header class="cab cabeza21">
       <h1 class="titulo21">Cursos</h1>
       <p class="nota21">Los capítulos del libro agrupados por temas. Cada curso sigue un orden de lo más sencillo a lo más avanzado; si ya domina una parte, la prueba de nivel le dice por dónde empezar.</p>
+      <!-- 4.0: the master classes, one per course -->
+      <p><a class="boton" href="#/clases" data-ir-clases>Clases magistrales</a></p>
     </header>
     <ul class="lista">
       {#each avances as { c, a } (c.id)}

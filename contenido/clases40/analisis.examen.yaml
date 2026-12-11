@@ -1,0 +1,81 @@
+# Simulacro de examen del curso «Análisis de circuitos» (4.0): el problema N.2 del libro 4.6, «Un paso bajo con
+# carga», con sus seis apartados y la rúbrica de la tabla N.3 (10 puntos).
+curso: analisis
+estado: final
+titulo: "Simulacro: un paso bajo con carga"
+minutos: 45
+libro:
+  "apN#76": "Un paso bajo de R = 2 kΩ y C = 1 µF"
+  "apN#77": "si la sonda del FNIRSI en ×1 (1 MΩ y unos 100 pF) cambia la medida a 1 kHz"
+  "apN#79": "fc = 1/(2π × 2 kΩ × 1 µF) = 79,6 Hz"
+  "apN#80": "Rúbrica del problema N.2"
+modelo:
+  valores:
+    R: { sim: "R", unidad: Ω, valor: 2000, origen: inventario }
+    C: { sim: "C", unidad: F, valor: 0.000001, origen: inventario }
+    R_L: { sim: "R_{L}", unidad: Ω, valor: 10000, origen: inventario }
+    f_b: { sim: "f", nombre: "frecuencia del apartado b", unidad: Hz, valor: 80, libro: ["apN#77"] }
+    f_s: { sim: "f", nombre: "frecuencia del apartado f", unidad: Hz, valor: 1000, libro: ["apN#77"] }
+  calculos:
+    f_c: { expr: "1/(2*pi*R*C)", sim: "f_{c}", unidad: Hz }
+    H_b: { expr: "1/sqrt(1 + (f_b/f_c)^2)", sim: "|H|", unidad: "" }
+    fase_b: { expr: "-atan(f_b/f_c)*180/pi", sim: "φ", unidad: "°" }
+    k_L: { expr: "R_L/(R + R_L)", sim: "H(0)", nombre: "ganancia en continua con la carga", unidad: "" }
+    k_dB: { expr: "20*log10(k_L)", sim: "H(0)", unidad: dB }
+    R_eq: { expr: "par(R, R_L)", sim: "R ∥ R_{L}", unidad: Ω, cifras: 4 }
+    f_cL: { expr: "1/(2*pi*R_eq*C)", sim: "f_{c}", nombre: "corte con la carga", unidad: Hz }
+    H_e: { expr: "k_L/sqrt(1 + (f_b/f_cL)^2)", sim: "|H|", nombre: "ganancia con carga a 80 Hz", unidad: "" }
+    Z_nodo: { expr: "1/sqrt((1/R_eq)^2 + (2*pi*f_s*C)^2)", sim: "|Z|", nombre: "impedancia del nodo a 1 kHz", unidad: Ω }
+enunciado: "Un paso bajo de R = 2 kΩ y C = 1 µF se alimenta con una senoide y su salida se conecta a una carga de 10 kΩ."
+partes:
+  - id: examen-a
+    enunciado: "La función de transferencia sin carga y su frecuencia de corte."
+    libro: ["apN#76", "apN#79", "apN#80"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_c, unidad: Hz, tol: 0.01 }
+    rubrica:
+      - { id: divisor, criterio: "Divisor de impedancias con Z_{C} = 1/(jωC)", puntos: 1 }
+      - { id: forma, criterio: "Forma 1/(1 + jωRC)", puntos: 1 }
+    solucion: "H = 1/(1 + jωRC); f_{c} = 1/(2π × 2 kΩ × 1 µF) = 79,6 Hz."
+  - id: examen-b
+    enunciado: "Ganancia y fase a 8, 80 y 800 Hz. Dé la ganancia a 80 Hz."
+    libro: ["apN#77", "apN#79", "apN#80"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: H_b, unidad: "", tol: 0.01 }
+    rubrica:
+      - { id: modulo, criterio: "Módulo como 1/√(1 + x²) y fase como −arctan x", puntos: 1 }
+      - { id: tres, criterio: "Las tres frecuencias bien", puntos: 1 }
+    solucion: "8 Hz: 0,995 y −5,7°. 80 Hz: 0,705 y −45,2°. 800 Hz: 0,099 y −84,3°."
+  - id: examen-c
+    enunciado: "El diagrama de Bode asintótico."
+    libro: ["apN#79", "apN#80"]
+    puntos: 1
+    rubrica:
+      - { id: bode, criterio: "Asíntotas, pendiente de −20 dB por década y −45° en el corte", puntos: 1 }
+    solucion: "0 dB hasta 79,6 Hz; −20 dB por década después; fase de 0 a −90° con −45° en el corte."
+  - id: examen-d
+    enunciado: "La función de transferencia con la carga, su ganancia en continua y su nuevo corte. Dé el corte."
+    libro: ["apN#79", "apN#80"]
+    puntos: 3
+    respuesta: { tipo: numero, calculo: f_cL, unidad: Hz, tol: 0.01 }
+    rubrica:
+      - { id: thevenin, criterio: "Aplica Thévenin a la parte de la fuente", puntos: 1 }
+      - { id: continua, criterio: "Ganancia en continua", puntos: 1 }
+      - { id: corte, criterio: "Nuevo corte con R ∥ R_{L}", puntos: 1 }
+    solucion: "Thévenin visto desde el condensador: V_{i}·R_{L}/(R + R_{L}) y R ∥ R_{L} = 1,667 kΩ. H = 0,833/(1 + jωC·1,667 kΩ): −1,58 dB en continua y corte en 95,5 Hz. La carga baja la ganancia y sube el corte."
+  - id: examen-e
+    enunciado: "La ganancia con carga a 80 Hz."
+    libro: ["apN#79", "apN#80"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: H_e, unidad: "", tol: 0.01 }
+    rubrica:
+      - { id: juntos, criterio: "Usa la ganancia en continua y el nuevo corte juntos", puntos: 1 }
+    solucion: "x = 80/95,5 = 0,838: |H| = 0,833/√(1 + 0,838²) = 0,639, φ = −40,0°."
+  - id: examen-f
+    enunciado: "¿Cambia la medida a 1 kHz la sonda del FNIRSI en ×1 (1 MΩ y unos 100 pF)? Dé la impedancia del nodo."
+    libro: ["apN#77", "apN#79", "apN#80"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: Z_nodo, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: sonda, criterio: "Compara la impedancia de la sonda con la del nodo a esa frecuencia, con el condensador, no con R sola", puntos: 1 }
+    solucion: "A 1 kHz la sonda tiene |Z| = 847 kΩ. El nodo no es R ∥ R_{L} = 1,67 kΩ: el condensador, con 159 Ω de reactancia, está en paralelo, y el conjunto tiene unos 158 Ω. La sonda cambia el módulo en un 0,01 %."

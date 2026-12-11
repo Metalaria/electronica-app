@@ -1,0 +1,394 @@
+# Master class of the course «Consolas por dentro» (4.0): from the clock to the pixel — how an 8-bit console draws a
+# line. Source: book 4.6, appendix N, section N.11 (apN#384–418), with the case study of section 38.11 (cap37#322–433)
+# and its figure 38.14. No bench: measuring a console's clock means opening it and powering it from its own supply,
+# which the book does not propose (apN#385). External sources only as the book cites them (section 38.11).
+curso: consolas
+id: reloj-al-pixel
+estado: final
+titulo: "Del reloj al píxel: cómo una consola dibuja una línea"
+minutos: 58
+
+libro:
+  "apN#384": "Consolas por Dentro: del Reloj al Píxel"
+  "apN#385": "Esta clase no tiene banco"
+  "apN#387": "dibuja 256 píxeles por línea con un reloj de imagen de 5,37 MHz"
+  "apN#388": "Una línea son 341 puntos de reloj de la PPU, 341/5 369 318 Hz = 63,51 µs"
+  "apN#390": "Una línea de televisión dura unos 64 µs"
+  "apN#392": "La temporización de vídeo desde el reloj maestro"
+  "apN#394": "La copia de 256 bytes a la memoria de objetos detiene la CPU 513 o 514 ciclos"
+  "apN#395": "640 × 480 a 60 Hz con 25,175 MHz de reloj de píxel y 800 × 525 puntos por imagen"
+  "apN#396": "Con un divisor de 9, la PPU iría a 5,556 MHz y la imagen a 62,18 Hz"
+  "apN#398": "el número redondo (60 Hz)"
+  "apN#400": "Una base de tiempos para un Arduino de 16 MHz"
+  "apN#402": "No aplica a la consola"
+  "apN#1": "la entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "apN#417": "Se monta a 5 V con el Arduino del banco; no se conecta a ningún televisor"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apN#404": "«La consola dibuja desde una memoria de imagen»"
+  "apN#406": "una línea dibujándose punto a punto"
+  "apN#409": "La consola del caso de estudio de la sección 38.11"
+  "apN#410": "(a) las frecuencias de PPU y CPU desde el cristal"
+  "apN#412": "(a) 5,369318 MHz y 1,789773 MHz"
+  "apN#413": "Rúbrica del problema N.11"
+  "cap37#322": "Caso de Estudio: Recrear una Consola de 8 Bits en Lógica"
+  "cap37#430": "Los 341 puntos de una línea y el pipeline de búsqueda del fondo"
+
+modelo:
+  valores:
+    f_x: { sim: "f_{cristal}", nombre: "cristal maestro", unidad: Hz, valor: 21477272, libro: ["apN#392"] }
+    d_ppu: { sim: "4", nombre: "divisor de la PPU", unidad: "", valor: 4, libro: ["apN#392"] }
+    d_cpu: { sim: "12", nombre: "divisor de la CPU", unidad: "", valor: 12, libro: ["apN#392"] }
+    N_p: { sim: "N_{p}", nombre: "puntos por línea", unidad: "", valor: 341, libro: ["apN#388"] }
+    N_l: { sim: "N_{l}", nombre: "líneas por imagen", unidad: "", valor: 262, libro: ["apN#388"] }
+    N_v: { sim: "N_{v}", nombre: "puntos visibles por línea", unidad: "", valor: 256, libro: ["apN#387"] }
+    f_px: { sim: "f_{píxel}", nombre: "reloj de píxel del ejemplo", unidad: Hz, valor: 5369318, libro: ["apN#392"] }
+    oam: { sim: "ciclos", nombre: "ciclos de CPU de la copia de objetos", unidad: "", valor: 513, libro: ["apN#394"] }
+    f_60: { sim: "60 Hz", nombre: "el número redondo", unidad: Hz, valor: 60, libro: ["apN#398"] }
+    f_ard: { sim: "f_{Arduino}", nombre: "reloj del Arduino", unidad: Hz, valor: 16000000, libro: ["apN#400"] }
+    d_ard: { sim: "divisor", nombre: "divisor entero del Arduino", unidad: "", valor: 1016, libro: ["apN#400"] }
+    f_fpga: { sim: "f_{FPGA}", nombre: "reloj de la FPGA", unidad: Hz, valor: 50000000, libro: ["apN#396"] }
+    d_fpga: { sim: "divisor", nombre: "divisor entero de la FPGA", unidad: "", valor: 9, libro: ["apN#396"] }
+    con_fpga: { sim: "FPGA", nombre: "el reloj de píxel sale de la FPGA entre 9 (fase 3 del ejemplo)", tipo: interruptor, valor: 0 }
+  calculos:
+    f_ppu: { expr: "f_x/d_ppu", sim: "f_{PPU}", nombre: "reloj de la PPU", unidad: Hz, cifras: 7 }
+    f_cpu: { expr: "f_x/d_cpu", sim: "f_{CPU}", nombre: "reloj de la CPU", unidad: Hz, cifras: 7 }
+    T_linea: { expr: "N_p/f_ppu", sim: "T_{línea}", nombre: "duración de una línea", unidad: s, cifras: 4 }
+    f_linea: { expr: "f_ppu/N_p", sim: "f_{línea}", nombre: "líneas por segundo", unidad: Hz, cifras: 5 }
+    ciclos_img: { expr: "N_p*N_l", sim: "ciclos", nombre: "ciclos de PPU por imagen", unidad: "" }
+    f_img: { expr: "f_ppu/ciclos_img", sim: "f_{imagen}", nombre: "imágenes por segundo", unidad: Hz, cifras: 6 }
+    f_img_salto: { expr: "f_ppu/(ciclos_img - 0.5)", sim: "f_{imagen}", nombre: "imágenes por segundo, con el punto saltado", unidad: Hz, cifras: 6 }
+    T_vis: { expr: "N_v/f_ppu", sim: "T_{visible}", nombre: "parte visible de la línea", unidad: s, cifras: 4 }
+    parte_vis: { expr: "100*N_v/N_p", sim: "%", nombre: "parte visible, en %", unidad: "" }
+    cpu_linea: { expr: "N_p/3", sim: "ciclos", nombre: "ciclos de CPU por línea", unidad: "", cifras: 5 }
+    cpu_img: { expr: "ciclos_img/3", sim: "ciclos", nombre: "ciclos de CPU por imagen", unidad: "", cifras: 7 }
+    t_lect: { expr: "2/f_ppu", sim: "t", nombre: "tiempo de cada lectura de la PPU", unidad: s }
+    parte_oam: { expr: "100*oam/cpu_img", sim: "%", nombre: "parte de la CPU que se lleva la copia, en %", unidad: "" }
+    # (app40f, point 13: the FPGA's pixel clock is 50 MHz/9, as the book computes its 62,18 Hz, not a rounded 5,556 MHz)
+    f_pxe: { si: con_fpga, entonces: "f_fpga/d_fpga", sino: "f_px", sim: "f_{píxel}", nombre: "reloj de píxel del ejemplo", unidad: Hz, cifras: 4 }
+    T_px: { expr: "N_p/f_pxe", sim: "T_{línea}", nombre: "línea con el reloj del ejemplo", unidad: s, cifras: 4 }
+    f_img_px: { expr: "f_pxe/(N_p*N_l)", sim: "f_{imagen}", nombre: "imagen con el reloj del ejemplo", unidad: Hz, cifras: 4 }
+    f_lin_ard: { expr: "f_ard/d_ard", sim: "f_{línea}", nombre: "pulsos de línea del Arduino", unidad: Hz, cifras: 6 }
+    err_ard: { expr: "100*(f_lin_ard - f_linea)/f_linea", sim: "error", nombre: "error del divisor del Arduino, en %", unidad: "" }
+    f_img_ard: { expr: "f_lin_ard/N_l", sim: "f_{imagen}", nombre: "imagen del Arduino cada 262 pulsos", unidad: Hz, cifras: 5 }
+
+montaje:
+  texto: "La consola de 8 bits del caso de estudio: un cristal de {{f_x}}, la PPU a f/4 y la CPU a f/12; {{N_p}} puntos por línea, {{N_l}} líneas por imagen, {{N_v}} visibles."
+  figura: "cap37#430"
+  libro: ["apN#392", "apN#388", "cap37#430"]
+material: "Papel y la app: esta clase no tiene banco. La base de tiempos recreada se mide en el proyecto, a 5 V con el Arduino, el Brymen y el osciloscopio del FNIRSI."
+en_el_libro:
+  - { texto: "Sección 38.11 · recrear una consola de 8 bits", ref: "cap37#322" }
+  - { texto: "Apéndice N · la clase de consolas", ref: "apN#384" }
+  - { texto: "Ejercicios del capítulo 38", ref: "cap37#ejercicios" }
+
+pregunta_inicial:
+  texto: "La consola del caso de estudio dibuja 256 píxeles por línea con un reloj de imagen de 5,37 MHz. ¿Cuántas imágenes cree que dibuja por segundo?"
+  libro: ["apN#387"]
+  respuesta: { tipo: numero, unidad: Hz }
+  comparar_en: escalera
+  comparar:
+    - { calculo: f_60, rotulo: "El número redondo" }
+    - { calculo: f_img, rotulo: "La cuenta con ciclos enteros por imagen" }
+
+bloques:
+  - id: reloj
+    titulo: "Un solo reloj, por división entera"
+    minutos: 12
+    resumen: "del cristal a la PPU y la CPU, y una estimación de la línea"
+    libro: ["apN#385", "apN#392"]
+    comprobacion: concepto-relojes
+    tarjetas:
+      - id: cristal
+        tipo: explicacion
+        titulo: "Todo sale del mismo cristal"
+        texto: "Todo sale del cristal de {{f_x}} por división entera: PPU = f/4 = {{f_ppu}} y CPU = f/12 = {{f_cpu}}. Por eso PPU/CPU = 3 exactamente. Esta clase no tiene banco: medir el reloj de una consola exige abrirla y alimentarla con su fuente, y el libro no lo propone."
+        figura: "cap37#430"
+        libro: ["apN#392", "apN#385", "cap37#430"]
+      - id: estimar-linea
+        tipo: estimar
+        titulo: "Antes de calcular"
+        texto: "Unos 5 MHz son unos 200 ns por punto, y una línea de televisión tiene unos 320 o 340 puntos. ¿Cuántas líneas por segundo dibuja?"
+        libro: ["apN#390"]
+        objetivo: f_linea
+        unidad: Hz
+        decadas: [2, 7]
+        tolerancia: 0.3
+        antes_de: ejemplo-temporizacion
+        comentarios:
+          bien: "Unas quince mil: una línea de televisión dura unos 64 µs."
+          alto: "Se ha pasado en {{decadas}} décadas: cada línea dura unos 64 µs."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: cada línea dura unos 64 µs, no milisegundos."
+        proyeccion:
+          guion: ["Pida que voten cuántas líneas por segundo antes de la cuenta."]
+          revelar:
+            - { texto: "Una línea de televisión dura unos 64 µs." }
+      - id: concepto-relojes
+        tipo: concepto
+        titulo: "¿La CPU y la PPU de la consola tienen relojes distintos?"
+        libro: ["apN#404", "apN#392"]
+        opciones:
+          - { texto: "No: el mismo cristal, dividido por 12 y por 4", bien: true, porque: "Tres ciclos de PPU por cada uno de CPU, exactamente, sin deriva entre los dos, y el software cuenta con esa relación." }
+          - { texto: "Sí: cada uno tiene su oscilador", error: relojes-distintos }
+
+  - id: deduccion
+    titulo: "La deducción: del cristal a la imagen"
+    minutos: 15
+    resumen: "seis pasos; la línea, la imagen y la CPU las escribe usted"
+    libro: ["apN#392"]
+    comprobacion: ejemplo-temporizacion
+    tarjetas:
+      - id: deduccion-video
+        tipo: deduccion
+        titulo: "La temporización de vídeo desde el reloj maestro"
+        libro: ["apN#392", "cap37#322"]
+        supuestos:
+          - "Ciclos enteros por línea y por imagen"
+          - "Sin el punto que se salta en las imágenes impares"
+        supuestos_enlace: escalera
+        variables:
+          f_ppu: { sim: "f_{PPU}", nombre: "reloj de la PPU", unidad: Hz, min: 1000000, max: 100000000, escala: log, alias: [fPPU] }
+          N_p: { sim: "N_{p}", nombre: "puntos por línea", unidad: "", min: 100, max: 1000, escala: log, alias: [Np] }
+          N_l: { sim: "N_{l}", nombre: "líneas por imagen", unidad: "", min: 100, max: 1000, escala: log, alias: [Nl] }
+        pasos:
+          - id: paso-reloj
+            titulo: "Un solo reloj"
+            texto: "PPU = 21,477272/4 = 5,369318 MHz y CPU = 21,477272/12 = 1,789773 MHz: PPU/CPU = 3 exactamente."
+            libro: ["apN#392"]
+          - id: paso-linea
+            titulo: "Escriba usted la frecuencia de línea f_{línea}"
+            texto: "Una línea son N_{p} puntos de reloj de la PPU."
+            pide: f_linea
+            unidad: Hz
+            esperada: "f_ppu/N_p"
+            equivalentes: ["1/(N_p/f_ppu)"]
+            errores:
+              - expr: "f_ppu*N_p"
+                titulo: "Al revés"
+                explicacion: "Cada línea dura N_{p} periodos de la PPU, N_{p}/f_{PPU}: la frecuencia es su inversa, f_{PPU}/N_{p}."
+            pistas:
+              - "Primero la duración: N_{p} puntos de 1/f_{PPU} cada uno."
+            solucion: "f_{línea} = f_{PPU}/N_{p}: 341 puntos, 63,509 µs, 15,7458 kHz."
+          - id: paso-imagen
+            titulo: "Escriba usted la frecuencia de imagen f_{imagen}"
+            texto: "Una imagen son N_{l} líneas de N_{p} puntos."
+            pide: f_imagen
+            unidad: Hz
+            esperada: "f_ppu/(N_p*N_l)"
+            equivalentes: ["f_ppu/N_p/N_l"]
+            errores:
+              - expr: "f_ppu/N_l"
+                titulo: "Faltan los puntos de cada línea"
+                explicacion: "Una imagen son N_{l} líneas, y cada línea, N_{p} ciclos de PPU: los ciclos por imagen son N_{p}·N_{l}."
+            pistas:
+              - "¿Cuántos ciclos de PPU tiene una imagen?"
+              - "341 × 262 = 89 342 ciclos."
+            solucion: "f_{imagen} = f_{PPU}/(N_{p}·N_{l}): 5 369 318/89 342 = 60,0985 Hz."
+          - id: paso-cpu
+            titulo: "Escriba usted los ciclos de CPU por imagen"
+            texto: "La CPU va a un tercio de la PPU."
+            pide: ciclos_CPU
+            unidad: ""
+            esperada: "N_p*N_l/3"
+            errores:
+              - expr: "3*N_p*N_l"
+                titulo: "La CPU es más lenta"
+                explicacion: "Hay tres ciclos de PPU por cada uno de CPU: los de CPU son la tercera parte, no el triple."
+            pistas:
+              - "PPU/CPU = 3: por cada ciclo de CPU pasan tres de PPU."
+            solucion: "89 342/3 = 29 780,67 por imagen, y 113,67 por línea: no son enteros, y el software de la época contaba con ello."
+          - id: paso-salto
+            titulo: "El punto que se salta"
+            texto: "En las imágenes impares, con el barrido activo, se salta un punto: la media es de 89 341,5 ciclos y 60,0988 Hz."
+            libro: ["apN#392"]
+          - id: paso-lecturas
+            titulo: "El tiempo de cada lectura"
+            texto: "Cada ocho puntos, la PPU hace cuatro lecturas de dos ciclos: cada una dispone de 372 ns. Las 136 lecturas del fondo de una línea ocupan 272 de los 341 ciclos; las de los objetos son aparte."
+            libro: ["apN#392"]
+        proyeccion:
+          guion: ["Deje que escriban la frecuencia de imagen antes de enseñar los 89 342 ciclos."]
+          revelar:
+            - { texto: "f_{línea} = f_{PPU}/341; f_{imagen} = f_{PPU}/(341 × 262)" }
+            - { figura: "cap37#430" }
+      - id: ejemplo-temporizacion
+        tipo: ejemplo
+        titulo: "La misma cuenta, con tres relojes"
+        libro: ["apN#392", "apN#395", "apN#396"]
+        enunciado: "Con un reloj de píxel de {{f_pxe}}, {{N_p}} puntos por línea y {{N_l}} líneas por imagen, ¿cuánto dura una línea y cuántas imágenes por segundo salen?"
+        pasos:
+          - { texto: "Duración de la línea: N_{p}/f_{píxel}", resultado: T_px, tol: 0.01 }
+          - { texto: "Imágenes por segundo: f_{píxel}/(N_{p}·N_{l})", resultado: f_img_px, tol: 0.005 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1], fijar: { f_px: 25175000, N_p: 800, N_l: 525 } }
+          - { modo: solo, fijar: { con_fpga: 1 } }
+      - id: concepto-sesenta
+        tipo: concepto
+        titulo: "¿La consola dibuja 60 imágenes por segundo exactas?"
+        libro: ["apN#404"]
+        opciones:
+          - { texto: "No: 60,0985, o 60,0988 de media con el punto saltado", bien: true, porque: "Sale de 5 369 318/89 342: los ciclos son enteros, la frecuencia no es redonda." }
+          - { texto: "Sí: es la frecuencia de la televisión", error: sesenta-exactos }
+
+  - id: escalera
+    titulo: "La escalera de modelos de la temporización"
+    minutos: 13
+    resumen: "del número redondo a la recreación, y cómo se compone cada píxel"
+    libro: ["apN#398", "apN#406"]
+    comprobacion: concepto-memoria
+    proyeccion:
+      titulo: "Una línea, dibujándose punto a punto"
+      guion:
+        - "Pida que voten cuántas líneas por segundo antes de la cuenta."
+        - "Enseñe una línea dibujándose punto a punto, con el contador de puntos y el de ciclos de CPU al lado, y señale el borrado horizontal."
+      revelar:
+        - { texto: "Solo 256 de los 341 puntos son imagen: el resto, el borrado horizontal, prepara la línea siguiente." }
+        - { figura: "cap37#430" }
+      minutos: 5
+    tarjetas:
+      - id: escalera-imagen
+        tipo: escalera
+        titulo: "Las imágenes por segundo, cada vez más exactas"
+        texto: "No hay escalera de medidas: la clase no tiene banco. La recreación tiene que reproducir las tres cuentas de la consola, porque los programas dependen de ellas."
+        libro: ["apN#398", "apN#400", "apN#392"]
+        datos:
+          magnitud: { rotulo: "Imágenes por segundo", unidad: Hz, cifras: 6 }
+          escalones:
+            - { id: redondo, titulo: "1 · El número redondo", detalle: "60 Hz, como se dice", calculo: f_60 }
+            - { id: enteros, titulo: "2 · Ciclos enteros", detalle: "89 342 ciclos de PPU por imagen", calculo: f_img }
+            - { id: salto, titulo: "3 · El punto saltado", detalle: "media de 89 341,5 ciclos", calculo: f_img_salto }
+            - { id: arduino, titulo: "4 · Recreada en un Arduino", detalle: "16 MHz entre 1 016, y 262 líneas", calculo: f_img_ard }
+          salto: 1
+      - id: concepto-memoria
+        tipo: concepto
+        titulo: "¿Desde dónde dibuja la consola cada píxel?"
+        libro: ["apN#404"]
+        opciones:
+          - { texto: "La PPU lo compone al vuelo mientras avanza el barrido", bien: true, porque: "Lee en un orden fijo: cuatro lecturas cada ocho puntos." }
+          - { texto: "Desde una memoria de imagen ya dibujada", error: memoria-imagen }
+      - id: concepto-redondear
+        tipo: concepto
+        titulo: "Una recreación redondea los 29 780,67 ciclos de CPU por imagen. ¿Importa?"
+        libro: ["apN#404"]
+        opciones:
+          - { texto: "Sí: el redondeo acumula deriva en cada imagen", bien: true, porque: "Los programas de la época contaban con la fracción." }
+          - { texto: "No: es menos de un ciclo", error: redondear-ciclos }
+
+  - id: recrear
+    titulo: "Diseño: recrear la base de tiempos"
+    minutos: 10
+    resumen: "una FPGA, un Arduino y lo que no reproduce un emulador"
+    libro: ["apN#396", "apN#400", "apN#402"]
+    comprobacion: concepto-emulador
+    tarjetas:
+      - id: fpga
+        tipo: explicacion
+        titulo: "Con una FPGA de 50 MHz"
+        texto: "50/5,369318 = 9,31: no es entero. Con un divisor de 9, la PPU iría a 5,556 MHz y la imagen a 62,18 Hz, un 3,5 % rápida: un televisor puede perder el sincronismo. Hace falta un PLL que dé el reloj maestro o un múltiplo, y un solo dominio de reloj con señales de habilitación."
+        libro: ["apN#396"]
+      - id: arduino
+        tipo: explicacion
+        titulo: "Con un Arduino de 16 MHz"
+        texto: "Pulsos de línea con un error menor del 0,02 %: 16 MHz/15 745,8 Hz = 1 016,1. Con un divisor entero de 1 016 salen {{f_lin_ard}}, un {{err_ard}} % alta, y una imagen cada 262 líneas, {{f_img_ard}}. Con 1 017, un 0,084 % baja. Cumple 1 016, sumado el error de su oscilador, que no se conoce sin medirlo."
+        libro: ["apN#400"]
+      - id: seguridad-proyecto
+        tipo: seguridad
+        titulo: "Antes de medir la recreación: baja tensión y masas"
+        texto: "La clase no mide; el proyecto mide la base de tiempos recreada a 5 V con el Arduino, el contador del Brymen y el osciloscopio del FNIRSI."
+        libro: ["apN#1", "apN#417", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+        datos:
+          referencias: ["apN#1", "apN#417", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: concepto-emulador
+        tipo: concepto
+        titulo: "Un emulador, ¿reproduce la consola?"
+        libro: ["apN#404"]
+        opciones:
+          - { texto: "Reproduce su lógica; su latencia del mando al píxel puede ser mayor", bien: true, porque: "La lógica no es todo: la latencia entre el mando y la pantalla es otra." }
+          - { texto: "Sí: si la lógica es la misma, todo es igual", error: emulador-reproduce }
+      - id: concepto-espejos
+        tipo: concepto
+        titulo: "En el mapa de memoria, una zona repite el contenido de otra. ¿Es un defecto?"
+        libro: ["apN#404"]
+        opciones:
+          - { texto: "No: es la consecuencia de una decodificación incompleta, y hay programas que la usan", bien: true, porque: "Un espejo es la consecuencia de una decodificación incompleta de las direcciones." }
+          - { texto: "Sí: es un fallo del diseño", error: espejos-defecto }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 8
+    resumen: "el problema N.11 del libro y la respuesta a la pregunta de la clase"
+    libro: ["apN#409", "apN#410", "apN#412", "apN#413"]
+    problema:
+      enunciado: "La consola del caso de estudio de la sección 38.11: un cristal de {{f_x}}, {{N_p}} puntos por línea, {{N_l}} líneas por imagen, {{N_v}} visibles."
+      libro: ["apN#409"]
+      partes:
+        - id: cierre-a
+          enunciado: "¿A qué frecuencias van la PPU y la CPU? Dé la de la CPU."
+          libro: ["apN#412", "apN#413"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: f_cpu, unidad: Hz, tol: 0.001 }
+          rubrica:
+            - { id: cristal, criterio: "Divide el mismo cristal y concluye la relación 3", puntos: 2 }
+          solucion: "5,369318 MHz y 1,789773 MHz: PPU/CPU = 3."
+        - id: cierre-b
+          enunciado: "¿Cuánto dura una línea, y su parte visible? Dé la línea."
+          libro: ["apN#412", "apN#413"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: T_linea, unidad: s, tol: 0.005 }
+          rubrica:
+            - { id: puntos, criterio: "Puntos entre frecuencia", puntos: 1 }
+            - { id: visible, criterio: "La parte visible", puntos: 1 }
+          solucion: "63,51 µs y 47,68 µs."
+        - id: cierre-c
+          enunciado: "¿Cuántas imágenes por segundo, sin el punto saltado y con él? Dé la primera."
+          libro: ["apN#412", "apN#413"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: f_img, unidad: Hz, tol: 0.0001 }
+          rubrica:
+            - { id: ciclos, criterio: "Los ciclos por imagen", puntos: 1 }
+            - { id: saltado, criterio: "El punto saltado", puntos: 1 }
+          solucion: "60,0985 Hz y 60,0988 Hz."
+        - id: cierre-d
+          enunciado: "¿Cuántos ciclos de CPU hay por línea y por imagen, y por qué no son enteros? Dé los de una imagen."
+          libro: ["apN#412", "apN#413"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: cpu_img, unidad: "", tol: 0.0001 }
+          rubrica:
+            - { id: fracciones, criterio: "Las dos fracciones y su razón", puntos: 2 }
+          solucion: "113,67 y 29 780,67: 341 y 89 342 no son múltiplos de 3."
+        - id: cierre-e
+          enunciado: "¿De cuánto tiempo dispone cada lectura de la PPU, y cuántos ciclos de una línea ocupan las del fondo?"
+          libro: ["apN#412", "apN#413"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: t_lect, unidad: s, tol: 0.01 }
+          rubrica:
+            - { id: lectura, criterio: "Tiempo por lectura y ocupación", puntos: 1 }
+          solucion: "372 ns; 136 lecturas del fondo, 272 ciclos de 341, sin las de los objetos."
+        - id: cierre-f
+          enunciado: "¿Qué parte del tiempo de CPU se lleva la copia de objetos?"
+          libro: ["apN#412", "apN#413", "apN#394"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: parte_oam, unidad: "", tol: 0.01 }
+          rubrica:
+            - { id: copia, criterio: "El porcentaje de la copia", puntos: 1 }
+          solucion: "513/29 780,67 = 1,72 % del tiempo de CPU de una imagen."
+    resumen_final:
+      libro: ["apN#388"]
+      respuesta: "Una línea son 341 puntos de reloj de la PPU: {{T_linea}}, {{f_linea}} líneas por segundo; y con 262 líneas por imagen, 89 342 ciclos: {{f_img}} imágenes por segundo. Solo 256 de los 341 puntos son imagen; el resto, el borrado horizontal, la PPU lo usa para preparar la línea siguiente."
+      ideas:
+        - { titulo: "Un solo cristal manda.", texto: "La PPU y la CPU son el mismo reloj dividido por 4 y por 12: tres a uno, sin deriva." }
+        - { titulo: "60 Hz no son 60 Hz.", texto: "Los ciclos son enteros y la frecuencia no: 60,0985, y 60,0988 con el punto saltado." }
+        - { titulo: "El píxel se compone al vuelo.", texto: "La PPU lee en un orden fijo mientras avanza el barrido: no hay memoria de imagen." }
+        - { titulo: "Recrear es reproducir las cuentas.", texto: "Un divisor que no es entero cambia la imagen; los programas dependen de las fracciones." }
+    proyeccion:
+      guion: ["Pida la predicción de cada uno y compárela con la escalera."]
+
+no_aplica:
+  incertidumbre: "Esta clase no tiene banco: medir el reloj de una consola exige abrirla y alimentarla con su fuente, y el libro no lo propone. La base de tiempos recreada se mide en el proyecto."
+  diseno: "El diseño de esta clase es un divisor de reloj, sin piezas que elegir del inventario."
+  hoja: "El libro no lee para esta clase ninguna hoja de datos: la temporización es la del caso de estudio de la sección 38.11."

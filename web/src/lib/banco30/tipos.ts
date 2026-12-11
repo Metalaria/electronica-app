@@ -69,7 +69,8 @@ export type TablaOnda = string;
 /**
  * What `medir` takes. Brymen: the functions above. FNIRSI multimeter: «V DC», «V AC», «Hz» (the frequency its AC
  * frames carry), «Ω», «A DC», «A AC». FNIRSI oscilloscope (CH1 unless `canal`): «Vpp», «Vmax», «Vmin», «Vrms» (the AC rms,
- * about the mean, over the whole periods of the record), «Hz» (from its rising crossings).
+ * about the mean, over the whole periods of the record), «Vfund» (4.0, app40f: the rms of the fundamental at the
+ * generator's frequency, by the least-squares sine fit of practice M.1), «Hz» (from its rising crossings).
  */
 export type Magnitud = string;
 
@@ -130,6 +131,13 @@ export interface PasoMedir {
   lecturas: number;
   /** FNIRSI oscilloscope only: 1 (default) or 2. */
   canal?: 1 | 2;
+  /**
+   * 4.0 (app40g, point I4): FNIRSI oscilloscope only — the input coupling the trace must have been taken with (the
+   * learner sets it by hand; the app cannot). A trace with the other coupling is refused («Ponga CH1 en acoplamiento
+   * AC»), read from the record's settings (fnirsi-real/osciloscopio.ts AjustesCanal.acoplamiento, 'CA'/'CC'). Absent:
+   * any coupling.
+   */
+  acoplamiento?: 'AC' | 'DC';
 }
 /** What a sweep goes through: the generator's frequency, or a parameter of the inner «onda» steps (change 5). */
 export type VariableBarrido = 'frecuencia_hz' | 'voltios' | 'cuenta' | 'parte' | 'ancho' | 'periodos' | 'tabla';

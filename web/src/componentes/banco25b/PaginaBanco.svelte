@@ -154,6 +154,15 @@
               <a class="boton" href="#/instrumentos/cuaderno" data-ir-cuaderno>Abrir el cuaderno</a>
             </section>
 
+            <!-- 4.0 (app40b): the learner's component inventory, which the design cards of the classes choose from -->
+            <section class="seccion21" aria-labelledby="bn-inventario" data-banco-inventario>
+              <h2 class="etiqueta21" id="bn-inventario">Su inventario de componentes</h2>
+              <details class="plegable-inventario">
+                <summary>Lo que tiene en su banco (lo usan los diseños de las clases)</summary>
+                {#await import('../clases40/widgets/partes/Inventario.svelte') then I}<I.default />{/await}
+              </details>
+            </section>
+
             <section class="seccion21" aria-labelledby="bn-aprender">
               <h2 class="etiqueta21" id="bn-aprender">¿Primera vez con un aparato?</h2>
               <p class="nota21">
@@ -172,6 +181,13 @@
 {/if}
 
 <style>
+  .plegable-inventario summary {
+    cursor: pointer;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-size: 15px;
+  }
   .banco {
     font-family: var(--sans);
   }

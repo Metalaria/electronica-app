@@ -1,0 +1,430 @@
+# Clase magistral del curso «Análisis de circuitos» (4.0): el filtro RC, del fasor al diagrama de Bode.
+# Contenido de la sección N.2 del libro 4.6 (apéndice N). El filtro de la pregunta es el de la práctica M.1, con los
+# valores que el libro da medidos por el Brymen (995,9 Ω; 104,95 µF, centro de su intervalo): son cifras del banco del
+# autor que el libro escribe. Las piezas de la medida del lector y del diseño son del inventario del dueño (también la
+# de 1 kΩ del apéndice M, que la semilla ya tiene). El libro no dice hacia dónde va el positivo de los electrolíticos de
+# estos filtros: la clase aplica su regla de la sección N.3 (positivo hacia el punto de más continua, apN#89) a la onda
+# del generador, que va de 0 a su amplitud, con su continua. Nada medido en el fichero: lo medido viene del banco.
+curso: analisis
+id: filtro-rc
+estado: final
+titulo: "El filtro RC: del fasor al diagrama de Bode"
+minutos: 55
+
+libro:
+  "apN#1": "en el banco solo se trabaja a baja tensión: el generador del FNIRSI, que no pasa de 3 V"
+  "apN#2": "el 5 % en las resistencias, si no se dice otra cosa"
+  "apN#89": "positivo hacia la base, que está a unos 0,8 V"
+  "apN#49": "en la práctica 5 (21.5) y en la práctica M.1, que es su medida"
+  "apN#51": "una resistencia de 1 kΩ y un electrolítico de 100 µF forman un paso bajo"
+  "apN#52": "se toma 104,95 µF"
+  "apN#54": "la ganancia de un paso bajo de primer orden es el cociente de frecuencias"
+  "apN#56": "La función de transferencia del paso bajo RC"
+  "apN#58": "El tono fundamental de la práctica M.1"
+  "apN#59": "Un paso bajo de 1 kHz con el inventario"
+  "apN#60": "El diagrama de Bode del filtro de la práctica M.1, en tres puntos"
+  "apN#62": "La ganancia a 6,61 Hz"
+  "apN#63": "Aquí está el salto mayor"
+  "apN#64": "Dónde se rompe: la asíntota, cerca del corte"
+  "apN#66": "Un paso bajo que deje pasar 100 Hz con menos de 1 dB de pérdida"
+  "apN#67": "Centrado en escala logarítmica"
+  "apN#69": "La práctica M.1 es esta clase medida"
+  "apN#71": "«En la frecuencia de corte la salida es la mitad»"
+  "apN#73": "votar antes de cada tono si caerá por encima o por debajo de la asíntota"
+  "apN#76": "Un paso bajo de R = 2 kΩ y C = 1 µF"
+  "apN#79": "fc = 1/(2π × 2 kΩ × 1 µF) = 79,6 Hz"
+  "apN#80": "Rúbrica del problema N.2"
+  "cap00#242": "Un paso bajo lejos del corte"
+  "cap24#95": "Un RC serie a 1 kHz: la impedancia como vector"
+  "cap25#99": "Diagrama de Bode de un filtro paso-bajo de primer orden"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia de la práctica M.1, medida", unidad: Ω, valor: 995.9, libro: ["apN#52"] }
+    C: { sim: "C", nombre: "electrolítico de la práctica M.1, medido", unidad: F, valor: 0.00010495, cifras: 5, libro: ["apN#52"] }
+    R_n: { sim: "R", nombre: "la misma resistencia, marcada", unidad: Ω, valor: 1000, origen: inventario }
+    C_n: { sim: "C", nombre: "el mismo electrolítico, marcado", unidad: F, valor: 0.0001, origen: inventario }
+    f: { sim: "f", nombre: "frecuencia del tono", unidad: Hz, valor: 6.61, libro: ["apN#52"] }
+    V_s: { sim: "V_{p}", nombre: "amplitud del generador", unidad: V, valor: 3, libro: ["apN#1"] }
+    R_a: { sim: "R_{a}", nombre: "330 Ω del filtro de 1 kHz", unidad: Ω, valor: 330, origen: inventario }
+    R_b: { sim: "R_{b}", nombre: "5,1 kΩ del filtro de 1 kHz", unidad: Ω, valor: 5100, origen: inventario }
+    C_1: { sim: "C", nombre: "electrolítico de 1 µF", unidad: F, valor: 0.000001, origen: inventario }
+    f_1k: { sim: "f", nombre: "frecuencia de la medida", unidad: Hz, valor: 1000, libro: ["apN#59"] }
+    R_d: { sim: "R", nombre: "resistencia del diseño", unidad: Ω, valor: 100, origen: inventario }
+    C_d: { sim: "C", nombre: "condensador del diseño", unidad: F, valor: 0.00001, origen: inventario }
+    f_pasa: { sim: "f", nombre: "frecuencia que debe pasar", unidad: Hz, valor: 100, libro: ["apN#66"] }
+    f_corta: { sim: "f", nombre: "frecuencia que debe atenuar", unidad: Hz, valor: 5000, libro: ["apN#66"] }
+    R_p: { sim: "R", nombre: "resistencia del problema", unidad: Ω, valor: 2000, origen: inventario }
+    C_p: { sim: "C", nombre: "condensador del problema", unidad: F, valor: 0.000001, origen: inventario }
+    f_p: { sim: "f", nombre: "frecuencia del problema", unidad: Hz, valor: 80, libro: ["apN#79"] }
+  calculos:
+    f_c: { expr: "1/(2*pi*R*C)", sim: "f_{c}", nombre: "frecuencia de corte", unidad: Hz, cifras: 4 }
+    x: { expr: "f/f_c", sim: "x", nombre: "frecuencia relativa al corte", unidad: "", cifras: 4 }
+    H: { expr: "1/sqrt(1 + x^2)", sim: "|H|", nombre: "ganancia", unidad: "" }
+    H_dB: { expr: "-10*log10(1 + x^2)", sim: "|H|_{dB}", nombre: "ganancia en decibelios", unidad: dB }
+    fase: { expr: "-atan(x)*180/pi", sim: "φ", nombre: "fase", unidad: "°" }
+    asint: { expr: "f_c/f", sim: "f_{c}/f", nombre: "la asíntota", unidad: "" }
+    f_cn: { expr: "1/(2*pi*R_n*C_n)", sim: "f_{c}", nombre: "corte con los valores marcados", unidad: Hz, cifras: 4 }
+    H_n: { expr: "1/sqrt(1 + (f/f_cn)^2)", sim: "|H|", nombre: "ganancia con los valores marcados", unidad: "" }
+    R_1k: { expr: "par(R_a, R_a, R_b)", sim: "R", nombre: "330 Ω ∥ 330 Ω ∥ 5,1 kΩ", unidad: Ω, cifras: 4 }
+    f_c1k: { expr: "1/(2*pi*R_1k*C_1)", sim: "f_{c}", nombre: "corte del filtro de 1 kHz", unidad: Hz, cifras: 4 }
+    H_1k: { expr: "1/sqrt(1 + (f_1k/f_c1k)^2)", sim: "|H|", nombre: "ganancia a 1 kHz", unidad: "" }
+    f_cd: { expr: "1/(2*pi*R_d*C_d)", sim: "f_{c}", nombre: "corte del diseño", unidad: Hz }
+    L_pasa: { expr: "10*log10(1 + (f_pasa/f_cd)^2)", sim: "pérdida", nombre: "pérdida a 100 Hz", unidad: dB }
+    L_corta: { expr: "10*log10(1 + (f_corta/f_cd)^2)", sim: "atenuación", nombre: "atenuación a 5 kHz", unidad: dB }
+    f_cp: { expr: "1/(2*pi*R_p*C_p)", sim: "f_{c}", nombre: "corte del problema", unidad: Hz }
+    H_p: { expr: "1/sqrt(1 + (f_p/f_cp)^2)", sim: "|H|", nombre: "ganancia a 80 Hz", unidad: "" }
+
+montaje:
+  texto: "La práctica M.1: R de {{R}} y C de {{C}} (medidos por el Brymen), un paso bajo con la salida en el condensador"
+  figura: "cap25#99"
+  libro: ["apN#52", "cap25#99"]
+material: "El generador del FNIRSI, sus dos canales (CH1 en la entrada del filtro, CH2 en el condensador), resistencias de 330 Ω y 5,1 kΩ y un electrolítico de 1 µF, de la salida a masa con el positivo hacia la salida, como dice el libro: hacia el punto de más continua."
+en_el_libro:
+  - { texto: "Sección N.2 · el filtro RC, del fasor al Bode", ref: "apN#49" }
+  - { texto: "Capítulo 24 · el diagrama de Bode", ref: "cap25#99" }
+  - { texto: "Ejercicios del apéndice N", ref: "apN#ejercicios" }
+
+pregunta_inicial:
+  texto: "En la práctica M.1, R y C forman un paso bajo, y el generador le manda, entre otros, un tono de {{f}}. ¿Qué fracción de ese tono llega al condensador?"
+  libro: ["apN#51", "apN#52"]
+  respuesta: { tipo: numero, unidad: "" }
+  comparar_en: escalera
+  comparar:
+    - { calculo: asint, rotulo: "La asíntota" }
+    - { calculo: H, rotulo: "Con R y C medidos" }
+
+bloques:
+  - id: fasor
+    titulo: "Del fasor a la función de transferencia"
+    minutos: 14
+    resumen: "la estimación por la asíntota y la deducción del módulo y los decibelios"
+    libro: ["apN#56", "apN#54"]
+    comprobacion: deduccion-rc
+    tarjetas:
+      - id: impedancia
+        tipo: explicacion
+        titulo: "El condensador es una impedancia"
+        texto: "En régimen senoidal permanente cada tensión y cada corriente es un fasor, y el condensador es una impedancia Z_{C} = 1/(jωC). La ley de Ohm vale con impedancias, y el paso bajo es el divisor de la clase de Fundamentos, con impedancias. Las tensiones de R y de C no se suman como números."
+        figura: "cap24#95"
+        libro: ["apN#56", "cap24#95"]
+      - id: estimar-ganancia
+        tipo: estimar
+        titulo: "Antes de calcular: lejos del corte"
+        texto: "Muy por encima del corte, la ganancia de un paso bajo de primer orden es el cociente de frecuencias, f_{c}/f. Con el corte en {{f_c}} y el tono en {{f}}, ¿de qué orden es la ganancia?"
+        libro: ["apN#54", "cap00#242"]
+        objetivo: H
+        unidad: ""
+        decadas: [-3, 0]
+        tolerancia: 0.3
+        antes_de: ejemplo-bode
+        comentarios:
+          bien: "Eso es: 1,52/6,61 ≈ 0,23, a un 3 % del valor exacto."
+          alto: "Se ha pasado en {{decadas}} décadas: lejos del corte, la ganancia es f_{c}/f."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: f_{c}/f no es tan pequeño a cuatro veces el corte."
+      - id: deduccion-rc
+        tipo: deduccion
+        titulo: "La función de transferencia del paso bajo RC"
+        libro: ["apN#56", "apN#71"]
+        figura: "cap25#99"
+        supuestos:
+          - "Régimen senoidal permanente: fasores"
+          - "R y C ideales: sin ESR ni inductancia"
+          - "Sin carga en la salida"
+        supuestos_enlace: escalera
+        variables:
+          omega: { sim: "ω", nombre: "pulsación", unidad: "1/s", min: 0.1, max: 100000, escala: log, alias: [w] }
+          R: { sim: "R", nombre: "resistencia", unidad: Ω, min: 10, max: 1000000, escala: log }
+          C: { sim: "C", nombre: "capacidad", unidad: F, min: 0.000000001, max: 0.001, escala: log }
+          x: { sim: "x", nombre: "f/f_{c}", unidad: "", min: 0.01, max: 100, escala: log }
+        pasos:
+          - id: paso-impedancia
+            titulo: "Cada elemento como impedancia"
+            texto: "En régimen senoidal permanente el condensador es Z_{C} = 1/(jωC), y la ley de Ohm vale con impedancias."
+            libro: ["apN#56"]
+          - id: paso-divisor
+            titulo: "El divisor de impedancias: H = 1/(1 + jωRC)"
+            texto: "R y C en serie entre la entrada y masa, la salida en el condensador: H = (1/(jωC))/(R + 1/(jωC)); se multiplican numerador y denominador por jωC."
+            libro: ["apN#56"]
+          - id: paso-modulo
+            titulo: "Escriba usted el módulo |H| en función de ω, R y C"
+            texto: "El módulo de un cociente es el cociente de módulos, y el de 1 + jωRC es la hipotenusa de sus dos partes."
+            libro: ["apN#56"]
+            pide: H
+            unidad: ""
+            esperada: "1/sqrt(1 + (omega*R*C)^2)"
+            equivalentes: ["(1 + omega^2*R^2*C^2)^(-1/2)"]
+            errores:
+              - expr: "1/(1 + omega*R*C)"
+                titulo: "Ha sumado los módulos"
+                explicacion: "1 y jωRC están desfasados 90°: se componen en cuadratura, como los catetos de un triángulo, no se suman."
+                error: suma-amplitudes
+              - expr: "1/sqrt(1 + omega*R*C)"
+                titulo: "Falta el cuadrado"
+                explicacion: "El módulo de a + jb es √(a² + b²): el término de ωRC va al cuadrado."
+            pistas:
+              - "|1 + jb| = √(1 + b²), con b = ωRC."
+              - "|H| = 1/|1 + jωRC|."
+            solucion: "|H| = 1/√(1 + (ωRC)²) = 1/√(1 + x²), con x = ωRC = f/f_{c}"
+          - id: paso-db
+            titulo: "En decibelios, con x = f/f_{c}"
+            texto: "Para un cociente de tensiones, 20·log₁₀ del módulo. Escriba |H|_{dB} en función de x."
+            libro: ["apN#56", "apN#71"]
+            pide: H_dB
+            unidad: ""
+            esperada: "-10*log10(1 + x^2)"
+            equivalentes: ["20*log10(1/sqrt(1 + x^2))"]
+            errores:
+              - expr: "10*log10(1/sqrt(1 + x^2))"
+                titulo: "10·log es para potencias"
+                explicacion: "Para tensiones es 20·log, porque la potencia va con el cuadrado de la tensión. Con 10·log, el corte saldría en −1,5 dB."
+                error: decibelios-10log
+              - expr: "-20*log10(1 + x^2)"
+                titulo: "El doble"
+                explicacion: "20·log₁₀ de 1/√(1 + x²) es −10·log₁₀(1 + x²): la raíz se lleva la mitad."
+            pistas:
+              - "20·log₁₀(1/√(1 + x²)) = −20·½·log₁₀(1 + x²)."
+            solucion: "|H|_{dB} = −10·log₁₀(1 + x²)"
+          - id: paso-asintota
+            titulo: "La asíntota de alta frecuencia, x ≫ 1"
+            texto: "Si x ≫ 1, 1 + x² ≈ x². Escriba la recta a la que tiende |H|_{dB}."
+            libro: ["apN#56"]
+            pide: H_dB
+            unidad: ""
+            esperada: "-20*log10(x)"
+            errores:
+              - expr: "-10*log10(x)"
+                titulo: "Media pendiente"
+                explicacion: "−10·log₁₀(x²) es −20·log₁₀ x: la recta baja 20 dB por década, no 10."
+                error: decibelios-10log
+            pistas:
+              - "−10·log₁₀(x²) = −20·log₁₀ x."
+            solucion: "|H|_{dB} ≈ −20·log₁₀ x: −20 dB por década, que corta los 0 dB en x = 1"
+          - id: paso-corte
+            titulo: "El punto de corte: en x = 1, |H| = 0,707, −3,01 dB y φ = −45°"
+            texto: "Ahí se cruzan las dos asíntotas, y ahí está el máximo error de la aproximación asintótica, 3 dB."
+            libro: ["apN#56"]
+        proyeccion:
+          guion: ["Dibuje las dos asíntotas antes del paso 6 y pida que adivinen dónde se cruzan."]
+          si_algo_sale_raro: ["Si alguien escribe 10·log, pregunte qué va con el cuadrado de la tensión."]
+          revelar:
+            - { texto: "|H| = 1/√(1 + x²); −20 dB por década lejos del corte." }
+            - { figura: "cap25#99" }
+
+  - id: bode
+    titulo: "El diagrama de Bode, punto a punto"
+    minutos: 12
+    resumen: "ejemplo resuelto que se desvanece: la fundamental, una década arriba y una abajo"
+    libro: ["apN#58", "apN#60"]
+    comprobacion: concepto-fase
+    tarjetas:
+      - id: ejemplo-bode
+        tipo: ejemplo
+        titulo: "Un punto del diagrama de Bode"
+        libro: ["apN#58", "apN#60", "apN#52"]
+        enunciado: "El filtro de la práctica M.1, con R = {{R}} y C = {{C}}, y un tono de {{f}}. Calcule la ganancia, en veces y en decibelios, y la fase."
+        pasos:
+          - { texto: "Frecuencia de corte: f_{c} = 1/(2π·R·C)", resultado: f_c, tol: 0.005 }
+          - { texto: "Frecuencia relativa: x = f/f_{c}", resultado: x, tol: 0.01 }
+          - { texto: "Ganancia: |H| = 1/√(1 + x²)", resultado: H, tol: 0.01 }
+          - { texto: "En decibelios: −10·log₁₀(1 + x²)", resultado: H_dB, tol: 0.02 }
+          - { texto: "Fase: φ = −arctan x, en grados", resultado: fase, tol: 0.01 }
+        fases:
+          - { modo: resuelto, fijar: { f: 2.2035 } }
+          - { modo: huecos, huecos: [2, 3, 4], fijar: { f: 15.23 } }
+          - { modo: solo, fijar: { f: 0.152 } }
+        proyeccion:
+          guion: ["Tras la fase 3, ponga los tres puntos sobre las asíntotas: la fase recorre casi todo su camino entre una décima y diez veces el corte."]
+      - id: concepto-corte
+        tipo: concepto
+        titulo: "En la frecuencia de corte, ¿qué parte de la tensión de entrada llega a la salida?"
+        libro: ["apN#71", "apN#56"]
+        opciones:
+          - { texto: "La mitad", error: corte-mitad }
+          - { texto: "El 70,7 % (1/√2): −3 dB", bien: true, porque: "La mitad es la potencia, no la tensión." }
+      - id: concepto-fase
+        tipo: concepto
+        titulo: "Un tono a una décima de la frecuencia de corte, ¿sale con la fase de la entrada?"
+        libro: ["apN#71", "apN#60"]
+        opciones:
+          - { texto: "No del todo: ya se retrasa −5,7°, y a diez veces el corte, −84,3°", bien: true, porque: "La fase cambia a lo largo de dos décadas: un filtro retrasa señales que su módulo casi no toca." }
+          - { texto: "Sí: la fase solo cambia cerca del corte", error: fase-solo-corte }
+
+  - id: escalera
+    titulo: "La escalera de modelos y su medida"
+    minutos: 14
+    resumen: "la ganancia a 6,61 Hz con cuatro modelos, y su medida a 1 kHz"
+    libro: ["apN#62", "apN#63", "apN#64", "apN#69"]
+    comprobacion: concepto-ch1
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión y masas"
+        libro: ["apN#1", "apD#7", "cap47#455", "cap47#458"]
+        datos:
+          referencias: ["apN#1", "apD#7", "cap47#455", "cap47#458"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi]
+      - id: escalera-rc
+        tipo: escalera
+        titulo: "La ganancia a 6,61 Hz, cuatro veces"
+        texto: "La medida del autor fue 0,220 (tabla M.17), a 0,004 del escalón 3; con la misma señal en los dos canales, el cociente CH2/CH1 del FNIRSI va de 0,990 a 1,001."
+        libro: ["apN#62", "apN#63", "apN#64", "apN#73"]
+        datos:
+          magnitud: { rotulo: "Ganancia a 6,61 Hz", unidad: "", cifras: 3 }
+          escalones:
+            - { id: asintota, titulo: "1 · Asíntota", detalle: "f_{c}/f, lejos del corte", calculo: asint }
+            - { id: marcados, titulo: "2 · Valores marcados", detalle: "1 kΩ y 100 µF: f_{c} = {{f_cn}}", calculo: H_n }
+            - { id: medidos, titulo: "3 · Valores medidos", detalle: "el condensador real es un 5 % mayor: f_{c} = {{f_c}}", calculo: H }
+          simulacion:
+            titulo: "4 · Simulación"
+            detalle: "los valores medidos en el simulador: da lo mismo que el escalón 3"
+            esquema:
+              nombre: filtro-rc
+              piezas: { fuente: V_s, f: f, r: R, c: C }
+            entrada: entrada
+            salida: vc
+          salto: 2
+          comentarios:
+            - { entre: [0, 1], texto: "La asíntota vale lejos del corte; aquí, a cuatro veces, ya se acerca." }
+            - { entre: [1, 2], texto: "Contaba con los valores marcados: el condensador real es un 5 % mayor que el marcado." }
+        proyeccion:
+          guion: ["Vote antes de cada escalón si caerá por encima o por debajo de la asíntota."]
+          si_algo_sale_raro: ["En el banco, si la ganancia del primer tono se aleja mucho de la del autor, mire que las dos sondas estén en el mismo factor."]
+          revelar:
+            - { texto: "El salto mayor: el condensador real, un 5 % mayor que el marcado." }
+      - id: banco-filtro
+        tipo: incertidumbre
+        titulo: "Su medida: el paso bajo de 1 kHz del inventario"
+        texto: "330 Ω ∥ 330 Ω ∥ 5,1 kΩ = {{R_1k}} con el electrolítico de 1 µF, positivo hacia la salida (la onda va de 0 a la amplitud): el corte cae en {{f_c1k}}. Mida la ganancia a 1 kHz con CH1 en la entrada del filtro: con 160 Ω, los 52 Ω del generador ya cuentan."
+        libro: ["apN#59", "apN#67", "apN#69", "apN#89"]
+        datos:
+          magnitud: { rotulo: "Ganancia a 1 kHz", unidad: "" }
+          medida:
+            tipo: ganancia
+            metodo: osciloscopio
+            puntos:
+              - { rotulo: "la entrada del filtro, en la resistencia" }
+              - { rotulo: "el condensador, la salida" }
+            generador:
+              frecuencia: f_1k
+              amplitud: "Ponga el generador en senoide, sin pasar de 3 V; CH1 mide lo que de verdad le llega al filtro."
+              entrada: "el extremo libre de las resistencias en paralelo"
+            lecturas: 5
+            signo: 1
+          referencias:
+            - { calculo: H_1k, rotulo: "El modelo de primer orden", variaciones: { C_1: 0.2 } }
+        proyeccion:
+          titulo: "El corte, en directo"
+          guion:
+            - "Vote antes de medir: ¿la mitad de la entrada, o algo más?"
+            - "Revele la medida: en el corte, 1/√2."
+          si_algo_sale_raro:
+            - "Si la ganancia se aleja mucho, mire que las dos sondas estén en el mismo factor."
+          revelar:
+            - { texto: "En el corte, la salida es 1/√2 de la entrada: −3 dB." }
+          lecturas:
+            - { fuente: fnirsi-ch1, magnitud: pp, rotulo: "Entrada · CH1" }
+            - { fuente: fnirsi-ch2, magnitud: pp, rotulo: "Condensador · CH2" }
+            - { cociente: [fnirsi-ch2, fnirsi-ch1], rotulo: "Ganancia" }
+          trazas: true
+          minutos: 5
+      - id: concepto-ch1
+        tipo: concepto
+        titulo: "Con CH1 en la entrada del filtro, ¿cambia el cociente CH2/CH1 por los 52 Ω del generador?"
+        libro: ["apN#71", "apN#59"]
+        opciones:
+          - { texto: "No: CH1 mide lo que de verdad le llega al filtro", bien: true, porque: "Lo que sí depende del generador es la ganancia medida respecto a la tensión en vacío del mando: el error es tomar una referencia por la otra." }
+          - { texto: "Sí: la resistencia del generador baja el cociente", error: cociente-generador }
+
+  - id: diseno
+    titulo: "Diseño: un paso bajo con especificaciones"
+    minutos: 10
+    resumen: "dejar pasar 100 Hz y atenuar 5 kHz, con su inventario y Monte Carlo"
+    libro: ["apN#66", "apN#67"]
+    comprobacion: concepto-condensador
+    tarjetas:
+      - id: diseno-filtro
+        tipo: diseno
+        titulo: "Un paso bajo que deje pasar 100 Hz y atenúe 5 kHz"
+        texto: "Un primer orden pierde 1 dB en x = 0,509 y 20 dB en x = 9,95: f_{c} tiene que caer entre 196 y 503 Hz. Centrado en escala logarítmica, 314 Hz. Se empieza donde el libro: 100 Ω ∥ 100 Ω = 50 Ω con 10 µF, 318 Hz. Con el ±20 % del electrolítico, ¿aguanta?"
+        libro: ["apN#66", "apN#67", "apN#2"]
+        datos:
+          especificaciones:
+            - { valor: f_cd, min: 196, max: 503, unidad: Hz, rotulo: "Frecuencia de corte", centrar: true, escala: log }
+            - { valor: L_pasa, max: 1, unidad: dB, rotulo: "Pérdida a 100 Hz" }
+            - { valor: L_corta, min: 20, unidad: dB, rotulo: "Atenuación a 5 kHz" }
+          posiciones:
+            - { valor: R_d, tipo: resistencia, rotulo: "R", donde: "en serie, de la entrada a la salida" }
+            - { valor: C_d, tipo: condensador, rotulo: "C", donde: "de la salida a masa, positivo hacia la salida", serie: E6 }
+          max_partes: 3
+          inicio: { R_d: { paralelo: [100, 100] }, C_d: 0.00001 }
+          variaciones:
+            resistencias: 0.05
+            condensadores: 0.2
+          montecarlo: { muestras: 5000 }
+          histograma: { valor: f_cd, barras: 16 }
+          banco:
+            tipo: ganancia
+            metodo: osciloscopio
+            puntos:
+              - { rotulo: "la entrada del filtro" }
+              - { rotulo: "el condensador, la salida" }
+            generador:
+              frecuencia: f_pasa
+              amplitud: "Ponga el generador en senoide, sin pasar de 3 V."
+              entrada: "el extremo libre de R"
+            lecturas: 5
+            signo: 1
+      - id: concepto-condensador
+        tipo: concepto
+        titulo: "¿Por qué el paso bajo toma la salida en el condensador?"
+        libro: ["apN#71"]
+        opciones:
+          - { texto: "Porque el condensador bloquea la alterna", error: condensador-bloquea }
+          - { texto: "Porque a frecuencia alta el condensador es casi un cortocircuito y su tensión cae", bien: true, porque: "Bloquea la continua y deja pasar la alterna tanto mejor cuanto mayor es la frecuencia." }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 5
+    resumen: "dos apartados del problema N.2 y la respuesta a la pregunta"
+    libro: ["apN#76", "apN#79", "apN#80"]
+    problema:
+      enunciado: "Un paso bajo de R = 2 kΩ y C = 1 µF se alimenta con una senoide."
+      libro: ["apN#76", "apN#80"]
+      partes:
+        - id: cierre-a
+          enunciado: "Escriba la función de transferencia y calcule la frecuencia de corte."
+          libro: ["apN#79", "apN#80"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: f_cp, unidad: Hz, tol: 0.01 }
+          rubrica:
+            - { id: divisor, criterio: "Divisor de impedancias con Z_{C} = 1/(jωC)", puntos: 1 }
+            - { id: forma, criterio: "Forma 1/(1 + jωRC)", puntos: 1 }
+            - { id: numero, criterio: "f_{c} dentro del 1 %", puntos: 1, auto: true }
+          solucion: "H = 1/(1 + jωRC); f_{c} = 1/(2π × 2 kΩ × 1 µF) = 79,6 Hz."
+        - id: cierre-b
+          enunciado: "Calcule la ganancia a 80 Hz."
+          libro: ["apN#79", "apN#80"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: H_p, unidad: "", tol: 0.01 }
+          rubrica:
+            - { id: modulo, criterio: "Módulo como 1/√(1 + x²)", puntos: 1 }
+            - { id: numero, criterio: "La ganancia dentro del 1 %", puntos: 1, auto: true }
+          solucion: "x = 80/79,6; |H| = 1/√(1 + x²) = 0,705, y la fase, −45,2°."
+    resumen_final:
+      respuesta: "Llega {{H}} del tono, un retraso de {{fase}}: el corte del filtro real está en {{f_c}}, y el tono está a unas cuatro veces. La asíntota da {{asint}}; el salto mayor es el del condensador real, un 5 % mayor que el marcado."
+      ideas:
+        - { titulo: "El paso bajo es un divisor de impedancias.", texto: "H = 1/(1 + jωRC): |H| = 1/√(1 + x²) y φ = −arctan x." }
+        - { titulo: "En el corte, 1/√2.", texto: "−3 dB y −45°: la mitad es la potencia, no la tensión." }
+        - { titulo: "20·log para tensiones.", texto: "Lejos del corte, −20 dB por década." }
+        - { titulo: "Mida sus piezas.", texto: "Un electrolítico se aparta de su marca: para predecir bien, se mide antes." }
+    proyeccion:
+      guion: ["Compare las predicciones con la escalera: ¿quién contaba con el condensador real?"]
+
+no_aplica:
+  hoja: "El libro lee tres hojas de datos (BC547B, LM358 y LM317) y ninguna es de esta clase: aquí cuentan el valor real de R y de C, que se mide con el Brymen."

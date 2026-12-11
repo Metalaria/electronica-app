@@ -1,0 +1,73 @@
+# Prueba de diagnóstico del curso «Digital y programable» (4.0): las preguntas de la «Prueba diagnóstica del curso»
+# de la sección N.4 del libro 4.6, con opciones o con una estimación. (La del binario, la de la NAND y la de la
+# entrada al aire no tienen un orden que estimar ni un error del catálogo al que llevar: se quedan en el libro.)
+curso: digital
+estado: final
+titulo: "Antes de empezar: ¿qué sabe ya?"
+minutos: 8
+libro:
+  "apN#167": "¿Cuánto es 25 ns en una señal de 10 MHz, en fracción del periodo?"
+  "apN#156": "«La lógica es instantánea»"
+  "apN#136": "VCE(sat) del orden de 0,1 V"
+modelo:
+  valores:
+    f: { sim: "f", unidad: Hz, valor: 10000000, libro: ["apN#167"] }
+    t_d: { sim: "t", unidad: s, valor: 2.5e-8, libro: ["apN#167"] }
+    V_OH: { sim: "V_{OH(mín)}", unidad: V, valor: 2.4, libro: ["apN#167"] }
+    V_IH: { sim: "V_{IH(mín)}", unidad: V, valor: 2, libro: ["apN#167"] }
+    V_CEsat: { sim: "V_{CE(sat)}", unidad: V, valor: 0.1, libro: ["apN#136"] }
+  calculos:
+    T: { expr: "1/f", sim: "T", unidad: s }
+    NM_H: { expr: "V_OH - V_IH", sim: "NM_{H}", unidad: V }
+    frac: { expr: "t_d*f", sim: "t/T", unidad: "" }
+preguntas:
+  - id: diag-fraccion
+    tipo: estimar
+    titulo: "¿Qué fracción del periodo de una señal de {{f}} son {{t_d}}?"
+    libro: ["apN#167"]
+    objetivo: frac
+    unidad: ""
+    decadas: [-3, 0]
+    tolerancia: 0.15
+    comentarios:
+      bien: "Eso es: un cuarto del periodo de 100 ns."
+      alto: "Se ha pasado en {{decadas}} décadas: el periodo de 10 MHz es de 100 ns."
+      bajo: "Se ha quedado corto en {{decadas}} décadas: el periodo de 10 MHz es de 100 ns."
+  - id: diag-margen
+    tipo: concepto
+    titulo: "Si V_{OH(mín)} = {{V_OH}} y V_{IH(mín)} = {{V_IH}}, ¿qué margen de ruido alto hay?"
+    libro: ["apN#167", "apN#156"]
+    opciones:
+      - { texto: "Lo que haya por encima de la mitad de la alimentación", error: uno-mitad }
+      - { texto: "{{NM_H}}: V_{OH(mín)} − V_{IH(mín)}", bien: true, porque: "El margen lo fijan los niveles de la familia, no la mitad de la alimentación." }
+  - id: diag-periodo
+    tipo: estimar
+    titulo: "¿De qué orden es el periodo de una señal de {{f}}, en segundos?"
+    libro: ["apN#167"]
+    objetivo: T
+    unidad: s
+    decadas: [-10, -4]
+    tolerancia: 0.3
+    comentarios:
+      bien: "Eso es: 100 ns."
+      alto: "Se ha pasado en {{decadas}} décadas: el periodo es 1/f."
+      bajo: "Se ha quedado corto en {{decadas}} décadas: el periodo es 1/f."
+  - id: diag-retardo
+    tipo: concepto
+    titulo: "¿Importan 25 ns en una señal de 10 MHz?"
+    libro: ["apN#167", "apN#156"]
+    opciones:
+      - { texto: "Sí: son un cuarto del periodo", bien: true, porque: "Cada puerta tiene su retardo, y en un circuito síncrono la suma de retardos limita la frecuencia del reloj." }
+      - { texto: "No: la lógica es instantánea", error: logica-instantanea }
+  - id: diag-vcesat
+    tipo: estimar
+    titulo: "Un transistor en saturación: ¿de qué orden es su V_{CE}, en voltios?"
+    libro: ["apN#167", "apN#136"]
+    objetivo: V_CEsat
+    unidad: V
+    decadas: [-3, 1]
+    tolerancia: 0.5
+    comentarios:
+      bien: "Eso es: baja, unas décimas; la del BC547B, del orden de 0,1 V."
+      alto: "Se ha pasado en {{decadas}} décadas: saturado, el transistor es casi un interruptor cerrado."
+      bajo: "Se ha quedado corto en {{decadas}} décadas: baja, pero unas décimas, no milivoltios."

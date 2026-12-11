@@ -1,0 +1,421 @@
+# Clase magistral del curso «Digital y programable» (4.0): del transistor a la puerta, el inversor de un BC547B.
+# Contenido de la sección N.4 del libro 4.6 (apéndice N). El modelo es el del libro: la ley medida del BC547B del
+# autor (tabla M.14: 0,6444 V a 1 mA, 60,5 mV por década), β de 200 a 450 de la hoja y V_CE(sat) del orden de 0,1 V;
+# las capacidades de la sonda, de la tabla L.7. R_C y R_B son del inventario del dueño. El autor no ha medido este
+# inversor: lo medido viene del banco del lector.
+curso: digital
+id: inversor-transistor
+estado: final
+titulo: "Del transistor a la puerta: el inversor, sus niveles y sus tiempos"
+minutos: 55
+
+libro:
+  "apN#1": "en el banco solo se trabaja a baja tensión"
+  "apN#135": "La clase construye un inversor con un BC547B"
+  "apN#136": "RC = 2 kΩ del colector a los 5 V, RB = 10 kΩ de la entrada a la base"
+  "apN#138": "¿A partir de qué tensión de entrada deja este inversor de dar un «1»"
+  "apN#139": "Con la sonda en ×1 se mide la sonda"
+  "apN#141": "La subida en el colector es la de un RC"
+  "apN#143": "La curva de transferencia del inversor de un transistor"
+  "apN#145": "La sobreexcitación con la entrada a 3 V"
+  "apN#146": "El nivel alto con carga: el fan-out"
+  "apN#147": "El tiempo de subida que verás"
+  "apN#149": "El nivel alto de salida con una puerta igual como carga"
+  "apN#151": "con una sobreexcitación no mayor de 4 para no alargar el apagado"
+  "apN#152": "Aquí no hace falta Monte Carlo"
+  "apN#154": "El autor no ha medido este inversor"
+  "apN#156": "«Un 1 es cualquier tensión por encima de la mitad»"
+  "apN#158": "votar dónde estará el umbral"
+  "apN#161": "El inversor de la clase (5 V, RC = 2 kΩ, RB = 10 kΩ"
+  "apN#164": "(a) IC(sat) = 4,9/2 = 2,45 mA"
+  "apN#165": "Rúbrica del problema N.4"
+  "apN#419": "Con RC = 5,1 kΩ en el inversor de la sección N.4"
+  "cap00#242": "Un umbral de transistor"
+  "cap09#29": "Niveles de entrada de varias familias lógicas sobre una escala común"
+  "cap12#100": "El BC547B: onsemi, BC546/D, revisión 8"
+  "cap12#102": "el grupo B (BC546B, BC547B y BC548B)"
+  "cap12#103": "Capacidad de salida Cobo, 1,7 pF típica"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador"
+
+modelo:
+  valores:
+    V_CC: { sim: "V_{CC}", nombre: "los 5 V del Arduino", unidad: V, valor: 5, libro: ["apN#136"] }
+    R_C: { sim: "R_{C}", nombre: "resistencia de colector", unidad: Ω, valor: 2000, origen: inventario }
+    R_B: { sim: "R_{B}", nombre: "resistencia de base", unidad: Ω, valor: 10000, origen: inventario }
+    V_0: { sim: "V_{BE0}", nombre: "V_BE de la ley medida a 1 mA", unidad: V, valor: 0.6444, cifras: 4, libro: ["apN#136"] }
+    m_dec: { sim: "m", nombre: "pendiente de la ley medida por década", unidad: V, valor: 0.0605, libro: ["apN#136"] }
+    I_0: { sim: "I_{0}", nombre: "corriente de referencia de la ley", unidad: A, valor: 0.001, libro: ["apN#136"] }
+    beta_min: { sim: "β_{mín}", nombre: "β mínima de la hoja", unidad: "", valor: 200, libro: ["apN#136"] }
+    beta_max: { sim: "β_{máx}", nombre: "β máxima de la hoja", unidad: "", valor: 450, libro: ["apN#136"] }
+    V_CEsat: { sim: "V_{CE(sat)}", nombre: "tensión de saturación", unidad: V, valor: 0.1, libro: ["apN#136"] }
+    V_in: { sim: "V_{i}", nombre: "nivel alto del generador", unidad: V, valor: 3, libro: ["apN#136"] }
+    V_BEs: { sim: "V_{BE}", nombre: "V_BE en saturación (problema)", unidad: V, valor: 0.67, libro: ["apN#161"] }
+    V_BEo: { sim: "V_{BE}", nombre: "base de la puerta siguiente", unidad: V, valor: 0.7, libro: ["apN#146"] }
+    C_p: { sim: "C_{sonda}", nombre: "capacidad de la sonda", unidad: F, valor: 2.0e-11, libro: ["apN#147"] }
+    C_obo: { sim: "C_{obo}", nombre: "capacidad de salida del transistor", unidad: F, valor: 1.7e-12, libro: ["apN#147"] }
+    T_s: { sim: "T_{s}", nombre: "tiempo entre muestras a 1 µs/div", unidad: s, valor: 4.0e-8, libro: ["apN#147"] }
+  calculos:
+    nV_T: { expr: "m_dec/ln(10)", sim: "n·V_{T}", nombre: "n·V_T de la ley medida", unidad: V }
+    I_IL: { expr: "nV_T/R_C", sim: "I_{C}", nombre: "corriente donde la pendiente vale −1", unidad: A }
+    V_IL: { expr: "V_0 + nV_T*ln(I_IL/I_0)", sim: "V_{IL}", nombre: "umbral bajo", unidad: V }
+    I_Csat: { expr: "(V_CC - V_CEsat)/R_C", sim: "I_{C(sat)}", nombre: "corriente de saturación", unidad: A }
+    V_BEsat: { expr: "V_0 + nV_T*ln(I_Csat/I_0)", sim: "V_{BE}", nombre: "V_BE en el borde de la saturación", unidad: V }
+    V_IH: { expr: "V_BEsat + R_B*I_Csat/beta_min", sim: "V_{IH}", nombre: "umbral alto, peor β", unidad: V }
+    V_IH450: { expr: "V_BEsat + R_B*I_Csat/beta_max", sim: "V_{IH}", nombre: "umbral alto con β = 450", unidad: V }
+    NM_L: { expr: "V_IL - V_CEsat", sim: "NM_{L}", nombre: "margen de ruido bajo", unidad: V }
+    V_OH1: { expr: "(V_CC/R_C + V_BEo/R_B)/(1/R_C + 1/R_B)", sim: "V_{OH}", nombre: "nivel alto con una puerta igual", unidad: V }
+    V_OHlo: { expr: "(V_CC/(1.05*R_C) + V_BEo/(0.95*R_B))/(1/(1.05*R_C) + 1/(0.95*R_B))", sim: "V_{OH}", nombre: "nivel alto, tolerancias en el peor extremo", unidad: V }
+    NM_H: { expr: "V_OH1 - V_IH", sim: "NM_{H}", nombre: "margen de ruido alto", unidad: V }
+    C_tot: { expr: "C_p + C_obo", sim: "C", nombre: "capacidad del colector", unidad: F }
+    tau: { expr: "R_C*C_tot", sim: "τ", nombre: "constante de tiempo de subida", unidad: s }
+    t_r: { expr: "2.2*tau", sim: "t_{r}", nombre: "tiempo de subida del 10 al 90 %", unidad: s }
+    n_m: { expr: "t_r/T_s", sim: "n", nombre: "muestras de la subida a 1 µs/div", unidad: "" }
+    I_B3: { expr: "(V_in - V_BEs)/R_B", sim: "I_{B}", nombre: "corriente de base con 3 V", unidad: A }
+    sobre: { expr: "I_B3/(I_Csat/beta_min)", sim: "k", nombre: "sobreexcitación con el peor β", unidad: "" }
+
+montaje:
+  texto: "BC547B · R_{C} {{R_C}} a los {{V_CC}} del Arduino · R_{B} {{R_B}} a la base · emisor a masa · entrada: la cuadrada del generador, de 0 a 3 V"
+  figura: "cap09#29"
+  libro: ["apN#136", "cap09#29"]
+material: "Una placa Arduino alimentada por USB (sus 5 V), el generador del FNIRSI y sus dos canales, y el Brymen para los niveles."
+en_el_libro:
+  - { texto: "Sección N.4 · del transistor a la puerta", ref: "apN#135" }
+  - { texto: "Capítulo 9 · los niveles de las familias lógicas", ref: "cap09#29" }
+  - { texto: "Ejercicios del apéndice N", ref: "apN#ejercicios" }
+
+pregunta_inicial:
+  texto: "¿A partir de qué tensión de entrada deja este inversor de dar un «1» limpio? Escriba su predicción en voltios."
+  libro: ["apN#138"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: niveles
+  comparar:
+    - { calculo: V_IL, rotulo: "La pendiente −1, con la ley medida" }
+    - { calculo: V_IH, rotulo: "El «0» seguro, con el peor β" }
+
+bloques:
+  - id: niveles
+    titulo: "Los niveles: la curva de transferencia y sus tres zonas"
+    minutos: 15
+    resumen: "corte, zona activa y saturación, deducidas con la ley medida"
+    libro: ["apN#143", "apN#139"]
+    comprobacion: deduccion-inversor
+    tarjetas:
+      - id: inversor
+        tipo: explicacion
+        titulo: "Un transistor, dos resistencias: una puerta"
+        texto: "Con la entrada baja, el BC547B no conduce y la salida es V_{CC}: un «1». Con la entrada alta, satura y la salida cae a V_{CE(sat)}: un «0». Entre medias hay una zona activa estrecha y muy cerca de cero: los umbrales los fija el circuito, no la mitad de la alimentación."
+        figura: "cap09#29"
+        libro: ["apN#136", "apN#139", "apN#156", "cap09#29"]
+      - id: deduccion-inversor
+        tipo: deduccion
+        titulo: "La curva de transferencia del inversor de un transistor"
+        libro: ["apN#143", "apN#158"]
+        supuestos:
+          - "La corriente de colector, exponencial en V_{BE} (la ley medida)"
+          - "Con poca corriente, la caída en R_{B} es despreciable"
+          - "Sin carga en la salida"
+        supuestos_enlace: escalera
+        variables:
+          R_C: { sim: "R_{C}", nombre: "resistencia de colector", unidad: Ω, min: 100, max: 100000, escala: log, alias: [Rc] }
+          R_B: { sim: "R_{B}", nombre: "resistencia de base", unidad: Ω, min: 1000, max: 1000000, escala: log, alias: [Rb] }
+          I_C: { sim: "I_{C}", nombre: "corriente de colector", unidad: A, min: 0.000001, max: 0.01, escala: log, alias: [Ic] }
+          nV_T: { sim: "(n·V_{T})", nombre: "n·V_{T} de la unión", unidad: V, min: 0.02, max: 0.04, alias: [nVT] }
+          V_BEsat: { sim: "V_{BE}", nombre: "V_{BE} en el borde de la saturación", unidad: V, min: 0.5, max: 0.8, alias: [VBE, V_BE] }
+          I_Csat: { sim: "I_{C(sat)}", nombre: "corriente de saturación", unidad: A, min: 0.0001, max: 0.01, escala: log, alias: [Icsat] }
+          beta: { sim: "β", nombre: "ganancia de corriente", unidad: "", min: 100, max: 500, alias: [b] }
+        pasos:
+          - id: paso-corte
+            titulo: "Corte: la salida es V_{OH} = V_{CC}"
+            texto: "Mientras la corriente de colector es despreciable frente a V_{CC}/R_{C}, la salida es V_{CC}, menos lo que se lleve la carga de la salida."
+            libro: ["apN#143"]
+          - id: paso-pendiente
+            titulo: "Escriba la pendiente dV_{o}/dV_{i} de la zona activa"
+            texto: "V_{o} = V_{CC} − R_{C}·I_{C}, y la corriente es exponencial: dI_{C}/dV_{BE} = I_{C}/(n·V_{T}). Escriba nV_T para n·V_{T}."
+            libro: ["apN#143"]
+            pide: pendiente
+            unidad: ""
+            esperada: "-R_C*I_C/nV_T"
+            errores:
+              - expr: "R_C*I_C/nV_T"
+                titulo: "El signo"
+                explicacion: "Si la entrada sube, crece I_{C}, cae más en R_{C} y la salida baja: la pendiente es negativa. Es un inversor."
+            pistas:
+              - "dV_{o}/dV_{i} = −R_{C}·dI_{C}/dV_{i}, con V_{BE} ≈ V_{i}."
+            solucion: "dV_{o}/dV_{i} = −R_{C}·I_{C}/(n·V_{T})"
+          - id: paso-vil
+            titulo: "V_{IL}: ¿qué corriente da la pendiente −1?"
+            texto: "Por encima de la pendiente −1 la puerta amplifica el ruido de su entrada en lugar de atenuarlo. Iguale la pendiente a −1 y despeje I_{C}."
+            libro: ["apN#143", "cap00#242"]
+            pide: I_C
+            unidad: A
+            esperada: "nV_T/R_C"
+            pistas:
+              - "R_{C}·I_{C}/(n·V_{T}) = 1."
+            solucion: "I_{C} = n·V_{T}/R_{C} = 26,3 mV/2 kΩ = 13 µA; con la ley medida, V_{IL} = 0,53 V"
+          - id: paso-activa
+            titulo: "La zona activa: I_{C} = β·I_{B}, con una pendiente de unos −33"
+            texto: "Con más corriente, I_{B} = (V_{i} − V_{BE})/R_{B} y V_{o} = V_{CC} − β·R_{C}·(V_{i} − V_{BE})/R_{B}."
+            libro: ["apN#143"]
+          - id: paso-vih
+            titulo: "Escriba V_{IH}, el borde de la saturación"
+            texto: "El transistor satura cuando β·I_{B} llega a I_{C(sat)} = (V_{CC} − V_{CE(sat)})/R_{C}. La entrada tiene que dar V_{BE} más lo que cae en R_{B}."
+            libro: ["apN#143"]
+            pide: V_IH
+            unidad: V
+            esperada: "V_BEsat + R_B*I_Csat/beta"
+            errores:
+              - expr: "V_BEsat"
+                titulo: "Falta la caída en R_{B}"
+                explicacion: "La corriente de base pasa por R_{B}: la entrada tiene que dar V_{BE} más R_{B}·I_{B}, con I_{B} = I_{C(sat)}/β."
+              - expr: "V_BEsat + R_B*I_Csat*beta"
+                titulo: "β multiplica, no divide"
+                explicacion: "I_{B} = I_{C}/β: con más β hace falta menos corriente de base."
+            pistas:
+              - "V_{IH} = V_{BE} + R_{B}·I_{B}."
+              - "I_{B} = I_{C(sat)}/β, con el peor β."
+            solucion: "V_{IH} = V_{BE}(I_{C(sat)}) + R_{B}·I_{C(sat)}/β_{mín} = 0,668 + 10 kΩ × 2,45 mA/200 = 0,79 V"
+          - id: paso-margenes
+            titulo: "Saturación y márgenes de ruido"
+            texto: "Por encima, V_{o} = V_{CE(sat)}, y la corriente de base que sobra acumula carga en la base. NM_{L} = V_{IL} − V_{OL} ≈ 0,43 V; NM_{H} = V_{OH} − V_{IH}, con una puerta igual de carga, 3,49 V."
+            libro: ["apN#143"]
+        proyeccion:
+          guion: ["Antes de deducir, vote dónde estará el umbral: ¿1,5 V? ¿2,5 V?", "Revele que está por debajo de 1 V."]
+          si_algo_sale_raro: ["Una salida que no baja de 1 V es un transistor al revés o una R_{B} abierta; una que no sube, un colector sin R_{C}."]
+          revelar:
+            - { texto: "V_{IL} ≈ 0,53 V y V_{IH} ≈ 0,79 V: la transición está muy cerca de cero." }
+            - { figura: "cap09#29" }
+      - id: concepto-umbral
+        tipo: concepto
+        titulo: "Con 5 V de alimentación, ¿desde qué entrada da este inversor un «0» seguro?"
+        libro: ["apN#156", "apN#139", "apN#158"]
+        opciones:
+          - { texto: "Desde la mitad de la alimentación", error: uno-mitad }
+          - { texto: "Desde unos 0,79 V con el peor β", bien: true, porque: "Los umbrales los fija el circuito: la entrada deja de ser un «0» seguro hacia 0,53 V y es un «1» seguro desde 0,79 V." }
+
+  - id: tiempos
+    titulo: "Los tiempos: la subida que verá con la sonda"
+    minutos: 12
+    resumen: "la estimación del RC del colector y el ejemplo que se desvanece"
+    libro: ["apN#147", "apN#141"]
+    comprobacion: concepto-sonda
+    tarjetas:
+      - id: estimar-subida
+        tipo: estimar
+        titulo: "Antes de calcular: la subida del colector"
+        texto: "Al apagar, el colector sube con el RC de R_{C} y de lo que tiene colgado. Con {{R_C}} y la sonda en ×10, unos 20 pF, ¿de qué orden es el tiempo de subida, en segundos?"
+        libro: ["apN#141", "apN#147"]
+        objetivo: t_r
+        unidad: s
+        decadas: [-10, -5]
+        tolerancia: 0.5
+        antes_de: ejemplo-subida
+        comentarios:
+          bien: "Eso es: 2 kΩ × 20 pF = 40 ns de constante, y dos veces y pico de subida."
+          alto: "Se ha pasado en {{decadas}} décadas: kΩ × pF son nanosegundos."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: kΩ × pF son nanosegundos, y aquí hay miles de ohmios y decenas de picofaradios."
+      - id: ejemplo-subida
+        tipo: ejemplo
+        titulo: "El tiempo de subida que verá"
+        libro: ["apN#147", "apN#419"]
+        enunciado: "R_{C} = {{R_C}}, la sonda con {{C_p}} y C_{obo} = {{C_obo}}. Calcule el tiempo de subida y cuántas muestras ocupa a 1 µs/div, con una muestra cada {{T_s}}."
+        pasos:
+          - { texto: "La capacidad del colector: la sonda más C_{obo}", resultado: C_tot, tol: 0.01 }
+          - { texto: "La constante de tiempo: τ = R_{C}·C", resultado: tau, tol: 0.02 }
+          - { texto: "La subida del 10 al 90 %: 2,2·τ", resultado: t_r, tol: 0.02 }
+          - { texto: "Las muestras que ocupa: t_{r}/T_{s}", resultado: n_m, tol: 0.05 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2, 3], fijar: { C_p: 1.0e-10 } }
+          - { modo: solo, fijar: { R_C: 5100 } }
+        proyeccion:
+          guion: ["Cambie la sonda de ×10 a ×1 en directo y vea crecer el flanco."]
+      - id: concepto-sonda
+        tipo: concepto
+        titulo: "Con la sonda en ×1, el FNIRSI enseña una subida de unos 450 ns. ¿Es la del transistor?"
+        libro: ["apN#156", "apN#147", "apN#139"]
+        opciones:
+          - { texto: "Sí: el osciloscopio mide el flanco", error: osciloscopio-flanco }
+          - { texto: "No: con la sonda en ×1 se mide la sonda", bien: true, porque: "La subida que ve es la de 2 kΩ con unos 100 pF de la sonda; el osciloscopio enseña el flanco convolucionado con la sonda, y muestreado." }
+
+  - id: escalera
+    titulo: "La escalera del nivel alto y su medida"
+    minutos: 12
+    resumen: "el «1» con una puerta de carga, del interruptor ideal a su Brymen"
+    libro: ["apN#149", "apN#154"]
+    comprobacion: concepto-nivel-alto
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión y masas"
+        libro: ["apN#1", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+        datos:
+          referencias: ["apN#1", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi, brymen]
+      - id: hoja-bc547b
+        tipo: hoja
+        titulo: "Lo que dice la hoja del BC547B para una puerta"
+        libro: ["cap12#100", "cap12#102", "cap12#103"]
+        datos:
+          componente: BC547B
+          fuente:
+            fabricante: "onsemi"
+            documento: "BC546/D, «Amplifier Transistors, NPN Silicon»"
+            revision: "8, agosto de 2021"
+            url: "https://www.onsemi.com/download/data-sheet/pdf/bc546-d.pdf"
+            fecha: "consultado el 10 de diciembre de 2026"
+          parametros:
+            - id: hfe
+              nombre: "h_{FE} del grupo B"
+              unidad: ""
+              min: 200
+              tip: 290
+              max: 450
+              pagina: 2
+              condiciones: "a 2,0 mA y 5,0 V: el peor, 200, decide V_{IH}"
+              libro: ["cap12#102"]
+            - id: vcesat
+              nombre: "V_{CE(sat)}"
+              unidad: V
+              tip: 0.09
+              max: 0.25
+              pagina: 2
+              condiciones: "a 10 mA con 0,5 mA de base"
+              libro: ["cap12#103"]
+            - id: cobo
+              nombre: "Capacidad de salida C_{obo}"
+              unidad: F
+              tip: 1.7e-12
+              max: 4.5e-12
+              pagina: 2
+              condiciones: "a 10 V y 1 MHz: se suma a la sonda en la subida"
+              libro: ["cap12#103"]
+      - id: escalera-voh
+        tipo: escalera
+        titulo: "El nivel alto con una puerta igual de carga"
+        texto: "Para los tiempos, la escalera es otra: el interruptor ideal no tarda nada, el RC del colector da los 95 o 447 ns y el tiempo de almacenamiento se suma; el libro no da su cifra: se mide."
+        libro: ["apN#149"]
+        datos:
+          magnitud: { rotulo: "Nivel alto de salida", unidad: V, cifras: 3 }
+          escalones:
+            - { id: ideal, titulo: "1 · Interruptor ideal", detalle: "la salida es V_{CC}", expr: "V_CC" }
+            - { id: carga, titulo: "2 · Con la puerta siguiente", detalle: "R_{C} contra los 10 kΩ de su base", calculo: V_OH1 }
+            - { id: tolerancia, titulo: "3 · Con la tolerancia", detalle: "5 %: el extremo bajo; el alto da 4,34 V", calculo: V_OHlo, libro: ["apN#149"] }
+          banco:
+            titulo: "4 · Su medida"
+            detalle: "el Brymen en la salida"
+            medida:
+              tipo: tension
+              funcion: "V DC"
+              puntos:
+                - { rotulo: "el colector, con la entrada a masa y una puerta igual conectada" }
+              alimentacion: "Los 5 V del Arduino: R_{C} al pin de 5 V, el emisor al GND. La entrada, a masa."
+              lecturas: 5
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Contaba con el «1» de la alimentación: cada entrada conectada es una resistencia más." }
+      - id: banco-voh
+        tipo: incertidumbre
+        titulo: "Su nivel alto, con su incertidumbre"
+        texto: "El autor no ha medido este inversor: la medida es la suya. Después, con el generador en cuadrada de 10 kHz entre 0 y 3 V, mire la subida con la sonda en ×10 y en ×1, a 1 µs/div."
+        libro: ["apN#154", "apN#149"]
+        datos:
+          magnitud: { rotulo: "Nivel alto de salida", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el colector, con la entrada a masa y una puerta igual conectada" }
+            alimentacion: "Los 5 V del Arduino: R_{C} al pin de 5 V, el emisor al GND. La entrada, a masa."
+            lecturas: 5
+          referencias:
+            - { calculo: V_OH1, rotulo: "Con la puerta siguiente", variaciones: { R_C: 0.05, R_B: 0.05 } }
+        proyeccion:
+          titulo: "El «1», en directo"
+          guion: ["Pregunte si el «1» será la alimentación; conecte la puerta siguiente y lea el Brymen."]
+          si_algo_sale_raro: ["Una salida que no sube es un colector sin R_{C}."]
+          revelar:
+            - { texto: "Con una puerta de carga, el «1» baja a {{V_OH1}}." }
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Brymen · salida" }
+          minutos: 4
+      - id: concepto-nivel-alto
+        tipo: concepto
+        titulo: "Conecte cinco puertas iguales a la salida. ¿Qué le pasa al «1»?"
+        libro: ["apN#156", "apN#146"]
+        opciones:
+          - { texto: "Baja a unos 2,85 V: cada entrada es una resistencia más", bien: true, porque: "Cada carga baja el «1» y el margen alto: la lógica de transistor y resistencia tenía un fan-out pequeño por esto." }
+          - { texto: "Nada: el nivel alto es siempre la alimentación", error: nivel-alto-alimentacion }
+
+  - id: diseno
+    titulo: "Diseño: la resistencia de base"
+    minutos: 10
+    resumen: "saturar con cualquier BC547B sin alargar el apagado"
+    libro: ["apN#151", "apN#152", "apN#145"]
+    comprobacion: concepto-base
+    tarjetas:
+      - id: diseno-rb
+        tipo: diseno
+        titulo: "Que sature con β ≥ 200, sobreexcitación no mayor de 4 y V_{IH} lo más baja posible"
+        texto: "R_{B} fija la sobreexcitación y V_{IH} en sentidos opuestos. Con 10 kΩ, 19: apaga despacio. Con 100 kΩ, V_{IH} de 1,89 V: demasiado cerca de lo que satura justo. El libro elige 100 kΩ ∥ 100 kΩ; con dos piezas como mucho, gana la V_{IH} más baja. Sin Monte Carlo: decide el peor caso, β = 200."
+        libro: ["apN#151", "apN#152", "apN#145"]
+        datos:
+          especificaciones:
+            - { valor: sobre, min: 1, max: 4, rotulo: "Sobreexcitación con β = 200" }
+            - { valor: V_IH, optimo: minimo, unidad: V, rotulo: "V_{IH} con β = 200" }
+          posiciones:
+            - { valor: R_B, tipo: resistencia, rotulo: "R_{B}", donde: "entre la entrada y la base" }
+          max_partes: 2               # the book's design has two parts (apN#152); with three, the seed beats it by a hair
+          inicio: { R_B: 10000 }
+          variaciones:
+            resistencias: 0.05
+          montecarlo: false
+      - id: concepto-base
+        tipo: concepto
+        titulo: "¿Conviene darle al transistor mucha más corriente de base de la que necesita para saturar?"
+        libro: ["apN#156", "apN#145"]
+        opciones:
+          - { texto: "Sí: cuanta más corriente de base, mejor", error: mas-corriente-base }
+          - { texto: "No: satura igual y apaga más despacio, por la carga almacenada", bien: true, porque: "Con 3 V y 10 kΩ, diecinueve veces más de lo necesario: satura con mucho margen, y por eso apagará despacio." }
+
+  - id: cierre
+    titulo: "Cierre: problema de examen y resumen"
+    minutos: 6
+    resumen: "dos apartados del problema N.4 y la respuesta a la pregunta"
+    libro: ["apN#161", "apN#164", "apN#165"]
+    problema:
+      enunciado: "El inversor de la clase: 5 V, R_{C} = 2 kΩ, R_{B} = 10 kΩ, BC547B con β de 200 a 450 y V_{CE(sat)} = 0,1 V."
+      libro: ["apN#161", "apN#165"]
+      partes:
+        - id: cierre-a
+          enunciado: "La corriente de colector en saturación."
+          libro: ["apN#164", "apN#165"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: I_Csat, unidad: A, tol: 0.01 }
+          rubrica:
+            - { id: vcesat, criterio: "Corriente de colector con V_{CE(sat)}", puntos: 1 }
+            - { id: numero, criterio: "I_{C(sat)} dentro del 1 %", puntos: 1, auto: true }
+          solucion: "I_{C(sat)} = 4,9/2 = 2,45 mA."
+        - id: cierre-b
+          enunciado: "V_{IH} en el peor caso."
+          libro: ["apN#164", "apN#165"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: V_IH, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: beta, criterio: "Base con el β mínimo, no el típico", puntos: 1 }
+            - { id: caida, criterio: "V_{IH} con la caída en R_{B}", puntos: 1 }
+            - { id: numero, criterio: "V_{IH} dentro del 2 %", puntos: 1, auto: true }
+          solucion: "I_{B(mín)} = 2,45/200 = 12,3 µA; V_{IH} = V_{BE} + 10 kΩ × 12,3 µA = 0,79 V."
+    resumen_final:
+      respuesta: "Deja de dar un «1» limpio hacia {{V_IL}}, donde la pendiente llega a −1, y da un «0» seguro desde {{V_IH}} con el peor β. La transición está muy cerca de cero; y el tiempo de subida lo pone la sonda: unos {{t_r}} con ×10."
+      ideas:
+        - { titulo: "Los umbrales los fija el circuito.", texto: "No la mitad de la alimentación: aquí, por debajo de 1 V." }
+        - { titulo: "El peor β decide.", texto: "V_{IH} se calcula con β = 200, que es lo que cumple cualquier ejemplar." }
+        - { titulo: "Cada carga baja el «1».", texto: "El fan-out lo limita el nivel alto con sus entradas conectadas." }
+        - { titulo: "Con la sonda en ×1 se mide la sonda.", texto: "El flanco que se ve incluye la sonda y el muestreo." }
+    proyeccion:
+      guion: ["Compare las predicciones con la curva: ¿quién puso el umbral en la mitad?"]

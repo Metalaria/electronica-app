@@ -127,6 +127,27 @@ test('los 31 ejercicios nuevos de la 4.1 están curados: se comprueban solos, co
   expect(comprobar('2', r('ej-47.15', 6) as never).tipo).not.toBe('bien');
 });
 
+// 4.0: the 33 of appendix N (edición 4.6), curated as the 4.1 ones: problems N.1 to N.11 and exercises N.1 to N.22
+const APENDICE_N = [
+  ...Array.from({ length: 11 }, (_, i) => `prob-N.${i + 1}`),
+  ...Array.from({ length: 22 }, (_, i) => `ej-N.${i + 1}`),
+];
+
+test('los 33 del apéndice N (edición 4.6) están curados: se comprueban solos, con dos pistas y sus respuestas aceptadas', () => {
+  expect(APENDICE_N.flatMap(comprobarEjercicio)).toEqual([]);
+  // every part is checked by the app: no self-assessed part left (the reasoning ones are choices with the book's words)
+  expect(APENDICE_N.filter((l) => ((ITEMS[l] as Item & { otras?: unknown[] }).otras ?? []).length)).toEqual([]);
+  // a few values recomputed here, against the book's solutions (the rest: the curated file's own comments)
+  const r = (l: string, n: number) => ITEMS[l]!.respuestas[n]!;
+  expect(comprobar('60,0985 Hz', r('prob-N.11', 4) as never).tipo).toBe('bien'); // 5 369 318/89 342
+  expect(comprobar('60,0988 Hz', r('prob-N.11', 4) as never).tipo).not.toBe('bien'); // the skipped dot's average
+  expect(comprobar('60,0988 Hz', r('prob-N.11', 5) as never).tipo).toBe('bien');
+  expect(comprobar('34', r('ej-N.8', 1) as never).tipo).toBe('bien'); // 34,7 rounded down
+  expect(comprobar('35', r('ej-N.8', 1) as never).tipo).not.toBe('bien');
+  expect(comprobar('−2,29', r('ej-N.13', 0) as never).tipo).toBe('bien'); // (0,6000 − 1,206 − 0,0771)/298,15
+  expect(comprobar('2,29', r('ej-N.13', 0) as never).tipo).not.toBe('bien');
+});
+
 test('netlists de las ampliaciones: en spice.json, validadas en el ngspice de la app y enlazadas desde el libro', () => {
   const s = J<{ netlists: Record<string, { fichero: string; refs: string[]; ampliacion?: string; motor: { estado: string } }> }>(path.join(LIBRO, 'spice.json')).netlists;
   let n = 0;

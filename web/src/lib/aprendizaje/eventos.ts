@@ -31,7 +31,8 @@ import { encolar, leerLista, MAX_COLA, PREFIJO_PENDIENTES, unirListas } from './
  * a guided lab of printed chapter 21 (#/instrumentos/laboratorio/<n>; id `cap22-lab<n>-<step>`, XP `pr:` once). 1.1:
  * `proyecto`, a stage of a project by stages (#/etapas/<parte>/<n>; id `proy-<stage id>`, XP `pr:` once).
  */
-export type OrigenRespuesta = 'leccion' | 'repaso' | 'practica' | 'ejercicio' | 'prueba-nivel' | 'inteligente' | 'problema-dia' | 'laboratorio' | 'proyecto';
+// 4.0: `clase`, a card of a master class (#/clases/<curso>/<bloque>; id `clase40-<curso>-<tarjeta>`, XP `pr:` once).
+export type OrigenRespuesta = 'leccion' | 'repaso' | 'practica' | 'ejercicio' | 'prueba-nivel' | 'inteligente' | 'problema-dia' | 'laboratorio' | 'proyecto' | 'clase';
 
 /** What was answered: an «Aprender haciendo» item, a Repaso question, or a self-checked exercise. */
 export type ClasePregunta = 'practica' | 'pregunta' | 'ejercicio';

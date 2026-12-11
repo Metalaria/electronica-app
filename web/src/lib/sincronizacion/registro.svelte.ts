@@ -50,6 +50,33 @@ import { CLAVE_ARRANQUE, estadoArranqueValido, unirArranque, type EstadoArranque
 import { cargarEleccion, guardadoEleccion } from '../banco30/eleccion.svelte';
 import { CLAVE_ELECCION, eleccionValida, unirEleccion, type EstadoEleccion } from '../banco30/eleccion';
 import { registroEtapaValido, unirRegistrosEtapa, type RegistroEtapa } from '../proyectos11/registro';
+import { cargarClases40, guardadoClases, guardadoDiagnosticos, guardadoErrores, guardadoExamenes, guardadoProyectos40 } from '../clases40/almacenes.svelte';
+import {
+  CLAVE_CLASES,
+  CLAVE_DIAGNOSTICOS,
+  CLAVE_ERRORES,
+  CLAVE_EXAMENES,
+  CLAVE_PROYECTOS,
+  itemDiagnosticoValido,
+  itemErrorValido,
+  itemEtapaValido,
+  itemExamenValido,
+  unirItemDiagnostico,
+  unirItemError,
+  unirItemEtapa,
+  unirItemExamen,
+  type ItemDiagnostico,
+  type ItemError,
+  type ItemEtapa,
+  type ItemExamen,
+  unirItemClasesSinId,
+  unirItemClases,
+  itemClaseValido,
+  itemClasesValido,
+  itemTarjetaValido,
+} from '../clases40/progreso';
+import { CLAVE_INVENTARIO, cargarInventario, guardadoInventario, itemInventarioValido, unirItemInventario } from '../clases40/widgets/inventario.svelte';
+import type { ItemInventario } from '../clases40/widgets/inventario';
 
 export type Valores = Record<string, unknown>;
 
@@ -74,8 +101,8 @@ export interface Sincronizable {
   aplicar(poner: Valores, quitar: string[], leidoEn?: number, vistos?: Map<string, string>): Promise<void>;
   /** Modification time stored in the item itself, when it has one (ms). */
   tiempo?(v: unknown): number | undefined;
-  /** Rejects malformed values coming from the file. */
-  valido?(v: unknown): boolean;
+  /** Rejects malformed values coming from the file (`id`: the item's, for a store whose items differ by id). */
+  valido?(v: unknown, id?: string): boolean;
   /** Keep only the newest N items. */
   maximo?: number;
   /**
@@ -83,7 +110,7 @@ export interface Sincronizable {
    * engine merges them in the file itself, before writing it (fusion.ts fusionarColecciones). Must be commutative,
    * associative and idempotent, and return a valid value (it is only given valid ones).
    */
-  unir?(a: unknown, b: unknown): unknown;
+  unir?(a: unknown, b: unknown, id?: string): unknown;
   /**
    * The store's default value of an item (a fresh install has it): never synchronised and without a time of its own,
    * it is dated 1 and anything else 2, so a default never replaces the reader's own value (fusion.ts fecharLocal).
@@ -403,6 +430,77 @@ registrarSincronizable(
     tiempo: (v) => v.t,
     valido: eleccionValida,
     unir: (a, b) => unirEleccion(a as EstadoEleccion, b as EstadoEleccion),
+  }),
+);
+
+// 4.0 (app40a): the master classes (lib/clases40/progreso.ts) — five new stores; an older app keeps them in the file
+// untouched (it does not know them). `clases`: a class («<curso>») or a card («<curso>/<tarjeta>»), merged without loss
+// (earliest first answer and completion, newest state); `clases-errores`: the misconceptions shown, union of the
+// events; `clases-examenes`, `clases-proyectos`, `clases-diagnosticos`: an attempt, a stage, a test.
+const tiempoT = (v: unknown) => numero((v as { t?: unknown }).t);
+registrarSincronizable(
+  sincronizableGuardado(guardadoClases, {
+    clave: CLAVE_CLASES,
+    nombre: 'Clases magistrales',
+    cargar: cargarClases40,
+    tiempo: tiempoT,
+    // (a class «<curso>» and a card «<curso>/<tarjeta>» are told apart by the id, which the engine passes; without it,
+    // by their fields: progreso.ts unirItemClasesSinId)
+    valido: (v, id) => (id === undefined ? itemClaseValido(v) || itemTarjetaValido(v) : itemClasesValido(id, v)),
+    unir: (a, b, id) => (id === undefined ? unirItemClasesSinId(a, b) : unirItemClases(id, a, b)),
+  }),
+);
+registrarSincronizable(
+  sincronizableGuardado(guardadoErrores, {
+    clave: CLAVE_ERRORES,
+    nombre: 'Errores conceptuales de las clases',
+    cargar: cargarClases40,
+    tiempo: tiempoT,
+    valido: itemErrorValido,
+    unir: (a, b) => unirItemError(a as ItemError, b as ItemError),
+  }),
+);
+registrarSincronizable(
+  sincronizableGuardado(guardadoExamenes, {
+    clave: CLAVE_EXAMENES,
+    nombre: 'Simulacros de examen',
+    cargar: cargarClases40,
+    tiempo: tiempoT,
+    valido: itemExamenValido,
+    unir: (a, b) => unirItemExamen(a as ItemExamen, b as ItemExamen),
+  }),
+);
+registrarSincronizable(
+  sincronizableGuardado(guardadoProyectos40, {
+    clave: CLAVE_PROYECTOS,
+    nombre: 'Proyectos de los cursos',
+    cargar: cargarClases40,
+    tiempo: tiempoT,
+    valido: itemEtapaValido,
+    unir: (a, b) => unirItemEtapa(a as ItemEtapa, b as ItemEtapa),
+  }),
+);
+registrarSincronizable(
+  sincronizableGuardado(guardadoDiagnosticos, {
+    clave: CLAVE_DIAGNOSTICOS,
+    nombre: 'Pruebas de diagnóstico de los cursos',
+    cargar: cargarClases40,
+    tiempo: tiempoT,
+    valido: itemDiagnosticoValido,
+    unir: (a, b) => unirItemDiagnostico(a as ItemDiagnostico, b as ItemDiagnostico),
+  }),
+);
+
+// 4.0 (app40b): the learner's component inventory of the designs (lib/clases40/widgets/inventario.ts) — one item per
+// piece, the newer wins (a removed piece is an item with `quitado`); the owner's seed is in the code, not stored.
+registrarSincronizable(
+  sincronizableGuardado(guardadoInventario, {
+    clave: CLAVE_INVENTARIO,
+    nombre: 'Inventario de componentes',
+    cargar: cargarInventario,
+    tiempo: (v) => v.t,
+    valido: itemInventarioValido,
+    unir: (a, b) => unirItemInventario(a as ItemInventario, b as ItemInventario),
   }),
 );
 
