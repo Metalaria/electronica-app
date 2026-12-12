@@ -1,0 +1,111 @@
+# Mock exam of the chapter 52 class (4.1): problem T.5 of the book 4.7, «La cadena de una SDR, en números»
+# (apT#114–apT#120), its six parts and the rubric of table T.14 (10 points; figures within 2 %).
+parte: cap52
+estado: final
+titulo: "Simulacro: la cadena de una SDR, en números"
+minutos: 40
+libro:
+  "apT#103": "El receptor del capítulo digitaliza 48 kHz de banda con una tarjeta de sonido"
+  "apT#105": "Una emisora de FM comercial ocupa unos 180 kHz por la regla de Carson"
+  "apT#108": "Estimaciones de la clase del capítulo 53"
+  "apT#116": "Una SDR entrega I y Q a 2,4 MS/s cada una"
+  "apT#117": "si la fase de I + jQ avanza 7,5° por muestra a 48 kHz"
+  "apT#119": "Un factor de diezmado de 2 400/48 = 50"
+  "apT#120": "Rúbrica del problema T.5"
+  "apT#122": "Nada de esto es radio"
+  "apT#123": "la referencia interna de 1,1 V del convertidor"
+modelo:
+  valores:
+    B_s: { sim: "B", nombre: "banda del receptor del capítulo", unidad: Hz, valor: 48000, libro: ["apT#103"] }
+    B_fm: { sim: "B_{FM}", nombre: "banda de una emisora de FM comercial", unidad: Hz, valor: 180000, libro: ["apT#105"] }
+    B_am: { sim: "B_{AM}", nombre: "banda de una emisora de AM", unidad: Hz, valor: 9000, libro: ["apT#105"] }
+    f_hi: { sim: "f_{SDR}", nombre: "muestras por segundo de la SDR, en miles", unidad: "", valor: 2400, libro: ["apT#119"] }
+    f_lo: { sim: "f_{audio}", nombre: "muestras por segundo de la tarjeta, en miles", unidad: "", valor: 48, libro: ["apT#119"] }
+    N_c: { sim: "N", nombre: "coeficientes del FIR", unidad: "", valor: 64, libro: ["apT#117"] }
+    f_s: { sim: "f_{s}", nombre: "muestreo tras diezmar", unidad: Hz, valor: 48000, libro: ["apT#117"] }
+    dphi: { sim: "Δφ", nombre: "avance de la fase por muestra", unidad: "°", valor: 7.5, libro: ["apT#117"] }
+    N_f: { sim: "N", nombre: "puntos de la FFT", unidad: "", valor: 4096, libro: ["apT#117"] }
+    f_j: { sim: "f", nombre: "frecuencia muestreada con jitter", unidad: Hz, valor: 10000000, libro: ["apT#117"] }
+    t_j: { sim: "t_{j}", nombre: "jitter del reloj", unidad: s, valor: 1e-12, libro: ["apT#117"] }
+    I_x: { sim: "I", nombre: "componente en fase", unidad: "", valor: 0.6, libro: ["apT#117"] }
+    Q_x: { sim: "Q", nombre: "componente en cuadratura", unidad: "", valor: 0.8, libro: ["apT#117"] }
+    V_u: { sim: "V", nombre: "sensibilidad de la estimación", unidad: V, valor: 1e-6, libro: ["apT#108"] }
+    R_50: { sim: "R", nombre: "impedancia de la estimación", unidad: Ω, valor: 50, libro: ["apT#108"] }
+    R_a: { sim: "R_{arriba}", nombre: "resistencia de arriba del atenuador", unidad: Ω, valor: 10000, origen: inventario }
+    R_b: { sim: "R_{abajo}", nombre: "resistencia de abajo del atenuador", unidad: Ω, valor: 5100, origen: inventario }
+    V_g: { sim: "V_{gen}", nombre: "pico del generador", unidad: V, valor: 3, libro: ["apT#122"] }
+    f_t: { sim: "f", nombre: "tono de la emisora simulada", unidad: Hz, valor: 500, libro: ["apT#123"] }
+  calculos:
+    n_fm: { expr: "B_s/B_fm", sim: "B/B_{FM}", nombre: "emisoras de FM en la banda", unidad: "", cifras: 2 }
+    n_am: { expr: "B_s/B_am", sim: "B/B_{AM}", nombre: "emisoras de AM en la banda", unidad: "", cifras: 2 }
+    M: { expr: "f_hi/f_lo", sim: "M", nombre: "factor de diezmado", unidad: "" }
+    c_hi: { expr: "N_c*f_hi*1000", sim: "N·f_{s}", nombre: "multiplicaciones por segundo antes de diezmar", unidad: "", cifras: 4 }
+    c_lo: { expr: "N_c*f_lo*1000", sim: "N·f_{s}", nombre: "multiplicaciones por segundo después", unidad: "", cifras: 3 }
+    f_i: { expr: "dphi/360*f_s", sim: "f", nombre: "frecuencia instantánea", unidad: Hz, cifras: 4 }
+    df: { expr: "f_s/N_f", sim: "Δf", nombre: "resolución de la FFT", unidad: Hz }
+    T_f: { expr: "N_f/f_s", sim: "T", nombre: "tiempo de captura", unidad: s }
+    SNR_j: { expr: "-20*log10(2*pi*f_j*t_j)", sim: "SNR", nombre: "techo de la SNR por el jitter", unidad: dB, cifras: 3 }
+    ENOB: { expr: "(SNR_j - 1.76)/6.02", sim: "ENOB", nombre: "bits efectivos", unidad: "", cifras: 3 }
+    A_x: { expr: "sqrt(I_x^2 + Q_x^2)", sim: "|I + jQ|", nombre: "amplitud en AM", unidad: "", cifras: 2 }
+    f_30: { expr: "30/360*f_s", sim: "f", nombre: "frecuencia con 30° por muestra", unidad: Hz }
+    P_s: { expr: "10*log10(V_u^2/R_50/0.001)", sim: "P", nombre: "sensibilidad en dBm", unidad: dBm, cifras: 4 }
+    k_a: { expr: "R_b/(R_a + R_b)", sim: "k", nombre: "atenuación del divisor", unidad: "", cifras: 3 }
+    V_pk: { expr: "V_g*k_a", sim: "V_{pico}", nombre: "pico en A0 con el atenuador", unidad: V }
+    R_th: { expr: "R_a*R_b/(R_a + R_b)", sim: "R_{Th}", nombre: "Thévenin del atenuador", unidad: Ω }
+
+enunciado: { texto: "Una SDR entrega I y Q a 2,4 MS/s cada una. Hay que escuchar una emisión de banda estrecha que, ya sintonizada, queda centrada en 0 Hz, y la tarjeta de sonido trabaja a 48 kHz.", libro: ["apT#116"] }
+partes:
+  - id: examen-a
+    enunciado: "Calcule el factor de diezmado y proponga un reparto en dos etapas."
+    libro: ["apT#117", "apT#119", "apT#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: M, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: factor, criterio: "Factor de 50", puntos: 1, auto: true }
+      - { id: etapas, criterio: "En etapas, con el grueso primero", puntos: 1 }
+    solucion: "Un factor de diezmado de 2 400/48 = 50, en etapas moderadas: por ejemplo 5 × 10, con el diezmado grueso primero."
+  - id: examen-b
+    enunciado: "¿Cuánto cuesta por segundo un FIR de 64 coeficientes aplicado antes y después del diezmado? Dé el de antes."
+    libro: ["apT#117", "apT#119", "apT#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: c_hi, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: cifras, criterio: "Las dos cifras", puntos: 1, auto: true }
+      - { id: despues, criterio: "El filtrado fino va después", puntos: 1 }
+    solucion: "64 × 2,4 × 10⁶ = 153,6 millones de multiplicaciones por segundo y por componente, frente a 64 × 48 000 = 3,07 millones: cincuenta veces menos. Por eso el filtrado fino va después."
+  - id: examen-c
+    enunciado: "Calcule la frecuencia instantánea si la fase de I + jQ avanza 7,5° por muestra a 48 kHz."
+    libro: ["apT#117", "apT#119", "apT#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_i, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: diferencia, criterio: "Diferencia de fase entre muestras por f_{s}", puntos: 1 }
+      - { id: valor, criterio: "1 000 Hz", puntos: 1, auto: true }
+    solucion: "La diferencia de fase entre muestras por f_{s}: 7,5°/360° × 48 000 = 1 000 Hz."
+  - id: examen-d
+    enunciado: "Calcule la resolución y el tiempo de captura de una FFT de 4 096 puntos a 2,4 MS/s y a 48 kHz. Dé la resolución a 48 kHz."
+    libro: ["apT#117", "apT#119", "apT#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: df, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: dos, criterio: "Las dos resoluciones con su tiempo", puntos: 1, auto: true }
+      - { id: tiempo, criterio: "Más resolución pide más tiempo", puntos: 1 }
+    solucion: "A 2,4 MS/s, 586 Hz con 1,7 ms; a 48 kHz, 11,7 Hz con 85 ms: más resolución pide más tiempo capturado."
+  - id: examen-e
+    enunciado: "Calcule el techo de la SNR por un jitter de 1 ps a 10 MHz, en bits efectivos."
+    libro: ["apT#117", "apT#119", "apT#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: ENOB, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: techo, criterio: "El techo en dB", puntos: 0.5 }
+      - { id: bits, criterio: "Sus bits efectivos", puntos: 0.5, auto: true }
+    solucion: "−20·log10(2π × 10⁷ × 10⁻¹²) = 84,0 dB: (84,0 − 1,76)/6,02 = 13,7 bits efectivos."
+  - id: examen-f
+    enunciado: "¿Cómo se demodula en AM, y qué da con I = 0,6 y Q = 0,8?"
+    libro: ["apT#117", "apT#119", "apT#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: A_x, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: modulo, criterio: "El módulo", puntos: 0.5 }
+      - { id: valor, criterio: "El valor", puntos: 0.5, auto: true }
+    solucion: "El módulo, √(I² + Q²) = √(0,36 + 0,64) = 1,0."

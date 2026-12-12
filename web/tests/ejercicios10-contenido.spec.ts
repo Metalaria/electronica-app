@@ -32,6 +32,7 @@ const LIBRO = join(AQUI, '..', 'public', 'libro');
 const ej = ((d) => ({ ...d, items: Object.fromEntries(Object.entries(d.items).filter(([, it]) => !(it as { nuevo?: boolean }).nuevo)) }))(
   JSON.parse(readFileSync(join(LIBRO, 'ejercicios.json'), 'utf-8')) as { items: Record<string, unknown> },
 ) as any;
+// 4.1: los de los apéndices O–Y (edición 4.7) are all curated (Y, the consoles, the last: clases41-Y)
 const partes = new Map<string, { bloques: any[] }>();
 const parte = (id: string) => {
   if (!partes.has(id)) partes.set(id, JSON.parse(readFileSync(join(LIBRO, 'partes', `${id}.json`), 'utf-8')));
@@ -114,11 +115,13 @@ function respuestaMala(p: Pregunta): string {
 
 test('cada ejercicio y problema del libro tiene enunciado, comprobación o autoevaluación y desarrollo', () => {
   // (the book's own: the new exercises and the expansions' ones, «Aún no en el libro», have their own tests)
-  const items = (Object.entries(ej.items) as [string, any][]).filter(([, it]) => !it.nuevo && !it.ampliacion);
+  const items = (Object.entries(ej.items) as [string, any][]).filter(([l, it]) => !it.nuevo && !it.ampliacion);
   // 486 in 1.0; 1.2 (book 4.1): 637, with the 1.1 expansions, the 30 new exercises of 4.0 and the 4.1 additions;
   // 2.3 (book 4.2): 645, with the eight of appendix L
   // 4.0: the 33 of appendix N (edición 4.6): 678
-  expect(items.length).toBe(678);
+  // 4.1: los de los apéndices O–S (edición 4.7): 128 more (O 28, P 16, Q 32, R 32, S 20), 806; and those of T–X:
+  // 116 more (T 20, U 24, V 44, W 12, X 16), 922; and the 44 of Y (the consoles: 33 exercises and 11 problems), 966
+  expect(items.length).toBe(966);
   expect(ej.version).toBe(2);
   // every exercise block item and every problem of the parts is in ejercicios.json (none forgotten)
   const delLibro = new Set<string>();
@@ -155,7 +158,7 @@ test('cada ejercicio y problema del libro tiene enunciado, comprobación o autoe
     }
   }
   expect(sinAlgo).toEqual([]);
-  expect(auto + autoev).toBe(678); // 4.0: the 33 of appendix N (edición 4.6)
+  expect(auto + autoev).toBe(966); // 4.0: the 33 of appendix N (edición 4.6); 4.1: los de los apéndices O–Y (edición 4.7)
   expect(auto).toBeGreaterThanOrEqual(300);
 });
 

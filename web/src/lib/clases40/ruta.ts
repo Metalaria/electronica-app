@@ -9,8 +9,15 @@
 //   #/clases/<curso>/errores                   the misconception catalogue and the ones the learner showed
 //   #/clases/<curso>/proyeccion                projection: the presenter's view
 //   #/clases/<curso>/proyeccion/aula           projection: the audience's screen (second window, no app chrome)
+//
+// 4.1 (complete syllabus): a chapter's class has the same routes with its book part where a course class has the
+// course («#/clases/cap01», «#/clases/cap01/modelo/2», «#/clases/apK/examen»): parts and course ids never collide
+// (contenido/clases40.py checks it), so every 4.0 link stays as it was. And:
+//   #/clases/<curso>/temario                   the course's classes: its course class, then one per chapter in order
+//   #/clases/repaso                            the spaced review of the misconceptions shown (lib/clases41/repaso.ts)
+//   #/clases/cuaderno                          the lab notebook of the classes (lib/clases41/cuaderno.ts)
 
-export type PaginaClase = 'lista' | 'mapa' | 'bloque' | 'diagnostico' | 'examen' | 'proyecto' | 'errores' | 'proyeccion' | 'aula';
+export type PaginaClase = 'lista' | 'mapa' | 'bloque' | 'diagnostico' | 'examen' | 'proyecto' | 'errores' | 'proyeccion' | 'aula' | 'temario' | 'repaso' | 'cuaderno';
 
 export interface RutaClase {
   pagina: PaginaClase;
@@ -19,12 +26,15 @@ export interface RutaClase {
   n: number;
 }
 
-export const PAGINAS_CURSO: readonly PaginaClase[] = ['diagnostico', 'examen', 'proyecto', 'errores', 'proyeccion'];
+export const PAGINAS_CURSO: readonly PaginaClase[] = ['diagnostico', 'examen', 'proyecto', 'errores', 'proyeccion', 'temario'];
+/** 4.1: pages of the classes that are not a class's (they take the place of the class key). */
+export const PAGINAS_GENERALES: readonly PaginaClase[] = ['repaso', 'cuaderno'];
 
 /** The class page of the route's anchor («analogica/pequena-senal/2»). */
 export function leerRutaClase(ancla: string): RutaClase {
   const [curso = '', b = '', c = ''] = ancla.split('/').filter(Boolean);
   if (!curso) return { pagina: 'lista', curso: '', bloque: '', n: 0 };
+  if ((PAGINAS_GENERALES as readonly string[]).includes(curso)) return { pagina: curso as PaginaClase, curso: '', bloque: '', n: 0 };
   if (!b) return { pagina: 'mapa', curso, bloque: '', n: 0 };
   if (b === 'proyeccion') return { pagina: c === 'aula' ? 'aula' : 'proyeccion', curso, bloque: '', n: 0 };
   if ((PAGINAS_CURSO as readonly string[]).includes(b)) return { pagina: b as PaginaClase, curso, bloque: '', n: 0 };
@@ -37,6 +47,10 @@ export const hrefClase = (curso: string) => `#/clases/${curso}`;
 export const hrefBloque = (curso: string, bloque: string, n = 0) => `#/clases/${curso}/${bloque}${n ? `/${n}` : ''}`;
 export const hrefPaginaCurso = (curso: string, p: 'diagnostico' | 'examen' | 'proyecto' | 'errores' | 'proyeccion') => `#/clases/${curso}/${p}`;
 export const hrefAula = (curso: string) => `#/clases/${curso}/proyeccion/aula`;
+/** 4.1: a course's classes (its course class, then the syllabus). */
+export const hrefTemario = (curso: string) => `#/clases/${curso}/temario`;
+export const hrefRepaso = () => '#/clases/repaso';
+export const hrefCuaderno = () => '#/clases/cuaderno';
 
 /** The audience's screen: drawn without the app's rail, bar and header (App.svelte). */
 export function esAula(vista: string, ancla: string): boolean {

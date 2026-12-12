@@ -92,6 +92,11 @@ export const ESQUEMAS: Readonly<Record<string, number>> = {
   // 4.0 (app40b): the learner's component inventory (lib/clases40/widgets/inventario.svelte.ts), synchronised as store
   // `clases-inventario`; a new key, so no migration
   'clases-inventario': 1,
+  // 4.1 (app41-temario): the spaced review of the misconceptions (lib/clases41/repaso.svelte.ts) and the lab notebook
+  // of the classes (lib/clases41/cuaderno.svelte.ts), synchronised as stores of the same names; new keys, so no
+  // migration (FORMATO_DATOS stays: an older app keeps them in the file untouched)
+  'clases-repaso': 1,
+  'clases-cuaderno': 1,
   'editor-circuitos': 2,
   'protoboard-circuitos': 2,
   'protoboard-recorrido': 1,

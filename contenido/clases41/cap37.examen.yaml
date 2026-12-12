@@ -1,0 +1,76 @@
+# Mock exam of the chapter 37 class (printed 38) (4.1): problem R.5 of the book 4.7, «Un divisor de 50 MHz a 1 kHz, del
+# contador al otro dominio» (apR#114–apR#120), its six parts and the rubric of table R.14 (10 points; ppm ±2).
+parte: cap37
+estado: final
+titulo: "Simulacro: un divisor de 50 MHz a 1 kHz, del contador al otro dominio"
+minutos: 40
+libro:
+  "apR#116": "Una FPGA con un reloj de 50 MHz debe dar una cuadrada de 1 kHz"
+  "apR#117": "Se pide: (a) la cuenta N del divisor y los bits que necesita su contador"
+  "apR#119": "N = 50 MHz/(2 × 1 kHz) = 25 000 ciclos por semiperiodo"
+  "apR#120": "Rúbrica del problema R.5"
+modelo:
+  valores:
+    f_r: { sim: "f_{reloj}", nombre: "reloj de la FPGA", unidad: Hz, valor: 5.0e7, libro: ["apR#116"] }
+    f_o: { sim: "f_{salida}", nombre: "salida pedida", unidad: Hz, valor: 1000, libro: ["apR#116"] }
+    f_a: { sim: "f_{reloj}", nombre: "reloj del Arduino", unidad: Hz, valor: 1.6e7, libro: ["apR#116"] }
+    p_8: { sim: "p", nombre: "preescalado", unidad: "", valor: 8, libro: ["apR#116"] }
+  calculos:
+    N_c: { expr: "f_r/(2*f_o)", sim: "N", unidad: "", cifras: 5 }
+    n_bits: { expr: "ceil(ln(N_c)/ln(2))", sim: "bits", unidad: "", cifras: 2 }
+    f_mal: { expr: "f_r/(2*(N_c + 1))", sim: "f", unidad: Hz, cifras: 5 }
+    ppm: { expr: "(f_mal/f_o - 1)*1e6", sim: "error", unidad: "", cifras: 2 }
+    f_3: { expr: "f_r/3", sim: "f", nombre: "divisor por 3", unidad: Hz, cifras: 3 }
+    OCR: { expr: "f_a/(2*p_8*f_o) - 1", sim: "comparación", unidad: "", cifras: 3 }
+enunciado: "Una FPGA con un reloj de 50 MHz debe dar una cuadrada de 1 kHz, gobernar con ella un registro, y pasar un contador de 8 bits a otro dominio de reloj sin relación con el primero. Para comparar, el mismo divisor se hace con el temporizador del Arduino, a 16 MHz con preescalado 8, conmutando un pin en cada comparación."
+partes:
+  - id: examen-a
+    enunciado: "La cuenta N del divisor y los bits que necesita su contador. Escriba los bits."
+    libro: ["apR#117", "apR#119", "apR#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: n_bits, unidad: "", tol: 0.001 }
+    rubrica:
+      - { id: cuenta, criterio: "La cuenta N", puntos: 1 }
+      - { id: bits, criterio: "Los bits del contador", puntos: 1, auto: true }
+    solucion: "N = 50 MHz/(2 × 1 kHz) = 25 000 ciclos por semiperiodo; el contador va de 0 a 24 999 y necesita 15 bits: 2¹⁴ = 16 384 no llega; 2¹⁵ = 32 768 sí."
+  - id: examen-b
+    enunciado: "La frecuencia que da si el contador se compara con N en lugar de con N − 1, y su error en partes por millón. Escriba el error."
+    libro: ["apR#117", "apR#119", "apR#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: ppm, unidad: "", tol: 0.05 }
+    rubrica:
+      - { id: ciclo, criterio: "Un ciclo más por semiperiodo", puntos: 1 }
+      - { id: ppm, criterio: "La frecuencia y las ppm", puntos: 1, auto: true }
+    solucion: "Cada semiperiodo dura 25 001 ciclos: 50 MHz/(2 × 25 001) = 999,96 Hz, −40 ppm. Es el error de uno: aquí casi no se ve, y con N = 2 sería un 33 %."
+  - id: examen-c
+    enunciado: "Cómo se gobierna el registro que debe trabajar a 1 kHz."
+    libro: ["apR#117", "apR#119", "apR#120"]
+    puntos: 1
+    rubrica:
+      - { id: habilitacion, criterio: "Un solo reloj y una habilitación, no un reloj derivado", puntos: 1 }
+    solucion: "Con el mismo reloj de 50 MHz y una habilitación de un ciclo cada 50 000 (un pulso por milisegundo), no con la salida del divisor como reloj: un reloj derivado no va por el árbol de reloj y no cierra tiempos."
+  - id: examen-d
+    enunciado: "Qué haría falta para dividir por 3 con un ciclo de trabajo del 50 %, y qué frecuencia daría."
+    libro: ["apR#117", "apR#119", "apR#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: f_3, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: flancos, criterio: "Los dos flancos del reloj", puntos: 1 }
+    solucion: "Un solo contador no puede: hace falta contar con los dos flancos del reloj y combinar los resultados; daría 16,7 MHz."
+  - id: examen-e
+    enunciado: "Cuántos bits cambian al pasar el contador de 127 a 128 en binario y en código Gray, y qué puede leer el otro dominio en cada caso."
+    libro: ["apR#117", "apR#119", "apR#120"]
+    puntos: 2
+    rubrica:
+      - { id: binario, criterio: "Ocho bits en binario y cualquier valor", puntos: 1 }
+      - { id: gray, criterio: "Un bit en Gray y valor anterior o nuevo", puntos: 1 }
+    solucion: "En binario, 0111 1111 → 1000 0000: cambian los 8 bits, y una lectura a medias puede dar cualquier valor entre 0 y 255. En Gray (g = b XOR b/2), 0100 0000 → 1100 0000: cambia uno, y la lectura da el valor anterior o el nuevo."
+  - id: examen-f
+    enunciado: "El valor de comparación del temporizador del Arduino y de qué depende la exactitud de su frecuencia."
+    libro: ["apR#117", "apR#119", "apR#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: OCR, unidad: "", tol: 0.001 }
+    rubrica:
+      - { id: comparacion, criterio: "Compara con 999", puntos: 1, auto: true }
+      - { id: oscilador, criterio: "La exactitud es la del oscilador del reloj", puntos: 1 }
+    solucion: "16 MHz/(2 × 8 × 1 kHz) = 1 000 ciclos del contador: se compara con 999, por lo mismo que en (b). La frecuencia es la del oscilador del reloj dividida por un entero: su error relativo es el de ese oscilador, sin deriva propia."

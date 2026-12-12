@@ -1,0 +1,336 @@
+# Chapter class of the 4.1 syllabus: chapter 27 (printed 26), «El amplificador operacional y la realimentación».
+# Sources: section Q.4 of the book 4.7 (apQ#76–apQ#99: the question, the estimates, E1–E6, problem Q.4 and its
+# rubric, the project) and the chapter (sections 26.1, 26.2, 26.5 and 26.8), with the LM358 datasheet as section 12.4
+# reads it (cap12#105–107). The LM358 is in the inventory (the owner's answer of 11-dic-2026). The open-loop
+# gain of 10⁵ is taken from the block that writes it in full («100 000», cap27#86): the generated text of the book
+# keeps superscripts only as markup. Nothing measured is written here.
+parte: cap27
+id: realimentacion-precision
+estado: final
+titulo: "El operacional: la realimentación que compra precisión"
+minutos: 52
+
+libro:
+  "apQ#1": "El generador no se carga con menos de 1 kΩ"
+  "apQ#77": "aquí se usa un operacional, el LM358 del inventario, que nombra la sección 8.1"
+  "apQ#79": "se realimenta para dar una ganancia de 11"
+  "apQ#81": "Un 0,011 %: de 10,9988 a 10,9976"
+  "apQ#84": "Estimaciones de la clase del capítulo 26"
+  "apQ#87": "«Las reglas de oro valen siempre»"
+  "apQ#92": "Un amplificador no inversor con R2 = 100 kΩ de realimentación y R1 = 1 kΩ a masa"
+  "apQ#95": "A·β = 1 980; Af = A/(1 + A·β) = 100,95"
+  "apQ#96": "Rúbrica del problema Q.4"
+  "apQ#98": "La masa es el negativo de la pila, unido a la pinza negra del generador"
+  "cap27#18": "La primera regla solo vale con realimentación negativa"
+  "cap27#27": "o si su GBW es de 1 MHz y se pretende amplificar 10 kHz"
+  "cap27#40": "Las dos reglas de oro con su condición"
+  "cap27#47": "A_(\"f\") = (A)/(\"1\" + A dot.op β)"
+  "cap27#50": "la ganancia del conjunto ya no depende del amplificador"
+  "cap27#55": "se llama factor de desensibilización"
+  "cap27#61": "Con GBW de 1 MHz y ganancia 11, el ancho de banda es 91 kHz"
+  "cap27#67": "Si la salida llega a los raíles, el lazo se abre"
+  "cap27#68": "El slew rate no"
+  "cap27#86": "Un amplificador con 100 000 de ganancia bruta"
+  "cap27#93": "Lo que mejora la realimentación por el factor F = 1 + A·β"
+  "cap27#178": "con 80 dB de CMRR, el modo común introduce diez veces más error que el offset"
+  "cap27#239": "Con un operacional de ganancia"
+  "cap27#240": "Seguidor (ganancia 1)"
+  "cap27#243": "el seguidor de tensión es la configuración más difícil de estabilizar"
+  "cap27#299": "Efecto de la compensación por polo dominante y las soluciones para carga capacitiva"
+  "cap27#304": "Con una carga capacitiva CL, ambos forman un polo adicional"
+  "cap12#105": "El LM358: Texas Instruments, SLOS068AB (revisada en octubre de 2024)"
+  "cap12#106": "tensión de desplazamiento de entrada de 3 mV típica y 7 mV como máximo"
+  "cap12#107": "El banco del libro no tiene medidas de este operacional"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    A: { sim: "A", nombre: "ganancia en lazo abierto", unidad: "", valor: 100000, libro: ["cap27#86"] }
+    G_q: { sim: "1/β", nombre: "ganancia ideal de la pregunta", unidad: "", valor: 11, libro: ["apQ#79"] }
+    R_1: { sim: "R₁", nombre: "a masa", unidad: Ω, valor: 1000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "de realimentación", unidad: Ω, valor: 100000, origen: inventario }
+    GBW: { sim: "GBW", nombre: "producto ganancia-ancho de banda", unidad: Hz, valor: 1000000, libro: ["apQ#92"] }
+    V_os: { sim: "V_{os}", nombre: "offset de la entrada", unidad: V, valor: 0.002, libro: ["apQ#92"] }
+    THD: { sim: "d", nombre: "distorsión en lazo abierto", unidad: "%", valor: 3, libro: ["apQ#92"] }
+    Z_o: { sim: "Z_{o}", nombre: "impedancia de salida en lazo abierto", unidad: Ω, valor: 50, libro: ["apQ#92"] }
+  calculos:
+    Af_q: { expr: "A/(1 + A/G_q)", sim: "A_{f}", nombre: "ganancia realimentada de la pregunta", unidad: "", cifras: 6 }
+    Af_q2: { expr: "(A/2)/(1 + (A/2)/G_q)", sim: "A_{f}", nombre: "con A a la mitad", unidad: "", cifras: 6 }
+    dAf_q: { expr: "100*(Af_q - Af_q2)/Af_q", sim: "ΔA_{f}", nombre: "cambio de la ganancia del conjunto", unidad: "%", cifras: 2 }
+    F_q: { expr: "1 + A/G_q", sim: "1 + A·β", nombre: "factor de desensibilización de la pregunta", unidad: "", cifras: 4 }
+    sens_q: { expr: "50/F_q", sim: "50 %/F", nombre: "la sensibilidad lineal, para cambios pequeños", unidad: "%", cifras: 2 }
+    err_q: { expr: "100*(G_q - Af_q)/G_q", sim: "error", nombre: "error respecto a 11", unidad: "%", cifras: 2 }
+    V_osq: { expr: "V_os*G_q", sim: "V_{os}·11", nombre: "offset a la salida con ganancia 11", unidad: V }
+    BW_q: { expr: "GBW/G_q", sim: "BW", nombre: "ancho de banda con ganancia 11", unidad: Hz }
+    A_p: { expr: "2*A", sim: "A", nombre: "ganancia en lazo abierto del problema", unidad: "" }
+    beta: { expr: "R_1/(R_1 + R_2)", sim: "β", nombre: "fracción realimentada", unidad: "", cifras: 4 }
+    T: { expr: "A_p*beta", sim: "A·β", nombre: "ganancia de lazo", unidad: "", cifras: 4 }
+    Af: { expr: "A_p/(1 + T)", sim: "A_{f}", nombre: "ganancia realimentada", unidad: "", cifras: 5 }
+    Af2: { expr: "(A_p/2)/(1 + T/2)", sim: "A_{f}", nombre: "con A a la mitad", unidad: "", cifras: 5 }
+    BW: { expr: "GBW*beta", sim: "BW", nombre: "ancho de banda", unidad: Hz }
+    V_oso: { expr: "V_os/beta", sim: "V_{os,salida}", nombre: "offset a la salida", unidad: V }
+    THD_f: { expr: "THD/(1 + T)", sim: "d", nombre: "distorsión realimentada", unidad: "%", cifras: 2 }
+    Z_of: { expr: "Z_o/(1 + T)", sim: "Z_{o}", nombre: "impedancia de salida realimentada", unidad: Ω }
+
+montaje:
+  texto: "Un no inversor con R₂ = {{R_2}} de realimentación y R₁ = {{R_1}} a masa; en el proyecto, el LM358 del inventario como no inversor desde la pila."
+  figura: "cap27#93"
+  libro: ["apQ#92", "apQ#77", "cap27#93"]
+material: "Papel y lápiz, y el simulador para la estabilidad. El proyecto pide el LM358 del inventario, la pila, el generador del FNIRSI en continua y el Brymen."
+en_el_libro:
+  - { texto: "Sección Q.4 · la clase de este capítulo", ref: "apQ#77" }
+  - { texto: "Sección 26.2 · la realimentación negativa", ref: "cap27#50" }
+  - { texto: "Sección 26.8 · por qué el seguidor es el caso difícil", ref: "cap27#243" }
+  - { texto: "Ejercicios del capítulo 26", ref: "cap27#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un operacional de ganancia {{A}} se realimenta para dar una ganancia de 11. Por la temperatura, o por cambiarlo por otro, su ganancia cae a la mitad. ¿Cuánto cambia la ganancia del conjunto, en tanto por ciento?"
+  libro: ["apQ#79"]
+  respuesta: { tipo: numero, unidad: "%" }
+  comparar_en: realimentacion
+  comparar:
+    - { calculo: dAf_q, rotulo: "La fórmula exacta" }
+    - { calculo: sens_q, rotulo: "La sensibilidad lineal" }
+
+bloques:
+  - id: reglas
+    titulo: "Las reglas de oro, y su condición"
+    minutos: 13
+    resumen: "lo que dice el modelo ideal y cuándo deja de valer"
+    libro: ["cap27#18", "cap27#27"]
+    comprobacion: concepto-gbw
+    tarjetas:
+      - id: reglas-oro
+        tipo: explicacion
+        titulo: "Dos reglas, y la condición que se olvida"
+        texto: "Con realimentación negativa, la tensión entre las entradas es cero y no entra corriente por ellas. Sin realimentación negativa el operacional satura y la primera regla no vale. El modelo ideal dice qué hace el circuito; los parámetros reales, si puede hacerlo."
+        figura: "cap27#40"
+        libro: ["cap27#18", "cap27#27", "cap27#40"]
+      - id: concepto-schmitt
+        tipo: concepto
+        titulo: "En un disparador de Schmitt hecho con un operacional, ¿están sus dos entradas al mismo potencial?"
+        libro: ["apQ#87", "cap27#18"]
+        opciones:
+          - { texto: "No: está saturado", bien: true, porque: "La tensión nula entre entradas sale de la realimentación negativa; con realimentación positiva el operacional satura." }
+          - { texto: "Sí: las reglas de oro valen siempre", error: reglas-siempre }
+      - id: estimar-bw
+        tipo: estimar
+        titulo: "El ancho de banda con ganancia 11"
+        texto: "El producto ganancia por ancho de banda se conserva. Con un GBW de 1 MHz y ganancia 11, ¿de qué orden es el ancho de banda, en hercios?"
+        libro: ["apQ#84", "cap27#61"]
+        objetivo: BW_q
+        unidad: Hz
+        decadas: [3, 7]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 90 kHz, {{BW_q}}."
+          alto: "Se ha pasado en {{decadas}} décadas: 1 MHz entre once."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 1 MHz entre once son decenas de kilohercios."
+      - id: concepto-gbw
+        tipo: concepto
+        titulo: "Un amplificador de ganancia 100 a 10 kHz con un operacional de 1 MHz de GBW, ¿da 100?"
+        libro: ["apQ#87", "cap27#27"]
+        opciones:
+          - { texto: "No: a 10 kHz el operacional solo tiene unas 100 de ganancia, y no sobra nada", bien: true, porque: "Sin ganancia de sobra el lazo no fija la de 100: hay que comprobar offset, ancho de banda e impedancia de entrada." }
+          - { texto: "Sí: si las reglas de oro cuadran, funciona", error: reglas-bastan }
+
+  - id: realimentacion
+    titulo: "La realimentación divide los defectos"
+    minutos: 14
+    resumen: "A/(1 + A·β), el factor de desensibilización, y lo que no mejora"
+    libro: ["cap27#50", "cap27#55"]
+    comprobacion: deduccion-af
+    tarjetas:
+      - id: deduccion-af
+        tipo: deduccion
+        titulo: "¿De dónde sale A/(1 + A·β)?"
+        libro: ["cap27#47", "cap27#50", "cap27#55"]
+        figura: "cap27#93"
+        supuestos:
+          - "Un amplificador de ganancia A, sin límites de frecuencia ni de excursión"
+          - "Una red que devuelve una fracción β de la salida y la resta de la entrada"
+        variables:
+          A: { sim: "A", nombre: "ganancia en lazo abierto", unidad: "", min: 100, max: 10000000, escala: log }
+          b: { sim: "β", nombre: "fracción realimentada", unidad: "", min: 0.001, max: 1, escala: log, alias: [beta] }
+        pasos:
+          - id: paso-lazo
+            titulo: "La entrada del amplificador es la diferencia"
+            texto: "v_{e} = v_{i} − β·v_{o}, y la salida es v_{o} = A·v_{e}. Sustituya una en la otra."
+            libro: ["cap27#47"]
+          - id: paso-af
+            titulo: "Escriba usted la ganancia realimentada A_{f} = v_{o}/v_{i}"
+            texto: "Use A y b (la fracción β)."
+            libro: ["cap27#47"]
+            pide: A_f
+            unidad: ""
+            esperada: "A/(1 + A*b)"
+            equivalentes: ["1/(b + 1/A)"]
+            errores:
+              - expr: "1/b"
+                titulo: "Ha supuesto A infinita"
+                explicacion: "1/β es el límite con A·β ≫ 1: aproxima, pero no es la ganancia. Con A finita, el factor 1 + A·β queda en el denominador."
+              - expr: "A/(1 - A*b)"
+                titulo: "Ese es el signo de la realimentación positiva"
+                explicacion: "La señal devuelta se resta de la entrada: el denominador es 1 + A·β. Con 1 − A·β la realimentación suma y todo se invierte."
+            pistas:
+              - "v_{o} = A·(v_{i} − β·v_{o})."
+              - "Pase β·A·v_{o} al otro lado y despeje."
+            solucion: "A_{f} = A/(1 + A·β), que tiende a 1/β cuando A·β ≫ 1."
+          - id: paso-sens
+            titulo: "Escriba cuánto se divide un cambio pequeño de A: (dA_{f}/A_{f})/(dA/A)"
+            pide: S
+            unidad: ""
+            esperada: "1/(1 + A*b)"
+            errores:
+              - expr: "A*b"
+                titulo: "Al revés"
+                explicacion: "La realimentación divide la variación de A por (1 + A·β): no la multiplica."
+            pistas:
+              - "Derive A/(1 + A·β) respecto de A y multiplique por A/A_{f}."
+            solucion: "S = 1/(1 + A·β): el factor de desensibilización divide todos los defectos."
+      - id: ejemplo-no-inversor
+        tipo: ejemplo
+        titulo: "El no inversor del problema Q.4"
+        libro: ["apQ#92", "apQ#95"]
+        enunciado: "R₂ = {{R_2}} de realimentación y R₁ = {{R_1}} a masa, con A = {{A_p}}, GBW = {{GBW}}, {{V_os}} de offset y {{Z_o}} de salida en lazo abierto."
+        pasos:
+          - { texto: "β = R₁/(R₁ + R₂)", resultado: beta, tol: 0.01 }
+          - { texto: "Ganancia de lazo A·β", resultado: T, tol: 0.01 }
+          - { texto: "A_{f} = A/(1 + A·β)", resultado: Af, tol: 0.001 }
+          - { texto: "Ancho de banda: GBW entre la ganancia", resultado: BW, tol: 0.02 }
+          - { texto: "Offset a la salida: amplificado como la señal", resultado: V_oso, tol: 0.02 }
+          - { texto: "Impedancia de salida: Z_{o}/(1 + A·β)", resultado: Z_of, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 2, 4], fijar: { R_2: 10000 } }
+          - { modo: solo, fijar: { R_2: 10000, R_1: 2000 } }
+      - id: concepto-no-mejora
+        tipo: concepto
+        titulo: "¿Mejora la realimentación negativa el slew rate de un operacional, o la tensión a la que satura?"
+        libro: ["apQ#87", "cap27#67", "cap27#68"]
+        opciones:
+          - { texto: "Ninguna de las dos", bien: true, porque: "El lazo no distingue el ruido ni el offset de la entrada de la señal; tampoco mejora la saturación ni el slew rate, y añade el riesgo de oscilar." }
+          - { texto: "Las dos: la realimentación lo mejora todo", error: realimentacion-todo }
+        proyeccion:
+          guion: ["Pida que digan qué mejora y qué no antes de revelar."]
+          revelar:
+            - { texto: "Mejoran: ganancia, distorsión, impedancias y ancho de banda. No: ruido y offset de la entrada, saturación y slew rate." }
+
+  - id: estabilidad
+    titulo: "Estabilidad: el seguidor, la carga capacitiva y el modo común"
+    minutos: 14
+    resumen: "por qué la ganancia baja es el caso difícil, y la hoja del LM358"
+    libro: ["cap27#243", "cap27#304"]
+    comprobacion: concepto-seguidor
+    tarjetas:
+      - id: margen-fase
+        tipo: explicacion
+        titulo: "Cuanta menos ganancia, peor el margen"
+        texto: "Con menos ganancia la realimentación es más fuerte, el cruce por 0 dB sube de frecuencia y allí hay más fase acumulada. Con un operacional de polos a 10 Hz y 1 MHz, el margen es de 89,5° con ganancia 100 y de 52° como seguidor. Una carga capacitiva añade otro polo con la resistencia de salida."
+        figura: "cap27#299"
+        libro: ["cap27#239", "cap27#240", "cap27#243", "cap27#304", "cap27#299"]
+      - id: concepto-seguidor
+        tipo: concepto
+        titulo: "¿Qué configuración es la más difícil de estabilizar?"
+        libro: ["apQ#87", "cap27#243"]
+        opciones:
+          - { texto: "El seguidor", bien: true, porque: "Con 52° de margen frente a 89,5° con ganancia 100: hay operacionales estables solo desde cierta ganancia." }
+          - { texto: "La de ganancia 100: es la más exigente", error: seguidor-facil }
+      - id: concepto-cable
+        tipo: concepto
+        titulo: "Un cable largo a la salida de un seguidor, ¿puede hacerlo oscilar?"
+        libro: ["apQ#87", "cap27#304"]
+        opciones:
+          - { texto: "Sí", bien: true, porque: "La capacidad de la carga forma un polo con la resistencia de salida, que resta fase justo donde el lazo tiene menos margen. Se aísla con una resistencia en serie." }
+          - { texto: "No: la carga capacitiva no afecta al operacional", error: carga-capacitiva }
+      - id: concepto-cmrr
+        tipo: concepto
+        titulo: "Con 80 dB de CMRR y 5 V de modo común, ¿qué error da frente a 50 µV de offset?"
+        libro: ["apQ#87", "cap27#178"]
+        opciones:
+          - { texto: "500 µV, diez veces más que el offset", bien: true, porque: "El CMRR convierte el modo común en un error referido a la entrada: en una medida de puente puede dominar." }
+          - { texto: "Nada: un diferencial ignora el modo común", error: diferencial-ignora }
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar el LM358 del proyecto"
+        libro: ["apQ#1", "apQ#98", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apQ#1", "apQ#98", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: hoja-lm358
+        tipo: hoja
+        titulo: "Lo que dice la hoja del LM358 que pide el proyecto"
+        texto: "Con una ganancia de 11, sus 3 mV típicos de desplazamiento son 33 mV a la salida, y su GBW de 0,7 MHz deja unos 64 kHz. El banco del libro no tiene medidas del LM358: lo que usted mida es suyo."
+        libro: ["cap12#105", "cap12#106", "cap12#107"]
+        comprobar:
+          - { con: { GBW: 700000 }, BW_q: 63636, tol: 0.01 }
+          - { con: { V_os: 0.003 }, V_osq: 0.033, tol: 0.01 }
+        datos:
+          componente: LM358
+          fuente:
+            fabricante: "Texas Instruments"
+            documento: "SLOS068, LM158, LM258, LM358 y LM2904"
+            revision: "AB, octubre de 2024"
+            url: "https://www.ti.com/lit/pdf/slos068"
+            fecha: "consultado el 10 de diciembre de 2026"
+          parametros:
+            - id: vos
+              nombre: "Tensión de desplazamiento de entrada"
+              unidad: V
+              tip: 0.003
+              max: 0.007
+              pagina: 10
+              condiciones: "con 5 V de alimentación y 25 °C"
+              libro: ["cap12#106"]
+            - id: gbw
+              nombre: "Producto ganancia-ancho de banda"
+              unidad: Hz
+              tip: 700000
+              pagina: 10
+              condiciones: "con 5 V de alimentación y 25 °C"
+              libro: ["cap12#106"]
+
+  - id: cierre
+    titulo: "Cierre: la desensibilización y lo que el lazo no ve"
+    minutos: 8
+    resumen: "dos apartados del problema Q.4 y la respuesta a la pregunta"
+    libro: ["apQ#95", "apQ#96"]
+    problema:
+      enunciado: "El no inversor del problema Q.4: R₂ = 100 kΩ, R₁ = 1 kΩ y un operacional de A = 2 × 10⁵ (dos veces cien mil)."
+      libro: ["apQ#92", "apQ#96"]
+      partes:
+        - id: cierre-mitad
+          enunciado: "¿Cuánto vale la ganancia si A cae a la mitad? Compare con la sensibilidad lineal."
+          libro: ["apQ#95", "apQ#96"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: Af2, unidad: "", tol: 0.0002 }
+          rubrica:
+            - { id: exacta, criterio: "La nueva ganancia, con la fórmula exacta", puntos: 1 }
+            - { id: lineal, criterio: "Dice que la sensibilidad lineal, para cambios pequeños, daría la mitad", puntos: 1 }
+          solucion: "Con A = 10⁵, A·β = 990 y A_{f} = 100,90: un 0,050 % menos. La sensibilidad lineal, 50 %/1 981 = 0,025 %, da la mitad."
+        - id: cierre-no-mejora
+          enunciado: "¿Qué no mejora la realimentación en este circuito, y por qué?"
+          libro: ["apQ#95", "apQ#96"]
+          puntos: 2
+          rubrica:
+            - { id: offset-ruido, criterio: "El offset y el ruido de la entrada", puntos: 1 }
+            - { id: slew, criterio: "El slew rate, la saturación y el riesgo de oscilar", puntos: 1 }
+          solucion: "No mejoran el offset ni el ruido de la entrada, que el lazo no distingue de la señal, ni el slew rate ni la saturación; y la realimentación añade el riesgo de oscilar."
+    resumen_final:
+      respuesta: "Un {{dAf_q}}: de 10,9988 a 10,9976. El factor 1 + A·β, unos 9 092, divide todos los defectos del amplificador; la ganancia del conjunto depende de las resistencias."
+      libro: ["apQ#81"]
+      ideas:
+        - { titulo: "Las reglas de oro tienen condición.", texto: "Solo con realimentación negativa, y si los parámetros reales lo permiten." }
+        - { titulo: "1 + A·β divide los defectos.", texto: "La ganancia, la distorsión y la impedancia de salida; el ancho de banda se multiplica." }
+        - { titulo: "Lo que no ve, no lo corrige.", texto: "Ruido y offset de la entrada, saturación y slew rate." }
+        - { titulo: "El seguidor es el caso difícil.", texto: "Menos ganancia, más realimentación, menos margen de fase." }
+
+no_aplica:
+  escalera: "La realimentación hace que los modelos den casi la misma ganancia, con diferencias de diezmilésimas: una escalera no tendría escalones."
+  diseno: "El apéndice no plantea aquí un diseño con especificaciones: el no inversor del proyecto tiene sus resistencias fijadas por el apéndice."
+  incertidumbre: "Lo que mide el proyecto es una pendiente entre dos entradas en continua con el LM358; la receta del banco mide una tensión, no una pendiente entre dos estados."

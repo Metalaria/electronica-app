@@ -199,6 +199,16 @@ export interface EstadoFnirsiBanco {
   frecuenciaFijada: FrecuenciaFijada | null;
   /** 3.1: the link's image has the key orders (capabilities bit 7; patch 9 built with `--key-orders`). */
   ordenesTecla: boolean;
+  /**
+   * 4.1 (owner's note of 11-dic-2026): the image counts the keyboard's keys and can lock it (INFO [52] bit 0), its
+   * generator's output starts off at power-on (bit 1), the generator's output from the status stream (byte 0 of its
+   * block; null: not known) and the oscilloscope's display read as X-Y (true), Y-T (false) or not read (null).
+   * Optional: a backend that does not say them is taken as an image without them.
+   */
+  vigilanciaTeclas?: boolean;
+  apagadoAlArrancar?: boolean;
+  salidaGenerador?: boolean | null;
+  pantallaXY?: boolean | null;
 }
 
 export interface EstadoBrymenBanco {
@@ -239,7 +249,8 @@ export interface BackendBanco {
   pedir?(p: { instrumento: 'fnirsi'; modo: ModoPedido } | { instrumento: 'brymen'; funcion: FuncionBrymen }): void;
   /**
    * 3.1 (optional): the FNIRSI's key orders as a link for lib/fnirsi-real/ordenes-tecla.ts; null when the bench's FNIRSI
-   * has none (no bit 7, not connected). Whether the user lets the app press keys is the executor's option.
+   * has none (no bit 7, not connected). Whether the user lets the app press keys is the executor's option. 4.1: its
+   * `consultar` (the counters) and `bloquear` (the keyboard's lock) when the image has them.
    */
   teclas?(): EnlaceTeclas | null;
 }
@@ -314,6 +325,12 @@ export interface PuntoSerie {
    * (the meter changed range while it settled).
    */
   escala?: string;
+  /**
+   * 4.1 (owner, 11-dic-2026, point 4): keys of the FNIRSI's keyboard were found pressed between the counters read right
+   * before and right after this point's readings (lib/fnirsi-real/vigilancia.ts): the sentence that says which. The
+   * point is kept, marked not stable, and is not taken as good (a class's measurement leaves it out).
+   */
+  tocado?: string;
 }
 
 export interface SerieResultado {

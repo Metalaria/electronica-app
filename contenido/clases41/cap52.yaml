@@ -1,0 +1,355 @@
+# Chapter class of the 4.1 syllabus: chapter 52 (printed 53), «Radio definida por software», the fourth detailed
+# project. It is in two courses (señales and proyectos) and has a single class. Sources: section T.5 of the book 4.7
+# (apT#100–apT#123: the question, the estimates, E1–E6, problem T.5 and its rubric, the project) and the chapter
+# (sections 53.2, 53.4, 53.6, 53.7 and 53.9). The course class N.6 and its project (sampling, antialias, I/Q with two
+# RC networks, the FNIRSI FFT, the front-end on paper and the USB receiver) are not repeated: this class does what
+# comes after the converter. No radio goes to the bench: the generator plays the station and the Arduino the
+# converter (apT#122); the receiver itself is not in the inventory. Nothing measured is written here.
+parte: cap52
+id: demodular-es-calcular
+estado: final
+titulo: "Demodular es calcular"
+minutos: 54
+
+libro:
+  "apT#1": "El generador no se carga con menos de 1 kΩ"
+  "apT#101": "esta clase hace lo que viene después del convertidor"
+  "apT#103": "El receptor del capítulo digitaliza 48 kHz de banda con una tarjeta de sonido"
+  "apT#105": "Una emisora de FM comercial ocupa unos 180 kHz por la regla de Carson"
+  "apT#108": "Estimaciones de la clase del capítulo 53"
+  "apT#111": "«Si la señal es débil, sube la ganancia»"
+  "apT#116": "Una SDR entrega I y Q a 2,4 MS/s cada una"
+  "apT#117": "si la fase de I + jQ avanza 7,5° por muestra a 48 kHz"
+  "apT#119": "Un factor de diezmado de 2 400/48 = 50"
+  "apT#120": "Rúbrica del problema T.5"
+  "apT#122": "Nada de esto es radio"
+  "apT#123": "la referencia interna de 1,1 V del convertidor"
+  "cap17#126": "La hoja de datos recomienda menos de 10 kΩ de impedancia de fuente"
+  "cap52#61": "La solución es mezclar dos veces, con osciladores desfasados 90° entre sí"
+  "cap52#66": "Multiplicar por una exponencial compleja"
+  "cap52#67": "cambiar de modo de demodulación es cambiar de fórmula, no de circuito"
+  "cap52#88": "Nyquist y el muestreo en cuadratura"
+  "cap52#110": "una réplica espejada de cada señal al otro lado del centro"
+  "cap52#183": "AM: la amplitud es √(I² + Q²)"
+  "cap52#184": "FM: la frecuencia instantánea es la derivada de la fase"
+  "cap52#190": "El diezmado se hace en etapas"
+  "cap52#192": "El filtrado fino se deja para cuando la frecuencia ya es baja"
+  "cap52#204": "La cadena de procesado digital y lo simples que resultan las demodulaciones"
+  "cap52#233": "Ese último es el error más común con una SDR"
+  "cap52#242": "Las emisoras aparecen con su anchura de unos 200 kHz"
+  "cap52#243": "los 48 kHz del receptor del capítulo no abarcan ni una emisora de FM"
+  "cap52#244": "La pantalla de una SDR en la banda de FM comercial"
+  "cap52#284": "la antena determina más el resultado que el receptor"
+  "cap52#296": "atenuar mejora"
+  "cap52#310": "Efecto de la atenuación de entrada sobre la saturación"
+  "apN#25": "con las cinco resistencias (las cuatro del divisor y la carga) del 5 %"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    B_s: { sim: "B", nombre: "banda del receptor del capítulo", unidad: Hz, valor: 48000, libro: ["apT#103"] }
+    B_fm: { sim: "B_{FM}", nombre: "banda de una emisora de FM comercial", unidad: Hz, valor: 180000, libro: ["apT#105"] }
+    B_am: { sim: "B_{AM}", nombre: "banda de una emisora de AM", unidad: Hz, valor: 9000, libro: ["apT#105"] }
+    f_hi: { sim: "f_{SDR}", nombre: "muestras por segundo de la SDR, en miles", unidad: "", valor: 2400, libro: ["apT#119"] }
+    f_lo: { sim: "f_{audio}", nombre: "muestras por segundo de la tarjeta, en miles", unidad: "", valor: 48, libro: ["apT#119"] }
+    N_c: { sim: "N", nombre: "coeficientes del FIR", unidad: "", valor: 64, libro: ["apT#117"] }
+    f_s: { sim: "f_{s}", nombre: "muestreo tras diezmar", unidad: Hz, valor: 48000, libro: ["apT#117"] }
+    dphi: { sim: "Δφ", nombre: "avance de la fase por muestra", unidad: "°", valor: 7.5, libro: ["apT#117"] }
+    N_f: { sim: "N", nombre: "puntos de la FFT", unidad: "", valor: 4096, libro: ["apT#117"] }
+    f_j: { sim: "f", nombre: "frecuencia muestreada con jitter", unidad: Hz, valor: 10000000, libro: ["apT#117"] }
+    t_j: { sim: "t_{j}", nombre: "jitter del reloj", unidad: s, valor: 1e-12, libro: ["apT#117"] }
+    I_x: { sim: "I", nombre: "componente en fase", unidad: "", valor: 0.6, libro: ["apT#117"] }
+    Q_x: { sim: "Q", nombre: "componente en cuadratura", unidad: "", valor: 0.8, libro: ["apT#117"] }
+    V_u: { sim: "V", nombre: "sensibilidad de la estimación", unidad: V, valor: 1e-6, libro: ["apT#108"] }
+    R_50: { sim: "R", nombre: "impedancia de la estimación", unidad: Ω, valor: 50, libro: ["apT#108"] }
+    R_a: { sim: "R_{arriba}", nombre: "resistencia de arriba del atenuador", unidad: Ω, valor: 10000, origen: inventario }
+    R_b: { sim: "R_{abajo}", nombre: "resistencia de abajo del atenuador", unidad: Ω, valor: 5100, origen: inventario }
+    V_g: { sim: "V_{gen}", nombre: "pico del generador", unidad: V, valor: 3, libro: ["apT#122"] }
+    f_t: { sim: "f", nombre: "tono de la emisora simulada", unidad: Hz, valor: 500, libro: ["apT#123"] }
+  calculos:
+    n_fm: { expr: "B_s/B_fm", sim: "B/B_{FM}", nombre: "emisoras de FM en la banda", unidad: "", cifras: 2 }
+    n_am: { expr: "B_s/B_am", sim: "B/B_{AM}", nombre: "emisoras de AM en la banda", unidad: "", cifras: 2 }
+    M: { expr: "f_hi/f_lo", sim: "M", nombre: "factor de diezmado", unidad: "" }
+    c_hi: { expr: "N_c*f_hi*1000", sim: "N·f_{s}", nombre: "multiplicaciones por segundo antes de diezmar", unidad: "", cifras: 4 }
+    c_lo: { expr: "N_c*f_lo*1000", sim: "N·f_{s}", nombre: "multiplicaciones por segundo después", unidad: "", cifras: 3 }
+    f_i: { expr: "dphi/360*f_s", sim: "f", nombre: "frecuencia instantánea", unidad: Hz, cifras: 4 }
+    df: { expr: "f_s/N_f", sim: "Δf", nombre: "resolución de la FFT", unidad: Hz }
+    T_f: { expr: "N_f/f_s", sim: "T", nombre: "tiempo de captura", unidad: s }
+    SNR_j: { expr: "-20*log10(2*pi*f_j*t_j)", sim: "SNR", nombre: "techo de la SNR por el jitter", unidad: dB, cifras: 3 }
+    ENOB: { expr: "(SNR_j - 1.76)/6.02", sim: "ENOB", nombre: "bits efectivos", unidad: "", cifras: 3 }
+    A_x: { expr: "sqrt(I_x^2 + Q_x^2)", sim: "|I + jQ|", nombre: "amplitud en AM", unidad: "", cifras: 2 }
+    f_30: { expr: "30/360*f_s", sim: "f", nombre: "frecuencia con 30° por muestra", unidad: Hz }
+    P_s: { expr: "10*log10(V_u^2/R_50/0.001)", sim: "P", nombre: "sensibilidad en dBm", unidad: dBm, cifras: 4 }
+    k_a: { expr: "R_b/(R_a + R_b)", sim: "k", nombre: "atenuación del divisor", unidad: "", cifras: 3 }
+    V_pk: { expr: "V_g*k_a", sim: "V_{pico}", nombre: "pico en A0 con el atenuador", unidad: V }
+    R_th: { expr: "R_a*R_b/(R_a + R_b)", sim: "R_{Th}", nombre: "Thévenin del atenuador", unidad: Ω }
+
+montaje:
+  texto: "Una SDR sin radio: el generador del FNIRSI hace de emisora en A0 del Arduino, que hace de convertidor, y un programa en Python, de procesado digital. Para la saturación, un atenuador de R_{arriba} = {{R_a}} y R_{abajo} = {{R_b}} delante de A0."
+  figura: "cap52#204"
+  libro: ["apT#122", "apT#123", "cap52#204"]
+material: { texto: "El generador y los dos canales del FNIRSI, un Arduino UNO, resistencias de 10 kΩ y 5,1 kΩ y un programa en Python en el ordenador. El receptor de verdad, una llave USB o el front-end del capítulo, no está en el inventario.", libro: ["apT#122", "apT#123"] }
+en_el_libro:
+  - { texto: "Sección T.5 · la clase de este capítulo", ref: "apT#101" }
+  - { texto: "Sección 53.6 · la cadena de procesado digital", ref: "cap52#183" }
+  - { texto: "Sección 53.7 · lo que se aprende a reconocer en la pantalla", ref: "cap52#233" }
+  - { texto: "Ejercicios del capítulo 53", ref: "cap52#ejercicios" }
+
+pregunta_inicial:
+  texto: "El receptor del capítulo digitaliza {{B_s}} de banda con una tarjeta de sonido. Si su front-end llegara a la banda de FM comercial, ¿cuántas emisoras vería a la vez?"
+  libro: ["apT#103"]
+  respuesta:
+    tipo: opciones
+    opciones:
+      - { texto: "Unas cinco" }
+      - { texto: "Una, justa" }
+      - { texto: "Ninguna entera", bien: true }
+  comparar_en: pantalla
+  comparar:
+    - { calculo: n_fm, rotulo: "La banda entre la de una emisora de FM" }
+    - { calculo: n_am, rotulo: "La misma banda entre la de una de AM" }
+
+bloques:
+  - id: iq
+    titulo: "I y Q, y la cadena después del convertidor"
+    minutos: 14
+    resumen: "trasladar, diezmar en etapas y demodular con una fórmula"
+    libro: ["cap52#61", "cap52#183", "cap52#184", "cap52#190"]
+    comprobacion: deduccion-demodular
+    tarjetas:
+      - id: cadena
+        tipo: explicacion
+        titulo: "Tras digitalizar, todo es cálculo"
+        texto: "Con I y Q la señal es un número complejo: se conserva el signo de la frecuencia. Multiplicar por una exponencial compleja traslada el espectro sin filtros; el diezmado reduce el muestreo en etapas, con el grueso primero; el filtro fino va cuando la frecuencia ya es baja; y demodular es aplicar una fórmula."
+        figura: "cap52#204"
+        libro: ["cap52#61", "cap52#66", "cap52#190", "cap52#192", "cap52#204"]
+      - id: deduccion-demodular
+        tipo: deduccion
+        titulo: "AM y FM, de I y Q"
+        libro: ["cap52#183", "cap52#184"]
+        figura: "cap52#204"
+        supuestos:
+          - "La señal ya está trasladada a 0 Hz y filtrada: I + jQ = A·e^{jφ}"
+          - "La fase cambia poco entre dos muestras seguidas"
+        variables:
+          I: { sim: "I", nombre: "componente en fase", unidad: "", min: 0.05, max: 2 }
+          Q: { sim: "Q", nombre: "componente en cuadratura", unidad: "", min: 0.05, max: 2 }
+          dphi: { sim: "Δφ", nombre: "avance de la fase entre dos muestras, en radianes", unidad: "", min: 0.01, max: 1, escala: log, alias: [dfi] }
+          f_s: { sim: "f_{s}", nombre: "muestras por segundo", unidad: Hz, min: 1000, max: 1000000, escala: log, alias: [fs] }
+        pasos:
+          - id: paso-am
+            titulo: "Escriba usted la amplitud A, la que da la AM"
+            texto: "I y Q son las dos componentes de A·e^{jφ}: I = A·cos φ y Q = A·sen φ."
+            libro: ["cap52#183"]
+            pide: A
+            unidad: ""
+            esperada: "sqrt(I^2 + Q^2)"
+            errores:
+              - expr: "I + Q"
+                titulo: "Ha sumado las componentes"
+                explicacion: "I y Q son los catetos de un ángulo recto: el módulo es la raíz de la suma de sus cuadrados."
+              - expr: "I"
+                titulo: "Solo la componente en fase"
+                explicacion: "Con un solo canal la amplitud depende de la fase: es lo que el par I/Q evita."
+            pistas:
+              - "cos² φ + sen² φ = 1."
+            solucion: "A = √(I² + Q²): un módulo, y ya está."
+          - id: paso-fm
+            titulo: "Escriba la frecuencia instantánea f, la que da la FM"
+            texto: "La fase de un tono de frecuencia f avanza 2π·f/f_{s} radianes por muestra. Use dphi y f_s."
+            libro: ["cap52#184"]
+            pide: f
+            unidad: Hz
+            esperada: "dphi*f_s/(2*pi)"
+            errores:
+              - expr: "dphi*f_s"
+                titulo: "Falta el 2π"
+                explicacion: "Un avance de 2π por muestra es una vuelta por muestra: f_{s}. Hay que dividir los radianes entre 2π."
+            pistas:
+              - "Δφ = 2π·f/f_{s}: despeje f."
+            solucion: "f = Δφ·f_{s}/(2π): con 7,5° por muestra a 48 kHz, 1 000 Hz."
+      - id: concepto-modo
+        tipo: concepto
+        titulo: "¿Cómo se demodula la FM en una SDR?"
+        libro: ["apT#111", "cap52#67"]
+        opciones:
+          - { texto: "Con la diferencia de fase entre muestras consecutivas: es un cálculo", bien: true, porque: "Tras digitalizar, demodular es calcular: el mismo hardware sirve para todo, y el modo lo decide el programa." }
+          - { texto: "Con un discriminador: cambiar de modo exige otro hardware", error: modo-hardware }
+      - id: concepto-iq
+        tipo: concepto
+        titulo: "¿Qué da el par I/Q que una sola componente real no da?"
+        libro: ["apT#111", "cap52#88"]
+        opciones:
+          - { texto: "El signo de la frecuencia", bien: true, porque: "Una señal real de ancho B pide 2B muestras; con I y Q, cada una a B: el total es el mismo, y se conserva el signo." }
+          - { texto: "Nada: muestrear I y Q solo duplica los datos", error: iq-duplica }
+
+  - id: numeros
+    titulo: "La cadena del problema T.5, en números"
+    minutos: 13
+    resumen: "diezmado, coste, frecuencia instantánea, resolución y jitter"
+    libro: ["apT#116", "apT#119"]
+    comprobacion: ejemplo-cadena
+    tarjetas:
+      - id: estimar-fase
+        tipo: estimar
+        titulo: "Una fase que avanza 30° por muestra a 48 kHz"
+        texto: "Δφ/360° por f_{s}. ¿De qué orden es la frecuencia, en hercios?"
+        libro: ["apT#108"]
+        objetivo: f_30
+        unidad: Hz
+        decadas: [2, 5]
+        tolerancia: 0.15
+        antes_de: ejemplo-cadena
+        comentarios:
+          bien: "Eso es: {{f_30}}, la doceava parte de 48 kHz."
+          alto: "Se ha pasado en {{decadas}} décadas: 30° son la doceava parte de una vuelta."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 30° son la doceava parte de una vuelta."
+      - id: ejemplo-cadena
+        tipo: ejemplo
+        titulo: "La SDR del problema T.5"
+        libro: ["apT#116", "apT#117", "apT#119", "apT#108"]
+        enunciado: "Una SDR entrega I y Q a 2,4 MS/s; la tarjeta de sonido trabaja a 48 kHz, la fase avanza {{dphi}} por muestra a {{f_s}}, la FFT es de {{N_f}} puntos y el reloj tiene {{t_j}} de jitter a {{f_j}}."
+        pasos:
+          - { texto: "El factor de diezmado", resultado: M, tol: 0.01 }
+          - { texto: "Las multiplicaciones por segundo de un FIR de 64 coeficientes antes de diezmar", resultado: c_hi, tol: 0.01 }
+          - { texto: "La frecuencia instantánea: Δφ/360° por f_{s}", resultado: f_i, tol: 0.01 }
+          - { texto: "La resolución de la FFT, f_{s}/N", resultado: df, tol: 0.02 }
+          - { texto: "El techo de la SNR por el jitter, −20·log10(2π·f·t_{j})", resultado: SNR_j, tol: 0.01 }
+          - { texto: "Sus bits efectivos, (SNR − 1,76)/6,02", resultado: ENOB, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [2, 3, 5], fijar: { dphi: 30 } }
+          - { modo: solo, fijar: { dphi: 30, f_s: 2400000 } }
+      - id: concepto-antena
+        tipo: concepto
+        titulo: "Su SDR oye poco. ¿Qué cambia primero?"
+        libro: ["apT#111", "cap52#284"]
+        opciones:
+          - { texto: "La antena y su ubicación", bien: true, porque: "La antena decide el resultado más que el receptor: su tipo, su ubicación lejos de fuentes de ruido y su cable." }
+          - { texto: "El receptor, por uno mejor", error: antena-importa-menos }
+
+  - id: pantalla
+    titulo: "La pantalla, la saturación y el atenuador que mejora"
+    minutos: 15
+    resumen: "lo que es del receptor y no del aire, y atenuar en su banco"
+    libro: ["cap52#233", "cap52#243", "cap52#296"]
+    comprobacion: concepto-ganancia
+    tarjetas:
+      - id: lo-que-no-es
+        tipo: explicacion
+        titulo: "Lo que es del receptor y no del aire"
+        texto: "Una emisora de FM comercial se ve con unos 200 kHz: los 48 kHz del receptor del capítulo no abarcan ni una, y su equivalente es la onda corta de AM, de unos 9 kHz por emisora. El pico central, las réplicas simétricas y la intermodulación son del receptor; si el suelo de ruido sube de golpe, está saturado."
+        figura: "cap52#244"
+        libro: ["cap52#242", "cap52#243", "cap52#244", "cap52#233", "cap52#110"]
+      - id: concepto-ganancia
+        tipo: concepto
+        titulo: "¿Por qué una emisión débil puede oírse peor con más ganancia?"
+        libro: ["apT#111", "cap52#233"]
+        opciones:
+          - { texto: "Porque las fuertes saturan el receptor y la entierran entre espurios", bien: true, porque: "En un entorno con señales fuertes, el margen dinámico importa más que la sensibilidad." }
+          - { texto: "No puede: si la señal es débil, se sube la ganancia", error: subir-ganancia }
+        proyeccion:
+          guion: ["Pida que voten: ¿subir o bajar la ganancia?"]
+          revelar:
+            - { figura: "cap52#310" }
+      - id: concepto-pico
+        tipo: concepto
+        titulo: "Un pico fijo en el centro de la pantalla, que no se mueve al sintonizar, ¿qué es?"
+        libro: ["apT#111", "cap52#110"]
+        opciones:
+          - { texto: "El offset de continua del receptor", bien: true, porque: "Lo que no encaja en el patrón de la banda es del receptor, no del aire." }
+          - { texto: "Una emisión: cada pico de la pantalla lo es", error: pico-emision }
+      - id: concepto-atenuar
+        tipo: concepto
+        titulo: "¿Por qué un atenuador en la entrada puede hacer aparecer emisiones débiles que antes no se veían?"
+        libro: ["apT#111", "cap52#296"]
+        opciones:
+          - { texto: "Porque saca al receptor de la saturación", bien: true, porque: "Las débiles pierden algo, pero desaparecen los espurios que las tapaban: es la diferencia entre sensibilidad y margen dinámico." }
+          - { texto: "No puede: atenuar siempre empeora la recepción", error: atenuar-empeora }
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar: el generador, el Arduino y una sola masa"
+        libro: ["apT#1", "apT#122", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apT#1", "apT#122", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: diseno-atenuador
+        tipo: diseno
+        titulo: "El atenuador que saca al convertidor de la saturación"
+        texto: "Con la referencia interna de 1,1 V, los 3 V del generador recortan en A0, que es lo que hace un receptor saturado. Un divisor delante: su pico tiene que quedar por debajo de 1,1 V, y su Thévenin, por debajo de los 10 kΩ que pide el convertidor."
+        libro: ["apT#123", "cap17#126", "apN#25"]
+        datos:
+          especificaciones:
+            - { valor: V_pk, max: 1.1, unidad: V, rotulo: "Pico en A0" }
+            - { valor: R_th, max: 10000, unidad: Ω, rotulo: "Thévenin del divisor" }
+          posiciones:
+            - { valor: R_a, tipo: resistencia, rotulo: "R_{arriba}", donde: "de la pinza roja del generador a A0" }
+            - { valor: R_b, tipo: resistencia, rotulo: "R_{abajo}", donde: "de A0 al GND del Arduino" }
+          max_partes: 2
+          inicio: { R_a: 10000, R_b: 5100 }
+          variaciones:
+            resistencias: 0.05
+          montecarlo: { muestras: 1000 }
+          histograma: { valor: V_pk }
+          banco:
+            tipo: tension
+            metodo: osciloscopio
+            acoplamiento: DC
+            puntos:
+              - { rotulo: "A0, el punto medio del divisor (CH1)" }
+            generador:
+              frecuencia: f_t
+              amplitud: "Ponga el generador en senoide de 3 V: su onda va de 0 a 3 V, así que el pico a pico en A0 es su pico."
+              entrada: "el extremo libre de la resistencia de arriba"
+            lecturas: 5
+        proyeccion:
+          titulo: "El atenuador, en directo"
+          lecturas:
+            - { fuente: fnirsi-ch1, magnitud: pp, rotulo: "A0 · CH1" }
+          trazas: true
+
+  - id: cierre
+    titulo: "Cierre: la cadena de una SDR"
+    minutos: 9
+    resumen: "dos apartados del problema T.5 y la respuesta a la pregunta"
+    libro: ["apT#119", "apT#120"]
+    problema:
+      enunciado: "Una SDR entrega I y Q a 2,4 MS/s cada una. Hay que escuchar una emisión de banda estrecha que, ya sintonizada, queda centrada en 0 Hz, y la tarjeta de sonido trabaja a 48 kHz."
+      libro: ["apT#116", "apT#120"]
+      partes:
+        - id: cierre-coste
+          enunciado: "Lo que cuesta por segundo un FIR de 64 coeficientes aplicado después del diezmado, frente a antes."
+          libro: ["apT#117", "apT#119", "apT#120"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: c_lo, unidad: "", tol: 0.02 }
+          rubrica:
+            - { id: cifras, criterio: "Las dos cifras", puntos: 1, auto: true }
+            - { id: despues, criterio: "El filtrado fino va después", puntos: 1 }
+          solucion: "64 × 2,4 × 10⁶ = 153,6 millones de multiplicaciones por segundo y por componente, frente a 64 × 48 000 = 3,07 millones: cincuenta veces menos. Por eso el filtrado fino va después."
+        - id: cierre-fm
+          enunciado: "La frecuencia instantánea si la fase de I + jQ avanza 7,5° por muestra a 48 kHz."
+          libro: ["apT#117", "apT#119", "apT#120"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: f_i, unidad: Hz, tol: 0.02 }
+          rubrica:
+            - { id: diferencia, criterio: "Diferencia de fase entre muestras por f_{s}", puntos: 1 }
+            - { id: valor, criterio: "1 000 Hz", puntos: 1, auto: true }
+          solucion: "La diferencia de fase entre muestras por f_{s}: 7,5°/360° × 48 000 = 1 000 Hz."
+    resumen_final:
+      respuesta: "Ninguna entera. Una emisora de FM comercial ocupa unos 180 kHz por la regla de Carson, y en la pantalla se ve con unos 200 kHz: los 48 kHz no abarcan ni una. Con el receptor del capítulo, el equivalente es la banda de 41 m, donde las emisoras de AM ocupan unos 9 kHz y caben varias."
+      libro: ["apT#105"]
+      ideas:
+        - { titulo: "I y Q conservan el signo de la frecuencia.", texto: "Sin duplicar las muestras." }
+        - { titulo: "Diezmar en etapas.", texto: "El grueso primero, el filtro fino cuando la frecuencia ya es baja." }
+        - { titulo: "Demodular es calcular.", texto: "AM, √(I² + Q²); FM, la diferencia de fase por f_{s}/2π." }
+        - { titulo: "Lo que no encaja es del receptor.", texto: "Y ante la saturación, atenuar mejora." }
+
+no_aplica:
+  escalera: "La pregunta de la clase es de opciones, y su respuesta sale de una división de anchos de banda: no hay modelos de más a menos sencillos que la suban escalón a escalón."
+  incertidumbre: "La medida del banco de esta clase es la del atenuador, en «Montarlo y medirlo» del diseño del bloque 3: la radio no se monta, porque el receptor no está en el inventario."
+  hoja: "La clase no depende de la hoja de una pieza: el receptor de verdad no está en el inventario, y las cifras de la cadena son las del enunciado."

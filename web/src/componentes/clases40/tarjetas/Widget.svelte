@@ -7,11 +7,14 @@
   import type { CursoClases40, PropsWidget40, TarjetaWidget40 } from '../../../lib/clases40/tipos';
   import Texto40 from '../Texto40.svelte';
   import { valorTexto } from '../../../lib/clases40/datos';
+  // 4.1 (owner's point 7): a card notes each bench measurement it makes in the lab notebook of the classes with its
+  // prop `anotarMedida` (bound here to the class and the card); `completar` notes nothing (review, finding 1)
+  import { anotarMedida } from '../../../lib/clases41/cuaderno.svelte';
 
   let { d, tarjeta, valores, proyectando = false, revelado = 0 }: { d: CursoClases40; tarjeta: TarjetaWidget40; valores: Record<string, number>; proyectando?: boolean; revelado?: number } = $props();
 
   const modulos = import.meta.glob<{ default: Component<PropsWidget40> }>('../widgets/*.svelte');
-  const NOMBRE: Record<string, string> = { escalera: 'Escalera', diseno: 'Diseno', incertidumbre: 'Incertidumbre', hoja: 'Hoja', seguridad: 'Seguridad' };
+  const NOMBRE: Record<string, string> = { escalera: 'Escalera', diseno: 'Diseno', incertidumbre: 'Incertidumbre', hoja: 'Hoja', seguridad: 'Seguridad', pieza: 'Pieza' };
   const cargar = $derived(modulos[`../widgets/${NOMBRE[tarjeta.tipo] ?? ''}.svelte`]);
   const clase = $derived(claseDe(d));
   const item = $derived(itemTarjeta(d.curso, tarjeta.id));
@@ -57,6 +60,7 @@
       estado={item?.estado ?? null}
       guardar={(e: unknown) => guardarEstado(d.curso, tarjeta.id, e)}
       completar={(r) => completarTarjeta(d.curso, tarjeta.id, r)}
+      anotarMedida={(m) => anotarMedida(d, tarjeta, m)}
       prediccion={p ? { valor: p.valor, opcion: p.opcion, texto: p.texto } : null}
       {proyectando}
       {revelado}

@@ -1,0 +1,404 @@
+# Chapter class of the 4.1 syllabus: chapter 29 (printed 28), «Electrónica digital: lógica, secuencias y memoria».
+# Sources: section R.2 of the book 4.7 (apR#28–apR#51: the question, the estimates, E1–E6, problem R.2 and its rubric,
+# the project) and the chapter (sections 28.3, 28.4, 28.7, 28.8 and 28.9, problem 28.A). The sum of delays that limits
+# the clock is an error of the course class (section N.4), and the cross-coupled latch is stage 3 of its project: here
+# nothing is built for them; the class looks at the two timing inequalities, the spurious states and the numbers.
+# Nothing measured is written here: the bench of this chapter is timing with the cursors and what the Arduino prints.
+parte: cap29
+id: reloj-desigualdades
+estado: final
+titulo: "El reloj, sus dos desigualdades y los estados espurios"
+minutos: 50
+
+libro:
+  "apR#1": "en el banco solo se trabaja a baja tensión"
+  "apR#29": "aquí no se monta, se mide lo que el capítulo cuenta de los tiempos y de los números"
+  "apR#31": "Un circuito síncrono falla en el banco a 50 MHz"
+  "apR#32": "a) a 25 MHz, la mitad"
+  "apR#33": "La condición de hold, tpd(mín) + tlógica(mín) ≥ th, compara retardos mínimos y no contiene el periodo"
+  "apR#36": "Estimaciones de la clase del capítulo 28"
+  "apR#39": "«El hardware avisa cuando un número desborda»"
+  "apR#44": "clock-to-Q de 2 ns como mínimo y 6 ns como máximo, setup de 2 ns y hold de 3 ns"
+  "apR#45": "la lógica se parte en dos etapas de 9 ns"
+  "apR#47": "T ≥ tpd + tlógica + tsu = 6 + 18 + 2 = 26 ns: 38,5 MHz"
+  "apR#48": "Rúbrica del problema R.2"
+  "apR#50": "Las etapas 2 a 4 se miden con lo que el programa imprime por el puerto serie"
+  "apR#51": "El proyecto del capítulo 28, por etapas"
+  "cap29#93": "La tabla de verdad no tiene tiempo, y los circuitos sí"
+  "cap29#102": "en torno a 15 ns con un 74HC04 a 5 V"
+  "cap29#103": "Un glitch producido por dos caminos de distinto retardo"
+  "cap29#111": "Latch (biestable transparente): es sensible al nivel de su señal de control"
+  "cap29#112": "Flip-flop: es sensible al flanco"
+  "cap29#113": "por qué el diseño síncrono usa flip-flops y no latches"
+  "cap29#125": "el tiempo disponible para la lógica es el periodo menos el clock-to-Q y menos el setup"
+  "cap29#135": "Latch frente a flip-flop ante el mismo dato y la misma señal de control"
+  "cap29#212": "el bit más significativo cambia 80 ns después del flanco de reloj"
+  "cap29#215": "Con eso todas las salidas cambian a la vez, y no hay estados intermedios"
+  "cap29#238": "Contador asíncrono con sus estados espurios frente al síncrono"
+  "cap29#242": "todos los elementos de memoria capturan a la vez, con el mismo flanco de reloj"
+  "cap29#245": "el dato debe salir del primero, atravesar la lógica y llegar al segundo antes de su ventana de setup"
+  "cap29#247": "Con tpd = 8 ns, tlógica = 5 ns y tsu = 3 ns: T ≥ 16 ns, es decir, 62,5 MHz"
+  "cap29#249": "nunca lo alcanza, porque tpd y tsu se pagan en cada etapa"
+  "cap29#254": "el periodo de reloj no aparece: es una condición independiente de la frecuencia"
+  "cap29#255": "La cura es añadir retardo en el camino de datos, no bajar el reloj"
+  "cap29#258": "Si el destino recibe el reloj más tarde, gana 2 ns de margen"
+  "cap29#260": "un reloj con 200 ps de jitter reduce el periodo útil en esa cantidad"
+  "cap29#269": "La ecuación de temporización de un circuito síncrono y la segunda condición, la de hold"
+  "cap29#284": "Con 8 bits: +5 es 0000 0101; −5 es 1111 1011"
+  "cap29#289": "127 + 1 con 8 bits da −128, y el hardware no avisa"
+  "cap29#290": "Un −1 mal extendido se convierte en 255"
+  "cap29#298": "una resolución de 2⁻¹⁵ = 3,05 × 10⁻⁵"
+  "cap29#301": "Complemento a dos: el peso negativo del bit más significativo"
+  "cap29#332": "retardo de salida del biestable 8 ns, lógica combinacional del camino más largo 22 ns"
+  "cap29#338": "28,57 MHz"
+  "cap29#341": "41,67 MHz"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+
+modelo:
+  valores:
+    t_pd: { sim: "t_{pd}", nombre: "clock-to-Q máximo", unidad: s, valor: 6.0e-9, libro: ["apR#44"] }
+    t_pdm: { sim: "t_{pd(mín)}", nombre: "clock-to-Q mínimo", unidad: s, valor: 2.0e-9, libro: ["apR#44"] }
+    t_su: { sim: "t_{su}", nombre: "setup", unidad: s, valor: 2.0e-9, libro: ["apR#44"] }
+    t_h: { sim: "t_{h}", nombre: "hold", unidad: s, valor: 3.0e-9, libro: ["apR#44"] }
+    t_lg: { sim: "t_{lógica}", nombre: "lógica, camino largo", unidad: s, valor: 1.8e-8, libro: ["apR#44"] }
+    t_lgm: { sim: "t_{lógica(mín)}", nombre: "lógica, camino corto", unidad: s, valor: 5.0e-10, libro: ["apR#44"] }
+    t_sk: { sim: "t_{skew}", nombre: "el destino recibe el reloj más tarde", unidad: s, valor: 1.0e-9, libro: ["apR#44"] }
+    E_ff: { sim: "t_{ff}", nombre: "retardo del biestable (problema 28.A)", unidad: s, valor: 8.0e-9, libro: ["cap29#332"] }
+    E_lg: { sim: "t_{lógica}", nombre: "lógica del camino largo (problema 28.A)", unidad: s, valor: 2.2e-8, libro: ["cap29#332"] }
+    E_su: { sim: "t_{su}", nombre: "setup (problema 28.A)", unidad: s, valor: 3.0e-9, libro: ["cap29#332"] }
+    E_sk: { sim: "t_{skew}", nombre: "desalineo de reloj (problema 28.A)", unidad: s, valor: 2.0e-9, libro: ["cap29#332"] }
+    L_pd: { sim: "t_{pd}", nombre: "clock-to-Q de la sección 28.8", unidad: s, valor: 8.0e-9, libro: ["cap29#247"] }
+    L_lg: { sim: "t_{lógica}", nombre: "lógica de la sección 28.8", unidad: s, valor: 5.0e-9, libro: ["cap29#247"] }
+    L_su: { sim: "t_{su}", nombre: "setup de la sección 28.8", unidad: s, valor: 3.0e-9, libro: ["cap29#247"] }
+    t_j: { sim: "t_{jitter}", nombre: "jitter del reloj", unidad: s, valor: 2.0e-10, libro: ["cap29#260"] }
+    t_et: { sim: "t_{etapa}", nombre: "retardo de cada etapa de un contador asíncrono", unidad: s, valor: 1.0e-8, libro: ["apR#36"] }
+    n_et: { sim: "n", nombre: "etapas del contador", unidad: "", valor: 8, libro: ["apR#36"] }
+  calculos:
+    T_min: { expr: "t_pd + t_lg + t_su", sim: "T", nombre: "periodo mínimo (setup)", unidad: s, cifras: 3 }
+    f_max: { expr: "1/T_min", sim: "f_{máx}", nombre: "frecuencia máxima", unidad: Hz, cifras: 3 }
+    M_h: { expr: "t_pdm + t_lgm - t_h", sim: "margen de hold", nombre: "margen de hold sin skew", unidad: s, cifras: 2 }
+    M_hsk: { expr: "t_pdm + t_lgm - t_h - t_sk", sim: "margen de hold", nombre: "margen de hold con el skew", unidad: s, cifras: 2 }
+    T2: { expr: "t_pd + t_lg/2 + t_su", sim: "T", nombre: "periodo con dos etapas", unidad: s, cifras: 3 }
+    f_2: { expr: "1/T2", sim: "f_{máx}", nombre: "frecuencia con dos etapas", unidad: Hz, cifras: 3 }
+    E_T: { expr: "E_ff + E_lg + E_su + E_sk", sim: "T", nombre: "periodo del problema 28.A", unidad: s, cifras: 3 }
+    E_f: { expr: "1/E_T", sim: "f_{máx}", nombre: "frecuencia del problema 28.A", unidad: Hz, cifras: 4 }
+    E_fr: { expr: "100*E_lg/E_T", sim: "lógica", nombre: "parte del periodo que se lleva la lógica", unidad: "%", cifras: 2 }
+    E_T2: { expr: "E_ff + E_lg/2 + E_su + E_sk", sim: "T", nombre: "periodo con dos etapas", unidad: s, cifras: 3 }
+    E_f2: { expr: "1/E_T2", sim: "f_{máx}", nombre: "frecuencia con dos etapas", unidad: Hz, cifras: 4 }
+    f_ff: { expr: "1/(L_pd + L_su)", sim: "f_{máx}", nombre: "dos flip-flops sin lógica", unidad: Hz, cifras: 3 }
+    f_lg: { expr: "1/(L_pd + L_lg + L_su)", sim: "f_{máx}", nombre: "con la lógica de 5 ns", unidad: Hz, cifras: 3 }
+    f_jt: { expr: "1/(L_pd + L_lg + L_su + t_j)", sim: "f_{máx}", nombre: "con el jitter", unidad: Hz, cifras: 3 }
+    t_msb: { expr: "n_et*t_et", sim: "t", nombre: "cuándo cambia el bit alto", unidad: s, cifras: 2 }
+
+montaje:
+  texto: "Entre dos flip-flops con el mismo reloj: clock-to-Q de {{t_pdm}} a {{t_pd}}, setup de {{t_su}}, hold de {{t_h}}; la lógica tarda {{t_lg}} por el camino largo y {{t_lgm}} por el corto."
+  figura: "cap29#269"
+  libro: ["apR#44", "cap29#269"]
+material: "Para el proyecto: la placa Arduino con su monitor del puerto serie, dos inversores de transistor como el de la clase del curso, el generador del FNIRSI y sus dos canales."
+en_el_libro:
+  - { texto: "Sección R.2 · la clase de este capítulo", ref: "apR#29" }
+  - { texto: "Sección 28.8 · setup, hold, skew y frecuencia máxima", ref: "cap29#245" }
+  - { texto: "Sección 28.7 · contadores asíncronos y síncronos", ref: "cap29#212" }
+  - { texto: "Sección 28.9 · los errores del complemento a dos", ref: "cap29#289" }
+  - { texto: "Ejercicios del capítulo 28", ref: "cap29#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un circuito síncrono falla en el banco a 50 MHz, y el análisis de tiempos dice que viola la condición de hold entre dos flip-flops. ¿A qué frecuencia de reloj dejará de fallar?"
+  libro: ["apR#31", "apR#32"]
+  respuesta:
+    tipo: opciones
+    opciones:
+      - { texto: "A 25 MHz, la mitad" }
+      - { texto: "A 1 MHz, muy despacio" }
+      - { texto: "A ninguna: hay que añadir retardo en el camino del dato", bien: true }
+      - { texto: "A una frecuencia más alta" }
+  comparar_en: reloj
+  comparar:
+    - { calculo: M_h, rotulo: "Margen de hold del problema R.2: sin T" }
+    - { calculo: f_max, rotulo: "El reloj que fija el setup" }
+
+bloques:
+  - id: reloj
+    titulo: "Las dos desigualdades: setup y hold"
+    minutos: 15
+    resumen: "la frecuencia máxima, la segmentación, el hold y el skew"
+    libro: ["cap29#245", "cap29#254"]
+    comprobacion: deduccion-tiempos
+    tarjetas:
+      - id: sincrono
+        tipo: explicacion
+        titulo: "Todos capturan a la vez, con el mismo flanco"
+        texto: "En diseño síncrono, entre flanco y flanco la lógica puede hacer lo que quiera, glitches incluidos, con tal de haberse asentado cuando llega el siguiente. Su corrección se reduce a dos desigualdades: una con los retardos máximos y el periodo, otra con los mínimos y sin el periodo."
+        figura: "cap29#269"
+        libro: ["cap29#242", "cap29#245", "cap29#254", "cap29#269"]
+      - id: deduccion-tiempos
+        tipo: deduccion
+        titulo: "Del flip-flop de origen al de destino, dos veces"
+        libro: ["cap29#245", "cap29#249", "cap29#254", "cap29#258"]
+        figura: "cap29#269"
+        supuestos:
+          - "Un solo reloj para los dos flip-flops"
+          - "Retardos máximos para el setup y mínimos para el hold"
+        variables:
+          t_pd: { sim: "t_{pd}", nombre: "clock-to-Q máximo", unidad: s, min: 1e-10, max: 1e-7, escala: log, alias: [tpd] }
+          t_log: { sim: "t_{lógica}", nombre: "lógica, camino largo", unidad: s, min: 1e-10, max: 1e-7, escala: log, alias: [tlog, t_logica] }
+          t_su: { sim: "t_{su}", nombre: "setup", unidad: s, min: 1e-10, max: 1e-7, escala: log, alias: [tsu] }
+          t_pdmin: { sim: "t_{pd(mín)}", nombre: "clock-to-Q mínimo", unidad: s, min: 1e-10, max: 1e-7, escala: log, alias: [tpdmin] }
+          t_logmin: { sim: "t_{lógica(mín)}", nombre: "lógica, camino corto", unidad: s, min: 1e-10, max: 1e-7, escala: log, alias: [tlogmin] }
+          t_h: { sim: "t_{h}", nombre: "hold", unidad: s, min: 1e-10, max: 1e-7, escala: log, alias: [th] }
+          t_sk: { sim: "t_{skew}", nombre: "retraso del reloj en el destino", unidad: s, min: 1e-10, max: 1e-8, escala: log, alias: [tsk, t_skew] }
+          T: { sim: "T", nombre: "periodo del reloj", unidad: s, min: 1e-9, max: 1e-6, escala: log }
+        pasos:
+          - id: paso-setup
+            titulo: "Escriba el periodo mínimo T_{mín} que deja la condición de setup"
+            texto: "El dato sale del primero, atraviesa la lógica por su camino más largo y tiene que estar estable antes de la ventana de setup del segundo. Use t_pd, t_log y t_su."
+            libro: ["cap29#245", "cap29#125"]
+            pide: T_min
+            unidad: s
+            esperada: "t_pd + t_log + t_su"
+            errores:
+              - expr: "t_pd + t_log"
+                titulo: "Falta el setup"
+                explicacion: "El dato no basta con que llegue: tiene que llegar t_{su} antes del flanco."
+            pistas:
+              - "Sume todo lo que pasa entre los dos flancos."
+            solucion: "T ≥ t_{pd} + t_{lógica} + t_{su}"
+          - id: paso-segmentar
+            titulo: "Parta la lógica en dos etapas iguales con un registro en medio: ¿qué periodo queda?"
+            texto: "Cada etapa vuelve a pagar su clock-to-Q y su setup."
+            libro: ["cap29#249"]
+            pide: T_2
+            unidad: s
+            esperada: "t_pd + t_log/2 + t_su"
+            errores:
+              - expr: "(t_pd + t_log + t_su)/2"
+                titulo: "No se divide el periodo entero"
+                explicacion: "t_{pd} y t_{su} se pagan en cada etapa: la frecuencia se acerca al doble cuando la lógica domina, pero nunca lo alcanza."
+            pistas:
+              - "Solo la lógica se reparte entre las dos etapas."
+            solucion: "T₂ ≥ t_{pd} + t_{lógica}/2 + t_{su}"
+          - id: paso-hold
+            titulo: "Escriba el margen de hold: lo que sobra antes de que el dato nuevo pise al viejo"
+            texto: "El dato nuevo no debe llegar al segundo flip-flop antes de que termine de capturar el viejo: con los retardos más cortos. Use t_pdmin, t_logmin y t_h; dispone también de T."
+            libro: ["cap29#254", "cap29#255"]
+            pide: M_h
+            unidad: s
+            esperada: "t_pdmin + t_logmin - t_h"
+            errores:
+              - expr: "t_pd + t_log - t_h"
+                titulo: "Con los retardos máximos"
+                explicacion: "El hold lo rompe el camino más rápido: el dato nuevo llega antes por el camino corto. Se usan los retardos mínimos."
+              - expr: "T + t_pdmin + t_logmin - t_h"
+                titulo: "El periodo no está en el hold"
+                explicacion: "El dato nuevo sale con el mismo flanco que el segundo flip-flop está capturando: el periodo no aparece, y bajar el reloj no cambia nada."
+                error: bajar-reloj
+            pistas:
+              - "El dato nuevo y la captura del viejo salen del mismo flanco."
+              - "Retardos mínimos frente a t_{h}."
+            solucion: "margen = t_{pd(mín)} + t_{lógica(mín)} − t_{h}; si es negativo, se viola a cualquier frecuencia"
+          - id: paso-skew
+            titulo: "Con el reloj del destino t_{skew} más tarde, ¿qué margen de hold queda?"
+            texto: "El destino captura más tarde: el viejo tiene que aguantar más. Use t_pdmin, t_logmin, t_h y t_sk."
+            libro: ["cap29#258"]
+            pide: M_h
+            unidad: s
+            esperada: "t_pdmin + t_logmin - t_h - t_sk"
+            errores:
+              - expr: "t_pdmin + t_logmin - t_h + t_sk"
+                titulo: "El skew ayuda al setup, no al hold"
+                explicacion: "Si el destino recibe el reloj más tarde, el setup gana ese margen y el hold lo pierde: un skew favorable a una condición es desfavorable a la otra."
+            pistas:
+              - "La captura del viejo termina t_{skew} más tarde."
+            solucion: "margen = t_{pd(mín)} + t_{lógica(mín)} − t_{h} − t_{skew}"
+        proyeccion:
+          guion: ["Antes del paso del hold, vote: ¿cambia el margen si se baja el reloj a 1 MHz?"]
+          si_algo_sale_raro: ["Quien ponga T en el hold está pensando en el setup: señale que el dato nuevo sale del mismo flanco que la captura."]
+          revelar:
+            - { texto: "Con los datos del problema R.2: margen de hold de {{M_h}} sin skew y de {{M_hsk}} con él, sin T por ninguna parte." }
+            - { figura: "cap29#269" }
+      - id: estimar-ff
+        tipo: estimar
+        titulo: "Antes de calcular: dos flip-flops sin lógica"
+        texto: "Con 8 ns de t_{pd} y 3 ns de setup, y nada entre medias, ¿de qué orden es la frecuencia máxima, en hercios?"
+        libro: ["apR#36", "cap29#247"]
+        objetivo: f_ff
+        unidad: Hz
+        decadas: [6, 10]
+        tolerancia: 0.3
+        antes_de: ejemplo-camino
+        comentarios:
+          bien: "Eso es: 1/11 ns, unos 91 MHz. Cada nanosegundo de lógica resta."
+          alto: "Se ha pasado en {{decadas}} décadas: 1/(11 ns) son unos 91 MHz."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 1/(11 ns) son unos 91 MHz, no unos pocos."
+      - id: ejemplo-camino
+        tipo: ejemplo
+        titulo: "Hasta dónde llega una máquina de estados"
+        libro: ["cap29#332", "cap29#338", "cap29#341", "cap29#247", "apR#44"]
+        enunciado: "Biestable de {{E_ff}}, lógica de {{E_lg}} por el camino más largo, setup de {{E_su}} y desalineo de reloj de {{E_sk}} en el peor sentido. Calcule el periodo, la frecuencia, lo que se lleva la lógica y lo que da segmentarla en dos."
+        pasos:
+          - { texto: "El periodo: t_{ff} + t_{lógica} + t_{su} + t_{skew}", resultado: E_T, tol: 0.01 }
+          - { texto: "La frecuencia máxima", resultado: E_f, tol: 0.01 }
+          - { texto: "La parte del periodo que se lleva la lógica, en %", resultado: E_fr, tol: 0.02 }
+          - { texto: "El periodo con dos etapas: la lógica a la mitad", resultado: E_T2, tol: 0.01 }
+          - { texto: "La frecuencia con dos etapas", resultado: E_f2, tol: 0.01 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 1, 3, 4], fijar: { E_lg: 5.0e-9 } }
+          - { modo: solo, fijar: { E_lg: 1.8e-8, E_sk: 1.0e-9 } }
+      - id: concepto-hold
+        tipo: concepto
+        titulo: "Un circuito no funciona ni a 1 MHz. ¿Qué condición viola, probablemente?"
+        libro: ["apR#39", "cap29#255"]
+        opciones:
+          - { texto: "La de setup: hay que buscar el camino crítico", error: bajar-reloj }
+          - { texto: "La de hold, que no depende del reloj", bien: true, porque: "Solo la condición de setup contiene el periodo; la de hold compara los retardos mínimos con t_{h}. Se arregla añadiendo retardo en el camino del dato." }
+          - { texto: "Ninguna: a 1 MHz cualquier circuito cumple sus tiempos", error: bajar-reloj }
+      - id: escalera-fmax
+        tipo: escalera
+        titulo: "La frecuencia máxima, modelo a modelo"
+        texto: "Los flip-flops de la sección 28.8, con 8 ns de clock-to-Q y 3 ns de setup: sin lógica, con 5 ns de lógica y con 200 ps de jitter, que se restan del periodo útil."
+        libro: ["cap29#247", "cap29#260"]
+        datos:
+          magnitud: { rotulo: "Frecuencia máxima", unidad: Hz, cifras: 3 }
+          escalones:
+            - { id: sin-logica, titulo: "1 · Sin lógica", detalle: "1/(t_{pd} + t_{su})", calculo: f_ff }
+            - { id: logica, titulo: "2 · Con la lógica", detalle: "cada nanosegundo de lógica resta", calculo: f_lg }
+            - { id: jitter, titulo: "3 · Con el jitter", detalle: "se resta del periodo útil", calculo: f_jt, libro: ["cap29#260"] }
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Contaba con los flip-flops, pero la lógica entre ellos se lleva casi un tercio del periodo." }
+
+  - id: espurios
+    titulo: "Latch, flip-flop y los estados que no son ninguna cuenta"
+    minutos: 14
+    resumen: "el nivel frente al flanco, el contador asíncrono y el glitch"
+    libro: ["cap29#111", "cap29#212", "cap29#93"]
+    comprobacion: concepto-contador
+    tarjetas:
+      - id: latch-ff
+        tipo: explicacion
+        titulo: "El latch mira el nivel; el flip-flop, el flanco"
+        texto: "Mientras su control está activo, el latch es transparente: la salida sigue a la entrada. El flip-flop captura el dato en el instante del flanco y lo mantiene hasta el siguiente. Por eso el diseño síncrono usa flip-flops: su instante de captura está definido y los tiempos se pueden analizar."
+        figura: "cap29#238"
+        libro: ["cap29#111", "cap29#112", "cap29#113", "cap29#135", "cap29#238"]
+      - id: concepto-latch
+        tipo: concepto
+        titulo: "Con su control activo, el dato de un latch cambia tres veces. ¿Qué hace su salida?"
+        libro: ["apR#39", "cap29#111"]
+        opciones:
+          - { texto: "Los sigue los tres: está transparente", bien: true, porque: "El latch es sensible al nivel; un flip-flop solo tomaría el dato en el flanco." }
+          - { texto: "Toma solo el primero, como un flip-flop", error: latch-flipflop }
+      - id: estimar-contador
+        tipo: estimar
+        titulo: "Antes de calcular: el bit alto de un contador asíncrono"
+        texto: "Un contador asíncrono de 8 etapas de 10 ns pasa de 0111 1111 a 1000 0000. Cada etapa conmuta con la anterior. ¿Cuánto después del flanco cambia el bit alto, en segundos?"
+        libro: ["apR#36", "cap29#212", "cap29#298"]
+        objetivo: t_msb
+        unidad: s
+        decadas: [-10, -6]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: los retardos se suman, 80 ns. Mientras, la salida pasa por estados que no son ninguna cuenta."
+          alto: "Se ha pasado en {{decadas}} décadas: ocho retardos de 10 ns."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: en el asíncrono los retardos se acumulan, uno por etapa."
+      - id: concepto-contador
+        tipo: concepto
+        titulo: "Hay que decodificar la cuenta 5 de un contador sin pulsos espurios. ¿Qué contador usa?"
+        libro: ["apR#39", "cap29#212", "cap29#215"]
+        opciones:
+          - { texto: "Uno asíncrono, que es más sencillo", error: contador-decodificar }
+          - { texto: "Uno síncrono: todos sus bits cambian a la vez", bien: true, porque: "En el asíncrono los retardos se acumulan y entre dos cuentas aparecen estados que no son ninguna; el decodificador los ve como pulsos." }
+          - { texto: "Cualquiera de los dos", error: contador-decodificar }
+      - id: concepto-glitch
+        tipo: concepto
+        titulo: "Una XOR con la misma señal en sus dos entradas, una retrasada por dos inversores de un 74HC04. ¿Qué da?"
+        libro: ["apR#39", "cap29#93", "cap29#102"]
+        opciones:
+          - { texto: "Siempre 0, como dice su tabla", error: puerta-instantanea }
+          - { texto: "Un pulso de unos 15 ns en cada flanco", bien: true, porque: "Cada puerta tarda: mientras un camino ha cambiado y el otro no, la XOR da un pulso tan ancho como el retardo de los dos inversores." }
+        proyeccion:
+          revelar:
+            - { figura: "cap29#103" }
+
+  - id: numeros
+    titulo: "Los números: complemento a dos, desbordamiento y extensión"
+    minutos: 12
+    resumen: "lo que el sumador no avisa y lo que cuesta ampliar un número"
+    libro: ["cap29#284", "cap29#289"]
+    comprobacion: concepto-extension
+    tarjetas:
+      - id: complemento
+        tipo: explicacion
+        titulo: "El bit alto pesa negativo"
+        texto: "Con 8 bits, +5 es 0000 0101 y −5 es 1111 1011: el margen va de −128 a +127, y el mismo sumador vale con signo y sin él. Pero 127 + 1 da −128 sin aviso: solo se pone a 1 el indicador de desbordamiento. Y al ampliar un negativo se rellena con unos."
+        figura: "cap29#301"
+        libro: ["cap29#284", "cap29#289", "cap29#290", "cap29#301"]
+      - id: concepto-desborda
+        tipo: concepto
+        titulo: "Con 8 bits con signo, ¿cuánto da 127 + 1?"
+        libro: ["apR#39", "cap29#289"]
+        opciones:
+          - { texto: "128, y el procesador avisa", error: desborda-avisa }
+          - { texto: "−128, y solo se pone a 1 el indicador de desbordamiento", bien: true, porque: "El sumador da 1000 0000, que en complemento a dos es −128; el de acarreo ni se entera." }
+          - { texto: "127: el resultado se queda en el máximo", error: desborda-avisa }
+      - id: concepto-extension
+        tipo: concepto
+        titulo: "El −1 de 8 bits, 0xFF, se pasa a 16 bits rellenando con ceros. ¿Qué vale?"
+        libro: ["apR#39", "cap29#290"]
+        opciones:
+          - { texto: "Sigue valiendo −1", error: extender-ceros }
+          - { texto: "255: hay que copiar el bit de signo", bien: true, porque: "En complemento a dos el bit alto pesa negativo; al ampliar un número con signo se copia en los bits nuevos, 0xFFFF, o cambia de signo y de valor." }
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "El proyecto: el Arduino por USB y el generador, a la misma masa"
+        libro: ["apR#1", "apR#50", "apR#51", "apD#7", "cap47#455", "cap47#458"]
+        datos:
+          referencias: ["apR#1", "apR#50", "apD#7", "cap47#455", "cap47#458"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi]
+
+  - id: cierre
+    titulo: "Cierre: el camino crítico del problema R.2"
+    minutos: 8
+    resumen: "la segmentación y el hold con skew, con números"
+    libro: ["apR#44", "apR#47", "apR#48"]
+    problema:
+      enunciado: "Entre dos flip-flops con el mismo reloj: clock-to-Q de 2 ns como mínimo y 6 ns como máximo, setup de 2 ns y hold de 3 ns; la lógica tarda 18 ns por su camino más largo y 0,5 ns por el más corto. El reloj llega al destino 1 ns más tarde que al origen."
+      libro: ["apR#44"]
+      partes:
+        - id: cierre-segmentar
+          enunciado: "La frecuencia máxima si la lógica se parte en dos etapas de 9 ns con un registro entre ellas, sin contar el skew."
+          libro: ["apR#45", "apR#47", "apR#48"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: f_2, unidad: Hz, tol: 0.02 }
+          rubrica:
+            - { id: etapas, criterio: "Periodo con t_{pd} y t_{su} en cada etapa", puntos: 1 }
+            - { id: numero, criterio: "Frecuencia dentro del 2 %", puntos: 1, auto: true }
+          solucion: "T ≥ 6 + 9 + 2 = 17 ns: 58,8 MHz, un 53 % más, no el doble. La latencia pasa a dos ciclos: 34 ns frente a 26."
+        - id: cierre-hold
+          enunciado: "El margen de hold con el skew."
+          libro: ["apR#47", "apR#48"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: M_hsk, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: minimos, criterio: "Usa los retardos mínimos y resta el skew", puntos: 1 }
+            - { id: numero, criterio: "El margen, negativo, dentro del 2 %", puntos: 1, auto: true }
+          solucion: "Con los retardos mínimos: 2 + 0,5 = 2,5 ns frente a t_{h} = 3 ns; con el destino 1 ns más tarde hacen falta 4 ns y faltan 1,5 ns. Se arregla añadiendo retardo en el camino corto, no bajando el reloj."
+    resumen_final:
+      respuesta: "A ninguna: la condición de hold compara retardos mínimos y no contiene el periodo. Con los datos del problema R.2 su margen es {{M_h}} a cualquier reloj, y se arregla añadiendo retardo en el camino del dato."
+      libro: ["apR#33"]
+      ideas:
+        - { titulo: "El setup contiene el periodo.", texto: "T ≥ t_{pd} + t_{lógica} + t_{su}, con los retardos máximos." }
+        - { titulo: "El hold no.", texto: "Con los retardos mínimos frente a t_{h}: bajar el reloj no lo arregla." }
+        - { titulo: "El skew es de doble filo.", texto: "Lo que gana una condición lo pierde la otra." }
+        - { titulo: "Los asíncronos dejan estados espurios.", texto: "Los retardos se acumulan; el síncrono cambia todos sus bits a la vez." }
+    proyeccion:
+      guion: ["Vuelva a las predicciones: ¿quién bajó el reloj? Es la cura de la otra desigualdad."]
+
+no_aplica:
+  diseno: "El inventario no tiene flip-flops ni puertas integradas: los tiempos del problema se calculan, no se eligen con piezas."
+  incertidumbre: "Lo que mide el proyecto son tiempos con los cursores y lo que imprime el Arduino por el puerto serie; la receta del banco mide tensiones y ganancias. La regeneración con inversores es el montaje de la clase del curso."
+  hoja: "El libro cita tiempos de un 74HC74 sin leer su hoja con fabricante, documento y página: no hay cifras de hoja que citar."

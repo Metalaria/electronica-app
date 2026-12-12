@@ -1,0 +1,313 @@
+# Chapter class of the 4.1 syllabus: the Saturn («Consolas por dentro», part 11). Source: section Y.11 of the book 4.7
+# (apY#301–apY#332): the console's card with its sources (Sega's manuals, Copetti, Retro Tech Wiki, RGBeter's KiCad),
+# the question, the estimates, E1–E6, problem Y.11 and its rubric, and the project. The sound generator of the
+# case-study console, with its non-linear mix, is section 38.11: here the sound is this machine's.
+parte: consola-saturn
+id: sonido-relojes
+estado: final
+titulo: "El sonido con su propia CPU y los relojes que cambian de modo"
+minutos: 53
+
+libro:
+  "apY#2": "No hay ninguna consola en el inventario"
+  "apY#302": "aquí el sonido es el de esta máquina"
+  "apY#303": "la SCSP recibe un reloj maestro de 512 fs, 22,58 MHz"
+  "apY#304": "La SCU (315-5966 en la VA8, IC5) une el bus de la CPU con el bus A"
+  "apY#305": "16 Mbit de RAM de trabajo, 12 Mbit de vídeo, 4 Mbit de sonido"
+  "apY#310": "La RAM de sonido de la Saturn es de 4 Mbit"
+  "apY#312": "2,97 s: 4 Mbit son 524 288 bytes"
+  "apY#315": "Estimaciones de la clase de la Saturn"
+  "apY#318": "«El sonido usa el bus de la CPU»"
+  "apY#320": "El reloj maestro de la SCSP se aparta un 1 %"
+  "apY#323": "la SCSP con su reloj de 512 fs de 22,58 MHz"
+  "apY#324": "Se pide: (a) la frecuencia de muestreo"
+  "apY#326": "(a) 22,58 MHz/512 = 44,10 kHz"
+  "apY#327": "Rúbrica del problema Y.11"
+  "apY#329": "Un reloj de muestreo y un DAC recreados en el Arduino, a la frecuencia de la SCSP"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+
+modelo:
+  valores:
+    M: { sim: "M", nombre: "memoria, en Mbit", unidad: "", valor: 4, libro: ["apY#323"] }
+    f_m: { sim: "f_{SCSP}", nombre: "reloj maestro de la SCSP", unidad: Hz, valor: 22580000, libro: ["apY#323"] }
+    k: { sim: "512", nombre: "múltiplo de la frecuencia de muestreo", unidad: "", valor: 512, libro: ["apY#323"] }
+    c: { sim: "c", nombre: "canales", unidad: "", valor: 2, libro: ["apY#326"] }
+    f_1: { sim: "f_{320}", nombre: "PLL en el modo de 320 puntos (PAL)", unidad: Hz, valor: 26687500, libro: ["apY#323"] }
+    f_2: { sim: "f_{352}", nombre: "PLL en el modo de 352 puntos (PAL)", unidad: Hz, valor: 28437500, libro: ["apY#323"] }
+    f_x: { sim: "f_{X1}", nombre: "cristal X1 PAL", unidad: Hz, valor: 17734400, libro: ["apY#323"] }
+    d: { sim: "t_{día}", nombre: "un día", unidad: s, valor: 86400, libro: ["apY#326"] }
+  calculos:
+    f_s: { expr: "f_m/k", sim: "f_{s}", nombre: "frecuencia de muestreo", unidad: Hz, cifras: 4 }
+    B: { expr: "M*1048576/8", sim: "bytes", nombre: "bytes de la memoria", unidad: "", cifras: 6 }
+    t_e: { expr: "M*1048576/8/(44100*2*c)", sim: "t", nombre: "segundos de sonido de 16 bits", unidad: s, cifras: 3 }
+    t_mono: { expr: "M*1048576/8/(44100*2)", sim: "t", nombre: "segundos en mono", unidad: s, cifras: 3 }
+    t_mb: { expr: "M*1048576/(44100*2*c)", sim: "t", nombre: "leyendo Mbit como MB", unidad: s, cifras: 3 }
+    sube: { expr: "100*(f_2/f_1 - 1)", sim: "%", nombre: "lo que sube el reloj en el modo de 352 puntos, en %", unidad: "", cifras: 3 }
+    dHz: { expr: "f_x*20e-6", sim: "Δf", nombre: "lo que puede apartarse X1", unidad: Hz, cifras: 3 }
+    dia: { expr: "d*20e-6", sim: "Δt", nombre: "lo que se apartaría en un día", unidad: s, cifras: 3 }
+
+montaje:
+  texto: "Ninguno: la Saturn no se abre. La SCSP con su reloj de {{f_m}}, 512 veces la frecuencia de muestreo, y {{M}} Mbit de RAM de sonido."
+  libro: ["apY#323"]
+material: { texto: "Papel y la app: esta clase no tiene banco. El proyecto recrea un reloj de muestreo y un DAC en el Arduino, por el USB, con un filtro de 10 kΩ y el cerámico medido, y lo mira con el FNIRSI.", libro: ["apY#329"] }
+en_el_libro:
+  - { texto: "Sección Y.11 · la clase de la Saturn", ref: "apY#302" }
+  - { texto: "Sección Y.11 · la ficha: relojes", ref: "apY#303" }
+  - { texto: "Sección Y.11 · la ficha: memoria", ref: "apY#305" }
+  - { texto: "Ejercicios del apéndice Y", ref: "apY#ejercicios" }
+
+pregunta_inicial:
+  texto: "La RAM de sonido de la Saturn es de 4 Mbit. Llena de muestras de 16 bits en estéreo a 44,1 kHz, ¿cuántos segundos de sonido guarda?"
+  libro: ["apY#310"]
+  respuesta: { tipo: numero, unidad: s }
+  comparar_en: sonido
+  comparar:
+    - { calculo: t_mb, rotulo: "Leyendo 4 Mbit como 4 MB" }
+    - { calculo: t_e, rotulo: "Bytes bien contados, en estéreo" }
+
+bloques:
+  - id: sonido
+    titulo: "Un sonido con su reloj y su memoria"
+    minutos: 15
+    resumen: "512 fs, Mbit en bytes y los segundos que caben"
+    libro: ["apY#303", "apY#312"]
+    comprobacion: deduccion-segundos
+    proyeccion:
+      guion: ["Pida las predicciones y sitúelas en la escalera: 24, 5,9 o 2,97 s."]
+      revelar:
+        - { texto: "{{B}} bytes entre 176 400 bytes por segundo: {{t_e}}." }
+    tarjetas:
+      - id: ficha-sonido
+        tipo: explicacion
+        titulo: "La ficha: la SCSP, su 68EC000 y su RAM"
+        texto: "El 68EC000 de sonido va a 11,3 MHz; la SCSP recibe un reloj maestro de 512 fs, 22,58 MHz (Sega). La RAM de sonido, 512 KB, cuelga de la SCSP: las SH-2 la ven en $05A00000, por el bus B, y la SCSP les pasa el acceso."
+        libro: ["apY#303", "apY#304"]
+      - id: deduccion-segundos
+        tipo: deduccion
+        titulo: "Los segundos de sonido que caben en una memoria"
+        libro: ["apY#312", "apY#326"]
+        supuestos:
+          - "Muestras de 16 bits, 2 bytes, en cada canal"
+          - "La memoria entera es de muestras"
+        variables:
+          f_m: { sim: "f_{SCSP}", nombre: "reloj maestro de la SCSP", unidad: Hz, min: 1.0e6, max: 1.0e8, escala: log }
+          N: { sim: "N", nombre: "bits de la memoria", unidad: "", min: 1.0e5, max: 1.0e8, escala: log }
+          f_s: { sim: "f_{s}", nombre: "frecuencia de muestreo", unidad: Hz, min: 8000, max: 96000, escala: log }
+          c: { sim: "c", nombre: "canales", unidad: "", min: 1, max: 8 }
+        pasos:
+          - id: paso-muestreo
+            titulo: "Escriba la frecuencia de muestreo"
+            texto: "El reloj de la SCSP es de 512 fs. Use f_m."
+            libro: ["apY#326"]
+            pide: f_s
+            unidad: Hz
+            esperada: "f_m/512"
+            pistas:
+              - "512 fs quiere decir 512 veces la frecuencia de muestreo."
+            solucion: "f_{s} = f_{SCSP}/512 = 44,10 kHz"
+          - id: paso-bytes
+            titulo: "Escriba los bytes de una memoria de N bits"
+            libro: ["apY#312"]
+            pide: B
+            unidad: ""
+            esperada: "N/8"
+            errores:
+              - expr: "N"
+                titulo: "Un Mbit no es un MB"
+                explicacion: "Leer 4 Mbit como 4 MB da ocho veces más: unos 24 s en lugar de 2,97."
+                error: muestreo-aparte
+            pistas:
+              - "Ocho bits por byte."
+            solucion: "B = N/8: 4 Mbit son 524 288 bytes"
+          - id: paso-segundos
+            titulo: "Escriba los segundos que guarda con c canales de 16 bits"
+            texto: "Use N, f_s y c."
+            libro: ["apY#312", "apY#326"]
+            pide: t
+            unidad: s
+            esperada: "N/(8*f_s*2*c)"
+            errores:
+              - expr: "N/(8*f_s*2)"
+                titulo: "Faltan los canales"
+                explicacion: "Así sale el mono, 5,94 s: el estéreo gasta el doble."
+              - expr: "N/(8*f_s*c)"
+                titulo: "Faltan los 2 bytes de cada muestra"
+                explicacion: "Una muestra de 16 bits son 2 bytes por canal."
+            pistas:
+              - "Bytes entre bytes por segundo: f_{s}·2·c."
+            solucion: "t = N/(8·f_{s}·2·c): 524 288/176 400 = 2,97 s"
+      - id: estimar-muestreo
+        tipo: estimar
+        titulo: "Antes de calcular: la frecuencia de muestreo de la SCSP"
+        texto: "22,58 MHz/512. ¿De qué orden es?"
+        libro: ["apY#315"]
+        objetivo: f_s
+        unidad: Hz
+        decadas: [2, 6]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 44 kHz, 44,10."
+          alto: "Se ha pasado en {{decadas}} décadas: 22,58 MHz entre 512."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 22,58 MHz entre 512."
+      - id: concepto-512
+        tipo: concepto
+        titulo: "El reloj maestro de la SCSP se aparta un 1 %. ¿Qué le pasa al tono?"
+        libro: ["apY#318", "apY#320"]
+        opciones:
+          - { texto: "Nada: el muestreo va aparte", error: muestreo-aparte }
+          - { texto: "Cambia un 1 %", bien: true, porque: "La frecuencia de muestreo es ese reloj entre 512: el tono y el ritmo se apartan en la misma proporción." }
+          - { texto: "Cambia solo el volumen", error: muestreo-aparte }
+
+  - id: memorias
+    titulo: "Las memorias, en bytes"
+    minutos: 15
+    resumen: "la escalera de los segundos y cada memoria de la ficha"
+    libro: ["apY#305", "apY#326"]
+    comprobacion: ejemplo-memorias
+    tarjetas:
+      - id: escalera-segundos
+        tipo: escalera
+        titulo: "Los segundos que guarda la RAM de sonido, cada vez mejor contados"
+        texto: "No hay medidas: la clase no tiene banco. Cada escalón corrige una cuenta de la predicción."
+        libro: ["apY#312"]
+        datos:
+          magnitud: { rotulo: "Segundos de sonido", unidad: s, cifras: 3 }
+          escalones:
+            - { id: mb, titulo: "1 · Mbit leídos como MB", detalle: "4 MB en estéreo", calculo: t_mb }
+            - { id: mono, titulo: "2 · Bytes, en mono", detalle: "524 288 bytes, un canal", calculo: t_mono }
+            - { id: estereo, titulo: "3 · Bytes, en estéreo", detalle: "524 288 bytes, dos canales", calculo: t_e }
+          salto: 0
+      - id: ejemplo-memorias
+        tipo: ejemplo
+        titulo: "Una memoria en bytes y en segundos de sonido"
+        libro: ["apY#312", "apY#323", "apY#326"]
+        enunciado: "Una memoria de {{M}} Mbit, llena de muestras de 16 bits a 44,1 kHz. Calcule sus bytes y los segundos que guardaría en estéreo y en mono."
+        pasos:
+          - { texto: "Bytes: los bits de la memoria entre 8", resultado: B, tol: 0.001 }
+          - { texto: "Segundos en estéreo: bytes/176 400", resultado: t_e, tol: 0.005 }
+          - { texto: "Segundos en mono: el doble", resultado: t_mono, tol: 0.005 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 1], fijar: { M: 16 } }
+          - { modo: solo, fijar: { M: 12 } }
+      - id: concepto-work
+        tipo: concepto
+        titulo: "¿Qué memoria es la WORK RAM-L?"
+        libro: ["apY#318"]
+        opciones:
+          - { texto: "SRAM rápida", error: ram-trabajo-igual }
+          - { texto: "SDRAM, como la H", error: ram-trabajo-igual }
+          - { texto: "DRAM normal, más lenta, en el bus lento", bien: true, porque: "La H es SDRAM en el bus de la CPU; la L, DRAM en el bus de la ROM, el respaldo y el SMPC." }
+      - id: concepto-bus-b
+        tipo: concepto
+        titulo: "¿Por qué bus llega una SH-2 a la RAM de sonido?"
+        libro: ["apY#318", "apY#304"]
+        opciones:
+          - { texto: "Por el bus B, a través de la SCU", bien: true, porque: "El sonido tiene su procesador, su RAM y su CPU; las SH-2 llegan por el bus de los VDP." }
+          - { texto: "Por el bus de la CPU", error: sonido-bus-cpu }
+          - { texto: "Por el bus A, con el CD", error: sonido-bus-cpu }
+
+  - id: relojes
+    titulo: "Los relojes que cambian de modo"
+    minutos: 14
+    resumen: "el PLL, el modo de 352 puntos, las dos SH-2 y los VDP"
+    libro: ["apY#303", "apY#318"]
+    comprobacion: concepto-352
+    tarjetas:
+      - id: pll
+        tipo: explicacion
+        titulo: "Un PLL para las CPU y los VDP"
+        texto: "El PLL multiplica el cristal X1, de 17,7344 MHz ±20 ppm en las PAL, y da el reloj de las dos SH-2, del VDP1 y del VDP2: 26,6875 MHz en PAL en el modo de 320 puntos; la orden CKCHG352 lo pasa al de 352, 28,4375 MHz (Sega)."
+        libro: ["apY#303"]
+      - id: estimar-dia
+        tipo: estimar
+        titulo: "Antes de calcular: un reloj contado con un cristal de ±20 ppm"
+        texto: "20·10⁻⁶ × 86 400 s. ¿De qué orden es lo que se apartaría en un día?"
+        libro: ["apY#315"]
+        objetivo: dia
+        unidad: s
+        decadas: [-2, 2]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 2 s, 1,73."
+          alto: "Se ha pasado en {{decadas}} décadas: veinte millonésimas de un día."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: veinte millonésimas de un día."
+      - id: concepto-352
+        tipo: concepto
+        titulo: "Pasa al modo de 352 puntos. ¿Qué le pasa al programa de las SH-2?"
+        libro: ["apY#318", "apY#320"]
+        opciones:
+          - { texto: "Va igual de rápido", error: modo-352-solo-video }
+          - { texto: "Va algo más rápido, un 6,56 %", bien: true, porque: "El PLL da el mismo reloj a las CPU y a los VDP." }
+          - { texto: "Va un 10 % más lento", error: modo-352-solo-video }
+      - id: concepto-esclava
+        tipo: concepto
+        titulo: "La SH-2 maestra y la esclava quieren el bus a la vez. ¿Qué pasa?"
+        libro: ["apY#318"]
+        opciones:
+          - { texto: "La esclava lo pide y espera", bien: true, porque: "Comparte el bus de la CPU con la maestra y le pide el bus en cada acceso." }
+          - { texto: "Cada una usa su propio bus", error: sh2-a-la-par }
+          - { texto: "Se reparten los ciclos por mitades", error: sh2-a-la-par }
+      - id: concepto-vdp2
+        tipo: concepto
+        titulo: "¿Cuántos búferes de imagen tiene el VDP2?"
+        libro: ["apY#318"]
+        opciones:
+          - { texto: "Dos", error: vdp2-bufer }
+          - { texto: "Ninguno: genera la imagen al vuelo", bien: true, porque: "Los dos búferes son del VDP1; el VDP2 compone al ritmo del haz." }
+          - { texto: "Uno", error: vdp2-bufer }
+      - id: seguridad-proyecto
+        tipo: seguridad
+        titulo: "Antes del proyecto: ningún altavoz ni consola, el Arduino por el USB"
+        texto: "La clase no mide; el proyecto filtra el PWM de D3 con 10 kΩ y el cerámico, y mira el nudo con una sonda del FNIRSI, con la pinza de masa en el GND."
+        libro: ["apY#2", "apY#329", "apD#7", "cap47#455", "cap47#458"]
+        datos:
+          referencias: ["apY#2", "apY#329", "apD#7", "cap47#455", "cap47#458"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi]
+
+  - id: cierre
+    titulo: "Cierre: memorias y relojes del problema Y.11"
+    minutos: 9
+    resumen: "los segundos de la RAM de sonido y el modo de 352 puntos"
+    libro: ["apY#323", "apY#324", "apY#326", "apY#327"]
+    problema:
+      enunciado: "La Saturn PAL: la SCSP con su reloj de 512 fs de 22,58 MHz; 4 Mbit de RAM de sonido; el PLL a 26,6875 MHz o 28,4375 MHz."
+      libro: ["apY#323"]
+      partes:
+        - id: cierre-sonido
+          enunciado: "Los segundos que guarda la RAM de sonido en estéreo de 16 bits."
+          libro: ["apY#324", "apY#326", "apY#327"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_e, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: bytes, criterio: "Los bytes", puntos: 1 }
+            - { id: segundos, criterio: "Los segundos en estéreo", puntos: 1, auto: true }
+          solucion: "4 Mbit/8 = 524 288 bytes: 2,97 s en estéreo y 5,94 s en mono."
+        - id: cierre-modo
+          enunciado: "Lo que sube el reloj de las CPU en el modo de 352 puntos, en tanto por ciento, y a qué afecta."
+          libro: ["apY#324", "apY#326", "apY#327"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: sube, unidad: "", tol: 0.03 }
+          rubrica:
+            - { id: numero, criterio: "El 6,56 %", puntos: 1, auto: true }
+            - { id: sh2, criterio: "También en las SH-2", puntos: 1 }
+          solucion: "28,4375/26,6875 = 1,0656: un 6,56 % más, en las SH-2 y en los dos VDP, porque el PLL da el mismo reloj a todos."
+    resumen_final:
+      respuesta: "{{t_e}}: 4 Mbit son 524 288 bytes, y el estéreo de 16 bits a 44,1 kHz gasta 176 400 bytes por segundo. Los 44,1 kHz salen del reloj de la SCSP: 22,58 MHz/512 = 44,10 kHz."
+      libro: ["apY#312", "apY#318"]
+      ideas:
+        - { titulo: "Un Mbit no es un MB.", texto: "Se divide entre 8." }
+        - { titulo: "El muestreo es el reloj entre 512.", texto: "Si el reloj se aparta, el tono también." }
+        - { titulo: "El sonido tiene su CPU y su bus.", texto: "Las SH-2 llegan a su RAM por el bus B." }
+        - { titulo: "El modo de 352 puntos acelera las CPU.", texto: "El PLL da el mismo reloj a todos: un 6,56 % más." }
+    proyeccion:
+      guion: ["Vuelva a las predicciones: ¿quién leyó 4 Mbit como 4 MB?"]
+
+no_aplica:
+  diseno: "El filtro del proyecto lleva los valores del libro, con el cerámico medido: no hay especificación que cumplir eligiendo piezas."
+  incertidumbre: "Esta clase no tiene banco: la Saturn no se abre ni se alimenta. El proyecto mide la recreación en el Arduino."
+  hoja: "El libro no lee para esta clase ninguna hoja de datos: los datos son los de la ficha, con sus fuentes."

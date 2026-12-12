@@ -1,0 +1,96 @@
+# Mock exam of the chapter 28 class (4.1): problem Q.5 of the book 4.7, «Tres osciladores con números»
+# (apQ#114–apQ#120), its six parts and the rubric of table Q.14 (10 points; figures within 2 %).
+parte: cap28
+estado: final
+titulo: "Simulacro: tres osciladores con números"
+minutos: 45
+libro:
+  "apQ#105": "Cada célula carga a la anterior, y no aportan 60° cada una sino unos 56°, 56° y 68°"
+  "apQ#116": "Un Wien y un desplazamiento de fase con R = 10 kΩ y C = 10 nF"
+  "apQ#117": "Se pide: (a) la frecuencia del Wien"
+  "apQ#119": "f = 1/(2πRC) = 1 592 Hz"
+  "apQ#120": "Rúbrica del problema Q.5"
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia del Wien y del desfasador", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "condensador del Wien y del desfasador", unidad: F, valor: 0.00000001, libro: ["apQ#116"] }
+    A_ps: { sim: "A", nombre: "ganancia del desplazamiento de fase", unidad: "", valor: 29, libro: ["apQ#105"] }
+    R_B: { sim: "R_{B}", nombre: "resistencia de base del astable", unidad: Ω, valor: 100000, origen: inventario }
+    C_a: { sim: "C", nombre: "condensador del astable", unidad: F, valor: 0.000001, origen: inventario, pieza: electrolitico }
+    R_Ca: { sim: "R_{C}", nombre: "resistencia de colector del astable", unidad: Ω, valor: 2000, origen: inventario }
+    V: { sim: "V", nombre: "alimentación del Arduino", unidad: V, valor: 5, libro: ["apQ#116"] }
+    V_BE: { sim: "V_{BE}", nombre: "tensión base-emisor al conmutar", unidad: V, valor: 0.65, libro: ["apQ#119"] }
+    V_sat: { sim: "V_{CE(sat)}", nombre: "colector saturado", unidad: V, valor: 0.1, libro: ["apQ#119"] }
+    C_L: { sim: "C_{L}", nombre: "capacidad de carga del cristal", unidad: F, valor: 0.000000000018, libro: ["apQ#116"] }
+    C_p: { sim: "C_{p}", nombre: "parásitas de la placa", unidad: F, valor: 0.000000000005, libro: ["apQ#116"] }
+    ppm: { sim: "ppm", nombre: "error del reloj, en ppm", unidad: "", valor: 20, libro: ["apQ#117"] }
+    dia: { sim: "día", nombre: "segundos de un día", unidad: s, valor: 86400, libro: ["apQ#119"] }
+    V_9: { sim: "V", nombre: "la pila", unidad: V, valor: 9, libro: ["apQ#119"] }
+  calculos:
+    f_w: { expr: "1/(2*pi*R*C)", sim: "f_{0}", nombre: "frecuencia del Wien", unidad: Hz, cifras: 4 }
+    f_ps: { expr: "1/(2*pi*sqrt(6)*R*C)", sim: "f", nombre: "frecuencia del desplazamiento de fase", unidad: Hz, cifras: 3 }
+    f_seg: { expr: "1/(2*pi*sqrt(3)*R*C)", sim: "f", nombre: "con seguidores entre las células", unidad: Hz, cifras: 3 }
+    A_seg: { expr: "2^3", sim: "A", nombre: "ganancia con seguidores", unidad: "" }
+    t_ideal: { expr: "ln(2)*R_B*C_a", sim: "t", nombre: "semiperiodo con 0,693·R·C", unidad: s, cifras: 3 }
+    f_ideal: { expr: "1/(2*t_ideal)", sim: "f", nombre: "frecuencia con 0,693·R·C", unidad: Hz, cifras: 2 }
+    t_vbe: { expr: "R_B*C_a*ln((2*V - V_BE - V_sat)/(V - V_BE))", sim: "t", nombre: "semiperiodo con V_BE y la saturación", unidad: s, cifras: 3 }
+    f_vbe: { expr: "1/(2*t_vbe)", sim: "f", nombre: "frecuencia con V_BE y la saturación", unidad: Hz, cifras: 2 }
+    V_min: { expr: "V_BE - (V - V_sat)", sim: "V_{B,min}", nombre: "mínimo de la base a 5 V", unidad: V, cifras: 3 }
+    V_min9: { expr: "V_BE - (V_9 - V_sat)", sim: "V_{B,min}", nombre: "mínimo de la base a 9 V", unidad: V, cifras: 3 }
+    C_12: { expr: "2*(C_L - C_p)", sim: "C₁ = C₂", nombre: "condensadores del cristal", unidad: F }
+    dt_dia: { expr: "ppm*0.000001*dia", sim: "Δt", nombre: "desviación en un día", unidad: s, cifras: 3 }
+
+enunciado: "Un Wien y un desplazamiento de fase con R = 10 kΩ y C = 10 nF; un astable de dos BC547B con R_{B} = 100 kΩ, C = 1 µF y R_{C} = 2 kΩ desde 5 V; y un cristal de reloj de 18 pF de carga en una placa con 5 pF de parásitas."
+partes:
+  - id: examen-a
+    enunciado: "La frecuencia del Wien, la ganancia que pide y la que conviene darle para que arranque."
+    libro: ["apQ#117", "apQ#119", "apQ#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_w, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: frecuencia, criterio: "La frecuencia y la ganancia de 3", puntos: 1 }
+      - { id: margen, criterio: "El margen para arrancar, con un mecanismo que la baje", puntos: 1 }
+    solucion: "f = 1/(2πRC) = 1 592 Hz; la red atenúa 1/3 sin desfasar y pide una ganancia de 3; para arrancar en el peor caso, de 3,15 a 3,6, con un mecanismo que la baje a 3."
+  - id: examen-b
+    enunciado: "La frecuencia y la ganancia del desplazamiento de fase, y las mismas con un seguidor entre cada dos células."
+    libro: ["apQ#117", "apQ#119", "apQ#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_ps, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: directo, criterio: "650 Hz y una ganancia de 29", puntos: 1 }
+      - { id: seguidores, criterio: "Con seguidores, 60° por célula y una ganancia de 8", puntos: 1 }
+    solucion: "f = 1/(2π·√6·RC) = 650 Hz y una ganancia de 29. Con seguidores, f = 1/(2π·√3·RC) = 919 Hz, con una atenuación de (1/2)³ y una ganancia de 8."
+  - id: examen-c
+    enunciado: "El semiperiodo y la frecuencia del astable con 0,693·R·C, y con la V_{BE} de 0,65 V y 0,1 V de saturación en la cuenta."
+    libro: ["apQ#117", "apQ#119", "apQ#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_vbe, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: ideal, criterio: "0,693·R·C", puntos: 1 }
+      - { id: vbe, criterio: "La cuenta con la V_{BE}", puntos: 1 }
+    solucion: "0,693 × 100 kΩ × 1 µF = 69,3 ms y 7,2 Hz. Con la V_{BE}: t = R·C·ln((2 × 5 − 0,65 − 0,1)/(5 − 0,65)) = 75,4 ms, 6,6 Hz."
+  - id: examen-d
+    enunciado: "¿Hasta dónde baja su base a 5 V y a 9 V, y qué alimentación se acepta?"
+    libro: ["apQ#117", "apQ#119", "apQ#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_min, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: excursion, criterio: "La excursión negativa a 5 y a 9 V", puntos: 1 }
+      - { id: ruptura, criterio: "La decisión por la ruptura base-emisor", puntos: 1 }
+    solucion: "Hasta −4,25 V a 5 V y hasta −8,25 V a 9 V, más allá de los 5 o 6 V que rompen la base-emisor: se acepta 5 V y no 9 V."
+  - id: examen-e
+    enunciado: "Los condensadores del cristal."
+    libro: ["apQ#117", "apQ#119", "apQ#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: C_12, unidad: F, tol: 0.02 }
+    rubrica:
+      - { id: serie, criterio: "Los condensadores en serie más las parásitas", puntos: 1 }
+    solucion: "C₁·C₂/(C₁ + C₂) + 5 pF = 18 pF pide C₁ = C₂ = 26 pF."
+  - id: examen-f
+    enunciado: "¿Cuánto se desvía en un día un reloj con 20 ppm de error?"
+    libro: ["apQ#117", "apQ#119", "apQ#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: dt_dia, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: ppm, criterio: "Las ppm convertidas en segundos", puntos: 1 }
+    solucion: "20 × 10⁻⁶ × 86 400 s = 1,73 s al día, unos 52 s al mes."

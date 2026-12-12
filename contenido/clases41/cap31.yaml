@@ -1,0 +1,361 @@
+# Chapter class of the 4.1 syllabus: chapter 31 (printed 30), «Control y comunicaciones».
+# Sources: section T.2 of the book 4.7 (apT#28–apT#51: the question, the estimates, E1–E6, problem T.2 and its rubric,
+# the project) and the chapter (sections 30.1, 30.3, 30.5 and 30.10). The plant is the RC of the question: an Arduino's
+# PWM on 10 kΩ and 100 µF, gain 1 and τ = 1 s. The windup numbers follow the appendix's solution (apT#47): the
+# capacitor at 5 V from 2,5 V follows 5 − 2,5·e^{−t/τ} and the integral grows by Kp/Ti times the error's integral.
+# The communications part of the chapter goes to the exercises, as the appendix says. Nothing measured is written here.
+parte: cap31
+id: proporcional-windup
+estado: final
+titulo: "El error que deja el proporcional y el integrador que se satura"
+minutos: 52
+
+libro:
+  "apT#1": "El generador no se carga con menos de 1 kΩ"
+  "apT#29": "La parte de comunicaciones del capítulo sale en los ejercicios"
+  "apT#31": "una planta de primer orden de ganancia 1 y τ = 1 s"
+  "apT#33": "En 2,0 V. Sin integrador el lazo es de tipo 0"
+  "apT#36": "Estimaciones de la clase del capítulo 30"
+  "apT#39": "«Primero se ajusta el PID; la planta, después»"
+  "apT#44": "el PWM de un Arduino, de 0 a 5 V de media"
+  "apT#45": "la consigna pasa de 2,5 V a 6 V durante 10 s y vuelve a 2,5 V"
+  "apT#47": "la integral acumulada pasa de 2,5 a 2,5 + 4 × 12,50 = 52,5 V"
+  "apT#48": "Rúbrica del problema T.2"
+  "apT#50": "No hay generador: todo sale de los 5 V del USB"
+  "apT#51": "El proyecto del capítulo 30, por etapas"
+  "cap31#33": "Sin conocer la ganancia, la constante de tiempo y el retardo"
+  "cap31#37": "Los tres números que salen de esa curva"
+  "cap31#38": "Sistema de control en lazo cerrado con realimentación negativa"
+  "cap31#101": "Ts entre 10 y 20 veces menor que la constante de tiempo dominante"
+  "cap31#103": "Es el fallo más común de un PID"
+  "cap31#104": "la integración condicional"
+  "cap31#113": "Llamarlo con periodo irregular"
+  "cap31#115": "Olvidar el sentido de la acción"
+  "cap31#175": "Eso equivale a un retardo medio de medio periodo de muestreo"
+  "cap31#177": "un lazo digital lento no es simplemente peor, es potencialmente inestable"
+  "cap31#185": "el término integral sigue acumulando aunque no sirva de nada"
+  "cap31#203": "El windup del integrador tras una saturación del actuador"
+  "cap31#362": "Con realimentación unitaria, el error es E(s) = R(s)/(1 + L(s))"
+  "cap31#366": "A/(1 + Kpos)"
+  "cap31#370": "con acción proporcional (tipo 0) queda un 20 % de error"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia de la planta", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "electrolítico de la planta", unidad: F, valor: 100e-6, origen: inventario, pieza: electrolitico }
+    K_g: { sim: "K", nombre: "ganancia de la planta", unidad: "", valor: 1, libro: ["apT#31"] }
+    K_p: { sim: "K_{p}", nombre: "ganancia proporcional", unidad: "", valor: 4, libro: ["apT#31"] }
+    V_c: { sim: "A", nombre: "consigna", unidad: V, valor: 2.5, libro: ["apT#31"] }
+    V_5: { sim: "V_{máx}", nombre: "salida máxima del PWM", unidad: V, valor: 5, libro: ["apT#44"] }
+    V_6: { sim: "A_{alta}", nombre: "consigna inalcanzable", unidad: V, valor: 6, libro: ["apT#45"] }
+    t_w: { sim: "t_{sat}", nombre: "tiempo con la consigna inalcanzable", unidad: s, valor: 10, libro: ["apT#45"] }
+    A_r: { sim: "A", nombre: "pendiente de la rampa", unidad: V/s, valor: 1, libro: ["apT#45"] }
+    T_s: { sim: "T_{s}", nombre: "periodo del lazo del proyecto", unidad: s, valor: 0.02, libro: ["apT#50"] }
+    K_9: { sim: "K_{pos}", nombre: "ganancia de la estimación", unidad: "", valor: 9, libro: ["apT#36"] }
+    f_x: { sim: "f_{c}", nombre: "cruce de la estimación", unidad: Hz, valor: 10, libro: ["apT#36"] }
+    T_e: { sim: "T_{s}", nombre: "periodo de la estimación", unidad: s, valor: 0.01, libro: ["apT#36"] }
+  calculos:
+    tau: { expr: "R*C", sim: "τ", nombre: "constante de la planta", unidad: s }
+    K_pos: { expr: "K_p*K_g", sim: "K_{pos}", nombre: "constante de error de posición", unidad: "" }
+    e_p: { expr: "V_c/(1 + K_pos)", sim: "e_{∞}", nombre: "error final con solo proporcional", unidad: V }
+    V_f: { expr: "V_c - e_p", sim: "V_{∞}", nombre: "tensión final con solo proporcional", unidad: V }
+    tau_p: { expr: "tau/(1 + K_pos)", sim: "τ_{c}", nombre: "constante del lazo cerrado con solo proporcional", unidad: s }
+    T_i: { expr: "tau", sim: "T_{i}", nombre: "tiempo integral, igual a τ", unidad: s }
+    tau_pi: { expr: "T_i/K_pos", sim: "τ_{c}", nombre: "constante del lazo cerrado con el PI", unidad: s }
+    t_s: { expr: "4*tau_pi", sim: "t_{s}", nombre: "establecimiento al 2 % con el PI", unidad: s }
+    K_v: { expr: "K_pos/T_i", sim: "K_{v}", nombre: "constante de error de velocidad", unidad: 1/s }
+    e_r: { expr: "A_r/K_v", sim: "e_{rampa}", nombre: "retraso ante la rampa", unidad: V }
+    k_i: { expr: "K_p/T_i*T_s", sim: "k_{i}", nombre: "coeficiente integral de la forma discreta", unidad: "" }
+    I_w: { expr: "V_c + K_p/T_i*((V_6 - V_5)*t_w + (V_5 - V_c)*tau*(1 - exp(-t_w/tau)))", sim: "I", nombre: "integral acumulada tras la saturación", unidad: V, cifras: 3 }
+    t_sat: { expr: "(I_w + K_p*(V_c - V_5) - V_5)/(K_p/T_i*(V_5 - V_c))", sim: "t", nombre: "tiempo a tope tras volver la consigna", unidad: s }
+    e_9: { expr: "100/(1 + K_9)", sim: "e_{∞}", nombre: "error final con K_{pos} = 9", unidad: "%" }
+    fase_e: { expr: "360*f_x*T_e/2", sim: "Δφ", nombre: "fase que resta medio periodo", unidad: "°" }
+    fase_pi: { expr: "T_s/2*K_v*180/pi", sim: "Δφ", nombre: "fase que resta el muestreo en el cruce del PI", unidad: "°", cifras: 2 }
+
+montaje:
+  texto: "El pin 9 de un Arduino, con su PWM, carga por R = {{R}} un electrolítico de C = {{C}}: una planta de ganancia {{K_g}} y τ = {{tau}}. A0 lee el condensador; el lazo corre cada {{T_s}}."
+  figura: "cap31#38"
+  libro: ["apT#31", "apT#50", "cap31#38"]
+material: { texto: "Un Arduino UNO por el USB, una resistencia de 10 kΩ y un electrolítico de 100 µF; el Brymen, o el multímetro del FNIRSI, para la tensión final. No hay generador: todo sale de los 5 V del USB.", libro: ["apT#50"] }
+en_el_libro:
+  - { texto: "Sección T.2 · la clase de este capítulo", ref: "apT#29" }
+  - { texto: "Sección 30.10 · el tipo y el error en régimen permanente", ref: "cap31#366" }
+  - { texto: "Sección 30.5 · el windup del integrador", ref: "cap31#185" }
+  - { texto: "Ejercicios del capítulo 30", ref: "cap31#ejercicios" }
+
+pregunta_inicial:
+  texto: "El PWM de un Arduino carga un electrolítico de {{C}} a través de {{R}}: una planta de primer orden de ganancia {{K_g}} y τ = {{tau}}. Un control solo proporcional, con K_{p} = {{K_p}}, le pide {{V_c}}. ¿En qué tensión se queda el condensador?"
+  libro: ["apT#31"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: proporcional
+  comparar:
+    - { calculo: V_f, rotulo: "Tipo 0: A·K_{pos}/(1 + K_{pos})" }
+    - { tarjeta: banco-final, rotulo: "Su banco" }
+
+bloques:
+  - id: proporcional
+    titulo: "La planta primero, y el error que deja el proporcional"
+    minutos: 15
+    resumen: "caracterizar la planta, el tipo 0 y su tensión final medida"
+    libro: ["cap31#33", "cap31#362", "cap31#366"]
+    comprobacion: concepto-proporcional
+    tarjetas:
+      - id: planta
+        tipo: explicacion
+        titulo: "Tres números de la planta antes que el controlador"
+        texto: "Un lazo mide, compara, decide y actúa. Antes de elegir el controlador hay que tener la ganancia, la constante de tiempo y el retardo de la planta, que salen de un escalón en lazo abierto. Aquí, el RC del Arduino: ganancia {{K_g}} y τ = {{tau}}."
+        figura: "cap31#38"
+        libro: ["cap31#33", "cap31#37", "cap31#38", "apT#31"]
+      - id: concepto-planta
+        tipo: concepto
+        titulo: "Va a controlar la temperatura de un horno que no conoce. ¿Qué hace primero?"
+        libro: ["apT#39", "cap31#33"]
+        opciones:
+          - { texto: "Un escalón en lazo abierto", bien: true, porque: "La ganancia, la constante de tiempo y el retardo deciden el controlador. Media hora con un escalón ahorra horas de prueba y error." }
+          - { texto: "Ajustar un PID de prueba y retocarlo", error: pid-primero }
+      - id: deduccion-error
+        tipo: deduccion
+        titulo: "¿Dónde se queda un lazo solo proporcional?"
+        libro: ["cap31#362", "cap31#366"]
+        figura: "cap31#370"
+        supuestos:
+          - "La planta es de primer orden y el lazo cerrado es estable"
+          - "El actuador no satura: el PWM puede dar lo que pide el controlador"
+        supuestos_enlace: digital
+        variables:
+          A: { sim: "A", nombre: "consigna", unidad: V, min: 0.5, max: 5 }
+          K_p: { sim: "K_{p}", nombre: "ganancia proporcional", unidad: "", min: 0.1, max: 100, escala: log, alias: [Kp] }
+          K: { sim: "K", nombre: "ganancia de la planta", unidad: "", min: 0.1, max: 10, escala: log }
+          tau: { sim: "τ", nombre: "constante de la planta", unidad: s, min: 0.01, max: 100, escala: log }
+        pasos:
+          - id: paso-reposo
+            titulo: "En régimen permanente, la planta da K·u"
+            texto: "Asentado, el condensador deja de cargarse: V = K·u. El proporcional da u = K_{p}·e, con e = A − V."
+            libro: ["cap31#362"]
+          - id: paso-v
+            titulo: "Escriba usted la tensión final V"
+            texto: "Sustituya u y e y despeje V. Use A, K_p y K."
+            libro: ["cap31#366"]
+            pide: V
+            unidad: V
+            esperada: "K_p*K*A/(1 + K_p*K)"
+            equivalentes: ["A - A/(1 + K_p*K)"]
+            errores:
+              - expr: "A"
+                titulo: "Ha supuesto que el error se anula"
+                explicacion: "Sin error, el proporcional da cero voltios: para que el PWM dé algo tiene que haber error. Solo un integrador lo anula."
+                error: p-anula-error
+              - expr: "A - A/K_p"
+                titulo: "Ha tomado el error como la consigna entre K_{p}"
+                explicacion: "El error final es la consigna entre 1 + K_{pos}, no entre K_{p}: la planta también cuenta."
+              - expr: "A/K_p"
+                titulo: "Ha dividido la consigna entera por K_{p}"
+                explicacion: "Eso sería el error con otra cuenta, no la tensión: la salida es K_{p}·K veces el error."
+            pistas:
+              - "V = K·K_{p}·(A − V)."
+              - "Pase V al lado izquierdo: V·(1 + K_{p}·K) = K_{p}·K·A."
+            solucion: "V = A·K_{p}·K/(1 + K_{p}·K): el error final es A/(1 + K_{pos}), con K_{pos} = K_{p}·K."
+          - id: paso-tau
+            titulo: "Escriba la constante de tiempo del lazo cerrado"
+            texto: "τ·dV/dt = K·K_{p}·(A − V) − V. Agrupe los términos en V."
+            libro: ["apT#47"]
+            pide: tau_c
+            unidad: s
+            esperada: "tau/(1 + K_p*K)"
+            errores:
+              - expr: "tau*(1 + K_p*K)"
+                titulo: "Al revés: el lazo acelera, no frena"
+                explicacion: "El coeficiente de V es (1 + K_{p}·K)/τ: la constante se divide por 1 + K_{pos}."
+              - expr: "tau/(K_p*K)"
+                titulo: "Falta el 1 del propio condensador"
+                explicacion: "La planta ya se descarga sola con τ: el lazo suma K_{pos} a ese 1."
+            pistas:
+              - "τ·dV/dt = K·K_{p}·A − (1 + K·K_{p})·V."
+            solucion: "τ_{c} = τ/(1 + K_{p}·K): con K_{p} = 4, 0,2 s."
+      - id: concepto-proporcional
+        tipo: concepto
+        titulo: "¿Por qué la salida de un proporcional no puede sostener 2 V con el error a cero?"
+        libro: ["apT#39", "apT#33", "cap31#366"]
+        opciones:
+          - { texto: "Porque vale K_{p} por el error: sin error, cero voltios", bien: true, porque: "Un lazo sin integrador es de tipo 0 y deja un error A/(1 + K_{pos}). Subir K_{p} lo reduce sin anularlo." }
+          - { texto: "Sí puede: el proporcional acaba anulando el error", error: p-anula-error }
+        proyeccion:
+          guion: ["Pida la tensión final a mano alzada antes de revelar: ¿2,5, 2,0 o menos?"]
+          revelar:
+            - { texto: "Tipo 0: el error final es la consigna dividida por 1 + K_{pos}. Con K_{pos} = 4, 0,5 V." }
+            - { figura: "cap31#370" }
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar la planta: el Arduino por el USB y las masas"
+        libro: ["apT#1", "apT#50", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apT#1", "apT#50", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: banco-final
+        tipo: incertidumbre
+        titulo: "La tensión final del lazo proporcional, en su banco"
+        texto: "El pin 9 a 10 kΩ, la resistencia al positivo del electrolítico de 100 µF y su negativo al GND del Arduino, que es la masa; A0 en el condensador. Cargue el programa solo proporcional y espere unos segundos a que se asiente."
+        libro: ["apT#50", "apT#51"]
+        datos:
+          magnitud: { rotulo: "Tensión final del condensador", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el positivo del electrolítico, respecto al GND del Arduino" }
+            alimentacion: "El Arduino por el USB, con el programa solo proporcional: K_{p} = {{K_p}} y consigna de {{V_c}}."
+            lecturas: 5
+          referencias:
+            - { calculo: V_f, rotulo: "Tipo 0: A·K_{pos}/(1 + K_{pos})" }
+            - { calculo: V_c, rotulo: "La consigna" }
+        proyeccion:
+          titulo: "Dónde se queda el condensador, en directo"
+          guion: ["Recuerde las predicciones antes de enseñar la lectura."]
+          si_algo_sale_raro: ["Si la tensión sube hasta 5 V, el signo del lazo está cambiado en el programa."]
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Condensador · Brymen" }
+          revelar:
+            - { texto: "Tipo 0: {{V_f}} con la consigna de {{V_c}}." }
+
+  - id: integrador
+    titulo: "El integrador que anula el error"
+    minutos: 12
+    resumen: "el PI con su cero sobre el polo, la rampa y el periodo"
+    libro: ["apT#47", "cap31#366", "cap31#101"]
+    comprobacion: ejemplo-pi
+    tarjetas:
+      - id: estimar-error
+        tipo: estimar
+        titulo: "El error final de un lazo de tipo 0 con K_{pos} = 9"
+        texto: "1/(1 + K_{pos}). ¿De qué orden es, en tanto por ciento?"
+        libro: ["apT#36", "cap31#366"]
+        objetivo: e_9
+        unidad: "%"
+        decadas: [-1, 2]
+        tolerancia: 0.2
+        comentarios:
+          bien: "Eso es: un {{e_9}}. Más ganancia lo reduce, pero no lo anula."
+          alto: "Se ha pasado en {{decadas}} décadas: uno entre diez."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: uno entre diez."
+      - id: ejemplo-pi
+        tipo: ejemplo
+        titulo: "El PI del problema T.2, con T_{i} = τ"
+        libro: ["apT#44", "apT#47", "apT#36"]
+        enunciado: "La planta de R = {{R}} y C = {{C}}, de ganancia {{K_g}}, con K_{p} = {{K_p}} y consigna de {{V_c}}. Compare el proporcional solo con el PI de T_{i} = τ, que corre cada {{T_s}}."
+        pasos:
+          - { texto: "Solo proporcional: el error final, A/(1 + K_{pos})", resultado: e_p, tol: 0.02 }
+          - { texto: "Solo proporcional: la constante del lazo cerrado, τ/(1 + K_{p})", resultado: tau_p, tol: 0.02 }
+          - { texto: "Con el PI, el cero cancela el polo: L(s) = K_{p}/(T_{i}·s), con constante T_{i}/K_{p}", resultado: tau_pi, tol: 0.02 }
+          - { texto: "El retraso ante la rampa: A/K_{v}, con K_{v} = K_{p}/T_{i}", resultado: e_r, tol: 0.02 }
+          - { texto: "El coeficiente integral de la forma discreta: k_{i} = (K_{p}/T_{i})·T_{s}", resultado: k_i, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 2, 4], fijar: { K_p: 9 } }
+          - { modo: solo, fijar: { K_p: 9, R: 5100 } }
+      - id: concepto-periodo
+        tipo: concepto
+        titulo: "¿Qué le pasa a la sintonía si el PID se llama desde un bucle que tarda distinto en cada vuelta?"
+        libro: ["apT#39", "cap31#113"]
+        opciones:
+          - { texto: "Cambia sola, porque I y D dependen de T_{s}", bien: true, porque: "Un periodo irregular equivale a un ruido en los coeficientes. El PID va en una interrupción de temporizador." }
+          - { texto: "Nada: el periodo del lazo puede variar", error: periodo-variable }
+
+  - id: digital
+    titulo: "El lazo digital: windup, retardo y signo"
+    minutos: 14
+    resumen: "lo que el código debe prever y lo que el muestreo resta"
+    libro: ["cap31#185", "cap31#175", "cap31#115"]
+    comprobacion: concepto-windup
+    tarjetas:
+      - id: windup
+        tipo: explicacion
+        titulo: "El integrador que sigue acumulando"
+        texto: "Con el actuador saturado, el término integral sigue acumulando sin servir de nada, y al cambiar el error de signo tarda en descargarse: es el fallo más común de un PID. Con la consigna en 6 V durante 10 s, la integral llega a {{I_w}} y el PWM sigue a tope {{t_sat}}. La integración condicional lo evita."
+        figura: "cap31#203"
+        libro: ["cap31#185", "cap31#103", "cap31#104", "cap31#203", "apT#45", "apT#47"]
+      - id: concepto-windup
+        tipo: concepto
+        titulo: "Un horno pasa minutos con la puerta abierta sin llegar a la consigna. ¿Qué hace al cerrarla?"
+        libro: ["apT#39", "cap31#185"]
+        opciones:
+          - { texto: "Se dispara muy por encima de la consigna", bien: true, porque: "Con el actuador a tope, el término integral sigue acumulando y tarda en descargarse. Se integra solo cuando la salida no está saturada." }
+          - { texto: "Nada raro: si el actuador satura, el integrador no importa", error: windup-no-importa }
+        proyeccion:
+          guion: ["Pida que digan qué hace el horno al cerrar la puerta antes de enseñar la figura."]
+          revelar:
+            - { figura: "cap31#203" }
+      - id: estimar-fase
+        tipo: estimar
+        titulo: "La fase que resta muestrear cada 10 ms, a 10 Hz de cruce"
+        texto: "Medio periodo de retardo. ¿De qué orden es, en grados?"
+        libro: ["apT#36", "cap31#175"]
+        objetivo: fase_e
+        unidad: "°"
+        decadas: [0, 3]
+        tolerancia: 0.2
+        comentarios:
+          bien: "Eso es: {{fase_e}}, que se restan del margen de fase."
+          alto: "Se ha pasado en {{decadas}} décadas: medio periodo de muestreo es la vigésima parte de un periodo de la señal."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: medio periodo de muestreo es la vigésima parte de un periodo de la señal."
+      - id: concepto-muestreo
+        tipo: concepto
+        titulo: "Un lazo digital se muestrea muy despacio. ¿Qué riesgo corre?"
+        libro: ["apT#39", "cap31#177"]
+        opciones:
+          - { texto: "Volverse inestable", bien: true, porque: "Entre dos muestras el lazo queda abierto: medio periodo de retardo resta margen de fase. Uno analógico lento solo es lento." }
+          - { texto: "Ninguno: solo responde más tarde", error: lento-solo-lento }
+      - id: concepto-signo
+        tipo: concepto
+        titulo: "Cambia la resistencia calefactora por una célula Peltier que enfría. ¿Qué cambia en el lazo?"
+        libro: ["apT#39", "cap31#115"]
+        opciones:
+          - { texto: "El signo del lazo", bien: true, porque: "El sentido de la acción fija el signo. Con el signo cambiado, la realimentación deja de ser negativa y el lazo se desboca." }
+          - { texto: "Nada: calentar o enfriar, el lazo es el mismo", error: signo-da-igual }
+
+  - id: cierre
+    titulo: "Cierre: el PI y su windup"
+    minutos: 8
+    resumen: "dos apartados del problema T.2 y la respuesta a la pregunta"
+    libro: ["apT#47", "apT#48"]
+    problema:
+      enunciado: "La planta de la pregunta: el PWM de un Arduino, de 0 a 5 V de media, sobre 10 kΩ y 100 µF, con un PI de K_{p} = 4 y T_{i} = τ y la salida limitada de 0 a 5 V."
+      libro: ["apT#44", "apT#48"]
+      partes:
+        - id: cierre-p
+          enunciado: "Con solo el proporcional, el error final y la constante de tiempo del lazo cerrado."
+          libro: ["apT#45", "apT#47", "apT#48"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: tau_p, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: error, criterio: "Error de 1/(1 + K_{pos})", puntos: 1 }
+            - { id: constante, criterio: "Constante del lazo cerrado, τ/(1 + K_{p})", puntos: 1, auto: true }
+          solucion: "Tipo 0 con K_{pos} = 4: un error de 1/5, el 20 % de la consigna. El lazo cerrado vale 4/(5 + s): una constante de τ/(1 + K_{p}) = 0,2 s."
+        - id: cierre-windup
+          enunciado: "La consigna pasa de 2,5 V a 6 V durante 10 s y vuelve a 2,5 V: cuánto tiempo sigue la salida a tope después, sin anti-windup."
+          libro: ["apT#45", "apT#47", "apT#48"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: t_sat, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: integral, criterio: "La integral acumulada, 52,5 V", puntos: 1 }
+            - { id: tiempo, criterio: "Los 3,75 s a tope", puntos: 1, auto: true }
+            - { id: condicional, criterio: "La integración condicional evita la espera", puntos: 1 }
+          solucion: "El error vale 1 + 2,5·e^{−t}: su integral en 10 s es 12,50 V·s, y la integral pasa de 2,5 a 52,5 V. Al volver, la salida, −10 + 52,5 − 10·t, sigue por encima de 5 V hasta t = 3,75 s. Con integración condicional baja a 0 en cuanto cambia la consigna."
+    resumen_final:
+      respuesta: "En {{V_f}}. Sin integrador el lazo es de tipo 0, y el error final es la consigna dividida por 1 + K_{pos}: 2,5/5 = 0,5 V. Para que el PWM dé 2,0 V hace falta ese error. Subir K_{p} lo reduce sin anularlo; lo anula un integrador."
+      libro: ["apT#33"]
+      ideas:
+        - { titulo: "La planta primero.", texto: "Ganancia, constante y retardo, con un escalón en lazo abierto." }
+        - { titulo: "El proporcional deja error.", texto: "A/(1 + K_{pos}); el integrador lo anula ante un escalón." }
+        - { titulo: "El integrador se satura.", texto: "Integración condicional: no acumular con la salida a tope." }
+        - { titulo: "Lo digital añade retardo.", texto: "Medio periodo de muestreo, que resta margen; y el PID, en una interrupción." }
+
+no_aplica:
+  escalera: "El tipo del lazo decide la tensión final de un golpe: los modelos más finos de la planta cambian el transitorio, que la receta del banco no mide, y no el valor final que se compara."
+  diseno: "El apéndice no plantea un diseño con especificaciones con piezas del inventario: el controlador es un programa, y sus ganancias se eligen con la planta medida."
+  hoja: "La clase no depende de la hoja de una pieza: la planta se caracteriza midiéndola, como pide el capítulo."

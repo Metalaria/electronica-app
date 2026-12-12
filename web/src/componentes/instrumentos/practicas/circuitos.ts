@@ -56,11 +56,13 @@ D1 a 0 D1N4148
 ${D4148}
 D1 a 0 D1N4148
 `,
+  // 4.1 (book 4.7): the generator's red clip, 1 kΩ, the anode; the cathode to the black clip, the ground, where both
+  // probes' ground clips go too (the FNIRSI's grounds are not free). CH1 on g, CH2 on the anode (V_D).
   p3_xy: `* Práctica 3: trazador de curvas con el generador y el modo X-Y
 ${D4148}
 VG g 0 DC 0
-D1 g k D1N4148
-R1 k 0 1k
+R1 g a 1k
+D1 a 0 D1N4148
 `,
   // Práctica 4 — media onda (fig-22.7_media_onda.cir): 9 V eficaces, 0,5 Ω, 1N4007, 1 000 µF, 110 Ω.
   p4: `* Práctica 4: rectificador de media onda con condensador

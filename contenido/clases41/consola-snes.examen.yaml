@@ -1,0 +1,69 @@
+# Mock exam of the Super Nintendo class (4.1): problem Y.7 of the book 4.7, «El presupuesto de una línea»
+# (apY#198–apY#204), its six parts and the rubric of table Y.20 (10 points; figures within 2 %, percentages ±0,2).
+parte: consola-snes
+estado: final
+titulo: "Simulacro: el presupuesto de una línea"
+minutos: 40
+libro:
+  "apY#200": "cristal de 17,734475 MHz multiplicado por 6/5, 1364 ciclos por línea"
+  "apY#201": "Se pide: (a) el reloj maestro y el de punto"
+  "apY#203": "(a) XIN = 17,734475 × 6/5 = 21,28137 MHz"
+  "apY#204": "Rúbrica del problema Y.7"
+modelo:
+  valores:
+    f_x: { sim: "f_{X1}", nombre: "cristal PAL", unidad: Hz, valor: 17734475, libro: ["apY#200"] }
+    f_s: { sim: "f_{X2}", nombre: "resonador del sonido", unidad: Hz, valor: 24576000, libro: ["apY#200"] }
+    C_l: { sim: "C", nombre: "ciclos por línea", unidad: "", valor: 1364, libro: ["apY#200"] }
+  calculos:
+    f_m: { expr: "f_x*6/5", sim: "XIN", unidad: Hz, cifras: 7 }
+    f_mu: { expr: "f_s/768", sim: "f_{s}", unidad: Hz, cifras: 3 }
+    acc: { expr: "floor((C_l - 130)/8)", sim: "accesos", unidad: "", cifras: 3 }
+enunciado: { texto: "La Super Nintendo PAL de la ficha: cristal de 17,734475 MHz multiplicado por 6/5, 1364 ciclos por línea, borrado vertical desde la línea 225, resonador del sonido de 24,576 MHz. El borrado vertical son 87 líneas, 5,58 ms, en PAL, y 37 líneas, 2,35 ms, en NTSC, a 21,477272 MHz. Un juego usa tres canales de HDMA de 2 bytes por línea para su corte de pantalla y copia 5 KB a la VRAM por DMA en el borrado vertical.", libro: ["apY#200"] }
+partes:
+  - id: examen-a
+    enunciado: "El reloj maestro y el de punto. Escriba el maestro."
+    libro: ["apY#201", "apY#203", "apY#204"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_m, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: cristal, criterio: "El cristal por 6/5", puntos: 1, auto: true }
+      - { id: punto, criterio: "El punto, XIN/4", puntos: 1 }
+    solucion: "XIN = 17,734475 × 6/5 = 21,28137 MHz; el punto, XIN/4 = 5,320 MHz."
+  - id: examen-b
+    enunciado: "El reloj del SPC700 y la frecuencia de muestreo, y si cambian entre PAL y NTSC."
+    libro: ["apY#201", "apY#203", "apY#204"]
+    puntos: 1
+    rubrica:
+      - { id: sonido, criterio: "1,024 MHz y 32 kHz, iguales en PAL y en NTSC", puntos: 1 }
+    solucion: "24,576 MHz/24 = 1,024 MHz y 24,576 MHz/768 = 32 kHz; no cambian, porque salen del resonador del sonido y no de XIN."
+  - id: examen-c
+    enunciado: "Los ciclos que pierde la CPU en cada línea visible por el refresco y la HDMA."
+    libro: ["apY#201", "apY#203", "apY#204"]
+    puntos: 2
+    rubrica:
+      - { id: refresco, criterio: "El refresco de 40 ciclos", puntos: 1 }
+      - { id: hdma, criterio: "La HDMA con su preparación, sus canales y sus bytes", puntos: 1 }
+    solucion: "El refresco, 40 ciclos; la HDMA, 18 + 3 × 8 + 3 × 2 × 8 = 90: 130 ciclos, un 9,5 % de la línea."
+  - id: examen-d
+    enunciado: "Cuántos accesos lentos le quedan en esa línea."
+    libro: ["apY#201", "apY#203", "apY#204"]
+    puntos: 1
+    rubrica:
+      - { id: accesos, criterio: "Los accesos lentos que quedan", puntos: 1 }
+    solucion: "(1364 − 130)/8 = 154 accesos de 8 ciclos."
+  - id: examen-e
+    enunciado: "Si la DMA de 5 KB cabe en el borrado vertical, en PAL y en NTSC."
+    libro: ["apY#201", "apY#203", "apY#204"]
+    puntos: 2
+    rubrica:
+      - { id: tiempo, criterio: "Lo que tarda la DMA", puntos: 1 }
+      - { id: cabe, criterio: "Frente al borrado PAL y al NTSC, con el refresco", puntos: 1 }
+    solucion: "La DMA tarda 5 120 × 8 = 40 960 ciclos, 40 976 con su preparación: 1,93 ms. En PAL cabe con holgura en los 5,58 ms. En NTSC, los 2,35 ms son 37 × 1 364 = 50 468 ciclos, y aun quitando los 40 de refresco de cada línea, 48 988: cabe."
+  - id: examen-f
+    enunciado: "Por qué el corte del marcador no tiembla."
+    libro: ["apY#201", "apY#203", "apY#204"]
+    puntos: 2
+    rubrica:
+      - { id: punto, criterio: "El mismo punto, el 278", puntos: 1 }
+      - { id: bucle, criterio: "Sin un bucle que espere", puntos: 1 }
+    solucion: "Porque la HDMA escribe en el mismo punto de cada línea, el 278, sin un bucle que espere un bit: no hay incertidumbre de una vuelta."

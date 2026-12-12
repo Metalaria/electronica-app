@@ -1,0 +1,82 @@
+# Simulacro de la clase del capítulo 4 (4.1): el problema O.5 del libro 4.7, «Cortar la corriente de un relé», con sus
+# seis apartados y la rúbrica de la tabla O.14 (10 puntos). Sobre el papel.
+parte: cap04
+estado: final
+titulo: "Simulacro: cortar la corriente de un relé"
+minutos: 40
+libro:
+  "apO#116": "Un relé de 12 V y 100 mA tiene una bobina de 100 mH y 120 Ω"
+  "apO#117": "(b) la tensión sin protección si la corriente se cortara en 1 µs"
+  "apO#119": "τ = L/R = 100 mH/120 Ω = 0,833 ms"
+  "apO#120": "Rúbrica del problema O.5"
+modelo:
+  valores:
+    L: { sim: "L", unidad: H, valor: 0.1, libro: ["apO#116"] }
+    R_b: { sim: "R", unidad: Ω, valor: 120, libro: ["apO#116"] }
+    I_0: { sim: "I_{0}", unidad: A, valor: 0.1, libro: ["apO#116"] }
+    V_cc: { sim: "V_{CC}", unidad: V, valor: 12, libro: ["apO#116"] }
+    V_D: { sim: "V_{D}", unidad: V, valor: 0.7, libro: ["apO#116"] }
+    V_Z: { sim: "V_{Z}", unidad: V, valor: 24, libro: ["apO#116"] }
+    t_c: { sim: "Δt", unidad: s, valor: 0.000001, libro: ["apO#117"] }
+    R_s: { sim: "R_{s}", unidad: Ω, valor: 220, origen: inventario }
+  calculos:
+    tau: { expr: "L/R_b", sim: "τ", unidad: s }
+    v_c: { expr: "L*I_0/t_c", sim: "v", unidad: V }
+    t_d: { expr: "tau*ln((I_0*R_b + V_D)/V_D)", sim: "t", unidad: s }
+    V_trz: { expr: "V_cc + V_Z + V_D", sim: "V_{CE}", unidad: V }
+    V_trr: { expr: "V_cc + I_0*R_s + V_D", sim: "V_{CE}", unidad: V }
+enunciado: "Un relé de 12 V y 100 mA tiene una bobina de 100 mH y 120 Ω (la inductancia es un dato del enunciado). Un transistor lo corta. El diodo se toma como una caída constante de 0,7 V y el Zener como una de 24 V. Sobre el papel."
+partes:
+  - id: examen-a
+    enunciado: "La constante de tiempo y la energía de la bobina. Dé la constante de tiempo."
+    libro: ["apO#119", "apO#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: tau, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: formulas, criterio: "L/R y ½·L·I²", puntos: 0.5 }
+      - { id: numero, criterio: "τ dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "τ = L/R = 100 mH/120 Ω = 0,833 ms; ½·L·I² = ½ × 100 mH × (0,1 A)² = 0,5 mJ."
+  - id: examen-b
+    enunciado: "La tensión sin protección si la corriente se cortara en 1 µs."
+    libro: ["apO#117", "apO#119", "apO#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: v_c, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: ldidt, criterio: "L·di/dt", puntos: 0.5, auto: true }
+      - { id: practica, criterio: "Lo que la limita en la práctica", puntos: 0.5 }
+    solucion: "L·di/dt = 100 mH × 0,1 A/1 µs = 10 000 V: en la práctica, lo que aguante el transistor antes de romper (sección 4.5)."
+  - id: examen-c
+    enunciado: "Con un diodo de libre circulación, la tensión máxima en el transistor y el tiempo hasta que la corriente se anula. Dé el tiempo."
+    libro: ["apO#119", "apO#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_d, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: tension, criterio: "Tensión en el transistor", puntos: 1 }
+      - { id: tiempo, criterio: "El tiempo con la caída del diodo en la ecuación", puntos: 1, auto: true }
+    solucion: "En el transistor, 12 + 0,7 = 12,7 V. Con la caída del diodo en la ecuación, L·di/dt = −(R·i + 0,7), la corriente se anula en τ·ln((I₀R + 0,7)/0,7) = 0,833 ms × ln(12,7/0,7) = 2,42 ms."
+  - id: examen-d
+    enunciado: "Lo mismo con un diodo y un Zener de 24 V. Dé la tensión en el transistor."
+    libro: ["apO#119", "apO#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_trz, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: tension, criterio: "Tensión", puntos: 1, auto: true }
+      - { id: tiempo, criterio: "Tiempo", puntos: 1 }
+    solucion: "Tensión en el transistor, 12 + 24 + 0,7 = 36,7 V; tiempo, t = 0,833 ms × ln(36,7/24,7) = 0,330 ms."
+  - id: examen-e
+    enunciado: "Lo mismo con un diodo y 220 Ω. Dé el pico en el transistor."
+    libro: ["apO#119", "apO#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_trr, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: pico, criterio: "Pico I·R sobre la alimentación", puntos: 1, auto: true }
+      - { id: tau-total, criterio: "τ con la resistencia total", puntos: 1 }
+    solucion: "El pico es I·R sobre la alimentación: 12 + 0,1 A × 220 Ω + 0,7 = 34,7 V; con la resistencia total, τ’ = 100 mH/340 Ω = 0,294 ms y t = 0,294 ms × ln(34,7/0,7) = 1,15 ms."
+  - id: examen-f
+    enunciado: "Dónde acaba la energía y qué protección elige para una secuencia rápida con un transistor de 45 V."
+    libro: ["apO#117", "apO#119", "apO#120"]
+    puntos: 2
+    rubrica:
+      - { id: energia, criterio: "Dónde acaba la energía", puntos: 1 }
+      - { id: eleccion, criterio: "Elige con el tiempo y la tensión del transistor", puntos: 1 }
+    solucion: "Los 0,5 mJ acaban en calor en la resistencia del devanado, el diodo y el Zener o la resistencia añadida. Para la secuencia rápida, el diodo con el Zener: es el que antes extingue la corriente, y sus 36,7 V quedan por debajo de los 45 V del transistor."

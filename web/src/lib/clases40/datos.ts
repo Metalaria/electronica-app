@@ -5,7 +5,8 @@ import { leerJSON } from '../datos';
 import { analizarTexto } from '../leccion11/texto';
 import { compilarModelo, formatear, type ModeloCompilado, type Valores } from '../leccion11/modelo';
 import type { Modelo } from '../leccion11/tipos';
-import type { Bloque40, Clase40, CursoClases40, IndiceClases40, ModeloClase, Tarjeta40 } from './tipos';
+import type { Bloque40, Clase40, CursoClases40, IndiceClases40, IndiceTemario41, ModeloClase, Tarjeta40 } from './tipos';
+import { CURSO } from '../aprendizaje/cursos';
 
 let indice: Promise<IndiceClases40 | null> | null = null;
 const cursos = new Map<string, Promise<CursoClases40>>();
@@ -20,10 +21,28 @@ export function cargarIndiceClases(): Promise<IndiceClases40 | null> {
   return indice;
 }
 
+/** 4.1: libro/clases41/indice.json — the chapter classes of the syllabus (null when the content has none). */
+let indice41: Promise<IndiceTemario41 | null> | null = null;
+export function cargarIndiceTemario(): Promise<IndiceTemario41 | null> {
+  indice41 ??= leerJSON<IndiceTemario41>('clases41/indice.json')
+    .then((x) => (x && x.version === 1 && x.clases && x.cursos ? x : null))
+    .catch(() => {
+      indice41 = null;
+      return null;
+    });
+  return indice41;
+}
+
+/** 4.1: where a class's compiled file is — a course's (clases40/) or a chapter's of the syllabus (clases41/). */
+export const rutaFicheroClase = (clave: string) => `${CURSO.has(clave) ? 'clases40' : 'clases41'}/${clave}.json`;
+
+/** A class by its key: a course id (4.0) or, 4.1, a book part of the syllabus («cap01», «apK»). */
 export function cargarCursoClases(curso: string): Promise<CursoClases40> {
   let p = cursos.get(curso);
   if (!p) {
-    p = leerJSON<CursoClases40>(`clases40/${curso}.json`).then((d) => {
+    // (4.1: only keys that can name a file: a course id or a part id)
+    if (!/^[A-Za-z0-9-]{1,40}$/.test(curso)) return Promise.reject(new Error(`La clase de ${curso} no se puede leer`));
+    p = leerJSON<CursoClases40>(rutaFicheroClase(curso)).then((d) => {
       if (!d || d.version !== 1 || d.curso !== curso || !d.clase?.bloques?.length) throw new Error(`La clase de ${curso} no se puede leer`);
       return d;
     });

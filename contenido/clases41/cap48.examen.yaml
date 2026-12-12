@@ -1,0 +1,87 @@
+# Mock exam of the chapter 48 class (4.1): problem X.2 of the book 4.7, «La especificación de una fuente de banco»
+# (apX#42–apX#48), its six parts and the rubric of table X.5 (10 points; figures within 2 %).
+parte: cap48
+estado: final
+titulo: "Simulacro: la especificación de una fuente de banco"
+minutos: 40
+libro:
+  "apX#36": "Estimaciones de la clase del capítulo 49"
+  "apX#44": "Su presupuesto de error de la tensión tiene tres contribuciones independientes"
+  "apX#45": "Se pide: (a) el coeficiente de temperatura"
+  "apX#47": "(a) 0,05 % son 500 ppm; repartidas entre los 20 °C, 500/20 = 25 ppm/°C como mucho"
+  "apX#48": "Rúbrica del problema X.2"
+modelo:
+  valores:
+    e_r: { sim: "e_{ref}", nombre: "error de la referencia", unidad: "", valor: 0.0005, libro: ["apX#44"] }
+    e_d: { sim: "e_{div}", nombre: "error del divisor", unidad: "", valor: 0.0002, libro: ["apX#44"] }
+    e_c: { sim: "e_{conv}", nombre: "error del convertidor de la consigna", unidad: "", valor: 0.0001, libro: ["apX#44"] }
+    e_g: { sim: "regulación", nombre: "regulación de carga y de línea", unidad: "", valor: 0.0001, libro: ["apX#44"] }
+    dT: { sim: "ΔT", nombre: "margen de temperatura", unidad: °C, valor: 20, libro: ["apX#44"] }
+    TC_d: { sim: "TC_{div}", nombre: "coeficiente del divisor", unidad: ppm/°C, valor: 10, libro: ["apX#44"] }
+    V_o: { sim: "V", nombre: "salida máxima", unidad: V, valor: 30, libro: ["apX#44"] }
+    I_o: { sim: "I", nombre: "corriente de la estimación", unidad: A, valor: 5, libro: ["apX#36"] }
+  calculos:
+    T_d: { expr: "10", sim: "diseño", nombre: "tardes de diseño de la pregunta", unidad: "" }
+    T_dm: { expr: "2*T_d", sim: "tardes", nombre: "diseño y montaje", unidad: "" }
+    T_t: { expr: "4*T_d", sim: "tardes", nombre: "el proyecto entero", unidad: "" }
+    TC_r: { expr: "e_r/dT*1e6", sim: "TC_{ref}", nombre: "coeficiente máximo de la referencia", unidad: ppm/°C }
+    d_d: { expr: "TC_d*1e-6*dT", sim: "deriva", nombre: "deriva del divisor en el margen", unidad: "", cifras: 2 }
+    dV_d: { expr: "d_d*V_o", sim: "ΔV", nombre: "deriva del divisor sobre 30 V", unidad: V }
+    dV_g: { expr: "e_g*V_o", sim: "ΔV", nombre: "regulación sobre 30 V", unidad: V }
+    e_t: { expr: "sqrt(e_r^2 + e_d^2 + e_c^2)", sim: "e", nombre: "error total en cuadratura", unidad: "", cifras: 3 }
+    dV_t: { expr: "e_t*V_o", sim: "ΔV", nombre: "error total sobre 30 V", unidad: V }
+    sube: { expr: "100*(e_t/e_r - 1)", sim: "Δe", nombre: "lo que suben el total las pequeñas", unidad: "%", cifras: 2 }
+    q_V: { expr: "V_o/2^16", sim: "q", nombre: "escalón de 16 bits sobre 30 V", unidad: V }
+    q_ppm: { expr: "1e6/2^16", sim: "q", nombre: "escalón de 16 bits en ppm", unidad: "", cifras: 3 }
+
+enunciado: { texto: "Una fuente de banco de 0 a 30 V y de 0 a 3 A que tiene que cumplir entre 20 y 40 °C de ambiente: 20 °C de margen. Su especificación da una regulación de carga y de línea del 0,01 % y ninguna cifra de exactitud. El divisor de realimentación es de 10 ppm/°C. Su presupuesto de error de la tensión: la referencia, un 0,05 %; el divisor, un 0,02 %; el convertidor de la consigna, un 0,01 %.", libro: ["apX#44"] }
+partes:
+  - id: examen-a
+    enunciado: "¿Qué coeficiente de temperatura puede tener como mucho la referencia para quedarse en su 0,05 % en esos 20 °C?"
+    libro: ["apX#45", "apX#47", "apX#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: TC_r, unidad: ppm/°C, tol: 0.02 }
+    rubrica:
+      - { id: ppm, criterio: "Pasa el 0,05 % a ppm", puntos: 1 }
+      - { id: reparte, criterio: "Lo reparte entre los 20 °C", puntos: 1, auto: true }
+    solucion: "0,05 % son 500 ppm; repartidas entre los 20 °C, 500/20 = 25 ppm/°C como mucho."
+  - id: examen-b
+    enunciado: "Calcule la deriva del divisor en esos 20 °C, en milivoltios sobre 30 V, frente a la regulación."
+    libro: ["apX#45", "apX#47", "apX#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: dV_d, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: deriva, criterio: "La deriva del divisor en milivoltios", puntos: 1, auto: true }
+      - { id: regulacion, criterio: "Frente a la regulación", puntos: 1 }
+    solucion: "10 ppm/°C × 20 °C = 0,02 %: 6 mV sobre 30 V, el doble de los 3 mV de una regulación del 0,01 %."
+  - id: examen-c
+    enunciado: "Calcule el error total de la tensión, y cuánto pesan las dos contribuciones pequeñas. Dé el total sobre 30 V."
+    libro: ["apX#45", "apX#47", "apX#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: dV_t, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: cuadratura, criterio: "Suma en cuadratura", puntos: 1, auto: true }
+      - { id: domina, criterio: "La referencia domina y las pequeñas pesan poco", puntos: 1 }
+    solucion: "En cuadratura, √(0,05² + 0,02² + 0,01²) = 0,0548 %, 16,4 mV sobre 30 V. La referencia domina; las otras dos suben el total un 10 %, poco, porque están dos veces y media o más por debajo."
+  - id: examen-d
+    enunciado: "¿Qué línea falta en la especificación, y qué cifra le da este presupuesto?"
+    libro: ["apX#45", "apX#47", "apX#48"]
+    puntos: 2
+    rubrica:
+      - { id: exactitud, criterio: "La exactitud, que no es la regulación", puntos: 1 }
+      - { id: cifra, criterio: "Su cifra con este presupuesto", puntos: 1 }
+    solucion: "La exactitud, que no es la regulación: con este presupuesto, un 0,055 %, unos 16 mV sobre 30 V. Sin esa línea, nadie decide cuánta deriva es aceptable."
+  - id: examen-e
+    enunciado: "Si no encuentra una referencia de ese coeficiente y la que hay es peor, ¿qué decide si se mantiene la exactitud?"
+    libro: ["apX#45", "apX#47", "apX#48"]
+    puntos: 1
+    rubrica:
+      - { id: requisito, criterio: "Lo decide si la exactitud es requisito o deseo", puntos: 1 }
+    solucion: "Si la exactitud se escribió como requisito o como deseo: si es requisito, se mantiene y cede otra línea; si es deseo, se relaja su cifra y se dice."
+  - id: examen-f
+    enunciado: "¿Qué escribe en la documentación sobre la referencia elegida?"
+    libro: ["apX#45", "apX#47", "apX#48"]
+    puntos: 1
+    rubrica:
+      - { id: porque, criterio: "La decisión y su porqué", puntos: 1 }
+    solucion: "La decisión y su porqué: «referencia de 25 ppm/°C o mejor, porque con el divisor y el convertidor deja la exactitud en un 0,055 % entre 20 y 40 °C»."

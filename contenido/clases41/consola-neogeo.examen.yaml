@@ -1,0 +1,75 @@
+# Mock exam of the Neo Geo class (4.1): problem Y.2 of the book 4.7, «Tres implementaciones de la misma máquina»
+# (apY#43–apY#49), its six parts and the rubric of table Y.5 (10 points; figures within 2 %).
+parte: consola-neogeo
+estado: final
+titulo: "Simulacro: tres implementaciones de la misma máquina"
+minutos: 40
+libro:
+  "apY#45": "un cristal de 24 MHz, 384 puntos por línea y 264 líneas"
+  "apY#46": "Se pide: (a) los relojes del 68000, del Z80 y del píxel"
+  "apY#48": "Del mismo cristal, por división entera"
+  "apY#49": "Rúbrica del problema Y.2"
+modelo:
+  valores:
+    f_x: { sim: "f_{cristal}", nombre: "cristal", unidad: Hz, valor: 24000000, libro: ["apY#45"] }
+    N_p: { sim: "N_{p}", nombre: "puntos por línea", unidad: "", valor: 384, libro: ["apY#45"] }
+    N_l: { sim: "N_{l}", nombre: "líneas por cuadro", unidad: "", valor: 264, libro: ["apY#45"] }
+    NRE: { sim: "NRE", nombre: "NRE, en €", unidad: "", valor: 300000, libro: ["apY#45"] }
+    p_A: { sim: "p_{A}", nombre: "coste de cada ASIC, en €", unidad: "", valor: 5, libro: ["apY#45"] }
+    p_F: { sim: "p_{F}", nombre: "precio de la FPGA, en €", unidad: "", valor: 45, libro: ["apY#45"] }
+  calculos:
+    f_68k: { expr: "f_x/2", sim: "f_{68000}", unidad: Hz, cifras: 3 }
+    f_px: { expr: "f_x/4", sim: "f_{píxel}", unidad: Hz, cifras: 3 }
+    f_c: { expr: "f_px/(N_p*N_l)", sim: "f_{cuadro}", unidad: Hz, cifras: 4 }
+    N_eq: { expr: "NRE/(p_F - p_A)", sim: "N", unidad: "", cifras: 4 }
+enunciado: { texto: "La Neo Geo AES de la sección 38.14: un cristal de 24 MHz, 384 puntos por línea y 264 líneas. Para un circuito propio, un ASIC cuesta 300 000 € de NRE y 5 € por unidad, y la FPGA equivalente 45 €; el ASIC ocuparía 20 mm² de silicio.", libro: ["apY#45"] }
+partes:
+  - id: examen-a
+    enunciado: "Los relojes del 68000, del Z80 y del píxel, y la relación entre los dos procesadores. Escriba el del 68000."
+    libro: ["apY#46", "apY#48", "apY#49"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_68k, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: cristal, criterio: "Divide el mismo cristal", puntos: 1, auto: true }
+      - { id: relacion, criterio: "La relación de tres ciclos", puntos: 1 }
+    solucion: "Del mismo cristal, por división entera: 24/2 = 12 MHz, 24/6 = 4 MHz y 24/4 = 6 MHz de píxel. El 68000 da tres ciclos por cada uno del Z80."
+  - id: examen-b
+    enunciado: "La duración de una línea y los cuadros por segundo. Escriba los cuadros por segundo."
+    libro: ["apY#46", "apY#48", "apY#49"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_c, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: linea, criterio: "La línea", puntos: 1 }
+      - { id: cuadros, criterio: "Los cuadros por segundo", puntos: 1, auto: true }
+    solucion: "La línea, 384/6 MHz = 64 µs; el cuadro, 384 × 264 = 101 376 ciclos, y 6 000 000/101 376 = 59,19 cuadros por segundo."
+  - id: examen-c
+    enunciado: "El punto de equilibrio de su circuito."
+    libro: ["apY#46", "apY#48", "apY#49"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: N_eq, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: rectas, criterio: "Iguala las dos rectas", puntos: 1 }
+      - { id: unidades, criterio: "Las unidades", puntos: 1, auto: true }
+    solucion: "Se igualan las dos rectas, N·45 = 300 000 + N·5: N = 300 000/40 = 7 500 unidades."
+  - id: examen-d
+    enunciado: "Qué elegiría para miles de unidades y para decenas de miles."
+    libro: ["apY#46", "apY#48", "apY#49"]
+    puntos: 1
+    rubrica:
+      - { id: eleccion, criterio: "La FPGA con miles y el ASIC con decenas de miles", puntos: 1 }
+    solucion: "Con miles, por debajo de 7 500, la FPGA, como el core; con decenas de miles, el ASIC, como la AES+. Contando además el plazo y el respin, que el cálculo no incluye (sección 38.13)."
+  - id: examen-e
+    enunciado: "El silicio que gastaría la FPGA."
+    libro: ["apY#46", "apY#48", "apY#49"]
+    puntos: 1
+    rubrica:
+      - { id: silicio, criterio: "De diez a cuarenta veces el del ASIC", puntos: 1 }
+    solucion: "De diez a cuarenta veces más: de 200 a 800 mm² (sección 38.13)."
+  - id: examen-f
+    enunciado: "Por qué el ASIC de 2026 corre menos riesgo que el de 1990."
+    libro: ["apY#46", "apY#48", "apY#49"]
+    puntos: 2
+    rubrica:
+      - { id: rtl, criterio: "Dice que el RTL estaba validado", puntos: 1 }
+      - { id: camino, criterio: "El camino FPGA → ASIC", puntos: 1 }
+    solucion: "Porque su RTL estaba validado: el core se comparó con el original durante años, y el riesgo de respin bajaba en consecuencia. Es el camino FPGA → ASIC, el habitual (sección 38.14)."

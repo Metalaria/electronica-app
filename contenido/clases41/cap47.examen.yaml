@@ -1,0 +1,82 @@
+# Mock exam of the cap47 class (printed chapter 48, 4.1): problem V.7 of the book 4.7, «Pulsos de potencia en un
+# disipador» (apV#162–apV#168), its six parts and the rubric of table V.20 (10 points; figures within 2 %).
+parte: cap47
+estado: final
+titulo: "Simulacro: pulsos de potencia en un disipador"
+minutos: 40
+libro:
+  "apV#164": "Un MOSFET disipa pulsos de 300 W y 50 µs, doscientas veces por segundo"
+  "apV#165": "Se pide: (a) el ciclo de trabajo y la potencia media"
+  "apV#167": "(a) 50 µs × 200 = 1 %; Pmedia = 300 × 0,01 = 3 W"
+  "apV#168": "Rúbrica del problema"
+modelo:
+  valores:
+    P_p: { sim: "P_{pulso}", unidad: W, valor: 300, libro: ["apV#164"] }
+    t_p: { sim: "t_{pulso}", unidad: s, valor: 0.00005, libro: ["apV#164"] }
+    f_p: { sim: "f", nombre: "pulsos por segundo", unidad: Hz, valor: 200, libro: ["apV#167"] }
+    Z_p: { sim: "Z_{th}", unidad: "°C/W", valor: 0.05, libro: ["apV#164"] }
+    R_jc: { sim: "R_{jc}", unidad: "°C/W", valor: 1, libro: ["apV#164"] }
+    R_m: { sim: "R_{mica}", unidad: "°C/W", valor: 1, libro: ["apV#164"] }
+    R_s: { sim: "R_{sa}", unidad: "°C/W", valor: 8, libro: ["apV#164"] }
+    T_a: { sim: "T_{aire}", unidad: "°C", valor: 35, libro: ["apV#164"] }
+    T_d: { sim: "T_{j,máx}", unidad: "°C", valor: 120, libro: ["apV#164"] }
+  calculos:
+    D: { expr: "t_p*f_p", sim: "D", unidad: "", cifras: 2 }
+    P_m: { expr: "P_p*D", sim: "P_{media}", unidad: W, cifras: 2 }
+    dT_m: { expr: "P_m*(R_jc + R_m + R_s)", sim: "ΔT_{media}", unidad: "°C", cifras: 2 }
+    T_j: { expr: "T_a + dT_m + P_p*Z_p", sim: "T_{j}", unidad: "°C", cifras: 2 }
+    dT_e: { expr: "P_p*(R_jc + R_m + R_s)", sim: "ΔT", unidad: "°C", cifras: 2 }
+    R_sx: { expr: "(T_d - T_a - P_p*Z_p)/P_m - R_jc - R_m", sim: "R_{sa}", unidad: "°C/W", cifras: 3 }
+enunciado: { texto: "Un MOSFET disipa pulsos de 300 W y 50 µs, doscientas veces por segundo. Su hoja da, para un pulso único de 50 µs, Zth = 0,05 °C/W (dato del enunciado). Su Rjc es de 1 °C/W, la mica con pasta añade 1 °C/W y el disipador, 8 °C/W. El aire está a 35 °C, y la unión se limita por diseño a 120 °C.", libro: ["apV#164"] }
+partes:
+  - id: examen-a
+    enunciado: "Calcule el ciclo de trabajo y la potencia media. ¿Cuánto es la media?"
+    libro: ["apV#165", "apV#167", "apV#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_m, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: ciclo, criterio: "El ciclo de trabajo", puntos: 1 }
+      - { id: media, criterio: "La potencia media", puntos: 1, auto: true }
+    solucion: "50 µs × 200 = 1 %; Pmedia = 300 × 0,01 = 3 W."
+  - id: examen-b
+    enunciado: "¿Cuánto sube de media la unión?"
+    libro: ["apV#165", "apV#167", "apV#168"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: dT_m, unidad: "°C", tol: 0.02 }
+    rubrica:
+      - { id: cadena, criterio: "La potencia media por la cadena entera", puntos: 1 }
+    solucion: "3 W × (1 + 1 + 8) = 30 °C."
+  - id: examen-c
+    enunciado: "Calcule el pico y la temperatura de la unión."
+    libro: ["apV#165", "apV#167", "apV#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: T_j, unidad: "°C", tol: 0.02 }
+    rubrica:
+      - { id: zth, criterio: "Zth por la potencia del pulso", puntos: 1 }
+      - { id: suma, criterio: "Suma el pico a la media", puntos: 1, auto: true }
+    solucion: "300 × 0,05 = 15 °C; Tj = 35 + 30 + 15 = 80 °C (calculado), con la curva de pulso único más la media; las curvas por ciclo de trabajo ya incluyen la media."
+  - id: examen-d
+    enunciado: "¿Qué subida daría el modelo estacionario con la potencia del pulso?"
+    libro: ["apV#165", "apV#167", "apV#168"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: dT_e, unidad: "°C", tol: 0.02 }
+    rubrica:
+      - { id: sobrestima, criterio: "Dice que sobrestima el pulso", puntos: 1 }
+    solucion: "300 × 10 = 3 000 °C: el modelo estacionario no sirve para un pulso; lo sobrestima absurdamente."
+  - id: examen-e
+    enunciado: "¿Por qué se limita la unión a 120 °C y no a 150 °C?"
+    libro: ["apV#165", "apV#167", "apV#168"]
+    puntos: 2
+    rubrica:
+      - { id: vida, criterio: "La vida exponencial", puntos: 1 }
+      - { id: maximo, criterio: "No el máximo absoluto", puntos: 1 }
+    solucion: "Porque la vida del semiconductor depende de forma exponencial de la temperatura: se diseña para unos 120 °C, no para el máximo absoluto."
+  - id: examen-f
+    enunciado: "¿Cuál es el disipador más pequeño, en °C/W, que mantiene los 120 °C?"
+    libro: ["apV#165", "apV#167", "apV#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_sx, unidad: "°C/W", tol: 0.02 }
+    rubrica:
+      - { id: despeja, criterio: "Despeja Rsa restando el pico", puntos: 1 }
+      - { id: cifra, criterio: "La cifra", puntos: 1, auto: true }
+    solucion: "(120 − 35 − 15)/3 − 2 = 21,3 °C/W: sirve cualquiera de 21 °C/W o menos."

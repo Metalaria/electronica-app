@@ -1,0 +1,101 @@
+# Mock exam of the chapter 31 class (4.1): problem T.2 of the book 4.7, «Un PI para el RC del Arduino, con su windup»
+# (apT#42–apT#48), its six parts and the rubric of table T.5 (10 points; figures within 2 %).
+parte: cap31
+estado: final
+titulo: "Simulacro: un PI para el RC del Arduino, con su windup"
+minutos: 40
+libro:
+  "apT#31": "una planta de primer orden de ganancia 1 y τ = 1 s"
+  "apT#36": "Estimaciones de la clase del capítulo 30"
+  "apT#44": "el PWM de un Arduino, de 0 a 5 V de media"
+  "apT#45": "la consigna pasa de 2,5 V a 6 V durante 10 s y vuelve a 2,5 V"
+  "apT#47": "la integral acumulada pasa de 2,5 a 2,5 + 4 × 12,50 = 52,5 V"
+  "apT#48": "Rúbrica del problema T.2"
+  "apT#50": "No hay generador: todo sale de los 5 V del USB"
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia de la planta", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "electrolítico de la planta", unidad: F, valor: 100e-6, origen: inventario, pieza: electrolitico }
+    K_g: { sim: "K", nombre: "ganancia de la planta", unidad: "", valor: 1, libro: ["apT#31"] }
+    K_p: { sim: "K_{p}", nombre: "ganancia proporcional", unidad: "", valor: 4, libro: ["apT#31"] }
+    V_c: { sim: "A", nombre: "consigna", unidad: V, valor: 2.5, libro: ["apT#31"] }
+    V_5: { sim: "V_{máx}", nombre: "salida máxima del PWM", unidad: V, valor: 5, libro: ["apT#44"] }
+    V_6: { sim: "A_{alta}", nombre: "consigna inalcanzable", unidad: V, valor: 6, libro: ["apT#45"] }
+    t_w: { sim: "t_{sat}", nombre: "tiempo con la consigna inalcanzable", unidad: s, valor: 10, libro: ["apT#45"] }
+    A_r: { sim: "A", nombre: "pendiente de la rampa", unidad: V/s, valor: 1, libro: ["apT#45"] }
+    T_s: { sim: "T_{s}", nombre: "periodo del lazo del proyecto", unidad: s, valor: 0.02, libro: ["apT#50"] }
+    K_9: { sim: "K_{pos}", nombre: "ganancia de la estimación", unidad: "", valor: 9, libro: ["apT#36"] }
+    f_x: { sim: "f_{c}", nombre: "cruce de la estimación", unidad: Hz, valor: 10, libro: ["apT#36"] }
+    T_e: { sim: "T_{s}", nombre: "periodo de la estimación", unidad: s, valor: 0.01, libro: ["apT#36"] }
+  calculos:
+    tau: { expr: "R*C", sim: "τ", nombre: "constante de la planta", unidad: s }
+    K_pos: { expr: "K_p*K_g", sim: "K_{pos}", nombre: "constante de error de posición", unidad: "" }
+    e_p: { expr: "V_c/(1 + K_pos)", sim: "e_{∞}", nombre: "error final con solo proporcional", unidad: V }
+    V_f: { expr: "V_c - e_p", sim: "V_{∞}", nombre: "tensión final con solo proporcional", unidad: V }
+    tau_p: { expr: "tau/(1 + K_pos)", sim: "τ_{c}", nombre: "constante del lazo cerrado con solo proporcional", unidad: s }
+    T_i: { expr: "tau", sim: "T_{i}", nombre: "tiempo integral, igual a τ", unidad: s }
+    tau_pi: { expr: "T_i/K_pos", sim: "τ_{c}", nombre: "constante del lazo cerrado con el PI", unidad: s }
+    t_s: { expr: "4*tau_pi", sim: "t_{s}", nombre: "establecimiento al 2 % con el PI", unidad: s }
+    K_v: { expr: "K_pos/T_i", sim: "K_{v}", nombre: "constante de error de velocidad", unidad: 1/s }
+    e_r: { expr: "A_r/K_v", sim: "e_{rampa}", nombre: "retraso ante la rampa", unidad: V }
+    k_i: { expr: "K_p/T_i*T_s", sim: "k_{i}", nombre: "coeficiente integral de la forma discreta", unidad: "" }
+    I_w: { expr: "V_c + K_p/T_i*((V_6 - V_5)*t_w + (V_5 - V_c)*tau*(1 - exp(-t_w/tau)))", sim: "I", nombre: "integral acumulada tras la saturación", unidad: V, cifras: 3 }
+    t_sat: { expr: "(I_w + K_p*(V_c - V_5) - V_5)/(K_p/T_i*(V_5 - V_c))", sim: "t", nombre: "tiempo a tope tras volver la consigna", unidad: s }
+    e_9: { expr: "100/(1 + K_9)", sim: "e_{∞}", nombre: "error final con K_{pos} = 9", unidad: "%" }
+    fase_e: { expr: "360*f_x*T_e/2", sim: "Δφ", nombre: "fase que resta medio periodo", unidad: "°" }
+    fase_pi: { expr: "T_s/2*K_v*180/pi", sim: "Δφ", nombre: "fase que resta el muestreo en el cruce del PI", unidad: "°", cifras: 2 }
+
+enunciado: { texto: "La planta de la pregunta inicial: el PWM de un Arduino, de 0 a 5 V de media, sobre 10 kΩ y 100 µF, G(s) = 1/(1 + s·τ) con τ = 1 s. El controlador es un PI con K_{p} = 4 y T_{i} = τ, en la forma posicional de la sección 30.3, con la salida limitada de 0 a 5 V.", libro: ["apT#44"] }
+partes:
+  - id: examen-a
+    enunciado: "Con solo el proporcional, calcule el error final y la constante de tiempo del lazo cerrado."
+    libro: ["apT#45", "apT#47", "apT#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: tau_p, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: error, criterio: "Error de 1/(1 + K_{pos})", puntos: 1 }
+      - { id: constante, criterio: "Constante del lazo cerrado, τ/(1 + K_{p})", puntos: 1, auto: true }
+    solucion: "Tipo 0 con K_{pos} = 4: un error de 1/5, el 20 % de la consigna. El lazo cerrado vale 4/(5 + s): una constante de τ/(1 + K_{p}) = 0,2 s."
+  - id: examen-b
+    enunciado: "Con el PI, dé la función de lazo L(s) y la respuesta a un escalón de consigna."
+    libro: ["apT#45", "apT#47", "apT#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: tau_pi, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: cancela, criterio: "El cero cancela el polo y L = 4/s", puntos: 1 }
+      - { id: sin-error, criterio: "Sin error, con 0,25 s", puntos: 1, auto: true }
+    solucion: "Con T_{i} = τ, el cero del PI cancela el polo de la planta: L(s) = K_{p}/(T_{i}·s) = 4/s, de tipo 1. El lazo cerrado es de primer orden con 0,25 s: sin error ante el escalón, y dentro del 2 % en unos 4 × 0,25 = 1 s."
+  - id: examen-c
+    enunciado: "Calcule el retraso ante una rampa de consigna de 1 V/s."
+    libro: ["apT#45", "apT#47", "apT#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: e_r, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: kv, criterio: "A/K_{v} con K_{v} = 4 s⁻¹", puntos: 1 }
+    solucion: "K_{v} = lím s·L(s) = 4 s⁻¹; el retraso ante la rampa, A/K_{v} = 1/4 = 0,25 V."
+  - id: examen-d
+    enunciado: "Elija un periodo de muestreo con la regla del capítulo, y calcule el coeficiente k_{i} de la forma discreta."
+    libro: ["apT#45", "apT#47", "apT#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: k_i, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: regla, criterio: "T_{s} por la regla y k_{i} = K_{i}·T_{s}", puntos: 1 }
+    solucion: "La constante dominante es ahora la del lazo cerrado, 0,25 s: T_{s} de 12,5 a 25 ms. Con 20 ms, k_{i} = K_{i}·T_{s} = (K_{p}/T_{i})·T_{s} = 4 × 0,02 = 0,08."
+  - id: examen-e
+    enunciado: "La consigna pasa de 2,5 V a 6 V durante 10 s y vuelve a 2,5 V. ¿Cuánto ha acumulado el término integral, y cuánto tiempo sigue la salida a tope después, sin anti-windup y con integración condicional?"
+    libro: ["apT#45", "apT#47", "apT#48"]
+    puntos: 3
+    respuesta: { tipo: numero, calculo: t_sat, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: integral, criterio: "La integral acumulada, 52,5 V", puntos: 1 }
+      - { id: tiempo, criterio: "Los 3,75 s a tope", puntos: 1, auto: true }
+      - { id: condicional, criterio: "La integración condicional evita la espera", puntos: 1 }
+    solucion: "Con la salida a 5 V desde 2,5 V, el condensador sigue v = 5 − 2,5·e^{−t} y el error vale 1 + 2,5·e^{−t}: su integral en 10 s es 12,50 V·s, y la integral acumulada pasa de 2,5 a 52,5 V. Al volver la consigna, el error es −2,5 V y la salida, −10 + 52,5 − 10·t, sigue por encima de 5 V hasta t = 3,75 s. Con integración condicional el término integral se queda en 2,5 V y la salida baja a 0 en cuanto cambia la consigna."
+  - id: examen-f
+    enunciado: "¿Qué fase resta el muestreo en el cruce?"
+    libro: ["apT#45", "apT#47", "apT#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: fase_pi, unidad: "°", tol: 0.05 }
+    rubrica:
+      - { id: retardo, criterio: "Medio periodo, en grados en el cruce", puntos: 1 }
+    solucion: "Medio periodo de retardo, 10 ms, en el cruce, ω_{c} = 4 rad/s: 0,04 rad, 2,3°, despreciable."

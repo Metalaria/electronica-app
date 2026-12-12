@@ -1,0 +1,72 @@
+# Mock exam of the Nintendo 64 class (4.1): problem Y.8 of the book 4.7, «La carga de un nivel» (apY#229–apY#235),
+# its six parts and the rubric of table Y.23 (10 points; figures within 2 %).
+parte: consola-n64
+estado: final
+titulo: "Simulacro: la carga de un nivel"
+minutos: 40
+libro:
+  "apY#231": "RCP a 62,5 MHz, RDRAM de 4,5 MB a 250 MHz en un bus de 9 bits, hasta 500 MB/s"
+  "apY#232": "Se pide: (a) el reloj de la CPU y su relación con el del RCP"
+  "apY#234": "(a) 93,75 MHz: 1,5 veces los 62,5 MHz del RCP"
+  "apY#235": "Rúbrica del problema Y.8"
+modelo:
+  valores:
+    f_rcp: { sim: "f_{RCP}", nombre: "reloj del RCP", unidad: Hz, valor: 62500000, libro: ["apY#231"] }
+    r_l: { sim: "r", nombre: "ROM lentas", unidad: "B/s", valor: 5.0e6, libro: ["apY#231"] }
+    t_b: { sim: "t_{bit}", nombre: "bit del mando", unidad: s, valor: 4.0e-6, libro: ["apY#231"] }
+  calculos:
+    f_cpu: { expr: "1.5*f_rcp", sim: "f_{CPU}", unidad: Hz, cifras: 4 }
+    t_1: { expr: "1048576/r_l", sim: "t", unidad: s, cifras: 4 }
+    t_n: { expr: "2*1048576/r_l", sim: "t", unidad: s, cifras: 3 }
+    t_4: { expr: "4*((8 + 32)*t_b + 3.0e-6 + t_b)", sim: "t", unidad: s, cifras: 3 }
+enunciado: { texto: "La Nintendo 64 de la ficha: RCP a 62,5 MHz, RDRAM de 4,5 MB a 250 MHz en un bus de 9 bits, hasta 500 MB/s, el cartucho a 20 MB/s de pico y 5 MB/s con ROM lentas, mandos con bits de 4 µs. Al arrancar se copian la cabecera de 4 KB y 1 MB del juego; un nivel copia 2 MB más del cartucho.", libro: ["apY#231"] }
+partes:
+  - id: examen-a
+    enunciado: "El reloj de la CPU y su relación con el del RCP."
+    libro: ["apY#232", "apY#234", "apY#235"]
+    puntos: 1
+    rubrica:
+      - { id: reloj, criterio: "Los 93,75 MHz, 1,5 veces los del RCP", puntos: 1 }
+    solucion: "93,75 MHz: 1,5 veces los 62,5 MHz del RCP, que se los da."
+  - id: examen-b
+    enunciado: "Lo que mueve la RDRAM y la memoria que ve el programa, con y sin Expansion Pak."
+    libro: ["apY#232", "apY#234", "apY#235"]
+    puntos: 2
+    rubrica:
+      - { id: rdram, criterio: "Los 500 MB/s", puntos: 1 }
+      - { id: programa, criterio: "4 MB, y 8 con el Expansion Pak", puntos: 1 }
+    solucion: "Hasta 500 MB/s (Copetti), el doble de lo que daría un byte por ciclo de 250 MHz. El programa ve 4 MB (el noveno bit es del procesador gráfico), y 8 MB con el Expansion Pak."
+  - id: examen-c
+    enunciado: "Lo que tardan las dos copias del arranque con ROM lentas. Escriba la del MB."
+    libro: ["apY#232", "apY#234", "apY#235"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_1, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: separado, criterio: "La cabecera y el MB por separado", puntos: 1 }
+      - { id: tiempos, criterio: "Los dos tiempos", puntos: 1, auto: true }
+    solucion: "4 096 bytes a 5 MB/s, 0,82 ms; 1 048 576 bytes, 209,7 ms."
+  - id: examen-d
+    enunciado: "Lo que tarda el nivel con ROM lentas y con el pico, y qué limita los dos. Escriba el de ROM lentas."
+    libro: ["apY#232", "apY#234", "apY#235"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_n, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: ritmos, criterio: "Los dos ritmos", puntos: 1, auto: true }
+      - { id: limita, criterio: "Dice que lo limita el bus del cartucho", puntos: 1 }
+    solucion: "2 097 152 bytes: 419 ms con ROM lentas y 105 ms con el pico. Los limita el bus del cartucho, no la RDRAM."
+  - id: examen-e
+    enunciado: "Qué parte de lo que puede mover la RDRAM por segundo aprovecha esa copia."
+    libro: ["apY#232", "apY#234", "apY#235"]
+    puntos: 1
+    rubrica:
+      - { id: parte, criterio: "El 1 %", puntos: 1 }
+    solucion: "5 MB/s de 500: un 1 % de lo que puede mover la RDRAM."
+  - id: examen-f
+    enunciado: "Lo que tarda consultar cuatro mandos con la orden 0x01."
+    libro: ["apY#232", "apY#234", "apY#235"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_4, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: bits, criterio: "Los bits de orden y respuesta y las dos paradas", puntos: 1 }
+      - { id: cuatro, criterio: "Los cuatro mandos", puntos: 1, auto: true }
+    solucion: "Cada uno, 8 bits de orden y 32 de respuesta de 4 µs, más los 3 µs de la parada de la consola y los 4 µs de la del mando: 167 µs; los cuatro, 668 µs."

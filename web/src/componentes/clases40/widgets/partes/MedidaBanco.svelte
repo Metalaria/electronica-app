@@ -49,7 +49,8 @@
     if (r.fase !== 'terminada') return;
     const m = resultadoMedida(medida, r, receta.instrumento, perfilAprendido(), ref);
     if (!m) {
-      error = 'La medida no ha dado una lectura que se pueda usar en todos sus puntos.';
+      // (4.1: keys of the FNIRSI pressed during the readings: said as the executor said it)
+      error = r.avisos.find((a) => a.includes('no se da por buena')) ?? 'La medida no ha dado una lectura que se pueda usar en todos sus puntos.';
       return;
     }
     error = '';

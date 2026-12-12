@@ -1,0 +1,87 @@
+# Simulacro de la clase del capítulo 1 (4.1): el problema O.2 del libro 4.7, «Una fuente real, con dos lecturas», con
+# sus seis apartados y la rúbrica de la tabla O.5 (10 puntos). Las lecturas son las del autor (sección M.2).
+parte: cap01
+estado: final
+titulo: "Simulacro: una fuente real, con dos lecturas"
+minutos: 40
+libro:
+  "apO#44": "El autor midió el generador del FNIRSI en continua a 2,5 V"
+  "apO#45": "la tensión y la corriente con la resistencia de 1 kΩ sola (995,9 Ω), tomando 52 Ω"
+  "apO#47": "2,4652 V + 0,6582 mA × 52,0 Ω = 2,4994 V"
+  "apO#48": "Rúbrica del problema O.2"
+modelo:
+  valores:
+    V_1: { sim: "V₁", unidad: V, valor: 2.4652, cifras: 5, libro: ["apO#44"] }
+    I_1: { sim: "I₁", unidad: A, valor: 0.0006582, cifras: 4, libro: ["apO#44"] }
+    V_2: { sim: "V₂", unidad: V, valor: 2.4072, cifras: 5, libro: ["apO#44"] }
+    I_2: { sim: "I₂", unidad: A, valor: 0.0017746, cifras: 5, libro: ["apO#44"] }
+    V_0: { sim: "V_{0}", nombre: "tensión en vacío de la recta", unidad: V, valor: 2.499, cifras: 4, libro: ["apO#47"] }
+    R_i: { sim: "R_{int}", unidad: Ω, valor: 52, libro: ["apO#45"] }
+    R_L: { sim: "R_{L}", nombre: "la resistencia de 1 kΩ", unidad: Ω, valor: 995.9, cifras: 4, libro: ["apO#45"] }
+    R_c: { sim: "R", nombre: "cada resistencia de 100 Ω del apartado f", unidad: Ω, valor: 100, origen: inventario }
+  calculos:
+    R_d: { expr: "(V_1 - V_2)/(I_2 - I_1)", sim: "R_{int}", unidad: Ω }
+    V_L: { expr: "V_0*R_L/(R_L + R_i)", sim: "V_{L}", unidad: V, cifras: 4 }
+    I_L: { expr: "V_0/(R_L + R_i)", sim: "I", unidad: A, cifras: 4 }
+    reg: { expr: "100*(V_0 - V_L)/V_L", sim: "regulación", unidad: "%", cifras: 2 }
+    I_cc: { expr: "V_0/R_i", sim: "I_{cc}", unidad: A }
+    P_max: { expr: "V_0^2/(4*R_i)", sim: "P_{máx}", unidad: W }
+    eta: { expr: "100*R_L/(R_L + R_i)", sim: "η", unidad: "%" }
+    R_f: { expr: "par(R_c, R_c)", sim: "R", unidad: Ω }
+    P_f: { expr: "V_0^2*R_f/(R_f + R_i)^2", sim: "P", unidad: W }
+enunciado: "El autor midió el generador del FNIRSI en continua a 2,5 V, con dos cargas: 2,4652 V con 0,6582 mA y 2,4072 V con 1,7746 mA."
+partes:
+  - id: examen-a
+    enunciado: "La resistencia interna con las dos lecturas, y la tensión en vacío que da su recta, frente a los 2,5 V del mando. Dé la resistencia interna."
+    libro: ["apO#47", "apO#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_d, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: dos-lecturas, criterio: "ΔV/ΔI con las dos lecturas en carga, dentro del 2 %", puntos: 1, auto: true }
+      - { id: vacio, criterio: "Extrapola la tensión en vacío y la compara con los 2,5 V del mando", puntos: 1 }
+    solucion: "R = (2,4652 − 2,4072) V/(1,7746 − 0,6582) mA = 52,0 Ω. Prolongando la recta hasta la corriente cero: 2,4652 V + 0,6582 mA × 52,0 Ω = 2,4994 V. Es una extrapolación, y queda a 0,6 mV de los 2,5 V del mando: un equivalente de Thévenin."
+  - id: examen-b
+    enunciado: "La tensión y la corriente con la resistencia de 1 kΩ sola (995,9 Ω), tomando 52 Ω. Dé la tensión."
+    libro: ["apO#45", "apO#47", "apO#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_L, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: divisor, criterio: "Divisor entre la carga y R_{int}", puntos: 1, auto: true }
+      - { id: corriente, criterio: "Corriente coherente con la tensión", puntos: 1 }
+    solucion: "El divisor entre la carga y R_{int}: 2,499 × 995,9/(995,9 + 52) = 2,375 V; la corriente, coherente con esa tensión, 2,499 V/(995,9 + 52) Ω = 2,385 mA."
+  - id: examen-c
+    enunciado: "La regulación entre el vacío y esa carga, con la definición de la sección 1.10."
+    libro: ["apO#47", "apO#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: reg, unidad: "%", tol: 0.04 }
+    rubrica:
+      - { id: convencion, criterio: "Con la convención dicha: la tensión en carga en el denominador", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 4 %", puntos: 0.5, auto: true }
+    solucion: "100 × (2,499 − 2,375)/2,375 = 5,2 %, con la tensión en carga en el denominador."
+  - id: examen-d
+    enunciado: "La corriente de cortocircuito y la potencia máxima, y por qué no se comprueban en el banco. Dé la potencia máxima."
+    libro: ["apO#47", "apO#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_max, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: cifras, criterio: "Las cifras", puntos: 1, auto: true }
+      - { id: extrapolacion, criterio: "Dice por qué no se miden y que son una extrapolación", puntos: 1 }
+    solucion: "2,499 V/52 Ω = 48,1 mA y V²/(4R_{int}) = 30,0 mW con 52 Ω de carga. No se miden: una fuente no se cortocircuita para medirla (sección 1.10), y la recta está medida hasta 1,7746 mA (el barrido de la sección M.8 llega a 2,25 mA): lo que da a 48 mA es una extrapolación veinte veces más allá."
+  - id: examen-e
+    enunciado: "El rendimiento con la carga de 1 kΩ y con la de máxima potencia. Dé el de 1 kΩ, en tanto por ciento."
+    libro: ["apO#47", "apO#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: eta, unidad: "%", tol: 0.01 }
+    rubrica:
+      - { id: rendimiento, criterio: "R_{L}/(R_{L} + R_{int})", puntos: 1, auto: true }
+      - { id: adaptacion, criterio: "El 50 % de la adaptación y lo que significa", puntos: 1 }
+    solucion: "Con 1 kΩ, R_{L}/(R_{L} + R_{int}) = 95,0 %; con la carga adaptada, el 50 %: la mitad de la energía se pierde dentro del generador."
+  - id: examen-f
+    enunciado: "Qué combinación del inventario se acerca a la carga de máxima potencia y cuánta recibe."
+    libro: ["apO#47", "apO#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: P_f, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: inventario, criterio: "Elige una combinación permitida del inventario", puntos: 0.5 }
+      - { id: numero, criterio: "Su potencia dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "Dos de 100 Ω en paralelo, 50 Ω: 2,499 V/102 Ω = 24,5 mA y 30,0 mW, casi el máximo; sobre el papel, por lo dicho en (d)."

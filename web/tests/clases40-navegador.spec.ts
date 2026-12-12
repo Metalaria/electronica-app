@@ -207,9 +207,15 @@ test('la proyección: el profesor abre la pantalla del aula en otra ventana y la
   await expect(aula.locator('[data-aula-paso="1"]')).toBeVisible();
   await p.locator('[data-siguiente]').click();
   await expect(aula.locator('[data-aula-paso="2"]')).toBeVisible();
-  // to the card with live readings: without instruments it says «Sin lectura», never a number
-  for (let k = 0; k < 30 && !(await aula.locator('[data-aula-lecturas]').count()); k++) await p.locator('[data-siguiente]').click();
-  await expect(aula.locator('[data-aula-lecturas] [data-lectura="0"]')).toHaveText('Sin lectura');
+  // to the card with the live readings the class names: without instruments it says «Sin lectura», never a number
+  // (4.1, app41 point 6: a bench card before it shows its own measurement's readings, data-aula-banco; also «Sin
+  // lectura» without instruments)
+  const deLaClase = '[data-aula-lecturas]:not([data-aula-banco])';
+  for (let k = 0; k < 30 && !(await aula.locator(deLaClase).count()); k++) {
+    if (await aula.locator('[data-aula-banco]').count()) await expect(aula.locator('[data-aula-banco] [data-lectura="0"]')).toHaveText('Sin lectura');
+    await p.locator('[data-siguiente]').click();
+  }
+  await expect(aula.locator(`${deLaClase} [data-lectura="0"]`)).toHaveText('Sin lectura');
   await p.locator('[data-revelar]').click();
   await expect(aula.locator('[data-revelado-paso="0"]')).toContainText('invertida');
   sinHallazgos(await axe(aula, '.pagina-aula40'), 'pantalla del aula');

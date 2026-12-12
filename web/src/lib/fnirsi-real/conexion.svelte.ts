@@ -34,12 +34,20 @@
 // change of mode by a key leaves the bus was not checked: both cases work. The safety review of 3.1: a change of mode
 // seen with the link held forgets the multimeter's last frame at once (a frame from before the change must never
 // decide a key: B1), and only the procedure that holds the key orders (tomarTeclas) may send a KEY request.
+//
+// 4.1 (owner's note of 11-dic-2026): the generator's output from byte 0 of the status stream's generator block
+// (`salidaGenerador`, with the time it arrived: the blue key held is decided from it, teclas.ts); the state query
+// outside a key procedure (consultarTeclas: the counters of an image with `--key-watch`, before and after a
+// measurement); the keyboard's lock (bloquearTeclado, only when the image announces it); and, when the oscilloscope
+// sends no record while the status stream says it runs, one read of the byte 0x2000012C to tell X-Y (`pantallaXY`), at
+// most once every 5 s.
 
 import {
   LARGO_GENERADOR,
   LARGO_MEDIDAS,
   decodificarGenerador,
   decodificarMedidas,
+  salidaGenerador,
   type AjustesGenerador,
   type MedidasOsciloscopio,
 } from './estado.ts';
@@ -72,8 +80,11 @@ import {
   peticion,
   peticionFrecuencia,
   peticionLeer,
+  peticionModoPantalla,
   peticionOnda,
   respuestaA,
+  respuestaModoPantalla,
+  TEXTO_XY,
   respuestaFrecuencia,
   respuestaLeer,
   respuestaOnda,
@@ -82,7 +93,20 @@ import {
   type ModoFnirsi,
 } from './protocolo.ts';
 import { transporteFnirsiDisponible, type TransporteFnirsi } from './transporte.ts';
-import { TECLA_OCUPADA, TECLA_RECHAZADA, TECLA_SIN_ORDENES, errorTecla, peticionTecla, respuestaTecla, type CodigoTecla, type EstadoTeclas, type RespuestaTecla } from './teclas.ts';
+import {
+  TECLA_OCUPADA,
+  TECLA_RECHAZADA,
+  TECLA_SIN_ORDENES,
+  errorTecla,
+  peticionBloqueo,
+  peticionEstadoTecla,
+  peticionTecla,
+  respuestaTecla,
+  type CodigoTecla,
+  type EstadoTeclas,
+  type RespuestaTecla,
+} from './teclas.ts';
+import { DuenosBloqueo } from './vigilancia.ts';
 import { DIR_TABLA_ONDA, MUESTRAS_POR_PETICION, PUNTOS_ONDA, guardadas, muestrasValidas } from './ondas.ts';
 
 export type EstadoFnirsi = 'desconectado' | 'conectando' | 'conectado' | 'reconectando' | 'error';
@@ -103,6 +127,9 @@ export const CADUCIDAD_FNIRSI_MS = 2000;
 const ESTADO_CALLADO_MS = 2000;
 /** 2.5: with the link held, how often the identification is asked for its mode byte (ms). */
 const PREGUNTA_MODO_MS = 500;
+/** 4.1: at most one read of the display mode's byte this often (ms), while the oscilloscope sends no record. */
+const PREGUNTA_PANTALLA_MS = 5000;
+
 
 const pausa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -173,6 +200,16 @@ export class ConexionFnirsi {
    */
   medidasCh2 = $state<MedidasOsciloscopio | null>(null);
   enMarcha = $state<boolean | null>(null);
+  /** 4.1: the generator's output from the last generator block of the status stream (byte 0), and when it arrived. */
+  salidaGenerador = $state<boolean | null>(null);
+  horaGenerador = 0;
+  /**
+   * 4.1: the oscilloscope's display mode as last read (true X-Y, false Y-T), only read when no record arrives in the
+   * oscilloscope; null when not read (or records have arrived since: then it is Y-T anyway).
+   */
+  pantallaXY = $state<boolean | null>(null);
+  private horaPantalla = 0;
+  private preguntandoPantalla = false;
 
   private t: TransporteFnirsi | null;
   private vuelta = 0;
@@ -196,6 +233,8 @@ export class ConexionFnirsi {
   pulsandoTeclas = $state(false);
   /** 3.1: who holds the key orders (tomarTeclas); pedirTecla refuses anyone else. */
   private duenoTeclas: object | null = null;
+  /** 4.1 (review, M4): who holds the keyboard's one lock; the last to let it go sends 0x55. */
+  private readonly duenosBloqueo = new DuenosBloqueo();
 
   constructor(t: TransporteFnirsi | null = transporteFnirsiDisponible()) {
     this.t = t;
@@ -222,6 +261,7 @@ export class ConexionFnirsi {
     this.estado = 'conectando';
     this.mensaje = 'Buscando el FNIRSI…';
     this.olvidar();
+    this.duenosBloqueo.vaciar();
     try {
       this.nombre = await this.t.abrir();
       await this.sesion(v);
@@ -257,6 +297,8 @@ export class ConexionFnirsi {
     this.medidasCh2 = null;
     this.enMarcha = null;
     this.modoFlujo = null;
+    this.salidaGenerador = null;
+    this.pantallaXY = null;
     this.estadoOlvidado = false;
     this.ensamblador.reiniciar();
     for (const e of this.esperadas.values())
@@ -351,9 +393,14 @@ export class ConexionFnirsi {
   estadoTeclas(ahora = Date.now()): EstadoTeclas | null {
     if (this.estado !== 'conectado') return null;
     const l = this.multimetroVigente(ahora);
+    // (4.1: the generator's output, from a block that arrived within the freshness limit, only in the generator)
+    const g = this.modoNumero === 3 && this.horaGenerador && ahora - this.horaGenerador <= CADUCIDAD_FNIRSI_MS ? { salida: this.salidaGenerador, hora: this.horaGenerador } : null;
     return {
       modo: this.modoNumero,
       multimetro: l && this.modo === 'multimetro' ? { entrada: l.menu.entrada, funcion: l.menu.funcion, hold: l.hold, prm: l.prm, hora: this.horaMultimetro } : null,
+      generador: g,
+      // (review, I2: the blue key held only with the image's second list of keys)
+      segundaLista: !!this.info?.segundaLista,
     };
   }
 
@@ -393,6 +440,65 @@ export class ConexionFnirsi {
     const r = respuestaTecla(informe, secuencia);
     if (!r || r === 'rechazada') throw errorTecla(TECLA_RECHAZADA, 'El FNIRSI ha rechazado la orden de tecla: su firmware con el enlace no es el que esta versión espera.');
     return r;
+  }
+
+  /**
+   * 4.1: the state query (code 0) outside a key procedure: nothing is pressed or stored, so it needs no holder of the
+   * key orders; with an image built with `--key-watch` its answer carries the counters (vigilancia).
+   */
+  async consultarTeclas(): Promise<RespuestaTecla> {
+    if (!this.t || this.estado !== 'conectado') throw new Error('El FNIRSI no está conectado.');
+    if (!this.info?.ordenesTecla)
+      throw errorTecla(TECLA_SIN_ORDENES, `El enlace de este FNIRSI (parche ${this.info?.parche ?? '?'}) no tiene órdenes de tecla: hace falta la imagen del parche 9 con ellas.`);
+    const { secuencia, informe } = await this.preguntar(ORDEN_TECLA, (sec) => peticionEstadoTecla(sec));
+    const r = respuestaTecla(informe, secuencia);
+    if (!r || r === 'rechazada') throw errorTecla(TECLA_RECHAZADA, 'El FNIRSI ha rechazado la consulta de sus teclas.');
+    return r;
+  }
+
+  /**
+   * 4.1: the keyboard's lock taken or renewed (`poner`) or ended: a KEY request for no key with 0x4C or 0x55 in [3]
+   * (teclas.ts peticionBloqueo). Only when the image announces it (INFO [52] bit 0); whether the user wants it is the
+   * caller's (lib/fnirsi-real/vigilancia.ts BloqueoTeclado, lib/banco30/ejecutor.ts). `dueno` (review, M4): who takes or
+   * lets go the lock (a BloqueoTeclado); while another still holds it, letting go sends a renewal and not 0x55.
+   */
+  async bloquearTeclado(poner: boolean, dueno: object = this): Promise<RespuestaTecla> {
+    if (!this.t || this.estado !== 'conectado') throw new Error('El FNIRSI no está conectado.');
+    if (!this.info?.ordenesTecla || !this.info.vigilanciaTeclas)
+      throw errorTecla(TECLA_SIN_ORDENES, 'La imagen del enlace de este FNIRSI no tiene el bloqueo del teclado (hace falta la que se hizo con «--key-watch»).');
+    return this.duenosBloqueo.pedir(poner, dueno, (p) => this.enviarBloqueo(p));
+  }
+
+  private async enviarBloqueo(poner: boolean): Promise<RespuestaTecla> {
+    const { secuencia, informe } = await this.preguntar(ORDEN_TECLA, (sec) => peticionBloqueo(sec, poner));
+    const r = respuestaTecla(informe, secuencia);
+    if (!r || r === 'rechazada') throw errorTecla(TECLA_RECHAZADA, 'El FNIRSI ha rechazado el bloqueo del teclado.');
+    return r;
+  }
+
+  /**
+   * 4.1: no record arrives in the oscilloscope: reads the display mode's byte (0x2000012C, one byte: the only read
+   * outside the wave table), at most every 5 s and one at a time. X-Y keeps the factory firmware from handing records
+   * over (owner's note of 11-dic-2026, §2.3).
+   */
+  private comprobarPantalla(): void {
+    if (this.preguntandoPantalla || Date.now() - this.horaPantalla < PREGUNTA_PANTALLA_MS) return;
+    this.preguntandoPantalla = true;
+    const v = this.vuelta;
+    this.preguntar(ORDEN_LEER, (sec) => peticionModoPantalla(sec))
+      .then(({ secuencia, informe }) => {
+        const r = respuestaModoPantalla(informe, secuencia);
+        if (v !== this.vuelta) return;
+        if (r === 'xy') this.pantallaXY = true;
+        else if (r === 'yt') this.pantallaXY = false;
+      })
+      .catch(() => {
+        // (no answer in time: asked again later; a lost link is the reading loop's to handle)
+      })
+      .finally(() => {
+        this.preguntandoPantalla = false;
+        this.horaPantalla = Date.now();
+      });
   }
 
   /**
@@ -532,6 +638,7 @@ export class ConexionFnirsi {
     this.medidas = null;
     this.medidasCh2 = null;
     this.enMarcha = null;
+    this.salidaGenerador = null;
   }
 
   /** The answer to a read nobody is waiting for any more (a wave table read that timed out): true when it was one. */
@@ -552,7 +659,12 @@ export class ConexionFnirsi {
     if (e.bloque === ESTADO_MULTIMETRO) this.modoFlujo = 'multimetro';
     else if (e.bloque === ESTADO_MEDIDAS_CH1 || e.bloque === ESTADO_MEDIDAS_CH2) this.modoFlujo = 'osciloscopio';
     else if (e.bloque === ESTADO_GENERADOR && this.modo === 'generador') this.modoFlujo = 'generador';
-    if (e.bloque === ESTADO_GENERADOR && e.bytes.length === LARGO_GENERADOR) this.generador = decodificarGenerador(e.bytes);
+    if (e.bloque === ESTADO_GENERADOR && e.bytes.length === LARGO_GENERADOR) {
+      this.generador = decodificarGenerador(e.bytes);
+      // (4.1: byte 0, the output; owner's note of 11-dic-2026)
+      this.salidaGenerador = salidaGenerador(e.bytes);
+      this.horaGenerador = Date.now();
+    }
     else if (e.bloque === ESTADO_MEDIDAS_CH1 && e.bytes.length === LARGO_MEDIDAS + 1) {
       this.medidas = decodificarMedidas(e.bytes);
       const marcha = e.bytes[LARGO_MEDIDAS];
@@ -647,6 +759,8 @@ export class ConexionFnirsi {
         const activo = (nuevas[0] ?? nuevas[1])!.ajustes.canales;
         this.trazas = [nuevas[0] ?? (activo[0].activo ? this.trazas[0] : null), nuevas[1] ?? (activo[1].activo ? this.trazas[1] : null)];
         this.horaTraza = Date.now();
+        // (4.1: records arrive: the display is in Y-T, whatever a read said before)
+        if (this.pantallaXY !== null) this.pantallaXY = null;
       }
       const ahora = Date.now();
       if (nuevas[0] || nuevas[1] || this.horaMultimetro !== antes) {
@@ -665,11 +779,16 @@ export class ConexionFnirsi {
                   : this.modo === 'osciloscopio'
               ? this.enMarcha === false
                 ? 'El osciloscopio del FNIRSI está en STOP: no envía trazas hasta que vuelva a RUN.'
-                : this.conEstado
+                : this.pantallaXY === true
+                  ? TEXTO_XY
+                  : this.conEstado
                   ? 'El FNIRSI no envía trazas: compruebe que el osciloscopio está en RUN.'
                   : 'El FNIRSI no envía trazas: compruebe que el osciloscopio está en RUN (su RUN/STOP solo llega con el flujo de estado del enlace, parche 3).'
               : 'El FNIRSI no envía lecturas: compruebe que está en multímetro u osciloscopio.';
         if (this.mensaje !== m) this.mensaje = m;
+        // (4.1: in the oscilloscope, in RUN by the status stream, and no record: is the display in X-Y? Without the
+        // stream RUN is not known and nothing is read, as before)
+        if (this.modo === 'osciloscopio' && this.enMarcha === true) this.comprobarPantalla();
       }
       this.olvidarEstadoCallado();
     }

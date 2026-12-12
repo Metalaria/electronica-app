@@ -1,0 +1,82 @@
+# Mock exam of the appendix K class (4.1): problem R.8 of the book 4.7, «Milivoltios, Q16.16 y milisegundos en el AVR»
+# (apR#186–apR#192), its six parts and the rubric of table R.23 (10 points; figures within 2 %, C integers exact).
+parte: apK
+estado: final
+titulo: "Simulacro: milivoltios, Q16.16 y milisegundos en el AVR"
+minutos: 40
+libro:
+  "apR#188": "Un Arduino UNO lee su ADC de 10 bits con 5 V de referencia y debe dar milivoltios"
+  "apR#189": "Se pide: (a) qué pasa con mv = lectura * 5000 / 1024 si la lectura es 1 023"
+  "apR#191": "con la lectura 205, 1 025 000/1 024 = 1 000,98; truncando da 1 000 y redondeando, 1 001"
+  "apR#192": "Rúbrica del problema R.8"
+  "apK#5": "va de −32 768 a 32 767"
+modelo:
+  valores:
+    L: { sim: "lectura", nombre: "lectura del ADC", unidad: "", valor: 205, libro: ["apR#191"] }
+    N_c: { sim: "2^{10}", nombre: "códigos del ADC", unidad: "", valor: 1024, libro: ["apR#191"] }
+    V_ref: { sim: "V_{ref}", nombre: "referencia", unidad: V, valor: 5, libro: ["apR#188"] }
+    W16: { sim: "2^{16}", unidad: "", valor: 65536, libro: ["apR#191"] }
+    i_max: { sim: "INT_MAX", nombre: "el int más grande del AVR", unidad: "", valor: 32767, libro: ["apK#5"] }
+    f_p: { sim: "f", nombre: "ritmo de los pulsos", unidad: Hz, valor: 1000, libro: ["apR#188"] }
+  calculos:
+    mv_r: { expr: "floor((L*V_ref*1000 + N_c/2)/N_c)", sim: "mV", unidad: "", cifras: 4 }
+    F_Q: { expr: "V_ref*1000/N_c*W16", sim: "F", unidad: "", cifras: 6 }
+    mv_Q: { expr: "floor((L*F_Q + W16/2)/W16)", sim: "mV", unidad: "", cifras: 4 }
+    t_vu: { expr: "2^32*0.001", sim: "t", unidad: s, cifras: 3 }
+    ram: { expr: "256*2", sim: "B", nombre: "bytes de la tabla", unidad: "", cifras: 3 }
+    t_int: { expr: "i_max/f_p", sim: "t", nombre: "cuándo se desborda el int", unidad: s, cifras: 3 }
+enunciado:
+  texto: "Un Arduino UNO lee su ADC de 10 bits con 5 V de referencia y debe dar milivoltios; cuenta el tiempo con un contador de milisegundos de 32 bits sin signo, y guarda una tabla de un seno de 256 valores de 16 bits. Un contador de pulsos que llegan a 1 kHz es un int."
+  libro: ["apR#188"]
+partes:
+  - id: examen-a
+    enunciado: "Qué pasa con mv = lectura * 5000 / 1024 si la lectura es 1 023, y la forma correcta, con el resultado para la lectura 205 con redondeo y sin él. Escriba el redondeado."
+    libro: ["apR#189", "apR#191", "apR#192"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: mv_r, unidad: "", tol: 0.0005 }
+    rubrica:
+      - { id: int, criterio: "Ve que el producto de dos int no cabe", puntos: 1 }
+      - { id: redondeo, criterio: "El sufijo ul y el redondeo, con los dos resultados", puntos: 1, auto: true }
+    solucion: "1023 * 5000 son dos int: 5 115 000 no cabe en 16 bits y es comportamiento indefinido. La forma correcta, (lectura * 5000ul + 512) / 1024: con la lectura 205, 1 025 000/1 024 = 1 000,98; truncando da 1 000 y redondeando, 1 001."
+  - id: examen-b
+    enunciado: "El factor de escala 5 000/1 024 en Q16.16, y la conversión de la lectura 205 con él. Escriba el factor."
+    libro: ["apR#189", "apR#191", "apR#192"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: F_Q, unidad: "", tol: 0.0001 }
+    rubrica:
+      - { id: factor, criterio: "El factor 320 000", puntos: 1, auto: true }
+      - { id: producto, criterio: "La conversión con el producto en 32 bits", puntos: 1 }
+    solucion: "5 000/1 024 = 4,8828125, que por 65 536 da exactamente 320 000. Con la lectura 205: (205 × 320 000 + 32 768) desplazado 16 bits = 65 632 768/65 536 = 1 001,48, que se queda en 1 001: el producto se hace en 32 bits, porque 205 × 320 000 no cabe en 16."
+  - id: examen-c
+    enunciado: "Cuándo da la vuelta el contador de milisegundos, y cuál de las dos comparaciones de un intervalo de 1 000 ms funciona si el inicio está 296 ms antes de la vuelta. Escriba cuándo da la vuelta, en segundos."
+    libro: ["apR#189", "apR#191", "apR#192"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_vu, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: dias, criterio: "Los 49,7 días", puntos: 1, auto: true }
+      - { id: resta, criterio: "La resta funciona y la suma salta antes", puntos: 1 }
+    solucion: "2³² ms son 49,7 días. Con el inicio 296 ms antes de la vuelta, inicio + 1000 da la vuelta y vale 704: ahora >= inicio + 1000 se cumple enseguida, mil milisegundos antes de tiempo. ahora - inicio >= 1000, sin signo y del tamaño del contador, funciona también al dar la vuelta."
+  - id: examen-d
+    enunciado: "Cuánto ocupa en el AVR y en un Cortex-M una estructura de un uint8_t, un uint32_t y otro uint8_t, en ese orden."
+    libro: ["apR#189", "apR#191", "apR#192"]
+    puntos: 1
+    rubrica:
+      - { id: relleno, criterio: "6 y 12 bytes, con el relleno", puntos: 1 }
+    solucion: "En el AVR, que lee byte a byte, 6 bytes. En un Cortex-M, 12: tres de relleno para alinear el uint32_t en la dirección 4 y tres al final; ordenada de mayor a menor, 8."
+  - id: examen-e
+    enunciado: "La RAM que gasta la tabla del seno y cómo no gastarla. Escriba los bytes."
+    libro: ["apR#189", "apR#191", "apR#192"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: ram, unidad: "", tol: 0.001 }
+    rubrica:
+      - { id: ram, criterio: "512 B y la cuarta parte de la RAM", puntos: 1, auto: true }
+      - { id: flash, criterio: "La Flash y lpm", puntos: 1 }
+    solucion: "256 × 2 = 512 B, la cuarta parte de los 2 KB del ATmega328P, porque en el AVR una tabla const se copia a la RAM. Declarada en la Flash (__flash o PROGMEM) no gasta RAM y se lee con lpm, un ciclo más lenta."
+  - id: examen-f
+    enunciado: "Cuándo se desborda el contador de pulsos y qué tipo usar."
+    libro: ["apR#189", "apR#191", "apR#192"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: t_int, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: tipo, criterio: "32,8 s, y un tipo sin signo de 32 bits", puntos: 1 }
+    solucion: "Un int del AVR llega a 32 767: a 1 kHz se desborda a los 32,8 s, y el desbordamiento con signo es indefinido. Con un uint32_t, 2³² pulsos, 49,7 días, y al dar la vuelta está definido."

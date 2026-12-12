@@ -25,7 +25,7 @@
 </script>
 
 <div class="pagina21 proyecto40" data-proyecto40={d.curso}>
-  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · Clase magistral</a></p>
+  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · {d.tipo === 'capitulo' ? 'Clase del temario' : 'Clase magistral'}</a></p>
   {#if !pr}
     <h1 class="titulo21">Este curso aún no tiene proyecto</h1>
   {:else}

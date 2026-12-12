@@ -1,0 +1,72 @@
+# Mock exam of the Mega Drive class (4.1): problem Y.4 of the book 4.7, «La DMA de un cuadro» (apY#105–apY#111), its
+# six parts and the rubric of table Y.11 (10 points; figures within 2 %).
+parte: consola-megadrive
+estado: final
+titulo: "Simulacro: la DMA de un cuadro"
+minutos: 40
+libro:
+  "apY#107": "MCLK de 53,203424 MHz (PAL) y 53,693175 MHz (NTSC), 3420 ciclos de MCLK por línea"
+  "apY#108": "Se pide: (a) los relojes del 68000 y de punto en PAL"
+  "apY#110": "(a) 68000: 53,203424/7 = 7,600 MHz"
+  "apY#111": "Rúbrica del problema Y.4"
+modelo:
+  valores:
+    f_m: { sim: "MCLK", nombre: "reloj maestro PAL", unidad: Hz, valor: 53203424, libro: ["apY#107"] }
+    L: { sim: "L", nombre: "líneas PAL", unidad: "", valor: 313, libro: ["apY#107"] }
+    V: { sim: "V", nombre: "líneas visibles", unidad: "", valor: 224, libro: ["apY#107"] }
+    b_b: { sim: "b_{b}", nombre: "bytes por línea de borrado", unidad: "", valor: 205, libro: ["apY#107"] }
+    b_v: { sim: "b_{v}", nombre: "bytes por línea visible", unidad: "", valor: 18, libro: ["apY#107"] }
+  calculos:
+    f_68k: { expr: "f_m/7", sim: "f_{68000}", unidad: Hz, cifras: 4 }
+    f_z: { expr: "f_m/15", sim: "f_{Z80}", unidad: Hz, cifras: 7 }
+    B: { expr: "(L - V)*b_b + V*b_v", sim: "B", unidad: "", cifras: 5 }
+enunciado: { texto: "La Mega Drive de la ficha, con 320 puntos por línea y 224 líneas visibles: MCLK de 53,203424 MHz (PAL) y 53,693175 MHz (NTSC), 3420 ciclos de MCLK por línea, 313 y 262 líneas por cuadro, y la DMA a 205 bytes por línea en el borrado y 18 en la parte visible. Un juego tiene que copiar 8 KB a la VRAM en cada cuadro.", libro: ["apY#107"] }
+partes:
+  - id: examen-a
+    enunciado: "Los relojes del 68000 y de punto en PAL. Escriba el del 68000."
+    libro: ["apY#108", "apY#110", "apY#111"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_68k, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: cpu, criterio: "El 68000 con MCLK/7", puntos: 1, auto: true }
+      - { id: punto, criterio: "El punto con MCLK/8", puntos: 1 }
+    solucion: "68000: 53,203424/7 = 7,600 MHz; punto: 53,203424/8 = 6,650 MHz."
+  - id: examen-b
+    enunciado: "El reloj del Z80, y cuántos ciclos del 68000 hay por cada uno del Z80."
+    libro: ["apY#108", "apY#110", "apY#111"]
+    puntos: 1
+    rubrica:
+      - { id: z80, criterio: "El reloj del Z80 y los 2,14 ciclos del 68000 por cada uno", puntos: 1 }
+    solucion: "Z80: 53,203424/15 = 3,546895 MHz; 15/7 = 2,14 ciclos del 68000 por cada uno del Z80."
+  - id: examen-c
+    enunciado: "Los bytes que copia la DMA en un cuadro, en PAL y en NTSC. Escriba los de PAL."
+    libro: ["apY#108", "apY#110", "apY#111"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: B, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: separado, criterio: "Borrado y parte visible por separado", puntos: 1 }
+      - { id: normas, criterio: "Las dos normas", puntos: 1, auto: true }
+    solucion: "PAL: 89 × 205 + 224 × 18 = 22 277 bytes; NTSC: 38 × 205 + 224 × 18 = 11 822 bytes."
+  - id: examen-d
+    enunciado: "Si los 8 KB caben solo en el borrado vertical en cada norma, y si no, en el cuadro entero."
+    libro: ["apY#108", "apY#110", "apY#111"]
+    puntos: 2
+    rubrica:
+      - { id: pal, criterio: "Caben en el borrado vertical PAL", puntos: 1 }
+      - { id: ntsc, criterio: "En NTSC, solo en el cuadro entero", puntos: 1 }
+    solucion: "8 KB son 8 192 bytes. El borrado vertical PAL da 18 245: caben. El NTSC da 7 790: no caben ahí, pero sí en el cuadro entero, 11 822, repartiendo el resto por las líneas visibles."
+  - id: examen-e
+    enunciado: "Lo mismo en PAL con la imagen de 240 líneas."
+    libro: ["apY#108", "apY#110", "apY#111"]
+    puntos: 1
+    rubrica:
+      - { id: lineas, criterio: "Las 73 líneas de borrado y su DMA", puntos: 1 }
+    solucion: "Con 240 visibles quedan 73 líneas de borrado: 73 × 205 + 240 × 18 = 19 285 bytes; el borrado vertical solo, 14 965: caben."
+  - id: examen-f
+    enunciado: "Qué hace el 68000 mientras dura la DMA, y qué hace antes de tocar la RAM del Z80."
+    libro: ["apY#108", "apY#110", "apY#111"]
+    puntos: 2
+    rubrica:
+      - { id: br, criterio: "Cede el bus al VDP con /BR", puntos: 1 }
+      - { id: z80, criterio: "$A11100 y esperar el 0 del bit 0", puntos: 1 }
+    solucion: "Cede el bus al VDP, que se lo pide con /BR, y no accede a la memoria mientras dura la copia. Para la RAM del Z80, escribe $0100 en $A11100 y espera a leer un 0 en el bit 0."

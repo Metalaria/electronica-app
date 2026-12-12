@@ -1,0 +1,108 @@
+# Mock exam of the chapter 7 class (4.1): problem Q.1 of the book 4.7, «Un MOSFET de nivel lógico gobernando una
+# carga» (apQ#18–apQ#24), its six parts and the rubric of table Q.2 (10 points; figures within 2 %).
+parte: cap07
+estado: final
+titulo: "Simulacro: un MOSFET de nivel lógico gobernando una carga"
+minutos: 40
+libro:
+  "apQ#20": "Un MOSFET de nivel lógico con RDS(on) = 20 mΩ a 4,5 V y 25 °C"
+  "apQ#21": "Se pide: (a) la potencia media en la carga"
+  "apQ#23": "La carga es de 12/3 = 4 Ω"
+  "apQ#24": "Rúbrica del problema Q.1"
+  "apQ#26": "Los 52 Ω de salida dejan el nivel alto de la cuadrada en 2,85 V"
+  "apQ#27": "El proyecto del capítulo 7, por etapas"
+  "cap07#81": "aproximadamente un 0,7 % por grado, es decir, ×1,5 a 100 °C de unión"
+  "cap07#43": "Con k = 0,5 A/V² y VGS = 10 V (Vov = 8 V), 250 mΩ"
+modelo:
+  valores:
+    V: { sim: "V", nombre: "alimentación de la carga", unidad: V, valor: 12, libro: ["apQ#20"] }
+    I: { sim: "I", nombre: "corriente de la carga", unidad: A, valor: 3, libro: ["apQ#20"] }
+    D: { sim: "D", nombre: "ciclo de trabajo", unidad: "", valor: 0.4, libro: ["apQ#23"] }
+    R_on: { sim: "R_{DS(on)}", nombre: "resistencia en conducción a 25 °C", unidad: Ω, valor: 0.02, libro: ["apQ#20"] }
+    Q_g: { sim: "Q_{g}", nombre: "carga de puerta", unidad: C, valor: 0.00000004, libro: ["apQ#20"] }
+    Q_gd: { sim: "Q_{gd}", nombre: "carga puerta-drenador", unidad: C, valor: 0.000000015, libro: ["apQ#20"] }
+    f: { sim: "f", nombre: "frecuencia del PWM", unidad: Hz, valor: 20000, libro: ["apQ#20"] }
+    V_gs: { sim: "V_{g}", nombre: "tensión de puerta", unidad: V, valor: 5, libro: ["apQ#20"] }
+    k_T: { sim: "×", nombre: "factor de la R_DS(on) a 100 °C", unidad: "", valor: 1.5, libro: ["cap07#81"] }
+    I_drv: { sim: "I_{driver}", nombre: "driver de puerta", unidad: A, valor: 1, libro: ["apQ#21"] }
+    I_pin: { sim: "I_{pin}", nombre: "pin de un microcontrolador", unidad: A, valor: 0.02, libro: ["apQ#21"] }
+    k: { sim: "k", nombre: "parámetro de transconductancia", unidad: "A/V²", valor: 0.5, libro: ["cap07#43"] }
+    V_ov: { sim: "V_{ov}", nombre: "sobreexcitación", unidad: V, valor: 8, libro: ["cap07#43"] }
+    V_alto: { sim: "V_{alto}", nombre: "nivel alto de la cuadrada con 1 kΩ", unidad: V, valor: 2.85, libro: ["apQ#26"] }
+    D_25: { sim: "D", nombre: "ciclo de trabajo del banco", unidad: "", valor: 0.25, libro: ["apQ#27"] }
+  calculos:
+    R_L: { expr: "V/I", sim: "R", nombre: "resistencia de la carga", unidad: Ω }
+    P_L: { expr: "V^2*D/R_L", sim: "P", nombre: "potencia en la carga", unidad: W, cifras: 3 }
+    V_med: { expr: "D*V", sim: "V_{media}", nombre: "tensión media", unidad: V }
+    V_ef: { expr: "V*sqrt(D)", sim: "V_{ef}", nombre: "tensión eficaz", unidad: V, cifras: 3 }
+    P_mal: { expr: "V_med^2/R_L", sim: "V_{media}²/R", nombre: "lo que no es la potencia", unidad: W }
+    P_c25: { expr: "I^2*R_on*D", sim: "P_{cond}", nombre: "conducción a 25 °C", unidad: W }
+    P_c100: { expr: "k_T*P_c25", sim: "P_{cond}", nombre: "conducción con la unión a 100 °C", unidad: W }
+    t_m: { expr: "Q_gd/I_drv", sim: "t", nombre: "meseta con el driver", unidad: s }
+    t_mp: { expr: "Q_gd/I_pin", sim: "t", nombre: "meseta con el pin", unidad: s }
+    P_sw: { expr: "V*I*t_m*f", sim: "P_{conm}", nombre: "conmutación con el driver, encendido y apagado", unidad: W }
+    P_swp: { expr: "V*I*t_mp*f", sim: "P_{conm}", nombre: "conmutación con el pin", unidad: W }
+    P_drv: { expr: "Q_g*V_gs*f", sim: "P_{driver}", nombre: "lo que consume el driver", unidad: W }
+    P_tot: { expr: "P_c100 + P_sw", sim: "P", nombre: "caliente y con el driver", unidad: W }
+    P_totp: { expr: "P_c100 + P_swp", sim: "P", nombre: "caliente y con el pin", unidad: W }
+    V_c: { expr: "sqrt(P_L*R_L)", sim: "V_{carga}", nombre: "tensión que pide la carga en lineal", unidad: V }
+    I_c: { expr: "V_c/R_L", sim: "I_{carga}", nombre: "corriente en lineal", unidad: A }
+    P_lin: { expr: "(V - V_c)*I_c", sim: "P_{lineal}", nombre: "lo que disiparía un lineal", unidad: W }
+    R_dson: { expr: "1/(k*V_ov)", sim: "R_{DS(on)}", nombre: "R_DS(on) con k y V_ov", unidad: Ω }
+    V_m25: { expr: "D_25*V_alto", sim: "V_{media}", nombre: "media de la cuadrada del banco al 25 %", unidad: V }
+    V_e25: { expr: "V_alto*sqrt(D_25)", sim: "V_{ef}", nombre: "eficaz de la cuadrada del banco al 25 %", unidad: V }
+    P_q: { expr: "(2^2)*R_on*0.5", sim: "P_{cond}", nombre: "la pregunta: 2 A, 20 mΩ, al 50 %", unidad: W }
+
+enunciado: "Un MOSFET de nivel lógico con R_{DS(on)} = 20 mΩ, Q_{g} = 40 nC y Q_{gd} = 15 nC conmuta una carga resistiva de 12 V y 3 A con PWM a 20 kHz y un ciclo del 40 %. La puerta se lleva a 5 V."
+partes:
+  - id: examen-a
+    enunciado: "Calcule la potencia media en la carga, y la tensión media y la eficaz que ve."
+    libro: ["apQ#21", "apQ#23", "apQ#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_L, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: eficaz, criterio: "La potencia con la eficaz, V²·D/R", puntos: 1 }
+      - { id: distintas, criterio: "La media y la eficaz, distintas", puntos: 1 }
+    solucion: "La carga es de 4 Ω; P = V²·D/R = 144 × 0,4/4 = 14,4 W. La media es 4,8 V y la eficaz 7,59 V: la potencia sale de la eficaz."
+  - id: examen-b
+    enunciado: "Calcule la pérdida de conducción a 25 °C y con la unión a 100 °C."
+    libro: ["apQ#21", "apQ#23", "apQ#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_c100, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: cond, criterio: "I²·R_{DS(on)}·D", puntos: 1 }
+      - { id: corregida, criterio: "Corregida a 100 °C", puntos: 1 }
+    solucion: "I²·R_{DS(on)}·D = 9 × 0,02 × 0,4 = 72 mW a 25 °C; corregida a 100 °C, ×1,5: 108 mW."
+  - id: examen-c
+    enunciado: "Calcule la pérdida de conmutación, ½·V·I·t·f en el encendido y otro tanto en el apagado, con un driver de 1 A y con el pin de 20 mA de un microcontrolador."
+    libro: ["apQ#21", "apQ#23", "apQ#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_swp, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: meseta, criterio: "El tiempo de la meseta, Q_{gd} entre la corriente", puntos: 1 }
+      - { id: pin, criterio: "Las pérdidas con el pin frente al driver", puntos: 1 }
+    solucion: "La meseta dura 15 ns con el driver y 750 ns con el pin. Con el driver, 5,4 mW por transición, 10,8 mW las dos; con el pin, 270 mW cada una, 540 mW."
+  - id: examen-d
+    enunciado: "¿Cuánto consume el driver?"
+    libro: ["apQ#21", "apQ#23", "apQ#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: P_drv, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: qvf, criterio: "Q_{g}·V_{g}·f", puntos: 1 }
+    solucion: "Q_{g}·V_{g}·f = 40 nC × 5 V × 20 kHz = 4 mW."
+  - id: examen-e
+    enunciado: "¿Cuánto disiparía un transistor lineal que diera a la carga la misma potencia?"
+    libro: ["apQ#21", "apQ#23", "apQ#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_lin, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: carga, criterio: "La tensión y la corriente de la carga", puntos: 1 }
+      - { id: lineal, criterio: "La disipación del lineal", puntos: 1 }
+    solucion: "La carga necesita √(14,4 × 4) = 7,59 V y 1,90 A: el lineal cae 4,41 V y disipa 8,37 W."
+  - id: examen-f
+    enunciado: "¿Qué tensión V_{DS} debe aguantar el transistor?"
+    libro: ["apQ#21", "apQ#23", "apQ#24"]
+    puntos: 1
+    rubrica:
+      - { id: doble, criterio: "V_{DS} al doble, con margen", puntos: 1 }
+    solucion: "Al doble de la alimentación, 24 V, y con el 80 % de margen, de 30 V o más; los picos reales se comprueban con el osciloscopio."

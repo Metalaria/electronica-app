@@ -169,7 +169,9 @@ test('¿La diferencia es real?: cabe, es real, sin incertidumbre', () => {
 test('el inventario: la semilla del dueño, quitar y volver a poner, la fusión y el rango de los electrolíticos', () => {
   const vig = inventarioVigente({});
   expect(vig.filter((i) => i.tipo === 'resistencia').map((i) => i.valor)).toEqual([10, 100, 220, 330, 1000, 2000, 5100, 10000, 100000, 1000000]);
-  expect(vig.filter((i) => i.tipo === 'transistor').map((i) => i.referencia).sort()).toEqual(['BC327', 'BC337', 'BC516', 'BC517', 'BC547B', 'BC557B', 'BD139', 'BD140']);
+  expect(vig.filter((i) => i.tipo === 'transistor').map((i) => i.referencia).sort()).toEqual(['BC327', 'BC337', 'BC516', 'BC517', 'BC547B', 'BC557B', 'BD139', 'BD140', 'IRLZ44N']);
+  // (4.1: the owner's answer of 11-dic-2026 added the two ICs)
+  expect(vig.filter((i) => i.tipo === 'integrado').map((i) => i.referencia).sort()).toEqual(['LM358', 'NE555']);
   expect(vig.filter((i) => i.tipo === 'diodo').map((i) => i.referencia)).toEqual(['1N4007', '1N4148', '1N5408', '6A6', 'LED rojo']);
   expect(SEMILLA.every(itemValido)).toBe(true);
   const r330 = vig.find((i) => i.valor === 330)!;
@@ -186,12 +188,16 @@ test('el inventario: la semilla del dueño, quitar y volver a poner, la fusión 
   // (the electrolytics «from 1 µF to 1000 µF»: no value unless a class asks for a series inside the range, marked)
   // (app40e: and the ceramic 104 of the book's appendix M, a value the owner has, not «por confirmar»)
   const ceramico = { item: 'c-ceramico-104', valor: 1e-7, tolerancia: null, cantidad: null, porConfirmar: false };
-  expect(disponibles(vig, 'condensador')).toEqual([ceramico]);
+  // (4.1: and the electrolytic of 2,2 µF of the owner's note of 11-dic-2026, by its value, 50 V)
+  const electrolitico = { item: 'c-electrolitico-2u2', valor: 2.2e-6, tolerancia: null, cantidad: null, porConfirmar: false };
+  expect(disponibles(vig, 'condensador')).toEqual([ceramico, electrolitico]);
   const todos = disponibles(vig, 'condensador', { serieEnRango: 'E6' });
   expect(todos[0]).toEqual(ceramico);
   const e6 = todos.filter((p) => p.item === 'c-electroliticos');
-  expect(e6).toHaveLength(19);
+  expect(e6).toHaveLength(18);
   expect(todos).toHaveLength(20);
+  // (the range's 2,2 µF is the one he listed: not «por confirmar», named by its own item)
+  expect(todos.find((p) => p.valor === 2.2e-6)).toMatchObject({ item: 'c-electrolitico-2u2', porConfirmar: false });
   expect(e6[0]!.valor).toBe(1e-6);
   expect(e6[e6.length - 1]!.valor).toBe(1e-3);
   expect(e6.every((p) => p.porConfirmar && p.tolerancia === 0.2)).toBe(true);
@@ -371,6 +377,36 @@ test('la simulación de la escalera con el ngspice de la aplicación: ganancia d
   expect(Number.isFinite(r.conEarly.ganancia)).toBe(true);
 });
 
+// 4.1 (app41-motor4): a transient from t = 0 in the ladder — the time to a level, the value at a time, the peak
+import { leerTransitorio, tarjetaTransitorioDesdeCero } from '../src/lib/clases40/widgets/sim.ts';
+
+test('4.1: la fila de la escalera que lee un transitorio desde t = 0 (RC y RLC) con el ngspice de la aplicación', () => {
+  // (pure: a ramp from 0 to 10 over 10 s; the first crossing, interpolated; the value at a time; the peaks)
+  const t = Array.from({ length: 11 }, (_, k) => k);
+  const y = t.map((k) => k);
+  expect(leerTransitorio(t, y, { nivel: 2.5 })).toBeCloseTo(2.5, 12);
+  expect(leerTransitorio(t, y, { tiempo: 7.25 })).toBeCloseTo(7.25, 12);
+  expect(leerTransitorio(t, y, { pico: 'maximo' })).toBe(10);
+  expect(leerTransitorio(t, y, { pico: 'minimo' })).toBe(0);
+  expect(leerTransitorio(t, y, { nivel: 11 })).toBeNull();
+  expect(leerTransitorio(t, y, { tiempo: 12 })).toBeNull();
+  // (a falling curve crosses a level too)
+  expect(leerTransitorio(t, y.map((v) => 10 - v), { nivel: 4 })).toBeCloseTo(6, 12);
+  expect(tarjetaTransitorioDesdeCero(5)).toBe('.tran 0.0025 5 0 0.0025 uic');
+  const out = execFileSync('node', ['--no-warnings', '--import', './tests/laboratorio11/registrar.mjs', 'tests/clases40b/transitorio-node.ts'], { cwd: WEB, encoding: 'utf8', timeout: 150_000 });
+  type R = { valor: number | null; error: string | null; puntos: number; tran: boolean };
+  const r = JSON.parse(out.trim().split('\n').pop()!) as { nivel: R; tiempo: R; nunca: R; pico: R };
+  // an RC of τ = RC = 1 s charged from 9 V: 63,2 % at τ, and v_C(τ) = 9·(1 − e⁻¹)
+  cerca(r.nivel.valor!, 1, 1e-3);
+  cerca(r.tiempo.valor!, 9 * (1 - Math.exp(-1)), 1e-3);
+  expect(r.nivel.tran && r.nivel.puntos > 100).toBe(true);
+  expect(r.nunca.valor).toBeNull();
+  expect(r.nunca.error).toMatch(/no llega a ese nivel/);
+  // an underdamped RLC stepped from 10 V: the peak is 10·(1 + e^(−πζ/√(1−ζ²))), ζ = (R/2)·√(C/L) (sección 24.3)
+  const zeta = (10 / 2) * Math.sqrt(10e-6 / 0.01);
+  cerca(r.pico.valor!, 10 * (1 + Math.exp((-Math.PI * zeta) / Math.sqrt(1 - zeta * zeta))), 0.02);
+});
+
 /** The simulated user: says where the probe is from the manual step's text, as medida30's tests do. */
 function usuario(sitio: { punto: string }): InterfazUsuario & { textos: string[] } {
   const textos: string[] = [];
@@ -447,6 +483,43 @@ test('la fila del banco con el banco simulado de las pruebas: la receta ejecutad
   expect(diferenciaReal(-2, m.balance.valor, m.balance.U)?.veredicto).toBe('cabe');
 });
 
+test('4.1: una corriente se mide con el Brymen en serie (nunca con el FNIRSI), con su incertidumbre en amperios', async () => {
+  const I: MedidaBanco = { tipo: 'corriente', funcion: 'A DC', puntos: [{ rotulo: 'la patilla libre de R_{C}' }, { rotulo: 'el colector' }], alimentacion: 'Pila de 9 V: rojo a V_{CC}, negro a masa.', lecturas: 3 };
+  const eleccion = { fnirsi: true, brymen: true };
+  const receta = recetaMedida(I, {}, eleccion);
+  expect(receta.instrumento).toBe('brymen');
+  expect(receta.figura.requiere).toEqual({ fnirsi: false, brymen: true });
+  const pasos = receta.figura.receta!;
+  expect(erroresReceta(pasos)).toEqual([]);
+  // (the Brymen in series before the supply is switched on; nothing is written to the FNIRSI)
+  expect(pasos.map((p) => p.accion)).toEqual(['brymen', 'manual', 'manual', 'medir']);
+  expect(pasos[0]).toEqual({ accion: 'brymen', funcion: 'A DC' });
+  const montar = (pasos[1] as Extract<Paso, { accion: 'manual' }>).texto;
+  expect(montar).toMatch(/Con la alimentación apagada, abra el circuito entre la patilla libre de R_\{C\} y el colector/);
+  expect(montar).toMatch(/Punta roja del Brymen, en el borne µA·mA, a la patilla libre de R_\{C\}/);
+  expect(montar).toMatch(/Punta negra del Brymen \(COM\) al colector/);
+  expect((pasos[2] as Extract<Paso, { accion: 'manual' }>).texto).toMatch(/Encienda la fuente/);
+  expect(pasos[3]).toEqual({ accion: 'medir', instrumento: 'brymen', magnitud: 'A DC', a: 'a', lecturas: 3 });
+  expect(receta.avisos.join(' ')).toMatch(/caída/);
+  // (without the Brymen: no recipe — the FNIRSI's COM is tied to its USB's ground)
+  const sin = recetaMedida(I, {}, { fnirsi: true, brymen: false });
+  expect(sin.figura.receta).toBeNull();
+  expect(sin.figura.sin_receta).toMatch(/Brymen en serie/);
+  // run on the simulated bench: 12,345 mA (a synthetic value) read from the Brymen's mA display
+  const banco = new BancoSimulado({ modo: 3, funcionBrymen: 'V DC', corriente: 0.012345 });
+  const r = await new EjecutorReceta(receta.figura, { backend: banco, interfaz: usuario({ punto: 'entrada' }), eleccion, limiteEspera: 60 }).ejecutar();
+  expect(r.fase).toBe('terminada');
+  expect(banco.frecuencias).toEqual([]);
+  const m = resultadoMedida(I, r, receta.instrumento, null, REF)!;
+  cerca(m.balance.valor, 0.012345, 1e-9);
+  expect(m.balance.unidad).toBe('A');
+  // (the Brymen's manual for the 50 mA range: ± (0,15 % + 20 digits of 1 µA), rectangular; the display's resolution)
+  const esperado = Math.sqrt(((0.0015 * 0.012345) / Math.sqrt(3)) ** 2 + ((20 * 1e-6) / Math.sqrt(3)) ** 2 + (1e-6 / (2 * Math.sqrt(3))) ** 2);
+  cerca(m.balance.uc, esperado, esperado * 1e-6);
+  expect(m.balance.filas.some((f) => /escala de 50 mA/.test(f.termino.que) && /manual del Brymen/.test(f.termino.fuente))).toBe(true);
+  expect(m.entradas[0]!.avisos!.join(' ')).toMatch(/caída/);
+});
+
 // ------------------------------------------------------------------ datasheet, safety and the validator
 
 test('la hoja: el valor del banco del autor frente al margen del fabricante; la seguridad: los bloques por aparato', () => {
@@ -498,6 +571,22 @@ test('el validador del compilador (contenido/clases40_widgets.py) con fichas de 
   expect(r.seguridad!.avisos.join(' ')).toContain('sec-no-existe-46');
   expect(r.vacio!.errores).toEqual([]);
   expect(r.vacio!.avisos.join(' ')).toContain('vacío');
+  // 4.1 (app41-motor4): a design on paper (never with «banco»), the ladder's transient row and a current by the Brymen
+  expect(r.diseno_papel!.errores).toEqual([]);
+  expect(r.diseno_papel_mal!.errores).toEqual(['sobre_el_papel: un diseño sobre el papel no se monta ni se mide: quite «banco» o «sobre_el_papel»']);
+  expect(r.diseno_papel_falso!.errores.join(' ')).toContain('solo vale «true»');
+  expect(r.escalera_transitorio!.errores).toEqual([]);
+  expect(r.escalera_transitorio_tiempo!.errores).toEqual([]);
+  const tm = r.escalera_transitorio_mal!.errores.join('\n');
+  for (const x of ['quite «entrada» y «salida»', 'dé uno de «nivel»', 'no va con «simulacion.transitorio»']) expect(tm).toContain(x);
+  expect(r.escalera_transitorio_mal2!.errores).toEqual([
+    'simulacion.transitorio.hasta: «V_F» debe ser un tiempo (s)',
+    'simulacion.transitorio.nivel: «tau» está en s y aquí hace falta V',
+    'simulacion.transitorio: la fila da s y la escalera es de «V»: ponga magnitud.unidad: s',
+  ]);
+  expect(r.corriente_bien!.errores).toEqual([]);
+  const cm = r.corriente_mal!.errores.join('\n');
+  for (const x of ['debe tener 2 puntos', 'una corriente es «A DC» o «A AC»', 'quite «metodo»']) expect(cm).toContain(x);
 });
 
 // ------------------------------------------------------------------ app40f: the fundamental by the sine fit of practice M.1

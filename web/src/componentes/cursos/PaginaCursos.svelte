@@ -229,6 +229,8 @@
         <!-- 4.0: the course's master class (componentes/clases40/), when the course has one -->
         {#await cargarIndiceClases() then ic}
           {#if ic?.cursos[curso.id]}<a class="boton" href={`#/clases/${curso.id}`} data-clase-del-curso={curso.id}>Clase magistral</a>{/if}
+          <!-- 4.1: the course's classes, one per chapter (componentes/clases41/Temario.svelte) -->
+          <a class="boton" href={`#/clases/${curso.id}/temario`} data-temario-del-curso={curso.id}>Clases del curso</a>
         {/await}
       </div>
       {#if dominioPartes(curso.partes)}

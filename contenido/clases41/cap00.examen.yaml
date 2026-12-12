@@ -1,0 +1,85 @@
+# Simulacro de la clase del capítulo 0 (4.1): el problema O.1 del libro 4.7, «Un RC con sus tolerancias», con sus
+# seis apartados y la rúbrica de la tabla O.2 (10 puntos).
+parte: cap00
+estado: final
+titulo: "Simulacro: un RC con sus tolerancias"
+minutos: 40
+libro:
+  "apO#20": "Un RC de R = 10 kΩ, del 5 %, y C = 4,7 µF"
+  "apO#21": "Se pide: (a) la constante de tiempo, con el atajo de las unidades de banco"
+  "apO#23": "10 kΩ × 4,7 µF = 47 ms"
+  "apO#24": "Rúbrica del problema O.1"
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "condensador", unidad: F, valor: 0.0000047, origen: inventario }
+    V_0: { sim: "V_{0}", nombre: "tensión de carga", unidad: V, valor: 5, libro: ["apO#20"] }
+    V_m: { sim: "V", nombre: "tensión pedida en el apartado c", unidad: V, valor: 2.5, libro: ["apO#21"] }
+    tol_R: { sim: "tol_{R}", unidad: "", valor: 0.05, libro: ["apO#20"] }
+    tol_C: { sim: "tol_{C}", unidad: "", valor: 0.2, libro: ["apO#20"] }
+  calculos:
+    tau: { expr: "R*C", sim: "τ", nombre: "constante de tiempo", unidad: s }
+    v_1: { expr: "V_0*(1 - exp(-1))", sim: "v(τ)", unidad: V }
+    v_3: { expr: "V_0*(1 - exp(-3))", sim: "v(3τ)", unidad: V }
+    t_m: { expr: "tau*ln(V_0/(V_0 - V_m))", sim: "t", nombre: "tiempo hasta 2,5 V", unidad: s }
+    peor_tau: { expr: "100*(tol_R + tol_C)", sim: "δτ", unidad: "%" }
+    rss_tau: { expr: "100*sqrt(tol_R^2 + tol_C^2)", sim: "δτ", unidad: "%" }
+    tau_min: { expr: "R*(1 - tol_R)*C*(1 - tol_C)", sim: "τ_{mín}", unidad: s }
+    tau_max: { expr: "R*(1 + tol_R)*C*(1 + tol_C)", sim: "τ_{máx}", unidad: s }
+    f_c: { expr: "1/(2*pi*R*C)", sim: "f_{c}", unidad: Hz }
+    at_10: { expr: "-10*log10(1 + 10^2)", sim: "A", unidad: dB, cifras: 4 }
+enunciado: "Un RC de R = 10 kΩ y C = 4,7 µF, un electrolítico, se carga desde 5 V. Las tolerancias de R y de C se dan en el apartado d."
+partes:
+  - id: examen-a
+    enunciado: "La constante de tiempo, con el atajo de las unidades de banco."
+    libro: ["apO#21", "apO#23", "apO#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: tau, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: banco, criterio: "kΩ por µF en ms, sin potencias de diez", puntos: 0.5 }
+      - { id: numero, criterio: "τ dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "10 kΩ × 4,7 µF = 47 ms: kΩ por µF son milisegundos (sección 0.16)."
+  - id: examen-b
+    enunciado: "La tensión al cabo de 1τ y de 3τ. Dé la de 1τ."
+    libro: ["apO#21", "apO#23", "apO#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: v_1, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: carga, criterio: "Usa 1 − e^{−t/τ} y no la descarga", puntos: 1 }
+      - { id: cifras, criterio: "Las dos cifras dentro del 2 %", puntos: 1, auto: true }
+    solucion: "Es una carga, 1 − e^{−t/τ}: 5 × (1 − e^{−1}) = 3,16 V; 5 × (1 − e^{−3}) = 4,75 V."
+  - id: examen-c
+    enunciado: "Cuánto tarda en llegar a 2,5 V."
+    libro: ["apO#21", "apO#23", "apO#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: t_m, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: logaritmo, criterio: "Despeja con el logaritmo: τ·ln 2", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "La mitad del salto: t = τ·ln 2 = 0,693 × 47 ms = 32,6 ms (sección 0.4)."
+  - id: examen-d
+    enunciado: "R es del 5 % y C del 20 % (dato del enunciado). El error de τ en el peor caso y en suma cuadrática, y los extremos de τ en el peor caso. Dé el peor caso, en tanto por ciento."
+    libro: ["apO#21", "apO#23", "apO#24"]
+    puntos: 3
+    respuesta: { tipo: numero, calculo: peor_tau, unidad: "%", tol: 0.01 }
+    rubrica:
+      - { id: suma, criterio: "Suma relativa en el peor caso", puntos: 1, auto: true }
+      - { id: cuadratura, criterio: "Cuadratura, diciendo que supone independencia", puntos: 1 }
+      - { id: extremos, criterio: "Extremos exactos", puntos: 1 }
+    solucion: "τ = R·C es un producto: en el peor caso, 5 + 20 = 25 %; en cuadratura, √(5² + 20²) = 20,6 %. Los extremos exactos: 9,5 kΩ × 3,76 µF = 35,7 ms y 10,5 kΩ × 5,64 µF = 59,2 ms."
+  - id: examen-e
+    enunciado: "La frecuencia de corte del mismo RC como paso bajo, y su atenuación y su desfase a diez veces esa frecuencia. Dé la frecuencia de corte."
+    libro: ["apO#21", "apO#23", "apO#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_c, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: corte, criterio: "f_{c} = 1/(2πRC), dentro del 2 %", puntos: 1, auto: true }
+      - { id: decada, criterio: "−20 dB y −84° a 10·f_{c}, con la fórmula exacta o con la asíntota y su error", puntos: 1 }
+    solucion: "f_{c} = 1/(2π × 47 ms) = 3,39 Hz. A 33,9 Hz, −10·log₁₀(1 + 10²) = −20,04 dB y −arctan 10 = −84,3° (sección 0.21); la asíntota da −20 dB y −90°, con su error."
+  - id: examen-f
+    enunciado: "¿Cuántas cifras de τ tiene sentido dar?"
+    libro: ["apO#21", "apO#23", "apO#24"]
+    puntos: 1
+    rubrica:
+      - { id: cifras, criterio: "Dos cifras, con el error junto al valor", puntos: 1 }
+    solucion: "Dos, las del dato menos preciso, y con su error al lado: 47 ms ± 25 % en el peor caso (sección 0.14.1)."

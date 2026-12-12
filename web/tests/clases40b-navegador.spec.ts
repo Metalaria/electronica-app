@@ -207,6 +207,14 @@ test.describe('escritorio', () => {
     await expect(e.locator('[data-valor-fila="banco"]')).toContainText('±');
     // (a synthetic stage of gain 2 against a simulation of about −93: the difference is real)
     await expect(e.locator('[data-diferencia-real] [data-veredicto]')).toHaveAttribute('data-veredicto', 'real');
+    // (4.1, review of app41-temario finding 2: the measurement goes to the lab notebook with each row of the ladder —
+    // the three models and the simulation, legible as plain text: «r_o», not «ro» — and the verdict of each; the
+    // simulated bench says so)
+    await expect.poll(() => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('epa:clases-cuaderno') ?? '{}')).length)).toBe(1);
+    const nota = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('epa:clases-cuaderno') ?? '{}'))[0] as { simulado: boolean; referencias: { rotulo: string; veredicto: string }[] });
+    expect(nota.simulado).toBe(true);
+    expect(nota.referencias.map((r) => r.rotulo)).toEqual(['1 · Ideal', '2 · Con r_o', '3 · Con la carga', '4 · Simulación']);
+    expect(nota.referencias.at(-1)!.veredicto).toBe('real');
 
     // break the assumption: a big signal, simulated again
     const mando = e.locator('[data-romper-mando]');

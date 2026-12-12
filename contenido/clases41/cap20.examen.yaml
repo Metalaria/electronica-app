@@ -1,0 +1,112 @@
+# Mock exam of the chapter 20 class (4.1): problem U.4 of the book 4.7, «Un reloj de 16 MHz y una entrada protegida»
+# (apU#90–apU#96), its six parts and the rubric of table U.11 (10 points; figures within 2 %).
+parte: cap20
+estado: final
+titulo: "Simulacro: un reloj de 16 MHz y una entrada protegida"
+minutos: 40
+libro:
+  "apU#79": "Un cristal pide 18 pF de capacidad de carga, y la placa añade unos 4 pF de capacidad parásita"
+  "apU#84": "Estimaciones de la clase del capítulo 19"
+  "apU#92": "un cristal de 16 MHz que pide 20 pF de carga, con 5 pF de capacidad parásita"
+  "apU#93": "con 10 pF del pin (dato del enunciado)"
+  "apU#95": "(24 − 5 − 0,6)/5 mA = 3,68 kΩ como mínimo"
+  "apU#96": "Rúbrica del problema U.4"
+  "apU#98": "el positivo de la pila a 10 kΩ, la resistencia a un nudo"
+  "apU#99": "frente a los 5 V medidos más 0,560 V, y la corriente, 0,344 mA"
+  "apM#139": "1N4148"
+modelo:
+  valores:
+    C_L: { sim: "C_{L}", nombre: "capacidad de carga del cristal", unidad: F, valor: 18e-12, libro: ["apU#79"] }
+    C_p: { sim: "C_{parásita}", nombre: "capacidad parásita", unidad: F, valor: 4e-12, libro: ["apU#79"] }
+    C_L2: { sim: "C_{L}", nombre: "capacidad de carga del problema", unidad: F, valor: 20e-12, libro: ["apU#92"] }
+    C_p2: { sim: "C_{parásita}", nombre: "parásita del problema", unidad: F, valor: 5e-12, libro: ["apU#92"] }
+    f_x: { sim: "f", nombre: "frecuencia del cristal", unidad: Hz, valor: 16000000, libro: ["apU#92"] }
+    ppm: { sim: "δ", nombre: "exactitud del cristal, en ppm", unidad: "", valor: 30, libro: ["apU#92"] }
+    V_x: { sim: "V_{máx}", nombre: "tensión que puede llegar al conector", unidad: V, valor: 24, libro: ["apU#92"] }
+    V_dd: { sim: "V_{DD}", nombre: "alimentación del microcontrolador", unidad: V, valor: 5, libro: ["apU#92"] }
+    V_dc: { sim: "V_{D}", nombre: "caída del diodo interno", unidad: V, valor: 0.6, libro: ["apU#95"] }
+    I_i: { sim: "I_{iny}", nombre: "inyección que admiten los diodos", unidad: A, valor: 0.005, libro: ["apU#92"] }
+    C_pin: { sim: "C_{pin}", nombre: "capacidad del pin", unidad: F, valor: 10e-12, libro: ["apU#93"] }
+    R_s: { sim: "R_{s}", nombre: "resistencia serie de la entrada", unidad: Ω, valor: 5100, origen: inventario }
+    V_p: { sim: "V_{pila}", nombre: "pila", unidad: V, valor: 9, libro: ["apU#98"] }
+    R_p: { sim: "R", nombre: "resistencia de la pila al nudo", unidad: Ω, valor: 10000, origen: inventario }
+    V_5m: { sim: "V_{5}", nombre: "pin de 5 V del Arduino", unidad: V, valor: 5, libro: ["apU#99"] }
+    V_0: { sim: "V_{1 mA}", nombre: "1N4148 del autor a 1 mA", unidad: V, valor: 0.6122, cifras: 4, libro: ["apM#139"] }
+    m_d: { sim: "m", nombre: "mV por década del 1N4148", unidad: "", valor: 108.4, libro: ["apM#139"] }
+    r_d: { sim: "r", nombre: "resistencia serie de la ley", unidad: Ω, valor: 3.1, libro: ["apM#139"] }
+    I_0: { sim: "I_{0}", nombre: "corriente de referencia de la ley", unidad: A, valor: 0.001, libro: ["apM#139"] }
+    f_k: { sim: "f", nombre: "cristal de la estimación", unidad: Hz, valor: 16000000, libro: ["apU#84"] }
+    p_k: { sim: "δ", nombre: "ppm de la estimación", unidad: "", valor: 50, libro: ["apU#84"] }
+  calculos:
+    C_q: { expr: "2*(C_L - C_p)", sim: "C", nombre: "cada condensador del cristal", unidad: F }
+    C_copia: { expr: "C_L", sim: "C", nombre: "la capacidad de carga copiada", unidad: F }
+    C_sin: { expr: "2*C_L", sim: "C", nombre: "en serie, sin la parásita", unidad: F }
+    C_2: { expr: "2*(C_L2 - C_p2)", sim: "C", nombre: "condensadores del problema", unidad: F }
+    df: { expr: "f_x*ppm*1e-6", sim: "Δf", nombre: "desviación en hercios", unidad: Hz }
+    d_dia: { expr: "86400*ppm*1e-6", sim: "deriva", nombre: "deriva al día", unidad: s }
+    d_mes: { expr: "30*d_dia", sim: "deriva", nombre: "deriva en 30 días", unidad: s }
+    R_min: { expr: "(V_x - V_dd - V_dc)/I_i", sim: "R_{mín}", nombre: "resistencia serie mínima", unidad: Ω }
+    I_s: { expr: "(V_x - V_dd - V_dc)/R_s", sim: "I_{iny}", nombre: "corriente inyectada con su resistencia", unidad: A }
+    V_pin: { expr: "V_dd + V_dc", sim: "V_{pin}", nombre: "tensión del pin", unidad: V }
+    f_c: { expr: "1/(2*pi*R_s*C_pin)", sim: "f_{c}", nombre: "corte del paso bajo de la entrada", unidad: Hz }
+    df_k: { expr: "f_k*p_k*1e-6", sim: "Δf", nombre: "desviación de la estimación", unidad: Hz }
+    I_1: { expr: "(V_p - V_5m - V_0)/R_p", nombre: "arranque", unidad: A }
+    I_2: { expr: "I_1 - (V_0 + m_d/1000*log10(I_1/I_0) + r_d*(I_1 - I_0) + R_p*I_1 - (V_p - V_5m))/(m_d/1000/(I_1*ln(10)) + r_d + R_p)", nombre: "Newton 1", unidad: A }
+    I_d: { expr: "I_2 - (V_0 + m_d/1000*log10(I_2/I_0) + r_d*(I_2 - I_0) + R_p*I_2 - (V_p - V_5m))/(m_d/1000/(I_2*ln(10)) + r_d + R_p)", sim: "I", nombre: "corriente por el diodo de arriba", unidad: A }
+    V_d: { expr: "V_0 + m_d/1000*log10(I_d/I_0) + r_d*(I_d - I_0)", sim: "V_{D}", nombre: "tensión del 1N4148 a esa corriente", unidad: V }
+    V_n: { expr: "V_5m + V_d", sim: "V_{nudo}", nombre: "tensión del nudo", unidad: V }
+
+enunciado: { texto: "Un microcontrolador a 5 V usa un cristal de 16 MHz que pide 20 pF de carga, con 5 pF de capacidad parásita y una exactitud de ±30 ppm. Una de sus entradas va a un conector que puede recibir hasta 24 V por error, y sus diodos internos admiten 5 mA de inyección.", libro: ["apU#92"] }
+partes:
+  - id: examen-a
+    enunciado: "Calcule los dos condensadores iguales del cristal."
+    libro: ["apU#93", "apU#95", "apU#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: C_2, unidad: F, tol: 0.02 }
+    rubrica:
+      - { id: serie, criterio: "La serie con la parásita", puntos: 1 }
+      - { id: valor, criterio: "30 pF", puntos: 1, auto: true }
+    solucion: "Con la parásita, C/2 + 5 = 20: C = 30 pF."
+  - id: examen-b
+    enunciado: "¿Cuánto se aparta su frecuencia, y cuánto deriva en un día y en un mes? Dé la deriva en 30 días."
+    libro: ["apU#93", "apU#95", "apU#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: d_mes, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: hercios, criterio: "En hercios", puntos: 1 }
+      - { id: segundos, criterio: "En segundos al día y al mes", puntos: 1, auto: true }
+    solucion: "16 MHz × 30 × 10⁻⁶ = 480 Hz; 86 400 × 30 × 10⁻⁶ = 2,59 s al día y 77,8 s en 30 días."
+  - id: examen-c
+    enunciado: "¿Sirve para una UART y para marcar la hora de un registro de un mes?"
+    libro: ["apU#93", "apU#95", "apU#96"]
+    puntos: 1
+    rubrica:
+      - { id: usos, criterio: "La UART sí; la hora de un mes, no", puntos: 1 }
+    solucion: "Para una UART sobra: 30 ppm frente al 2 % del enlace. Para la hora de un mes, más de un minuto de deriva: hace falta un reloj de tiempo real con su propio cristal, o sincronizar."
+  - id: examen-d
+    enunciado: "Calcule la resistencia serie mínima de la entrada, y elija un valor del inventario."
+    libro: ["apU#93", "apU#95", "apU#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_min, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: formula, criterio: "El mínimo con la fórmula", puntos: 1, auto: true }
+      - { id: inventario, criterio: "Un valor del inventario por encima del mínimo", puntos: 1 }
+    solucion: "(24 − 5 − 0,6)/5 mA = 3,68 kΩ como mínimo: del inventario, 5,1 kΩ, por encima del mínimo."
+  - id: examen-e
+    enunciado: "¿Qué corriente se inyecta con ese valor, y qué tensión tiene el pin si su diodo cae 0,6 V?"
+    libro: ["apU#93", "apU#95", "apU#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_s, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: corriente, criterio: "La corriente", puntos: 1, auto: true }
+      - { id: pin, criterio: "El pin en el raíl más un diodo", puntos: 1 }
+    solucion: "(24 − 5,6)/5,1 kΩ = 3,61 mA, dentro de los 5 mA; el pin queda en 5,6 V, el raíl más un diodo."
+  - id: examen-f
+    enunciado: "Calcule el corte del paso bajo que forma esa resistencia con 10 pF del pin."
+    libro: ["apU#93", "apU#95", "apU#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: f_c, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: formula, criterio: "1/(2π·R·C)", puntos: 0.5 }
+      - { id: corte, criterio: "El corte con la capacidad del pin", puntos: 0.5, auto: true }
+    solucion: "1/(2π × 5,1 kΩ × 10 pF) = 3,12 MHz: no estorba a una señal lenta."

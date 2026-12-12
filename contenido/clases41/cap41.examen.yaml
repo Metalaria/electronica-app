@@ -1,0 +1,77 @@
+# Mock exam of the cap41 class (printed chapter 42, 4.1): problem W.2 of the book 4.7, «El ojo de una UART por un canal
+# RC» (apW#42–apW#48), its six parts and the rubric of table W.5 (10 points; figures within 2 %).
+parte: cap41
+estado: final
+titulo: "Simulacro: el ojo de una UART por un canal RC"
+minutos: 40
+libro:
+  "apW#44": "Un pin del Arduino envía bytes a 9 600 baudios por 1 kΩ hasta un nudo con el «104» a masa"
+  "apW#45": "Se pide: (a) la duración del bit y la constante de tiempo del canal"
+  "apW#47": "(a) T = 1/9 600 = 104,2 µs; τ = 1 kΩ × 63,5 a 63,7 nF = 63,5 µs"
+  "apW#48": "Rúbrica del problema"
+modelo:
+  valores:
+    B: { sim: "B", unidad: "", valor: 9600, libro: ["apW#44"] }
+    B_2: { sim: "B", unidad: "", valor: 19200, libro: ["apW#45"] }
+    R_k: { sim: "R", unidad: Ω, valor: 1000, origen: inventario }
+    C: { sim: "C", unidad: F, valor: 6.35e-8, libro: ["apW#44"] }
+  calculos:
+    T: { expr: "1/B", sim: "T", unidad: s, cifras: 4 }
+    tau: { expr: "R_k*C", sim: "τ", unidad: s, cifras: 3 }
+    A_c: { expr: "1 - 2*exp(-T/(2*tau))", sim: "apertura", unidad: "", cifras: 2 }
+    A_f: { expr: "1 - 2*exp(-T/tau)", sim: "apertura", unidad: "", cifras: 3 }
+    A_2: { expr: "1 - 2*exp(-1/(2*B_2*tau))", sim: "apertura", unidad: "", cifras: 2 }
+    B_m: { expr: "1/(2*tau*ln(4))", sim: "B_{máx}", unidad: Hz, cifras: 3 }
+enunciado: { texto: "Un pin del Arduino envía bytes a 9 600 baudios por 1 kΩ hasta un nudo con el «104» a masa, que el Brymen del autor midió en 63,5 a 63,7 nF. Se toma el pin como una fuente ideal de 0 a 5 V y el canal como un paso bajo de un polo. El receptor decide en el centro de cada bit.", libro: ["apW#44"] }
+partes:
+  - id: examen-a
+    enunciado: "Calcule la duración del bit y la constante de tiempo del canal. Dé la constante."
+    libro: ["apW#45", "apW#47", "apW#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: tau, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: bit-canal, criterio: "La duración del bit y la constante de tiempo", puntos: 1 }
+    solucion: "T = 1/9 600 = 104,2 µs; τ = 1 kΩ × 63,5 a 63,7 nF = 63,5 µs."
+  - id: examen-b
+    enunciado: "¿Cuánto se abre el ojo en el centro del bit, en fracción de la amplitud?"
+    libro: ["apW#45", "apW#47", "apW#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: A_c, unidad: "", tol: 0.05 }
+    rubrica:
+      - { id: peores, criterio: "El peor 1 tras ceros y el peor 0 tras unos", puntos: 1 }
+      - { id: apertura, criterio: "La apertura", puntos: 1, auto: true }
+    solucion: "En medio bit, el peor 1 llega a 1 − e^{−52,1/63,5} = 0,560 y el peor 0 baja a 0,440: una apertura del 12 % (calculado)."
+  - id: examen-c
+    enunciado: "¿Y al final del bit?"
+    libro: ["apW#45", "apW#47", "apW#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: A_f, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: final, criterio: "La apertura al final", puntos: 1 }
+    solucion: "Al final del bit, 1 − 2·e^{−104,2/63,5} = 0,612: un 61 %."
+  - id: examen-d
+    enunciado: "¿Cuánto se abre en el centro a 19 200 baudios?"
+    libro: ["apW#45", "apW#47", "apW#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: A_2, unidad: "", tol: 0.05 }
+    rubrica:
+      - { id: medio-bit, criterio: "La cuenta con el medio bit nuevo", puntos: 1, auto: true }
+      - { id: cerrado, criterio: "Dice que el ojo se cierra", puntos: 1 }
+    solucion: "Con T = 52,1 µs, en el centro 1 − 2·e^{−0,41} = −0,33: cerrado."
+  - id: examen-e
+    enunciado: "¿Cuál es la velocidad máxima con la que el centro se abre al menos la mitad?"
+    libro: ["apW#45", "apW#47", "apW#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: B_m, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: logaritmo, criterio: "Despeja con el logaritmo", puntos: 1 }
+      - { id: cifra, criterio: "La cifra", puntos: 1, auto: true }
+    solucion: "1 − 2·e^{−T/2τ} ≥ 0,5 pide T ≥ 2·τ·ln 4 = 176 µs: unos 5 680 baudios como mucho."
+  - id: examen-f
+    enunciado: "¿Cuánto pesa la sonda en ×10 sobre ese nudo?"
+    libro: ["apW#45", "apW#47", "apW#48"]
+    puntos: 2
+    rubrica:
+      - { id: capacidad, criterio: "Su capacidad frente a la del canal", puntos: 1 }
+      - { id: no-pesa, criterio: "Dice que no pesa", puntos: 1 }
+    solucion: "Nada: sus unos 20 pF son menos de una milésima de los 63,5 a 63,7 nF del canal."

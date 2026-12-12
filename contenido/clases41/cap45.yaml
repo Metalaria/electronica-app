@@ -1,0 +1,341 @@
+# Chapter class of the 4.1 syllabus: chapter 45 (printed 46), «Optoelectrónica».
+# Sources: section T.4 of the book 4.7 (apT#76–apT#99: the question, the estimates, E1–E6, problem T.4 and its rubric,
+# the project), the chapter (sections 46.1, 46.2, 46.6 and the list of 46.11) and the author's red LED law of table
+# M.14 (apM#139). The bench current of 9,19 mA is an extrapolation: the LED's law is measured up to 1,11 mA (apT#98);
+# the model solves it with Newton steps on the current, as the chapter 23 class does with the 1N4148. The BC547B as a
+# LED switch is stage 3 of the N.1 project: here the LED goes straight to the pin. Nothing measured is written here.
+parte: cap45
+id: resistencia-del-led
+estado: final
+titulo: "La resistencia que fija la corriente del LED"
+minutos: 53
+
+libro:
+  "apT#77": "La ley del LED rojo del autor está en la tabla M.14"
+  "apT#79": "Un LED blanco de 3,1 V se alimenta desde 3,3 V con la resistencia que le da 10 mA"
+  "apT#81": "Un 150 %: de 10 a 25 mA"
+  "apT#84": "Estimaciones de la clase del capítulo 46"
+  "apT#87": "«Varios LED en paralelo comparten una resistencia»"
+  "apT#92": "Un LED rojo indicador de 5 mA tiene una tensión directa de 2,0 V típicos"
+  "apT#93": "con el PWM al 30 %"
+  "apT#95": "(5 − 2)/5 mA = 600 Ω"
+  "apT#96": "Rúbrica del problema T.4"
+  "apT#98": "En la tabla M.14, la columna de 2 mA del LED del autor dice (acaba en 1,11 mA)"
+  "apT#99": "frente a 9,19 mA y 1,97 V (extrapolados, con el pin a 5,00 V)"
+  "apM#139": "LED rojo"
+  "cap45#33": "R = (V_(\"alim\") - V_(\"f\"))/(I)"
+  "cap45#35": "+150 % o apagado (inviable)"
+  "cap45#37": "la resistencia debe dejar caer al menos un 20 o 30 % de la alimentación"
+  "cap45#51": "La frecuencia debe estar por encima de unos 200 Hz"
+  "cap45#62": "En paralelo con una sola resistencia es un error"
+  "cap45#67": "Corriente de un LED alimentado a través de una resistencia cuando varía su tensión directa"
+  "cap45#68": "La intersección de la curva exponencial del LED con la recta de carga"
+  "cap45#173": "Corriente de pico para 20 mA medios"
+  "cap45#331": "La luz ambiente es el enemigo"
+  "cap45#333": "El aislamiento óptico se degrada"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    V_a: { sim: "V_{alim}", nombre: "alimentación de la pregunta", unidad: V, valor: 3.3, libro: ["apT#79"] }
+    V_f: { sim: "V_{f}", nombre: "tensión directa del LED blanco", unidad: V, valor: 3.1, libro: ["apT#79"] }
+    I_n: { sim: "I", nombre: "corriente de la pregunta", unidad: A, valor: 0.01, libro: ["apT#79"] }
+    dV: { sim: "ΔV_{f}", nombre: "cambio de la tensión directa", unidad: V, valor: 0.3, libro: ["apT#79"] }
+    V_5: { sim: "V_{alim}", nombre: "alimentación del problema", unidad: V, valor: 5, libro: ["apT#92"] }
+    V_r: { sim: "V_{f}", nombre: "tensión directa del LED indicador", unidad: V, valor: 2, libro: ["apT#92"] }
+    V_lo: { sim: "V_{f,mín}", nombre: "tensión directa mínima", unidad: V, valor: 1.8, libro: ["apT#92"] }
+    I_i: { sim: "I", nombre: "corriente del indicador", unidad: A, valor: 0.005, libro: ["apT#92"] }
+    D: { sim: "D", nombre: "ciclo del PWM", unidad: "", valor: 0.3, libro: ["apT#93"] }
+    f_p: { sim: "f_{PWM}", nombre: "frecuencia del PWM", unidad: Hz, valor: 490, libro: ["apT#92"] }
+    V_9: { sim: "V_{alim}", nombre: "pila de la estimación", unidad: V, valor: 9, libro: ["apT#84"] }
+    V_e: { sim: "V_{f}", nombre: "tensión directa de la estimación", unidad: V, valor: 2, libro: ["apT#84"] }
+    I_e: { sim: "I", nombre: "corriente de la estimación", unidad: A, valor: 0.01, libro: ["apT#84"] }
+    V_0: { sim: "V_{1 mA}", nombre: "LED rojo del autor a 1 mA", unidad: V, valor: 1.829, cifras: 4, libro: ["apM#139"] }
+    m_d: { sim: "m", nombre: "mV por década del LED rojo", unidad: "", valor: 90.1, libro: ["apM#139"] }
+    r_d: { sim: "r", nombre: "resistencia serie de la ley del LED", unidad: Ω, valor: 6.4, libro: ["apM#139"] }
+    I_0: { sim: "I_{0}", nombre: "corriente de referencia de la ley", unidad: A, valor: 0.001, libro: ["apM#139"] }
+    I_md: { sim: "I_{media}", nombre: "corriente media por dígito", unidad: A, valor: 0.02, libro: ["apT#84"] }
+    n_dg: { sim: "n", nombre: "dígitos", unidad: "", valor: 4, libro: ["cap45#173"] }
+    V_p: { sim: "V_{pin}", nombre: "pin en alto", unidad: V, valor: 5, libro: ["apT#99"] }
+    R_p: { sim: "R", nombre: "resistencia del proyecto", unidad: Ω, valor: 330, origen: inventario }
+  calculos:
+    R_q: { expr: "(V_a - V_f)/I_n", sim: "R", nombre: "resistencia de la pregunta", unidad: Ω }
+    I_q: { expr: "(V_a - (V_f - dV))/R_q", sim: "I", nombre: "corriente con 0,3 V menos de LED", unidad: A }
+    dI_q: { expr: "100*(I_q - I_n)/I_n", sim: "ΔI/I", nombre: "subida de la corriente", unidad: "%", cifras: 3 }
+    R_i: { expr: "(V_5 - V_r)/I_i", sim: "R", nombre: "resistencia del indicador", unidad: Ω }
+    I_hi: { expr: "(V_5 - V_lo)/R_i", sim: "I_{máx}", nombre: "corriente con la V_{f} mínima", unidad: A }
+    dI_i: { expr: "100*(V_r - V_lo)/(V_5 - V_r)", sim: "ΔI/I", nombre: "variación de la corriente", unidad: "%" }
+    eta: { expr: "100*V_r/V_5", sim: "η", nombre: "rendimiento", unidad: "%", cifras: 2 }
+    I_m: { expr: "D*I_i", sim: "I_{media}", nombre: "corriente media con el PWM", unidad: A, cifras: 2 }
+    t_on: { expr: "D/f_p", sim: "t_{on}", nombre: "duración de cada encendido", unidad: s }
+    R_i3: { expr: "(V_a - V_r)/I_i", sim: "R", nombre: "resistencia del indicador desde 3,3 V", unidad: Ω }
+    I_hi3: { expr: "(V_a - V_lo)/R_i3", sim: "I_{máx}", nombre: "corriente máxima desde 3,3 V", unidad: A }
+    I_pk: { expr: "n_dg*I_md", sim: "I_{pico}", nombre: "corriente de pico multiplexada", unidad: A }
+    R_9: { expr: "(V_9 - V_e)/I_e", sim: "R", nombre: "resistencia de la estimación", unidad: Ω }
+    I_1: { expr: "(V_p - V_0)/R_p", nombre: "arranque", unidad: A }
+    I_2: { expr: "I_1 - (V_0 + m_d/1000*log10(I_1/I_0) + r_d*(I_1 - I_0) + R_p*I_1 - V_p)/(m_d/1000/(I_1*ln(10)) + r_d + R_p)", nombre: "Newton 1", unidad: A }
+    I_3: { expr: "I_2 - (V_0 + m_d/1000*log10(I_2/I_0) + r_d*(I_2 - I_0) + R_p*I_2 - V_p)/(m_d/1000/(I_2*ln(10)) + r_d + R_p)", nombre: "Newton 2", unidad: A }
+    I_L: { expr: "I_3 - (V_0 + m_d/1000*log10(I_3/I_0) + r_d*(I_3 - I_0) + R_p*I_3 - V_p)/(m_d/1000/(I_3*ln(10)) + r_d + R_p)", sim: "I", nombre: "corriente del LED rojo con 330 Ω desde 5 V (extrapolada)", unidad: A }
+    V_L: { expr: "V_0 + m_d/1000*log10(I_L/I_0) + r_d*(I_L - I_0)", sim: "V_{f}", nombre: "tensión del LED rojo a esa corriente (extrapolada)", unidad: V }
+
+montaje:
+  texto: "El LED rojo del autor del pin 9 (ánodo) a la resistencia de {{R_p}} (cátodo), y la resistencia al GND del Arduino, que es la masa: {{I_L}} con el pin a {{V_p}}, extrapolados de su ley."
+  figura: "cap45#68"
+  libro: ["apT#98", "apT#99", "cap45#68"]
+material: { texto: "Un Arduino UNO por el USB, el LED rojo, una resistencia de 330 Ω y el Brymen, que se pone en serie para la corriente; para «¿Qué pieza es?», el generador y los dos canales del FNIRSI con una resistencia de 1 kΩ.", libro: ["apT#98"] }
+en_el_libro:
+  - { texto: "Sección T.4 · la clase de este capítulo", ref: "apT#77" }
+  - { texto: "Sección 46.2 · la resistencia en serie y su límite", ref: "cap45#35" }
+  - { texto: "Tabla M.14 · la ley del LED rojo del autor", ref: "apM#139" }
+  - { texto: "Ejercicios del capítulo 46", ref: "cap45#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un LED blanco de {{V_f}} se alimenta desde {{V_a}} con la resistencia que le da {{I_n}}. Si su tensión directa baja {{dV}}, por la temperatura o porque otra unidad es distinta, ¿cuánto sube la corriente, en tanto por ciento?"
+  libro: ["apT#79"]
+  respuesta: { tipo: numero, unidad: "%" }
+  comparar_en: resistencia
+  comparar:
+    - { calculo: dI_q, rotulo: "(V_{alim} − V_{f})/R, antes y después" }
+
+bloques:
+  - id: resistencia
+    titulo: "La resistencia y la parte de la alimentación que deja caer"
+    minutos: 14
+    resumen: "la sensibilidad a V_{f}, y la regla del 20 o 30 %"
+    libro: ["cap45#33", "cap45#35", "cap45#37"]
+    comprobacion: deduccion-sensibilidad
+    tarjetas:
+      - id: recta-carga
+        tipo: explicacion
+        titulo: "Un LED se alimenta con corriente"
+        texto: "Su curva es exponencial: el punto de trabajo es el cruce con la recta de la resistencia, R = (V_{alim} − V_{f})/I. Todo depende de cuánto cae en la resistencia frente a cuánto cae en el LED: con 0,2 V en la resistencia, un cambio de 0,3 V en V_{f} lo cambia todo."
+        figura: "cap45#68"
+        libro: ["cap45#33", "cap45#35", "cap45#68", "apT#79"]
+      - id: deduccion-sensibilidad
+        tipo: deduccion
+        titulo: "¿Cuánto cambia la corriente cuando cambia V_{f}?"
+        libro: ["cap45#33", "cap45#35", "cap45#37"]
+        figura: "cap45#67"
+        supuestos:
+          - "La resistencia fija la corriente: I = (V_{alim} − V_{f})/R"
+          - "V_{f} se toma como una caída dada, que cambia en ΔV"
+        variables:
+          V_a: { sim: "V_{alim}", nombre: "alimentación", unidad: V, min: 3, max: 15, alias: [Va] }
+          V_f: { sim: "V_{f}", nombre: "tensión directa", unidad: V, min: 1.5, max: 2.9, alias: [Vf] }
+          dV: { sim: "ΔV", nombre: "bajada de la tensión directa", unidad: V, min: 0.05, max: 0.5, escala: log }
+          I: { sim: "I", nombre: "corriente", unidad: A, min: 0.001, max: 0.1, escala: log }
+        pasos:
+          - id: paso-r
+            titulo: "Escriba usted la resistencia que da la corriente I"
+            pide: R
+            unidad: Ω
+            esperada: "(V_a - V_f)/I"
+            errores:
+              - expr: "V_a/I"
+                titulo: "Falta la caída del LED"
+                explicacion: "La resistencia solo ve la alimentación menos lo que cae en el LED."
+            pistas:
+              - "La caída en la resistencia es V_{alim} − V_{f}."
+            solucion: "R = (V_{alim} − V_{f})/I."
+            libro: ["cap45#33"]
+          - id: paso-sensibilidad
+            titulo: "Escriba la subida relativa de la corriente, ΔI/I, si V_{f} baja ΔV"
+            texto: "Con la R de antes, la caída en la resistencia pasa a ser V_{alim} − V_{f} + ΔV. Use V_a, V_f y dV."
+            libro: ["cap45#35", "apT#81"]
+            pide: S
+            unidad: ""
+            esperada: "dV/(V_a - V_f)"
+            errores:
+              - expr: "dV/V_f"
+                titulo: "Ha seguido a V_{f} en proporción"
+                explicacion: "La corriente no sigue a la tensión del LED: sigue a la caída en la resistencia, que es la que cambia en ΔV."
+              - expr: "dV/V_a"
+                titulo: "Ha comparado con la alimentación entera"
+                explicacion: "El cambio se reparte sobre lo que cae en la resistencia, V_{alim} − V_{f}, no sobre toda la alimentación."
+            pistas:
+              - "I' = (V_{alim} − V_{f} + ΔV)/R, e I = (V_{alim} − V_{f})/R."
+              - "ΔI/I = (I' − I)/I."
+            solucion: "ΔI/I = ΔV/(V_{alim} − V_{f}): con 0,3 V sobre 0,2 V de caída, un 150 %."
+      - id: concepto-regla
+        tipo: concepto
+        titulo: "¿Cuánto de la alimentación debe caer en la resistencia de un LED?"
+        libro: ["cap45#37", "cap45#35"]
+        opciones:
+          - { texto: "Al menos un 20 o 30 %", bien: true, porque: "Cuanto menos cae en la resistencia, más depende la corriente de V_{f}, que varía entre unidades y con la temperatura." }
+          - { texto: "Lo que sea: la resistencia fija la corriente igual", error: resistencia-fija-siempre }
+        proyeccion:
+          guion: ["Pida la subida en tanto por ciento a mano alzada antes de revelar la tabla."]
+          revelar:
+            - { texto: "Desde 12 V, ±3,4 %; desde 5 V, ±16 %; desde 3,3 V, +150 % o apagado." }
+      - id: estimar-r9
+        tipo: estimar
+        titulo: "La resistencia de un LED rojo de 10 mA desde 9 V"
+        texto: "(V − V_{f})/I, con V_{f} ≈ 2 V. ¿De qué orden es, en ohmios?"
+        libro: ["apT#84", "cap45#33"]
+        objetivo: R_9
+        unidad: Ω
+        decadas: [1, 4]
+        tolerancia: 0.2
+        comentarios:
+          bien: "Eso es: {{R_9}}."
+          alto: "Se ha pasado en {{decadas}} décadas: la caída en la resistencia entre la corriente."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: la caída en la resistencia entre la corriente."
+
+  - id: banco-led
+    titulo: "El LED rojo en su banco"
+    minutos: 14
+    resumen: "qué pieza es, su corriente con 330 Ω y el paralelo"
+    libro: ["apT#98", "apT#99", "apM#139"]
+    comprobacion: concepto-paralelo
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar: el Arduino por el USB y las masas"
+        libro: ["apT#98", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apT#98", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: pieza-led
+        tipo: pieza
+        titulo: "¿Qué pieza es la suya?"
+        texto: "Antes de montarlo, ponga su LED detrás de la resistencia de 1 kΩ: la aplicación dice que es un diodo por la forma de su codo, y su familia por la tensión a 1 mA. Del color, nada: la tensión no lo dice con certeza."
+        libro: ["apM#139", "apT#77"]
+        datos:
+          patas: 2
+          ohmios: 1000
+      - id: banco-corriente
+        tipo: incertidumbre
+        titulo: "La corriente del LED con 330 Ω, en su banco"
+        texto: "El LED del pin 9 (ánodo) a la de 330 Ω (cátodo) y la resistencia al GND. Abra el circuito entre el pin 9 y el ánodo y ponga ahí el Brymen en serie. La referencia es una extrapolación: la ley del LED está medida hasta 1,11 mA."
+        libro: ["apT#98", "apT#99", "apM#139"]
+        datos:
+          magnitud: { rotulo: "Corriente del LED", unidad: A }
+          medida:
+            tipo: corriente
+            funcion: "A DC"
+            puntos:
+              - { rotulo: "el pin 9 del Arduino" }
+              - { rotulo: "el ánodo del LED" }
+            alimentacion: "El Arduino por el USB, con el pin 9 en alto."
+            lecturas: 5
+          referencias:
+            - { calculo: I_L, rotulo: "La ley del autor, extrapolada" }
+        proyeccion:
+          titulo: "La corriente del LED, en directo"
+          guion: ["Recuerde que la referencia está fuera de lo medido por el autor: la diferencia puede ser real."]
+          si_algo_sale_raro: ["Si el Brymen marca cero, la punta roja no está en el borne de los miliamperios o el pin no está en alto."]
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Corriente · Brymen" }
+          revelar:
+            - { texto: "Extrapolada de la ley del autor: {{I_L}}, con {{V_L}} en el LED." }
+      - id: concepto-paralelo
+        tipo: concepto
+        titulo: "Dos LED del mismo modelo en paralelo con una sola resistencia, ¿llevan la misma corriente?"
+        libro: ["apT#87", "cap45#62"]
+        opciones:
+          - { texto: "No: el de menor V_{f} se lleva más", bien: true, porque: "Conduce más, se calienta, baja aún más su V_{f} y agrava el desequilibrio. Cada rama, su resistencia." }
+          - { texto: "Sí: son iguales y comparten la resistencia", error: paralelo-una-resistencia }
+
+  - id: pwm-luz
+    titulo: "PWM, multiplexado y la luz que estorba"
+    minutos: 14
+    resumen: "atenuar sin cambiar el color, la corriente de pico y el ambiente"
+    libro: ["cap45#51", "cap45#173", "cap45#331"]
+    comprobacion: ejemplo-indicador
+    tarjetas:
+      - id: ejemplo-indicador
+        tipo: ejemplo
+        titulo: "El LED indicador del problema T.4"
+        libro: ["apT#92", "apT#93", "apT#95", "apT#84"]
+        enunciado: "Un LED rojo indicador de {{I_i}} tiene {{V_r}} típicos, que pueden ir de {{V_lo}} a 2,2 V. Se alimenta con una resistencia desde {{V_5}} y se atenúa con un PWM de {{f_p}} al 30 %."
+        pasos:
+          - { texto: "La resistencia: (V_{alim} − V_{f})/I", resultado: R_i, tol: 0.01 }
+          - { texto: "La corriente con la V_{f} mínima", resultado: I_hi, tol: 0.01 }
+          - { texto: "La variación de la corriente: ΔV/(V_{alim} − V_{f})", resultado: dI_i, tol: 0.02 }
+          - { texto: "El rendimiento: lo que se lleva el LED de lo que da la fuente", resultado: eta, tol: 0.01 }
+          - { texto: "Con el PWM, la corriente media", resultado: I_m, tol: 0.01 }
+          - { texto: "Cuánto dura cada encendido", resultado: t_on, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 2, 4], fijar: { V_5: 3.3 } }
+          - { modo: solo, fijar: { V_5: 9, I_i: 0.01 } }
+      - id: concepto-display
+        tipo: concepto
+        titulo: "Sustituye un display de cátodo común por uno de ánodo común con el mismo montaje. ¿Qué ve?"
+        libro: ["apT#87"]
+        opciones:
+          - { texto: "Ningún segmento encendido: parece averiado", bien: true, porque: "Con el tipo cambiado, cada LED queda polarizado al revés y no luce ninguno." }
+          - { texto: "Lo mismo: ánodo común y cátodo común son intercambiables", error: comun-intercambiable }
+      - id: estimar-pico
+        tipo: estimar
+        titulo: "La corriente de pico de cuatro dígitos multiplexados a 20 mA medios"
+        texto: "Cada dígito luce un cuarto del tiempo. ¿De qué orden es la corriente de pico, en amperios?"
+        libro: ["apT#84", "cap45#173"]
+        objetivo: I_pk
+        unidad: A
+        decadas: [-3, 0]
+        tolerancia: 0.15
+        comentarios:
+          bien: "Eso es: {{I_pk}}, cuatro veces los 20 mA."
+          alto: "Se ha pasado en {{decadas}} décadas: por el número de dígitos, cuatro."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: por el número de dígitos, cuatro."
+      - id: concepto-ambiente
+        tipo: concepto
+        titulo: "¿Por qué un mando a distancia modula su infrarrojo a 38 kHz?"
+        libro: ["apT#87", "cap45#331"]
+        opciones:
+          - { texto: "Para distinguirse del sol y de las lámparas", bien: true, porque: "Un detector responde a toda la luz que le llega: modular la fuente y detectar solo a esa frecuencia es la defensa más eficaz." }
+          - { texto: "Por nada: la luz ambiente no estorba al detector", error: ambiente-no-estorba }
+      - id: concepto-ctr
+        tipo: concepto
+        titulo: "Un optoacoplador diseñado con su CTR típico funciona en el banco. ¿Qué le puede pasar en unos años?"
+        libro: ["apT#87", "cap45#333"]
+        opciones:
+          - { texto: "Dejar de saturar: su CTR cae con el tiempo", bien: true, porque: "El CTR varía entre unidades y cae con los años: se diseña con su valor de final de vida." }
+          - { texto: "Nada: el CTR típico es el de diseño", error: ctr-tipico }
+
+  - id: cierre
+    titulo: "Cierre: un indicador desde 5 V y desde 3,3 V"
+    minutos: 8
+    resumen: "dos apartados del problema T.4 y la respuesta a la pregunta"
+    libro: ["apT#95", "apT#96"]
+    problema:
+      enunciado: "Un LED rojo indicador de 5 mA tiene una tensión directa de 2,0 V típicos que, según su hoja, puede ir de 1,8 a 2,2 V. Se alimenta con una resistencia desde 5 V o desde 3,3 V, y se atenúa por PWM a 490 Hz."
+      libro: ["apT#92", "apT#96"]
+      partes:
+        - id: cierre-dispersion
+          enunciado: "Las corrientes con las tensiones directas extremas, desde 3,3 V: dé la máxima."
+          libro: ["apT#93", "apT#95", "apT#96"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: I_hi3, unidad: A, tol: 0.02 }
+          rubrica:
+            - { id: corrientes, criterio: "Corrientes desde 3,3 V", puntos: 1, auto: true }
+            - { id: crece, criterio: "La variación crece al bajar la caída en la resistencia", puntos: 1 }
+          solucion: "Desde 3,3 V, R = 260 Ω: de 4,23 a 5,77 mA, ±15,4 %, frente al ±6,7 % desde 5 V. La variación crece al bajar la caída en la resistencia: más del doble."
+        - id: cierre-pwm
+          enunciado: "Con el PWM al 30 %, la corriente media, cuánto dura cada encendido y si se verá parpadeo. Dé la duración."
+          libro: ["apT#93", "apT#95", "apT#96"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_on, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: duracion, criterio: "La duración del encendido", puntos: 1, auto: true }
+            - { id: parpadeo, criterio: "Los 200 Hz y el 1 kHz", puntos: 1 }
+          solucion: "Corriente media de 1,5 mA, con 5 mA en cada encendido, que dura 0,3/490 Hz = 0,61 ms. A 490 Hz no se ve parpadeo, porque pasa de 200 Hz, pero puede aparecer al mover la vista o en vídeo, porque no llega a 1 kHz."
+    resumen_final:
+      respuesta: "Un {{dI_q}}: de 10 a 25 mA. La resistencia, de 20 Ω, solo tiene 0,2 V encima; con 0,3 V menos de LED pasa a tener 0,5 V, y la corriente se multiplica por 2,5. La resistencia debe dejar caer al menos un 20 o 30 % de la alimentación."
+      libro: ["apT#81", "cap45#37"]
+      ideas:
+        - { titulo: "Un LED se alimenta con corriente.", texto: "La resistencia la fija solo si deja caer una parte apreciable de la alimentación." }
+        - { titulo: "ΔI/I = ΔV/(V_{alim} − V_{f}).", texto: "La corriente sigue a la caída en la resistencia, no a V_{f}." }
+        - { titulo: "Se atenúa por PWM.", texto: "Por encima de unos 200 Hz no se ve parpadeo; por encima de 1 kHz, tampoco en vídeo." }
+        - { titulo: "Cada rama, su resistencia.", texto: "En paralelo, el de menor V_{f} se lleva más." }
+
+no_aplica:
+  escalera: "La pregunta compara dos estados con la misma fórmula, (V_{alim} − V_{f})/R: no hay modelos de más a menos sencillos que la suban escalón a escalón."
+  diseno: "El apéndice no plantea un diseño con especificaciones: la resistencia sale de una cuenta directa, y el proyecto usa la de 330 Ω del inventario."
+  hoja: "El LED rojo del autor no tiene hoja conocida: su ley es la medida de la tabla M.14."

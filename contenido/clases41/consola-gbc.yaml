@@ -1,0 +1,326 @@
+# Chapter class of the 4.1 syllabus: the Game Boy Color («Consolas por dentro», part 6). Source: section Y.6 of the
+# book 4.7 (apY#146–apY#176): the console's card with its sources (Pan Docs, the gbdev wiki, Natalie the Nerd's
+# CGB-CPU-04), the question, the estimates, E1–E6, problem Y.6 and its rubric, and the project. The CPU of the
+# case-study console is section 38.11: here the CPU is this machine's, and the class is its double speed.
+parte: consola-gbc
+id: doble-velocidad
+estado: final
+titulo: "La CPU que va al doble y lo que no se acelera"
+minutos: 53
+
+libro:
+  "apY#2": "No hay ninguna consola en el inventario"
+  "apY#147": "la clase es su doble velocidad"
+  "apY#148": "Un cristal de 8,388608 MHz"
+  "apY#150": "VRAM de 2 × 8 KB dentro del chip, con el banco en VBK ($FF4F)"
+  "apY#151": "un bloque de 16 bytes tarda unos 8 µs en las dos velocidades, 2 bytes por microsegundo"
+  "apY#156": "Un bucle de la Game Boy Color tarda 10 ms en la velocidad normal"
+  "apY#158": "La mitad que es de la CPU pasa de 5 a 2,5 ms"
+  "apY#161": "Estimaciones de la clase de la Game Boy Color"
+  "apY#164": "«En doble velocidad todo va al doble»"
+  "apY#166": "Copias 1,5 KB con la HDMA general"
+  "apY#169": "Un juego necesita en cada cuadro 20 ms de CPU en la velocidad normal, y copiar 1 KB a la VRAM"
+  "apY#170": "Se pide: (a) el reloj de la CPU y el ciclo de máquina en las dos velocidades"
+  "apY#172": "(a) Normal: 1,048576 MHz, ciclo de 953,7 ns"
+  "apY#173": "Rúbrica del problema Y.6"
+  "apY#175": "La doble velocidad recreada en el Arduino, con un NE555 como reloj de la pantalla"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+
+modelo:
+  valores:
+    f_x: { sim: "f_{cristal}", nombre: "cristal", unidad: Hz, valor: 8388608, libro: ["apY#148"] }
+    f_d: { sim: "f_{punto}", nombre: "reloj de puntos", unidad: Hz, valor: 4194304, libro: ["apY#148"] }
+    T_c: { sim: "T_{CPU}", nombre: "parte del bucle que es de la CPU", unidad: s, valor: 0.005, libro: ["apY#158"] }
+    T_h: { sim: "T_{HDMA}", nombre: "parte que espera a la HDMA", unidad: s, valor: 0.005, libro: ["apY#158"] }
+    n_stop: { sim: "n", nombre: "ciclos de máquina del cambio", unidad: "", valor: 2050, libro: ["apY#148"] }
+    T_w: { sim: "T_{trabajo}", nombre: "trabajo de CPU del juego a velocidad normal", unidad: s, valor: 0.02, libro: ["apY#169"] }
+    T_q: { sim: "T_{cuadro}", nombre: "cuadro", unidad: s, valor: 0.01674, libro: ["apY#169"] }
+    T_l: { sim: "T_{línea}", nombre: "línea", unidad: s, valor: 0.0001087, libro: ["apY#169"] }
+    K: { sim: "K", nombre: "lo que se copia, en KB", unidad: "", valor: 1, libro: ["apY#169"] }
+    b_l: { sim: "b", nombre: "bytes por bloque de la HDMA de borrado", unidad: "", valor: 16, libro: ["apY#151"] }
+    r: { sim: "r", nombre: "bytes por microsegundo de la HDMA", unidad: "", valor: 2, libro: ["apY#151"] }
+  calculos:
+    f_cn: { expr: "f_x/8", sim: "f_{CPU}", nombre: "CPU en la velocidad normal", unidad: Hz, cifras: 7 }
+    f_cd: { expr: "f_x/4", sim: "f_{CPU}", nombre: "CPU en la doble velocidad", unidad: Hz, cifras: 7 }
+    t_mcd: { expr: "2/f_d", sim: "t_{ciclo}", nombre: "ciclo de máquina en la doble velocidad", unidad: s, cifras: 4 }
+    t_stop: { expr: "n_stop*4/f_d", sim: "t_{cambio}", nombre: "lo que dura el cambio de velocidad", unidad: s, cifras: 4 }
+    T_todo: { expr: "(T_c + T_h)/2", sim: "T", nombre: "el bucle si todo fuera al doble", unidad: s, cifras: 3 }
+    T_dob: { expr: "T_c/2 + T_h", sim: "T", nombre: "el bucle en la doble velocidad", unidad: s, cifras: 3 }
+    T_igual: { expr: "T_c + T_h", sim: "T", nombre: "el bucle si nada fuera al doble", unidad: s, cifras: 3 }
+    lineas: { expr: "K*1024/b_l", sim: "líneas", nombre: "líneas de la HDMA de borrado", unidad: "", cifras: 3 }
+    t_hb: { expr: "K*1024/b_l*T_l", sim: "t", nombre: "lo que tarda la HDMA de borrado", unidad: s, cifras: 3 }
+    t_gen: { expr: "K*1024/r*1e-6", sim: "t", nombre: "lo que tarda la HDMA general", unidad: s, cifras: 3 }
+    suma: { expr: "T_w/2 + K*1024/r*1e-6", sim: "t", nombre: "CPU en doble más la HDMA general", unidad: s, cifras: 3 }
+    hdma_c: { expr: "144*b_l", sim: "bytes", nombre: "bytes de HDMA de borrado en un cuadro", unidad: "", cifras: 4 }
+
+montaje:
+  texto: "Ninguno: la Game Boy Color no se abre. Un cristal de {{f_x}}; los puntos siguen a {{f_d}} en las dos velocidades."
+  libro: ["apY#148"]
+material: "Papel y la app: esta clase no tiene banco. El proyecto recrea la doble velocidad en el Arduino, por el USB, con un NE555 como reloj de la pantalla, el Brymen y el FNIRSI."
+en_el_libro:
+  - { texto: "Sección Y.6 · la clase de la Game Boy Color", ref: "apY#147" }
+  - { texto: "Sección Y.6 · la ficha: relojes", ref: "apY#148" }
+  - { texto: "Sección Y.6 · la ficha: la HDMA", ref: "apY#151" }
+  - { texto: "Ejercicios del apéndice Y", ref: "apY#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un bucle de la Game Boy Color tarda 10 ms en la velocidad normal, y la mitad de ese tiempo espera a que la HDMA de borrado horizontal copie sus datos. ¿Cuánto tarda en la doble velocidad?"
+  libro: ["apY#156"]
+  respuesta: { tipo: numero, unidad: s }
+  comparar_en: doble
+  comparar:
+    - { calculo: T_todo, rotulo: "Si todo fuera al doble" }
+    - { calculo: T_dob, rotulo: "Con la HDMA, que no se acelera" }
+
+bloques:
+  - id: doble
+    titulo: "Lo que va al doble y lo que no"
+    minutos: 15
+    resumen: "la CPU, el temporizador y la HDMA en las dos velocidades"
+    libro: ["apY#148", "apY#158"]
+    comprobacion: deduccion-doble
+    proyeccion:
+      guion: ["Pida las predicciones y sitúelas en la escalera: 5, 7,5 o 10 ms."]
+      revelar:
+        - { texto: "La CPU pasa de 5 a 2,5 ms; la HDMA sigue en 5: {{T_dob}}." }
+    tarjetas:
+      - id: ficha-doble
+        tipo: explicacion
+        titulo: "La ficha: un cristal al doble y unos puntos que no cambian"
+        texto: "Un cristal de 8,388608 MHz, el doble que el de la Game Boy. Los puntos siguen a 4,194304 MHz en las dos velocidades. Van al doble la CPU, el temporizador, el divisor, el puerto serie y la DMA a la OAM; no cambian la pantalla, la HDMA a la VRAM ni el sonido (Pan Docs)."
+        libro: ["apY#148"]
+      - id: deduccion-doble
+        tipo: deduccion
+        titulo: "Lo que tarda un bucle que espera a la HDMA"
+        libro: ["apY#148", "apY#158"]
+        supuestos:
+          - "La parte de la CPU va al doble; la de la HDMA, no"
+          - "Las dos partes no se solapan"
+        variables:
+          T_c: { sim: "T_{CPU}", nombre: "parte de la CPU", unidad: s, min: 1.0e-4, max: 0.1, escala: log }
+          T_h: { sim: "T_{HDMA}", nombre: "parte que espera a la HDMA", unidad: s, min: 1.0e-4, max: 0.1, escala: log }
+        pasos:
+          - id: paso-cpu
+            titulo: "Escriba lo que tarda la parte de la CPU en la doble velocidad"
+            libro: ["apY#158"]
+            pide: T_1
+            unidad: s
+            esperada: "T_c/2"
+            pistas:
+              - "La CPU va al doble."
+            solucion: "T_{CPU}/2"
+          - id: paso-total
+            titulo: "Escriba lo que tarda el bucle entero"
+            texto: "Use T_c y T_h."
+            libro: ["apY#158"]
+            pide: T_2
+            unidad: s
+            esperada: "T_c/2 + T_h"
+            errores:
+              - expr: "(T_c + T_h)/2"
+                titulo: "La HDMA no va al doble"
+                explicacion: "La pantalla y la HDMA a la VRAM siguen a su ritmo: solo se acelera la parte de la CPU."
+                error: doble-todo
+              - expr: "T_c + T_h"
+                titulo: "La CPU sí va al doble"
+                explicacion: "Lo que espera a la pantalla no frena la parte de la CPU: esa pasa a la mitad."
+            pistas:
+              - "Sume la parte de la CPU, ya acelerada, y la de la HDMA, tal cual."
+            solucion: "T = T_{CPU}/2 + T_{HDMA}; de 10 ms a 7,5 ms"
+          - id: paso-ganancia
+            titulo: "Escriba cuántas veces más deprisa va el bucle"
+            texto: "El tiempo de antes entre el de ahora. Use T_c y T_h."
+            libro: ["apY#158"]
+            pide: g
+            unidad: ""
+            esperada: "(T_c + T_h)/(T_c/2 + T_h)"
+            errores:
+              - expr: "2"
+                titulo: "Eso sería si todo fuera al doble"
+                explicacion: "Solo va al doble la parte de la CPU: el bucle gana menos cuanto más espera a la HDMA."
+                error: doble-todo
+            pistas:
+              - "Divida el tiempo normal entre el de la doble velocidad."
+            solucion: "g = (T_{CPU} + T_{HDMA})/(T_{CPU}/2 + T_{HDMA}); un tercio más deprisa, no el doble"
+      - id: escalera-bucle
+        tipo: escalera
+        titulo: "El bucle en la doble velocidad, según lo que se acelera"
+        texto: "No hay medidas: la clase no tiene banco. Cada escalón dice qué parte del bucle va al doble."
+        libro: ["apY#158"]
+        datos:
+          magnitud: { rotulo: "Lo que tarda el bucle", unidad: s, cifras: 3 }
+          escalones:
+            - { id: nada, titulo: "1 · Nada al doble", detalle: "esperar frena también a la CPU", calculo: T_igual }
+            - { id: todo, titulo: "2 · Todo al doble", detalle: "también la HDMA", calculo: T_todo }
+            - { id: cpu, titulo: "3 · Solo la CPU", detalle: "la HDMA, a su ritmo", calculo: T_dob }
+          salto: 2
+      - id: concepto-temporizador
+        tipo: concepto
+        titulo: "Un juego mide 1 s con el temporizador en la velocidad normal. ¿Cuánto mide la misma cuenta en la doble?"
+        libro: ["apY#164"]
+        opciones:
+          - { texto: "1 s", error: temporizador-igual }
+          - { texto: "Medio segundo", bien: true, porque: "En la doble velocidad van al doble la CPU, el temporizador y el divisor." }
+          - { texto: "2 s", error: temporizador-igual }
+
+  - id: cuadro
+    titulo: "Un juego que no cabe en un cuadro"
+    minutos: 15
+    resumen: "el trabajo de la CPU, la HDMA de borrado y la general"
+    libro: ["apY#169", "apY#172"]
+    comprobacion: ejemplo-copia
+    tarjetas:
+      - id: hdma
+        tipo: explicacion
+        titulo: "Dos HDMA: de borrado y general"
+        texto: "La de borrado horizontal copia 16 bytes en cada borrado de las líneas 0 a 143, con la CPU parada mientras copia cada bloque; la general copia de una vez, con la CPU parada hasta el final. Un bloque de 16 bytes tarda unos 8 µs en las dos velocidades (Pan Docs)."
+        libro: ["apY#151"]
+      - id: ejemplo-copia
+        tipo: ejemplo
+        titulo: "La copia de un juego y su trabajo de CPU"
+        libro: ["apY#151", "apY#161", "apY#166", "apY#169", "apY#172"]
+        enunciado: "Un juego necesita {{T_w}} de CPU por cuadro en la velocidad normal y copiar {{K}} KB a la VRAM. Calcule las líneas y el tiempo de la HDMA de borrado, la general, y si caben la CPU en la doble velocidad y la general."
+        pasos:
+          - { texto: "Líneas de la HDMA de borrado, de 16 bytes cada una", resultado: lineas, tol: 0.001 }
+          - { texto: "Lo que tarda, una línea por bloque", resultado: t_hb, tol: 0.01 }
+          - { texto: "La HDMA general, a 2 bytes por µs", resultado: t_gen, tol: 0.005 }
+          - { texto: "La CPU en la doble velocidad más la general", resultado: suma, tol: 0.005 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 2, 3], fijar: { K: 2 } }
+          - { modo: solo, fijar: { K: 1.5 } }
+      - id: estimar-ciclo
+        tipo: estimar
+        titulo: "Antes de calcular: un ciclo de máquina en la doble velocidad"
+        texto: "2 puntos de 4,19 MHz. ¿De qué orden es?"
+        libro: ["apY#161"]
+        objetivo: t_mcd
+        unidad: s
+        decadas: [-9, -5]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: medio µs, 476,8 ns."
+          alto: "Se ha pasado en {{decadas}} décadas: dos puntos de 4,19 MHz."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: dos puntos de 4,19 MHz."
+      - id: estimar-hdma
+        tipo: estimar
+        titulo: "Antes de calcular: los bytes de HDMA de borrado en un cuadro"
+        texto: "16 bytes en cada una de las 144 líneas visibles. ¿De qué orden es?"
+        libro: ["apY#161"]
+        objetivo: hdma_c
+        unidad: ""
+        decadas: [1, 6]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 2 300, 2 304."
+          alto: "Se ha pasado en {{decadas}} décadas: 144 × 16."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 144 × 16."
+      - id: concepto-cuadro
+        tipo: concepto
+        titulo: "Pasa a la doble velocidad. ¿Cuánto dura ahora un cuadro?"
+        libro: ["apY#164", "apY#169"]
+        opciones:
+          - { texto: "La mitad", error: doble-todo }
+          - { texto: "Lo mismo, 16,74 ms", bien: true, porque: "Los puntos siguen a 4,194304 MHz: la pantalla no se acelera." }
+          - { texto: "El doble", error: doble-todo }
+      - id: concepto-bloques
+        tipo: concepto
+        titulo: "¿Cuántos bytes copia la HDMA de borrado en cada borrado horizontal?"
+        libro: ["apY#164"]
+        opciones:
+          - { texto: "Todos de golpe, en el primero", error: hdma-de-golpe }
+          - { texto: "16, en las líneas 0 a 143", bien: true, porque: "Reparte la copia en bloques de 16 bytes, uno por línea visible: 2 304 bytes por cuadro como mucho." }
+          - { texto: "Lo que quepa en el borrado vertical", error: hdma-de-golpe }
+
+  - id: cambio
+    titulo: "El cambio de velocidad y lo que cuesta"
+    minutos: 14
+    resumen: "STOP, el consumo y los bancos de memoria"
+    libro: ["apY#148", "apY#150"]
+    comprobacion: concepto-stop
+    tarjetas:
+      - id: stop
+        tipo: explicacion
+        titulo: "Para cambiar: KEY1 y STOP"
+        texto: "Se escribe 1 en KEY1 ($FF4D) y se ejecuta STOP: la CPU se para 2050 ciclos de máquina, 8200 ciclos de reloj, y la pantalla parpadea en blanco un momento. Y el consumo sube (Pan Docs)."
+        libro: ["apY#148"]
+      - id: concepto-stop
+        tipo: concepto
+        titulo: "Cambia de velocidad en mitad de la imagen. ¿Qué se ve?"
+        libro: ["apY#164"]
+        opciones:
+          - { texto: "Un parpadeo en blanco", bien: true, porque: "El cambio para la CPU 2050 ciclos de máquina, 1,955 ms: se hace una vez, no a mitad de un efecto." }
+          - { texto: "Nada: es instantáneo", error: cambio-instantaneo }
+          - { texto: "La imagen al doble de ritmo", error: doble-todo }
+      - id: concepto-rp
+        tipo: concepto
+        titulo: "Acaba de recibir por infrarrojos y no vuelve a tocar RP. ¿Qué pasa?"
+        libro: ["apY#164"]
+        opciones:
+          - { texto: "Nada: el LED se apaga solo", error: led-ir-solo }
+          - { texto: "Puede seguir gastando pilas", bien: true, porque: "El bit 0 de RP deja el LED como esté: Pan Docs pide volver a $00." }
+          - { texto: "Se corta el puerto serie", error: led-ir-solo }
+      - id: concepto-vram
+        tipo: concepto
+        titulo: "¿Cuánta VRAM tiene la Game Boy Color?"
+        libro: ["apY#164", "apY#150"]
+        opciones:
+          - { texto: "16 KB en dos bancos, elegidos con VBK", bien: true, porque: "Dentro del chip hay 2 × 8 KB en la misma ventana de direcciones." }
+          - { texto: "8 KB, como la Game Boy", error: vram-una-sola }
+          - { texto: "32 KB, como la WRAM", error: vram-una-sola }
+      - id: seguridad-proyecto
+        tipo: seguridad
+        titulo: "Antes del proyecto: ninguna consola, el 555 a los 5 V del Arduino"
+        texto: "La clase no mide; el proyecto monta un NE555 a los 5 V del Arduino, por el USB, y mide con el Brymen y el FNIRSI, todo con la masa en el GND."
+        libro: ["apY#2", "apY#175", "apD#7", "cap47#451", "cap47#455", "cap47#458"]
+        datos:
+          referencias: ["apY#2", "apY#175", "apD#7", "cap47#451", "cap47#455", "cap47#458"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+
+  - id: cierre
+    titulo: "Cierre: el juego del problema Y.6"
+    minutos: 9
+    resumen: "la HDMA general y el cambio de velocidad"
+    libro: ["apY#169", "apY#172", "apY#173"]
+    problema:
+      enunciado: "La Game Boy Color. Un juego necesita en cada cuadro 20 ms de CPU en la velocidad normal, y copiar 1 KB a la VRAM. El cuadro dura 16,74 ms y la línea 108,7 µs."
+      libro: ["apY#169"]
+      partes:
+        - id: cierre-general
+          enunciado: "Lo que tarda la copia de 1 KB con la HDMA general, y qué hace mientras la CPU."
+          libro: ["apY#170", "apY#172", "apY#173"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_gen, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: tiempo, criterio: "Lo que tarda la general", puntos: 1, auto: true }
+            - { id: parada, criterio: "La CPU parada 512 µs seguidos", puntos: 1 }
+          solucion: "General: 1 024/2 = 512 µs seguidos, con la CPU parada."
+        - id: cierre-cambio
+          enunciado: "Cuánto cuesta el cambio de velocidad y cuándo se hace."
+          libro: ["apY#170", "apY#172", "apY#173"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_stop, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: tiempo, criterio: "Los 1,955 ms", puntos: 1, auto: true }
+            - { id: una-vez, criterio: "Una sola vez, porque la pantalla parpadea", puntos: 1 }
+          solucion: "2050 ciclos de máquina, 1,955 ms, y la pantalla parpadea en blanco: se cambia una sola vez, al empezar, no en cada cuadro."
+    resumen_final:
+      respuesta: "{{T_dob}}. La mitad que es de la CPU pasa de 5 a 2,5 ms; la HDMA no cambia con la doble velocidad y sigue en 5 ms: el bucle tarda un 25 % menos, es decir, va un tercio más deprisa, y no el doble."
+      libro: ["apY#158"]
+      ideas:
+        - { titulo: "No todo va al doble.", texto: "La CPU, el temporizador y la DMA a la OAM sí; la pantalla, la HDMA y el sonido, no." }
+        - { titulo: "Un cuadro dura lo mismo.", texto: "Los puntos siguen a 4,194304 MHz." }
+        - { titulo: "Cambiar cuesta 1,955 ms.", texto: "Y un parpadeo: se hace una vez." }
+        - { titulo: "La HDMA de borrado reparte.", texto: "16 bytes por línea visible; la general, de una vez." }
+    proyeccion:
+      guion: ["Vuelva a las predicciones: ¿quién dio 5 ms, con todo al doble?"]
+
+no_aplica:
+  diseno: "El NE555 del proyecto lleva los valores que da el libro, con el cerámico medido: no hay especificación que cumplir eligiendo piezas."
+  incertidumbre: "Esta clase no tiene banco: la Game Boy Color no se abre ni se alimenta. El proyecto mide la recreación en el Arduino."
+  hoja: "El libro no lee para esta clase ninguna hoja de datos: los datos son los de la ficha, con sus fuentes."

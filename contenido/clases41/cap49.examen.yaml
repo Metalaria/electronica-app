@@ -1,0 +1,101 @@
+# Mock exam of the chapter 49 class (4.1): problem U.6 of the book 4.7, «La cadena del micrófono, de la presión al
+# número» (apU#138–apU#144), its six parts and the rubric of table U.17 (10 points; figures within 2 %).
+parte: cap49
+estado: final
+titulo: "Simulacro: la cadena del micrófono, de la presión al número"
+minutos: 40
+libro:
+  "apU#127": "Un micrófono de electret tiene una sensibilidad de −44 dB respecto a 1 V/Pa"
+  "apU#140": "El micrófono de la pregunta inicial recibe 70 dB SPL"
+  "apU#141": "(d) el acoplo para 20 Hz de corte"
+  "apU#143": "La respuesta rápida, 125 ms (sección 50.7): 125 kΩ"
+  "apU#144": "Rúbrica del problema U.6"
+  "apU#146": "Dos de 5,1 kΩ del pin de 5 V a GND, la masa, dan 2,5 V en A0"
+modelo:
+  valores:
+    S_db: { sim: "S", nombre: "sensibilidad, en dB respecto a 1 V/Pa", unidad: "", valor: -44, libro: ["apU#127"] }
+    L: { sim: "L", nombre: "nivel de la pregunta, en dB SPL", unidad: "", valor: 60, libro: ["apU#127"] }
+    L2: { sim: "L", nombre: "nivel del problema, en dB SPL", unidad: "", valor: 70, libro: ["apU#140"] }
+    R_in: { sim: "R", nombre: "entrada del acoplo", unidad: Ω, valor: 10000, origen: inventario }
+    f_lo: { sim: "f_{c}", nombre: "corte del acoplo", unidad: Hz, valor: 20, libro: ["apU#141"] }
+    t_r: { sim: "τ", nombre: "respuesta rápida", unidad: s, valor: 0.125, libro: ["apU#143"] }
+    C_d: { sim: "C", nombre: "condensador del detector", unidad: F, valor: 1e-6, origen: inventario, pieza: electrolitico }
+    V_a: { sim: "V_{1}", nombre: "primer nivel eficaz", unidad: V, valor: 0.25, libro: ["apU#141"] }
+    V_b: { sim: "V_{2}", nombre: "segundo nivel eficaz", unidad: V, valor: 0.5, libro: ["apU#141"] }
+    R_1: { sim: "R₁", nombre: "arriba del punto medio", unidad: Ω, valor: 5100, origen: inventario }
+    R_2: { sim: "R₂", nombre: "abajo del punto medio", unidad: Ω, valor: 5100, origen: inventario }
+    C_c: { sim: "C_{c}", nombre: "electrolítico de acoplo", unidad: F, valor: 10e-6, origen: inventario, pieza: electrolitico }
+    V_5: { sim: "V_{5}", nombre: "pin de 5 V", unidad: V, valor: 5, libro: ["apU#146"] }
+  calculos:
+    S: { expr: "10^(S_db/20)", sim: "S", nombre: "sensibilidad, en V/Pa", unidad: "" }
+    p: { expr: "20e-6*10^(L/20)", sim: "p", nombre: "presión de la pregunta, en Pa", unidad: "" }
+    V_m: { expr: "S*p", sim: "V", nombre: "tensión del micrófono", unidad: V }
+    V_1pa: { expr: "S*1", sim: "V", nombre: "la sensibilidad, como si fuera 1 Pa", unidad: V }
+    V_mal: { expr: "20e-6*1000", sim: "V", nombre: "20 µPa tomados como 20 µV, por mil", unidad: V }
+    p2: { expr: "20e-6*10^(L2/20)", sim: "p", nombre: "presión del problema, en Pa", unidad: "", cifras: 3 }
+    V_m2: { expr: "S*p2", sim: "V", nombre: "tensión del problema", unidad: V }
+    V_40: { expr: "V_m2*100", sim: "V", nombre: "salida con 40 dB", unidad: V }
+    C_20: { expr: "1/(2*pi*R_in*f_lo)", sim: "C", nombre: "acoplo para 20 Hz", unidad: F, cifras: 2 }
+    f_1u: { expr: "1/(2*pi*R_in*C_d)", sim: "f_{c}", nombre: "corte con 1 µF", unidad: Hz }
+    R_d: { expr: "t_r/C_d", sim: "R", nombre: "resistencia del detector", unidad: Ω }
+    dB_r: { expr: "20*log10(V_b/V_a)", sim: "ΔL", nombre: "decibelios entre los dos niveles", unidad: dB, cifras: 3 }
+    S_50: { expr: "10^(-50/20)", sim: "S", nombre: "sensibilidad de −50 dB, en V/Pa", unidad: "", cifras: 3 }
+    V_mid: { expr: "V_5*R_2/(R_1 + R_2)", sim: "V_{A0}", nombre: "punto medio en reposo", unidad: V }
+    f_c: { expr: "1/(2*pi*(R_1*R_2/(R_1 + R_2))*C_c)", sim: "f_{c}", nombre: "corte del acoplo del proyecto", unidad: Hz }
+
+enunciado: { texto: "El micrófono de la pregunta inicial, de −44 dB respecto a 1 V/Pa, recibe 70 dB SPL. Va acoplado por un condensador a una entrada de 10 kΩ, se amplifica y se mide.", libro: ["apU#140"] }
+partes:
+  - id: examen-a
+    enunciado: "Calcule la presión, en pascales."
+    libro: ["apU#141", "apU#143", "apU#144"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: p2, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: formula, criterio: "20 µPa por 10^{dB/20}", puntos: 0.5 }
+      - { id: valor, criterio: "La presión", puntos: 0.5, auto: true }
+    solucion: "20 µPa × 10^{70/20} = 0,0632 Pa."
+  - id: examen-b
+    enunciado: "Calcule la tensión que da el micrófono."
+    libro: ["apU#141", "apU#143", "apU#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_m2, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: sensibilidad, criterio: "La sensibilidad en mV/Pa", puntos: 1 }
+      - { id: tension, criterio: "La tensión", puntos: 1, auto: true }
+    solucion: "La sensibilidad, 10^{−44/20} = 6,31 mV/Pa; la tensión, 0,399 mV."
+  - id: examen-c
+    enunciado: "Calcule la salida con 40 y con 60 dB de ganancia. Dé la de 40 dB."
+    libro: ["apU#141", "apU#143", "apU#144"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: V_40, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: veces, criterio: "Los decibelios de ganancia, en veces", puntos: 0.5 }
+      - { id: dos, criterio: "Las dos salidas", puntos: 0.5, auto: true }
+    solucion: "Con 40 dB, ×100, 39,9 mV; con 60 dB, ×1 000: 0,399 V."
+  - id: examen-d
+    enunciado: "Calcule el acoplo para 20 Hz de corte con la entrada de 10 kΩ, y el corte con el valor del inventario."
+    libro: ["apU#141", "apU#143", "apU#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: C_20, unidad: F, tol: 0.02 }
+    rubrica:
+      - { id: corte, criterio: "El condensador del corte", puntos: 1, auto: true }
+      - { id: inventario, criterio: "El valor del inventario y su corte", puntos: 1 }
+    solucion: "1/(2π × 10 kΩ × 20 Hz) = 0,80 µF; con 1 µF, 15,9 Hz."
+  - id: examen-e
+    enunciado: "Calcule la resistencia de un detector de 1 µF para la respuesta rápida, y propóngala con el inventario."
+    libro: ["apU#141", "apU#143", "apU#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_d, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: resistencia, criterio: "Los 125 ms y su resistencia", puntos: 1, auto: true }
+      - { id: combinacion, criterio: "La combinación del inventario", puntos: 1 }
+    solucion: "La respuesta rápida, 125 ms: 125 kΩ. Del inventario, 100 + 10 + 10 kΩ: 120 ms, un 4 % menos."
+  - id: examen-f
+    enunciado: "¿Cuántos decibelios hay entre 0,25 y 0,50 V eficaces, y son dB SPL?"
+    libro: ["apU#141", "apU#143", "apU#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: dB_r, unidad: dB, tol: 0.02 }
+    rubrica:
+      - { id: valor, criterio: "Los 6,02 dB", puntos: 1, auto: true }
+      - { id: relativo, criterio: "Es un nivel relativo, no dB SPL", puntos: 1 }
+    solucion: "20·log10(0,50/0,25) = 6,02 dB. Sin calibrar ni ponderación A, es un nivel relativo, no dB SPL."

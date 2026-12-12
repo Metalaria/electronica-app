@@ -1,0 +1,86 @@
+# Simulacro de la clase del capítulo 6 (4.1): el problema O.7 del libro 4.7, «Polarizar un BC547B con el inventario»,
+# con sus seis apartados y la rúbrica de la tabla O.20 (10 puntos). La ley medida del BC547B es la de la tabla M.14.
+parte: cap06
+estado: final
+titulo: "Simulacro: polarizar un BC547B con el inventario"
+minutos: 45
+libro:
+  "apO#164": "Un BC547B a 9 V con R1 = 10 kΩ, R2 = 2 kΩ + 330 Ω = 2,33 kΩ, RE = 1 kΩ y RC = 2 kΩ + 2 kΩ = 4 kΩ"
+  "apO#165": "(e) IC si el transistor se calienta 30 °C (−2 mV/°C)"
+  "apO#167": "(a) VTh = 9 × 2,33/12,33 = 1,701 V"
+  "apO#168": "Rúbrica del problema O.7"
+modelo:
+  valores:
+    V_p: { sim: "V_{CC}", unidad: V, valor: 9, libro: ["apO#164"] }
+    R_1: { sim: "R₁", unidad: Ω, valor: 10000, origen: inventario }
+    R_2: { sim: "R₂", unidad: Ω, valor: 2330, libro: ["apO#164"] }
+    R_E: { sim: "R_{E}", unidad: Ω, valor: 1000, origen: inventario }
+    R_C: { sim: "R_{C}", unidad: Ω, valor: 4000, libro: ["apO#164"] }
+    V_BE: { sim: "V_{BE}", unidad: V, valor: 0.7, libro: ["apO#167"] }
+    beta: { sim: "β", unidad: "", valor: 200, libro: ["apO#164"] }
+    I_Cm: { sim: "I_{C}", nombre: "con la ley medida", unidad: A, valor: 0.00104, libro: ["apO#167"] }
+    dV: { sim: "ΔV_{BE}", nombre: "lo que baja V_BE en 30 °C", unidad: V, valor: 0.06, libro: ["apO#167"] }
+    V_sat: { sim: "V_{CE(sat)}", unidad: V, valor: 0.2, libro: ["apO#167"] }
+  calculos:
+    V_Th: { expr: "V_p*R_2/(R_1 + R_2)", sim: "V_{Th}", unidad: V, cifras: 4 }
+    R_Th: { expr: "par(R_1, R_2)", sim: "R_{Th}", unidad: Ω }
+    I_C: { expr: "beta*(V_Th - V_BE)/(R_Th + (beta + 1)*R_E)", sim: "I_{C}", unidad: A }
+    V_E: { expr: "I_Cm*(beta + 1)/beta*R_E", sim: "V_{E}", unidad: V }
+    V_CE: { expr: "V_p - I_Cm*R_C - V_E", sim: "V_{CE}", unidad: V }
+    I_cal: { expr: "I_Cm + dV*beta/(R_Th + (beta + 1)*R_E)", sim: "I_{C}", unidad: A }
+    exc: { expr: "V_CE - V_sat", sim: "excursión", unidad: V }
+enunciado: "Un BC547B a 9 V con R₁ = 10 kΩ, R₂ = 2,33 kΩ, R_{E} = 1 kΩ y R_{C} = 4 kΩ, hechas con resistencias del inventario. La hoja y la ley medida del transistor se dan en los apartados b y c."
+partes:
+  - id: examen-a
+    enunciado: "El equivalente de Thévenin del divisor. Dé V_{Th}."
+    libro: ["apO#167", "apO#168"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: V_Th, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: thevenin, criterio: "V_{Th} y R_{Th}, como divisor en vacío y paralelo", puntos: 0.5 }
+      - { id: numero, criterio: "V_{Th} dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "V_{Th} = 9 × 2,33/12,33 = 1,701 V; R_{Th} = 10 kΩ ∥ 2,33 kΩ = 1,89 kΩ."
+  - id: examen-b
+    enunciado: "Su hoja de datos da h_{FE} de 200 a 450 (sección 12.4). I_{C} con V_{BE} = 0,7 V y β = 200 y 450. Dé la de β = 200."
+    libro: ["apO#164", "apO#167", "apO#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_C, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: malla, criterio: "I_{C} con (β + 1)·R_{E}", puntos: 1 }
+      - { id: dos-beta, criterio: "Las dos β", puntos: 1, auto: true }
+    solucion: "La malla de entrada con (β + 1)·R_{E}: I_{C} = β·(V_{Th} − 0,7)/(R_{Th} + (β + 1)·R_{E}) da 0,986 mA con β = 200 y 0,994 mA con 450."
+  - id: examen-c
+    enunciado: "La ley medida del BC547B del autor es 0,6444 V a 1 mA y 60,5 mV por década (tabla M.14). I_{C} con ella y β = 200, cuánto se aparta del modelo de 0,7 V y por qué aquí se aparta poco, frente al emisor común de la sección N.3."
+    libro: ["apO#164", "apO#165", "apO#167", "apO#168"]
+    puntos: 2
+    rubrica:
+      - { id: ley, criterio: "Resuelve con la ley logarítmica", puntos: 1 }
+      - { id: explica, criterio: "Explica la diferencia con 0,7 V por V_{E}, frente a la sección N.3", puntos: 1 }
+    solucion: "Resolviendo con la ley logarítmica, V_{BE} = 0,6444 V + 60,5 mV·log₁₀(I_{C}/1 mA): 1,040 mA, con V_{BE} = 0,645 V. El modelo de 0,7 V queda un 5 % bajo, porque el error de V_{BE} (55 mV) se reparte sobre V_{E} = 1,045 V; en el emisor común de la sección N.3, con 0,16 V en R_{E}, el mismo modelo se aparta un 35 %."
+  - id: examen-d
+    enunciado: "V_{E}, V_{C} y V_{CE} con β = 200 y la ley medida, y la región. Dé V_{CE}."
+    libro: ["apO#167", "apO#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_CE, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: ve-vc, criterio: "V_{E} y V_{C}", puntos: 1 }
+      - { id: vce, criterio: "V_{CE} y la región activa", puntos: 1, auto: true }
+    solucion: "V_{E} = 1,045 V, V_{C} = 9 − 1,040 mA × 4 kΩ = 4,84 V y V_{CE} = 3,79 V: muy por encima de los 0,2 V de saturación, en la región activa."
+  - id: examen-e
+    enunciado: "I_{C} si el transistor se calienta 30 °C (−2 mV/°C)."
+    libro: ["apO#165", "apO#167", "apO#168"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: I_cal, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: temperatura, criterio: "Los 60 mV como cambio de V_{BE} y su efecto", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "V_{BE} baja 60 mV a la misma corriente: 1,098 mA, un 5,6 % más."
+  - id: examen-f
+    enunciado: "Las dos condiciones de la sección 6.5 y la excursión simétrica posible, con R_{E} desacoplada. Dé la excursión."
+    libro: ["apO#167", "apO#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: exc, unidad: V, tol: 0.03 }
+    rubrica:
+      - { id: condiciones, criterio: "Las dos condiciones con números", puntos: 1 }
+      - { id: excursion, criterio: "La menor de las dos excursiones, con R_{E} desacoplada", puntos: 1, auto: true }
+    solucion: "(β + 1)·R_{E} = 201 kΩ frente a R_{Th} = 1,89 kΩ, más de cien veces; V_{E} = 1,045 V, por encima del voltio. Excursión, con R_{E} desacoplada: 4,16 V hacia el corte (la caída en R_{C}) y 3,59 V hacia la saturación (hasta 0,2 V); la menor de las dos, ±3,6 V. Sin el condensador, hacia la saturación solo quedan 2,88 V."

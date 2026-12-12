@@ -1,0 +1,85 @@
+# Simulacro de la clase del capítulo 3 (4.1): el problema O.4 del libro 4.7, «Un RC de un segundo», con sus seis
+# apartados y la rúbrica de la tabla O.11 (10 puntos).
+parte: cap03
+estado: final
+titulo: "Simulacro: un RC de un segundo"
+minutos: 40
+libro:
+  "apO#92": "R = 100 kΩ del 5 % y C = 10 µF"
+  "apO#93": "qué tensión final y qué constante de tiempo verás con el Brymen (10 MΩ) puesto todo el rato"
+  "apO#95": "R·C = 100 kΩ × 10 µF = 1,0 s"
+  "apO#96": "Rúbrica del problema O.4"
+modelo:
+  valores:
+    R: { sim: "R", unidad: Ω, valor: 100000, origen: inventario }
+    C: { sim: "C", unidad: F, valor: 0.00001, origen: inventario }
+    V: { sim: "V", unidad: V, valor: 9, libro: ["apO#92"] }
+    V_6: { sim: "V", unidad: V, valor: 6, libro: ["apO#93"] }
+    f_1: { sim: "f", unidad: Hz, valor: 50, libro: ["apO#93"] }
+    R_B: { sim: "R_{B}", nombre: "entrada del Brymen", unidad: Ω, valor: 10000000, libro: ["apO#93"] }
+    tol_R: { sim: "tol_{R}", unidad: "", valor: 0.05, libro: ["apO#92"] }
+    tol_C: { sim: "tol_{C}", unidad: "", valor: 0.2, libro: ["apO#92"] }
+  calculos:
+    tau: { expr: "R*C", sim: "τ", unidad: s }
+    t_6: { expr: "tau*ln(V/(V - V_6))", sim: "t", unidad: s }
+    E: { expr: "C*V^2/2", sim: "E", unidad: J }
+    X_50: { expr: "1/(2*pi*f_1*C)", sim: "X_{C}", unidad: Ω }
+    V_e: { expr: "V*R_B/(R + R_B)", sim: "V", unidad: V }
+    tau_e: { expr: "par(R, R_B)*C", sim: "τ", unidad: s }
+    tau_min: { expr: "R*(1 - tol_R)*C*(1 - tol_C)", sim: "τ_{mín}", unidad: s }
+enunciado: "R = 100 kΩ y C = 10 µF se cargan desde la pila de 9 V, y la tensión del condensador se mide con el Brymen. Las tolerancias, en el apartado f."
+partes:
+  - id: examen-a
+    enunciado: "La constante de tiempo."
+    libro: ["apO#95", "apO#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: tau, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: unidades, criterio: "R·C con sus unidades", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "R·C = 100 kΩ × 10 µF = 1,0 s."
+  - id: examen-b
+    enunciado: "Cuánto tarda en llegar a 6 V."
+    libro: ["apO#93", "apO#95", "apO#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_6, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: logaritmo, criterio: "Escribe la carga y despeja con el logaritmo", puntos: 1 }
+      - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 1, auto: true }
+    solucion: "La carga es 9·(1 − e^{−t/τ}); igualada a 6 V y despejada con el logaritmo, t = τ·ln(9/3) = 1,10 s."
+  - id: examen-c
+    enunciado: "La energía guardada al final y la disipada en la resistencia. Dé la guardada."
+    libro: ["apO#95", "apO#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: E, unidad: J, tol: 0.02 }
+    rubrica:
+      - { id: energia, criterio: "½·C·V²", puntos: 1, auto: true }
+      - { id: otro-tanto, criterio: "Dice que la resistencia disipa otro tanto", puntos: 1 }
+    solucion: "½·C·V² = ½ × 10 µF × 9² = 0,405 mJ guardados, y la resistencia disipa otro tanto, 0,405 mJ (sección 3.1)."
+  - id: examen-d
+    enunciado: "La reactancia del condensador a 50 Hz y a 1 kHz. Dé la de 50 Hz."
+    libro: ["apO#93", "apO#95", "apO#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: X_50, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: cifras, criterio: "Las dos cifras dentro del 2 %", puntos: 0.5, auto: true }
+      - { id: baja, criterio: "Dice que baja con la frecuencia", puntos: 0.5 }
+    solucion: "1/(2π × 50 × 10 µF) = 318 Ω; a 1 kHz, 15,9 Ω: baja con la frecuencia."
+  - id: examen-e
+    enunciado: "Qué tensión final y qué constante de tiempo verá con el Brymen (10 MΩ) puesto todo el rato. Dé la tensión final."
+    libro: ["apO#93", "apO#95", "apO#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_e, unidad: V, tol: 0.005 }
+    rubrica:
+      - { id: thevenin, criterio: "Thévenin del nodo con el voltímetro dentro", puntos: 1 }
+      - { id: nuevos, criterio: "Tensión final y τ nuevos", puntos: 1, auto: true }
+    solucion: "El Brymen queda en paralelo con el condensador: el Thévenin del nodo es 9 × 10/10,1 = 8,91 V con 100 kΩ ∥ 10 MΩ = 99,0 kΩ: la tensión final nueva es 8,91 V, y la τ nueva, 0,990 s. Se lee un 1 % bajo, que es el error de carga de la sección 1.11."
+  - id: examen-f
+    enunciado: "R es del 5 % y C del 20 % (dato del enunciado). Entre qué valores puede estar τ, en el peor caso. Dé el menor."
+    libro: ["apO#92", "apO#95", "apO#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: tau_min, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: extremos, criterio: "Peor caso con los dos extremos", puntos: 1, auto: true }
+      - { id: domina, criterio: "Dice que el condensador domina", puntos: 1 }
+    solucion: "Con los dos extremos: 0,95 × 0,8 = 0,76 s y 1,05 × 1,2 = 1,26 s. El condensador domina: su 20 % pesa cuatro veces más que el 5 % de R."

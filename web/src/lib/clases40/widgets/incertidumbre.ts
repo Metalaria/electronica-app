@@ -18,7 +18,7 @@
 // Brymen's and the FNIRSI's manuals), the learner's bench profile (lib/perfil30: what his notebook taught), and the
 // author's figures of appendix M (web/public/libro/banco-referencia.json, one unit of each instrument).
 
-import { BM_FUNCIONES, FN_FUNCIONES, type Rango } from '../../../componentes/instrumentos/motor/dmm.ts';
+import { BM_FUNCIONES, FN_FUNCIONES, rangosCorriente, rangosCorrienteFn, type Rango } from '../../../componentes/instrumentos/motor/dmm.ts';
 import { CUENTAS_POR_DIVISION } from '../../fnirsi-real/osciloscopio.ts';
 import { corregirAprendido, type CorreccionAprendida, type FuncionAprendida, type PerfilAprendido } from '../../perfil30/aprendizaje.ts';
 import { numeroCelda, siCifra, type BancoReferencia } from '../../banco24/referencia.ts';
@@ -476,8 +476,23 @@ export function leerEscala(escala: string | undefined | null): { prefijo: string
   return { prefijo: m[1]!, unidad: m[2]!, decimales: Number(m[3]), resolucion: 10 ** -Number(m[3]) * k };
 }
 
-/** The ranges of the makers' tables (dmm.ts) for a DC or AC voltage. */
-function rangosDe(aparato: AparatoMedida, funcion: 'V DC' | 'V AC'): Rango[] {
+/**
+ * A multimeter function a class's bench measurement reads: DC or AC volts, and (4.1, app41-motor4) DC or AC amperes —
+ * the Brymen in series, banco.ts `tipo: corriente`.
+ */
+export type FuncionLectura = 'V DC' | 'V AC' | 'A DC' | 'A AC';
+const esCorriente = (f: FuncionLectura) => f === 'A DC' || f === 'A AC';
+const unidadFuncion = (f: FuncionLectura) => (esCorriente(f) ? 'A' : 'V');
+const esAC = (f: FuncionLectura) => f === 'V AC' || f === 'A AC';
+
+/** The ranges of the makers' tables (dmm.ts) for a DC or AC voltage or (4.1) current. */
+function rangosDe(aparato: AparatoMedida, funcion: FuncionLectura): Rango[] {
+  // (a current: the Brymen's µA position and its A·mA position on the µA·mA jack, and the A jack; the FNIRSI's mA and A
+  // jacks. The range a reading was on is told by its display's last digit, as for the volts)
+  if (esCorriente(funcion)) {
+    const ac = funcion === 'A AC';
+    return aparato === 'brymen' ? [...rangosCorriente('ua', 'mA', ac), ...rangosCorriente('amA', 'mA', ac), ...rangosCorriente('amA', 'A', ac)] : [...rangosCorrienteFn('mA', ac), ...rangosCorrienteFn('A', ac)];
+  }
   if (aparato === 'brymen') return funcion === 'V DC' ? [...BM_FUNCIONES.mvdc!.rangos, ...BM_FUNCIONES.vdc!.rangos] : [...BM_FUNCIONES.mvac!.rangos, ...BM_FUNCIONES.vac!.rangos];
   return funcion === 'V DC' ? FN_FUNCIONES.vdc!.rangos : FN_FUNCIONES.vac!.rangos;
 }
@@ -486,7 +501,7 @@ function rangosDe(aparato: AparatoMedida, funcion: 'V DC' | 'V AC'): Rango[] {
  * The range a reading was on: the one whose resolution is the display's last digit (as brymen-real/comparar.ts and
  * registro-real/comparar.ts find it); without the display, the lowest range that holds the value.
  */
-export function rangoDeLectura(aparato: AparatoMedida, funcion: 'V DC' | 'V AC', valor: number, escala?: string | null): Rango | null {
+export function rangoDeLectura(aparato: AparatoMedida, funcion: FuncionLectura, valor: number, escala?: string | null): Rango | null {
   const rs = rangosDe(aparato, funcion);
   const e = leerEscala(escala);
   if (e) {
@@ -515,14 +530,14 @@ function textoRango(r: Rango): string {
  * with any other reading of the same instrument on the same range (its gain), and the fixed part (digits). Null when
  * the table has no figure for that range and frequency.
  */
-export function especificacion(aparato: AparatoMedida, funcion: 'V DC' | 'V AC', valor: number, frecuencia: number | null, escala: string | null, prefijoId: string): { terminos: Termino[]; rango: Rango } | null {
+export function especificacion(aparato: AparatoMedida, funcion: FuncionLectura, valor: number, frecuencia: number | null, escala: string | null, prefijoId: string): { terminos: Termino[]; rango: Rango } | null {
   const r = rangoDeLectura(aparato, funcion, valor, escala);
   if (!r) return null;
-  const ex = r.exactitud(funcion === 'V AC' ? frecuencia : null);
+  const ex = r.exactitud(esAC(funcion) ? frecuencia : null);
   if (!ex) return null;
   const [pct, dig] = ex;
-  const unidad = 'V';
-  const que = `Especificación del ${NOMBRE_APARATO[aparato]}, escala de ${textoRango(r)}${funcion === 'V AC' && frecuencia ? ` a ${cifrasES(frecuencia, 4)} Hz` : ''}`;
+  const unidad = unidadFuncion(funcion);
+  const que = `Especificación del ${NOMBRE_APARATO[aparato]}, escala de ${textoRango(r)}${esAC(funcion) && frecuencia ? ` a ${cifrasES(frecuencia, 4)} Hz` : ''}`;
   const fuente = `${MANUAL[aparato]}: ± (${String(pct).replace('.', ',')} % de la lectura + ${dig} dígitos)`;
   const clave = `${aparato}|${funcion}|${r.max}|${r.res}`;
   return {
@@ -535,17 +550,17 @@ export function especificacion(aparato: AparatoMedida, funcion: 'V DC' | 'V AC',
 }
 
 /** The scatter of the stable readings the recipe kept (lib/banco30 PuntoSerie.lecturas), or the resolution when they all agree. */
-function dispersion(prefijoId: string, lecturas: readonly number[], dr: number | null, quien: string): Termino[] {
+function dispersion(prefijoId: string, lecturas: readonly number[], dr: number | null, quien: string, unidad = 'V'): Termino[] {
   const a = tipoA(`${prefijoId}-a`, `Dispersión de las lecturas del ${quien}`, `las ${lecturas.length} lecturas estables que guardó la receta`, lecturas);
   if (a && a.termino.u > 0) return [a.termino];
   // (all equal, or a single reading: the scatter is below the last digit — the book counts the resolution then, and
   // only then, so that it is not counted twice)
-  return dr && dr > 0 ? [resolucion(`${prefijoId}-res`, `Resolución de la pantalla del ${quien} (las lecturas no se movieron)`, 'la escala de la lectura', dr, 'V')] : [];
+  return dr && dr > 0 ? [resolucion(`${prefijoId}-res`, `Resolución de la pantalla del ${quien} (las lecturas no se movieron)`, 'la escala de la lectura', dr, unidad)] : [];
 }
 
 export interface LecturaBanco {
   aparato: AparatoMedida;
-  funcion: 'V DC' | 'V AC';
+  funcion: FuncionLectura;
   /** The median the recipe kept (SI) and its readings. */
   valor: number;
   lecturas: readonly number[];
@@ -571,20 +586,21 @@ export interface LecturaBanco {
 export function lecturaMultimetro(id: string, nombre: string, l: LecturaBanco, perfil: PerfilAprendido | null | undefined, ref: BancoReferencia | null): Entrada {
   const avisos: string[] = [];
   const e = leerEscala(l.escala);
-  const f = l.funcion === 'V AC' ? (l.frecuencia ?? null) : null;
+  const f = esAC(l.funcion) ? (l.frecuencia ?? null) : null;
   const terminos: Termino[] = [];
   let valor = l.valor;
   const quien = NOMBRE_APARATO[l.aparato];
+  const u = unidadFuncion(l.funcion);
   const corr = corregirAprendido(perfil, l.valor, {
     aparato: l.aparato,
     funcion: l.funcion as FuncionAprendida,
-    unidad: e ? `${e.prefijo}${e.unidad}` : 'V',
+    unidad: e ? `${e.prefijo}${e.unidad}` : u,
     decimales: e ? e.decimales : null,
     frecuencia: f,
   });
   if (corr) {
     valor = corr.valor;
-    terminos.push(...terminosCorreccion(id, corr.correccion, valor));
+    terminos.push(...terminosCorreccion(id, corr.correccion, valor, u));
     if (corr.correccion.referencia === 'brymen') {
       const esp = especificacion('brymen', l.funcion, valor, f, null, `${id}-ref`);
       if (esp) terminos.push(...esp.terminos.map((t) => ({ ...t, que: t.que.replace('Especificación del Brymen', 'Especificación del Brymen (la referencia de su perfil)') })));
@@ -610,19 +626,19 @@ export function lecturaMultimetro(id: string, nombre: string, l: LecturaBanco, p
       }
     }
   }
-  terminos.push(...dispersion(id, l.lecturas, e?.resolucion ?? null, quien));
-  return { id, nombre, valor, unidad: 'V', terminos, avisos };
+  terminos.push(...dispersion(id, l.lecturas, e?.resolucion ?? null, quien, u));
+  return { id, nombre, valor, unidad: u, terminos, avisos };
 }
 
 /** The uncertainty of a learnt correction (lib/perfil30): its contributions' scatter, or one summary's spread. */
-export function terminosCorreccion(id: string, c: CorreccionAprendida, valor: number): Termino[] {
+export function terminosCorreccion(id: string, c: CorreccionAprendida, valor: number, unidad = 'V'): Termino[] {
   const base = `su perfil del banco: ${c.lecturas} ${c.lecturas === 1 ? 'lectura' : 'lecturas'} de ${c.entradas.length} ${c.entradas.length === 1 ? 'entrada' : 'entradas'} del cuaderno`;
   const k = c.aportes.length;
   if (k >= 2 && c.desviacion !== null && c.desviacion > 0) {
     const u = (c.desviacion / 100 / Math.sqrt(k)) * Math.abs(valor);
     return [{ id: `${id}-corr`, que: `Corrección de su perfil (${pctES(c.media)})`, como: `A: s/√${k} entre aportes`, fuente: base, evaluacion: 'A', u, nu: k - 1 }];
   }
-  if (c.maximo > c.minimo) return [rectangular(`${id}-corr`, `Corrección de su perfil (${pctES(c.media)}), entre su desvío más bajo y el más alto`, base, (((c.maximo - c.minimo) / 2) / 100) * Math.abs(valor), 'V')];
+  if (c.maximo > c.minimo) return [rectangular(`${id}-corr`, `Corrección de su perfil (${pctES(c.media)}), entre su desvío más bajo y el más alto`, base, (((c.maximo - c.minimo) / 2) / 100) * Math.abs(valor), unidad)];
   return [];
 }
 

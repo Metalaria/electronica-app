@@ -52,7 +52,7 @@ export function usaTu(texto: string): boolean {
  * printed number when shown (48.13 in edition 4.6; app40e, arreglo 7): it used to show the raw label.
  */
 export const AISLAMIENTO_FNIRSI =
-  'Medido por el autor con el FNIRSI apagado (el libro lo recoge en la sección {{num:sec-new-47-cat}}): el COM de su multímetro está unido en continua a la masa del USB y a la masa de su generador. Con el USB conectado a un ordenador, ese COM queda a la masa del ordenador: el COM va siempre a la masa del circuito y, con el USB conectado, no se mide nada flotante (y nunca la red). Por eso la aplicación solo le pide medidas respecto a masa y a baja tensión.';
+  'Medido por el autor con el FNIRSI apagado (el libro lo recoge en la sección {{num:sec-new-47-cat}}): el COM de su multímetro está unido en continua a la masa del USB y a la masa de su generador. Con el USB conectado a un ordenador, ese COM queda a la masa del ordenador. El FNIRSI no publica categoría de medida: su COM y sus pinzas van siempre a la masa del circuito, lo que va entre dos puntos que no son masa se mide con la resta de dos canales o con el Brymen, y nunca la red. Por eso la aplicación solo le pide medidas respecto a masa y a baja tensión.';
 
 export const NOMBRE_INSTRUMENTO: Record<InstrumentoSeguridad, string> = { fnirsi: 'FNIRSI 2C53T', brymen: 'Brymen BM869s' };
 

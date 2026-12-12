@@ -8,7 +8,7 @@
 // distortion and the two half cycles. Every number is the model's, the simulator's or the bench's. Pure: runs in Node.
 
 import { compilar } from '../../../componentes/calculadoras/expresion.ts';
-import type { EsquemaClase } from './sim.ts';
+import type { EsquemaClase, TransitorioClase } from './sim.ts';
 import type { MedidaBanco } from './banco.ts';
 import { compararConReferencia, type Comparacion } from './incertidumbre.ts';
 
@@ -36,6 +36,12 @@ export interface DatosEscalera {
     /** The schematic's curves (observables `tran`) of the input and the output (default «entrada» and «salida»). */
     entrada?: string;
     salida?: string;
+    /**
+     * 4.1 (app41-motor4): a circuit that is not periodic (an RC or RL switched at t = 0, a step into an RLC): the row
+     * is ONE value of the transient from t = 0 (sim.ts simularMedidaTransitoria) — the time to a level, the value at a
+     * time or the peak —, not the gain of the fundamentals. Never with `entrada`/`salida` nor with `romper`.
+     */
+    transitorio?: TransitorioClase;
   };
   banco?: { titulo: string; detalle?: string; medida: MedidaBanco };
   /** The index (from 0, over all the rows) of the step where the jump is; default: found. */

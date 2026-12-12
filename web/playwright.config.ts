@@ -224,6 +224,11 @@ export const RAPIDAS: Rapida[] = [
   // 3.1 (app31a): the FNIRSI's key orders — every rule in Node; the setting, the card, a mode step and a recipe
   { f: 'teclas31-unidad.spec.ts' },
   { f: 'teclas31-navegador.spec.ts' },
+  // 4.1 (app41-fnirsi): the image of 11-dic-2026 (the filters, the generator's output, the lock, X-Y, the counters) and
+  // «¿Qué pieza es?» against the owner's bench captures, in Node; the lock's checkbox and the tool in the browser
+  { f: 'fnirsi41-unidad.spec.ts' },
+  { f: 'pieza41-unidad.spec.ts' },
+  { f: 'pieza41-navegador.spec.ts' },
   // 4.0 (app40a): the master classes — the symbolic check, the compiler and the stores in Node; in the browser the
   // map, a derivation, a concept question, resuming and projection
   { f: 'clases40-unidad.spec.ts' },
@@ -233,6 +238,10 @@ export const RAPIDAS: Rapida[] = [
   // 4.0 (app40b): the ladder, the design and the uncertainty in Node; the two main cards in the browser
   { f: 'clases40b-unidad.spec.ts' },
   { f: 'clases40b-navegador.spec.ts' },
+  // 4.1 (app41-temario): the complete syllabus, the printed pieces, the spaced review and the lab notebook, in Node and
+  // in the browser
+  { f: 'clases41-unidad.spec.ts' },
+  { f: 'clases41-navegador.spec.ts' },
   { f: 'recorridos22-unidad.spec.ts' },
   { f: 'recorridos22-fnirsi-menu.spec.ts' },
   { f: 'taller21-unidad.spec.ts' },

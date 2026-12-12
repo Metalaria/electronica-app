@@ -1,0 +1,84 @@
+# Mock exam of the chapter 38 class (printed 39) (4.1): problem R.6 of the book 4.7, «La interrupción de un encoder, en
+# ciclos y en microsegundos» (apR#138–apR#144), its six parts and the rubric of table R.17 (10 points; figures within
+# 2 %, percentages ±0,5 points).
+parte: cap38
+estado: final
+titulo: "Simulacro: la interrupción de un encoder, en ciclos y en microsegundos"
+minutos: 40
+libro:
+  "apR#140": "de 54 a 57 ciclos en C, desde el evento hasta el final del reti, y de 42 a 43 escrita a mano"
+  "apR#141": "Se pide: (a) lo que dura cada versión de la rutina, en microsegundos"
+  "apR#143": "Un ciclo a 16 MHz son 62,5 ns"
+  "apR#144": "Rúbrica del problema R.6"
+  "apR#147": "de 7 a 10 ciclos de entrada"
+modelo:
+  valores:
+    f_cpu: { sim: "f_{CPU}", nombre: "reloj", unidad: Hz, valor: 1.6e7, libro: ["apR#140"] }
+    n_Cmn: { sim: "n_{C}", nombre: "rutina en C, mínimo", unidad: "", valor: 54, libro: ["apR#140"] }
+    n_Amn: { sim: "n_{asm}", nombre: "rutina a mano, mínimo", unidad: "", valor: 42, libro: ["apR#140"] }
+    n_Cmx: { sim: "n_{C}", nombre: "rutina en C, máximo", unidad: "", valor: 57, libro: ["apR#140"] }
+    n_Amx: { sim: "n_{asm}", nombre: "rutina a mano, máximo", unidad: "", valor: 43, libro: ["apR#140"] }
+    f_ev: { sim: "f_{flancos}", nombre: "ritmo de los flancos", unidad: Hz, valor: 40000, libro: ["apR#140"] }
+    t_sc: { sim: "t_{sc}", nombre: "sección crítica", unidad: s, valor: 1.0e-6, libro: ["apR#140"] }
+    n_enx: { sim: "n_{entrada}", nombre: "entrada en el peor caso", unidad: "", valor: 10, libro: ["apR#147"] }
+    n_pin: { sim: "n_{pin}", nombre: "ciclos de sbi y cbi", unidad: "", valor: 4, libro: ["apR#143"] }
+  calculos:
+    t_Cmx: { expr: "n_Cmx/f_cpu", sim: "t_{C}", unidad: s, cifras: 3 }
+    t_Amx: { expr: "n_Amx/f_cpu", sim: "t_{asm}", unidad: s, cifras: 3 }
+    u_A: { expr: "100*f_ev*t_Amx", sim: "carga", nombre: "a mano", unidad: "%", cifras: 3 }
+    f_lim: { expr: "1/t_Cmx", sim: "f_{máx}", unidad: Hz, cifras: 3 }
+    lat_mx: { expr: "t_sc + n_enx/f_cpu", sim: "latencia", unidad: s, cifras: 3 }
+    t_pin: { expr: "n_pin/f_cpu", sim: "t_{pin}", unidad: s, cifras: 2 }
+enunciado: "Un ATmega328P a 16 MHz cuenta los flancos de un encoder con la rutina de la sección 39.16: de 54 a 57 ciclos en C, desde el evento hasta el final del reti, y de 42 a 43 escrita a mano. El bucle principal lee la cuenta, de 16 bits, cada milisegundo, en una sección crítica que deja las interrupciones deshabilitadas 1 µs. Los flancos llegan a 40 kHz."
+partes:
+  - id: examen-a
+    enunciado: "Lo que dura cada versión de la rutina, en el peor caso. Escriba la de C."
+    libro: ["apR#141", "apR#143", "apR#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_Cmx, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: ciclo, criterio: "62,5 ns por ciclo", puntos: 1 }
+      - { id: versiones, criterio: "Las dos versiones", puntos: 1, auto: true }
+    solucion: "Un ciclo a 16 MHz son 62,5 ns: 54 a 57 ciclos son 3,38 a 3,56 µs en C; 42 a 43 ciclos, 2,63 a 2,69 µs a mano."
+  - id: examen-b
+    enunciado: "La fracción del procesador que se lleva cada una a 40 kHz, en el peor caso. Escriba la de la versión a mano."
+    libro: ["apR#141", "apR#143", "apR#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: u_A, unidad: "%", tol: 0.045 }
+    rubrica:
+      - { id: ritmo, criterio: "Ritmo por duración", puntos: 1 }
+      - { id: compara, criterio: "Compara las dos versiones", puntos: 1, auto: true }
+    solucion: "Fracción = ritmo × duración: 40 kHz × 3,56 µs = 14,3 % en C y 40 kHz × 2,69 µs = 10,8 % a mano."
+  - id: examen-c
+    enunciado: "A qué ritmo de flancos, como mucho, daría abasto la versión en C si no hubiera nada más."
+    libro: ["apR#141", "apR#143", "apR#144"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: f_lim, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: inverso, criterio: "Inverso de la duración, y la instrucción tras el reti", puntos: 1 }
+    solucion: "1/3,56 µs = 281 kHz como techo teórico, algo menos en la práctica, porque tras cada reti se ejecuta una instrucción del programa interrumpido; y entonces el bucle principal no haría nada."
+  - id: examen-d
+    enunciado: "Por qué la lectura de la cuenta necesita la sección crítica, con un ejemplo de valor imposible."
+    libro: ["apR#141", "apR#143", "apR#144"]
+    puntos: 2
+    rubrica:
+      - { id: dos, criterio: "Dos instrucciones en un núcleo de 8 bits", puntos: 1 }
+      - { id: ejemplo, criterio: "Un valor imposible bien construido", puntos: 1 }
+    solucion: "En un núcleo de 8 bits la lectura de 16 bits son dos instrucciones, y la interrupción puede caer entre ellas: si la cuenta pasa de 0x00FF a 0x0100 entre la lectura del byte bajo y la del alto, se lee 0x01FF (511), un valor que nunca tuvo."
+  - id: examen-e
+    enunciado: "El retardo mínimo y el máximo desde el flanco hasta la primera instrucción de la rutina, con esa sección crítica. Escriba el máximo."
+    libro: ["apR#141", "apR#143", "apR#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: lat_mx, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: entrada, criterio: "Siete a diez ciclos de entrada", puntos: 1 }
+      - { id: suma, criterio: "Suma la sección crítica", puntos: 1, auto: true }
+    solucion: "Mínimo, siete ciclos: 0,44 µs. Máximo, la sección crítica entera más diez ciclos (siete de entrada y tres de la instrucción en curso): 1 µs + 0,63 µs = 1,63 µs. La sección crítica es latencia para todas las interrupciones."
+  - id: examen-f
+    enunciado: "Qué se descuenta del pulso del pin de depuración si se pone con sbi al entrar y se quita con cbi al salir."
+    libro: ["apR#141", "apR#143", "apR#144"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: t_pin, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: pin, criterio: "Descuenta los cuatro ciclos de sbi y cbi", puntos: 1 }
+    solucion: "Cada sbi o cbi cuesta dos ciclos: el pulso empieza dos ciclos tarde y acaba con dos de más; se descuentan 4 ciclos, 0,25 µs."

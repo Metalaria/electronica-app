@@ -35,6 +35,11 @@
 // Never retried blindly: refusals 3, 5 and 8 go straight to the manual instruction; 4 (busy) and 6 (a key pressed)
 // get at most one more try after a short pause; 7 (another order waiting) is waited for and then the user is asked.
 // Any failure leaves the manual instruction, with why in plain words.
+//
+// 4.1 (owner, 11-dic-2026): the generator's output on with the blue key held (23), as one more objective ('salida'),
+// decided only from a block of the status stream that arrived after the procedure's reference moments (its byte 0, the
+// output), and confirmed by a block that arrived after the answer with result 2. arrancarSalida takes the instrument to
+// the generator, turns the output on and goes back to the mode it was in: two procedures, one after the other.
 
 import {
   coherenteConRespuesta,
@@ -46,6 +51,7 @@ import {
   NOMBRE_TECLA,
   RESULTADO_TECLA,
   TECLA_AZUL,
+  TECLA_AZUL_MANTENIDA,
   TECLA_DERECHA,
   TECLA_ESTADO,
   TECLA_MOVE,
@@ -73,6 +79,16 @@ export interface EnlaceTeclas {
   /** One procedure at a time on a link: false when another one holds it. */
   tomar(): boolean;
   soltar(): void;
+  /**
+   * 4.1 (optional): the state query (code 0) outside a procedure, needing no holder: nothing is pressed or stored. Its
+   * answer has the counters with an image built with `--key-watch` (vigilancia.ts).
+   */
+  consultar?(): Promise<RespuestaTecla>;
+  /**
+   * 4.1 (optional; only when the image announces it, INFO [52] bit 0): the keyboard's lock on (0x4C) or off (0x55).
+   * `dueno` (review, M4): who takes or lets it go; the last holder to let go sends 0x55 (vigilancia.ts DuenosBloqueo).
+   */
+  bloquear?(poner: boolean, dueno?: object): Promise<RespuestaTecla>;
 }
 
 /** Bounds of the procedure (ms); the tests may shorten them. */
@@ -155,6 +171,7 @@ export function textoHecho(objetivos: readonly Objetivo[], pulsadas: readonly Co
     partes.push(`La aplicación ha puesto el FNIRSI en ${donde}${tension && cambioTension ? `, tensión ${tension.funcion === 1 ? 'continua' : 'alterna'}` : ''}.`);
   }
   if (sinHold) partes.push(partes.length ? 'También le ha quitado el HOLD.' : 'La aplicación ha quitado el HOLD del multímetro del FNIRSI.');
+  if (pulsadas.includes(TECLA_AZUL_MANTENIDA)) partes.push(partes.length ? 'También ha arrancado la salida del generador.' : 'La aplicación ha arrancado la salida del generador del FNIRSI.');
   return partes.join(' ');
 }
 
@@ -243,10 +260,16 @@ function decidirTodos(objetivos: readonly Objetivo[], e: EstadoTeclas | null): D
   return { accion: 'hecho' };
 }
 
-/** The state with the multimeter's frame only when it arrived after `desde` (else as not known). */
+/** The state with the multimeter's frame (4.1: and the generator's block) only when it arrived after `desde` (else as not known). */
 function reciente(e: EstadoTeclas | null, desde: number): EstadoTeclas | null {
   if (!e) return null;
-  return { modo: e.modo, multimetro: e.multimetro && e.multimetro.hora > desde ? e.multimetro : null };
+  return {
+    modo: e.modo,
+    multimetro: e.multimetro && e.multimetro.hora > desde ? e.multimetro : null,
+    generador: e.generador && e.generador.hora > desde ? e.generador : null,
+    // (review, I2: what the image has, not a frame: kept as it is)
+    ...(e.segundaLista !== undefined ? { segundaLista: e.segundaLista } : {}),
+  };
 }
 
 /** The decision from fresh state (frames after `desde`), waiting at most L.estado for the mode or a fresh frame. */
@@ -254,7 +277,7 @@ async function decidirReciente(enlace: EnlaceTeclas, objetivos: readonly Objetiv
   let e = reciente(enlace.estado(), desde);
   let d = decidirTodos(objetivos, e);
   const hasta = enlace.ahora() + L.estado;
-  while (d.accion === 'manual' && (d.motivo === 'multimetro-desconocido' || d.motivo === 'modo-desconocido') && enlace.ahora() < hasta) {
+  while (d.accion === 'manual' && (d.motivo === 'multimetro-desconocido' || d.motivo === 'modo-desconocido' || d.motivo === 'salida-desconocida') && enlace.ahora() < hasta) {
     await enlace.esperar(L.sondeo);
     const alto = parar();
     if (alto) return { accion: 'parar', motivo: alto };
@@ -320,6 +343,7 @@ function noHaQuedado(codigo: CodigoTecla): string {
   if (codigo === TECLA_AZUL) return `después de la tecla azul el multímetro del FNIRSI sigue en HOLD${A_LA_VEZ}`;
   if (codigo === TECLA_MOVE) return `después de MOVE el multímetro del FNIRSI sigue en la misma función${A_LA_VEZ}`;
   if (codigo === TECLA_DERECHA) return `después de «derecha» el multímetro del FNIRSI sigue en Automático${A_LA_VEZ}`;
+  if (codigo === TECLA_AZUL_MANTENIDA) return `después de la tecla azul mantenida la salida del generador del FNIRSI sigue apagada${A_LA_VEZ}`;
   return 'la aplicación no ha visto el cambio en el FNIRSI';
 }
 
@@ -424,10 +448,51 @@ async function unaTecla(enlace: EnlaceTeclas, objetivos: readonly Objetivo[], co
       if (!ahora) return fallo(`se ha perdido la conexión con el FNIRSI y no ha vuelto en ${Math.round(L.enlace / 1000)} s`, false, true);
       const m = ahora.multimetro;
       if (!esModo && ahora.modo === MODO_MULTIMETRO && m && m.hora > enviadaEn) return fallo(noHaQuedado(codigo));
+      const g = ahora.generador;
+      if (codigo === TECLA_AZUL_MANTENIDA && g && g.hora > enviadaEn) return fallo(noHaQuedado(codigo));
       return fallo('la aplicación no ha visto el cambio en el FNIRSI');
     }
     const alto3 = parar();
     if (alto3) return fallo(alto3);
     await enlace.esperar(L.sondeo);
   }
+}
+
+/**
+ * 4.1 (owner, 11-dic-2026): the generator's output turned on with the blue key held — the instrument taken to the
+ * generator (a change of mode, as any other), the output turned on there only while a fresh status block says it is
+ * off, and the instrument taken back to the mode it was in (1 or 2; from the generator it stays). Each part is one
+ * procedure of llevarConTeclas, with its rules and its confirmations; `pulsadas` and `hecho` say all that was done. When
+ * the way back fails, the output is on and the result says why it is not back.
+ */
+export async function arrancarSalida(enlace: EnlaceTeclas, opciones: OpcionesTeclas = {}): Promise<ResultadoTeclas> {
+  const e0 = enlace.estado();
+  // (review, I2: without the second list the image refuses 23: nothing is pressed, not even the way to the generator)
+  if (e0 && e0.segundaLista !== true) return { ok: false, pulsadas: [], motivo: TEXTO_MOTIVO['sin-segunda-lista'], enlacePerdido: false, hecho: '' };
+  const antes = e0?.modo ?? null;
+  const ida = await llevarConTeclas(enlace, [{ tipo: 'modo', modo: 3 }, { tipo: 'salida' }], opciones);
+  if (!ida.ok) {
+    // (review, I2: it failed after the mode was changed: the app tries to go back to the mode it was in)
+    const ahora = enlace.estado()?.modo ?? null;
+    if ((antes !== 1 && antes !== 2) || ida.enlacePerdido || ahora === antes || !ida.pulsadas.some((c) => modoDeTecla(c) !== null)) return ida;
+    const atras = await llevarConTeclas(enlace, [{ tipo: 'modo', modo: antes }], opciones);
+    return {
+      ...ida,
+      pulsadas: [...ida.pulsadas, ...atras.pulsadas],
+      motivo: atras.ok ? `${ida.motivo}; la aplicación ha vuelto a poner el FNIRSI en ${NOMBRE_MODO[antes]}` : `${ida.motivo}, y no ha podido volver a ${NOMBRE_MODO[antes]}: ${atras.motivo}`,
+      enlacePerdido: atras.enlacePerdido,
+      hecho: [ida.hecho, atras.ok && atras.pulsadas.length ? `Después ha vuelto a poner el FNIRSI en ${NOMBRE_MODO[antes]}.` : ''].filter(Boolean).join(' '),
+    };
+  }
+  if (antes !== 1 && antes !== 2) return ida;
+  const vuelta = await llevarConTeclas(enlace, [{ tipo: 'modo', modo: antes }], opciones);
+  const pulsadas = [...ida.pulsadas, ...vuelta.pulsadas];
+  const hecho = [ida.hecho, vuelta.ok && vuelta.pulsadas.length ? `Después ha vuelto a poner el FNIRSI en ${NOMBRE_MODO[antes]}.` : ''].filter(Boolean).join(' ');
+  return {
+    ok: vuelta.ok,
+    pulsadas,
+    motivo: vuelta.ok ? '' : `la salida del generador está arrancada, pero ${vuelta.motivo}`,
+    enlacePerdido: vuelta.enlacePerdido,
+    hecho,
+  };
 }

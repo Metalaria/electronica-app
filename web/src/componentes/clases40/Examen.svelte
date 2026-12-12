@@ -40,7 +40,7 @@
 </script>
 
 <div class="pagina21 examen40" data-examen40={d.curso}>
-  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · Clase magistral</a></p>
+  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · {d.tipo === 'capitulo' ? 'Clase del temario' : 'Clase magistral'}</a></p>
   {#if !ex}
     <h1 class="titulo21">Este curso aún no tiene simulacro de examen</h1>
   {:else}

@@ -115,7 +115,14 @@ function fijos(): Lugar[] {
   });
   for (const c of CURSOS) {
     lista.push({ id: `clase:${c.id}`, titulo: `Clase de ${c.nombre}`, donde: 'Aprender · Cursos · Clases', href: `#/clases/${c.id}`, tipo: 'seccion', sinonimos: ['clase magistral', c.nombre] });
+    // 4.1: the course's classes, one per chapter (#/clases/<curso>/temario)
+    lista.push({ id: `temario:${c.id}`, titulo: `Clases de ${c.nombre}`, donde: 'Aprender · Cursos · Clases', href: `#/clases/${c.id}/temario`, tipo: 'seccion', sinonimos: ['temario', 'clases por capitulo', c.nombre] });
   }
+  // 4.1: the spaced review of the misconceptions and the lab notebook of the classes
+  lista.push(
+    { id: 'lugar:clases-repaso', titulo: 'Repaso de los errores de concepto', donde: 'Aprender · Cursos · Clases', href: '#/clases/repaso', tipo: 'seccion', sinonimos: ['repaso espaciado', 'errores de concepto', 'errores conceptuales'] },
+    { id: 'lugar:clases-cuaderno', titulo: 'Cuaderno de laboratorio de las clases', donde: 'Aprender · Cursos · Clases', href: '#/clases/cuaderno', tipo: 'seccion', sinonimos: ['informe de practicas', 'cuaderno de laboratorio', 'medidas de las clases'] },
+  );
   for (const c of CONSOLAS_LUGAR) {
     lista.push({ id: `consola:${c.id}`, titulo: c.titulo, donde: 'Montar · Proyectos · Consolas', href: `#/consolas/${c.id}/foto`, tipo: 'consola', sinonimos: [...c.sinonimos, 'consola'] });
   }

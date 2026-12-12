@@ -9,13 +9,16 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WebHid, LECTURA_FUERA_DE_TABLA } from '../src/lib/fnirsi-real/transporte.ts';
+import { WebHid, LECTURA_FUERA_DE_TABLA, TECLA_FUERA } from '../src/lib/fnirsi-real/transporte.ts';
 import {
   ORDEN_INFO,
   ORDEN_LEER,
   ORDEN_ONDA,
   ORDEN_SUSCRIBIR,
+  ORDEN_TECLA,
   PID_ENLACE,
+  RECHAZO_NATIVO,
+  DIR_MODO_PANTALLA,
   PRODUCTO_ENLACE,
   VID_ENLACE,
   peticion,
@@ -24,6 +27,7 @@ import {
   permitidaEnLaAplicacion,
 } from '../src/lib/fnirsi-real/protocolo.ts';
 import { DIR_TABLA_ONDA } from '../src/lib/fnirsi-real/ondas.ts';
+import { peticionEstadoTecla } from '../src/lib/fnirsi-real/teclas.ts';
 
 test.beforeEach(({}, info) => test.skip(info.project.name !== 'escritorio', 'no browser: once'));
 
@@ -93,6 +97,48 @@ test('WebHID: una lectura 0x02 fuera de la tabla de ondas no llega al dispositiv
   await t.cerrar();
 });
 
+test('WebHID (4.1, revisión I10 y M9): el filtro entero para toda orden, más de 64 bytes no, y la lectura con [3] = 0 y nada tras la dirección', async () => {
+  const { t, enviados } = await abierto();
+  // any order the filters do not know (0x00, 0x07 … 0xFF), even with a read's arguments: refused before the device
+  for (let o = 0; o < 256; o++) {
+    if ([ORDEN_INFO, ORDEN_LEER, ORDEN_SUSCRIBIR, ORDEN_ONDA, 0x05, ORDEN_TECLA].includes(o)) continue;
+    const p = lectura(1, DIR_MODO_PANTALLA);
+    p[0] = o;
+    await expect(t.enviar(p), `orden 0x${o.toString(16)}`).rejects.toThrow(RECHAZO_NATIVO);
+  }
+  // the custom wave outside its table (29 samples; position 100; a position near 2³²)
+  for (const [n, x] of [[29, 0], [1, 100], [28, 73], [0, 0], [1, 0xffffffff]] as const) {
+    const p = peticion(ORDEN_ONDA, 1, n);
+    for (let k = 0; k < 4; k++) p[4 + k] = (x >>> (8 * k)) & 0xff;
+    await expect(t.enviar(p), `onda ${n} en ${x}`).rejects.toThrow(RECHAZO_NATIVO);
+  }
+  // more than one report: refused, whatever it carries
+  const largo = new Uint8Array(65);
+  largo[0] = ORDEN_INFO;
+  await expect(t.enviar(largo)).rejects.toThrow(RECHAZO_NATIVO);
+  const tecla65 = new Uint8Array(65);
+  tecla65.set(peticionEstadoTecla(1));
+  await expect(t.enviar(tecla65)).rejects.toThrow(TECLA_FUERA);
+  // a read: [3] other than 0, or a byte after the address, refused (both reads the app makes)
+  for (const p0 of [lectura(1, DIR_MODO_PANTALLA), lectura(56, DIR_TABLA_ONDA)]) {
+    for (const k of [3, 8, 9, 40, 63]) {
+      const p = p0.slice();
+      p[k] = 1;
+      await expect(t.enviar(p), `byte ${k}`).rejects.toThrow(LECTURA_FUERA_DE_TABLA);
+    }
+  }
+  expect(enviados).toEqual([]);
+  // what the app sends still goes: the two reads, and a 64-byte state query
+  await t.enviar(lectura(1, DIR_MODO_PANTALLA));
+  await t.enviar(lectura(56, DIR_TABLA_ONDA));
+  await t.enviar(peticionEstadoTecla(2));
+  expect(enviados.map((r) => r[0])).toEqual([ORDEN_LEER, ORDEN_LEER, ORDEN_TECLA]);
+  // the mirror: nothing over 64 bytes
+  expect(permitidaEnLaAplicacion(largo)).toBe(false);
+  expect(permitidaEnLaAplicacion(new Uint8Array(0))).toBe(false);
+  await t.cerrar();
+});
+
 test('ningún código de la aplicación pide una lectura 0x02 fuera de la tabla de ondas', () => {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
   const ficheros: string[] = [];
@@ -115,8 +161,12 @@ test('ningún código de la aplicación pide una lectura 0x02 fuera de la tabla 
       expect(s, f).not.toMatch(/0x20000f50|0x200000f8|0x20000208/i);
     }
   }
-  // the only read the app builds: the wave table, read back after a waveform was sent (conexion.svelte.ts enviarOnda)
-  const fuera = llamadas.filter((l) => !/peticionLeer\(sec, DIR_TABLA_ONDA \+ desde, largo\)$/.test(l));
+  // the only reads the app builds: the wave table, read back after a waveform was sent (conexion.svelte.ts
+  // enviarOnda), and (4.1, owner's note of 11-dic-2026) one byte at 0x2000012C, the oscilloscope's display mode
+  // (protocolo.ts peticionModoPantalla, the only builder of it)
+  const modo = path.join('lib', 'fnirsi-real', 'protocolo.ts') + ': peticionLeer(secuencia, DIR_MODO_PANTALLA, 1)';
+  const fuera = llamadas.filter((l) => !/peticionLeer\(sec, DIR_TABLA_ONDA \+ desde, largo\)$/.test(l) && l !== modo);
   expect(fuera).toEqual([]);
+  expect(llamadas.filter((l) => l === modo)).toHaveLength(1);
   expect(llamadas.some((l) => l.startsWith(path.join('lib', 'fnirsi-real', 'conexion.svelte.ts')))).toBe(true);
 });

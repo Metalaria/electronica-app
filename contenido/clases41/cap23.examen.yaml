@@ -1,0 +1,123 @@
+# Mock exam of the chapter 23 class (4.1): problem P.1 of the book 4.7, «El nodo de la clase, por cuatro caminos»
+# (apP#18–apP#24), its six parts and the rubric of table P.2 (10 points; figures within 2 %). The model is the
+# class's: the author's 1N4148 law as the problem writes it, solved by Newton steps.
+parte: cap23
+estado: final
+titulo: "Simulacro: el nodo de la clase, por cuatro caminos"
+minutos: 45
+libro:
+  "apP#20": "La pila de 9 V por R1 = 10 kΩ y el generador del FNIRSI"
+  "apP#21": "Se pide: (a) VA por nodos, con el generador como fuente real"
+  "apP#23": "Con Millman, que es la ley de corrientes en A escrita de un golpe"
+  "apP#24": "Rúbrica del problema P.1"
+  "apP#8": "0,614 V, calculado con la misma ley"
+modelo:
+  valores:
+    V_p: { sim: "V_{pila}", nombre: "pila", unidad: V, valor: 9, libro: ["apP#20"] }
+    V_g: { sim: "V_{gen}", nombre: "generador en continua", unidad: V, valor: 2.5, libro: ["apP#20"] }
+    R_g: { sim: "R_{gen}", nombre: "resistencia de salida del generador", unidad: Ω, valor: 52, libro: ["apP#20"] }
+    R_1: { sim: "R₁", nombre: "rama de la pila", unidad: Ω, valor: 10000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "rama del generador", unidad: Ω, valor: 10000, origen: inventario }
+    R_3: { sim: "R₃", nombre: "de A a masa", unidad: Ω, valor: 2000, origen: inventario }
+    V_0: { sim: "V_{0}", nombre: "tensión del 1N4148 a 1 mA (ley medida)", unidad: V, valor: 0.6122, cifras: 4, libro: ["apP#23"] }
+    m_d: { sim: "m", nombre: "pendiente de la ley por década", unidad: V, valor: 0.1084, cifras: 4, libro: ["apP#23"] }
+    r_d: { sim: "r", nombre: "resistencia serie de la ley", unidad: Ω, valor: 3.1, libro: ["apP#23"] }
+    I_0: { sim: "I_{0}", nombre: "corriente de referencia de la ley", unidad: A, valor: 0.001, libro: ["apP#23"] }
+    V_f: { sim: "V_{D}", nombre: "caída fija de un diodo idealizado", unidad: V, valor: 0.7, libro: ["apP#8"] }
+  calculos:
+    R_2g: { expr: "R_2 + R_g", sim: "R₂ + R_{gen}", nombre: "rama del generador con su salida", unidad: Ω }
+    G_A: { expr: "1/R_1 + 1/R_2g + 1/R_3", sim: "ΣG", nombre: "suma de conductancias en A", unidad: S }
+    V_A: { expr: "(V_p/R_1 + V_g/R_2g)/G_A", sim: "V_{A}", nombre: "tensión del nodo (Millman)", unidad: V, cifras: 4 }
+    I_1: { expr: "(V_p - V_A)/R_1", sim: "I₁", nombre: "corriente de la pila", unidad: A }
+    I_2: { expr: "(V_g - V_A)/R_2g", sim: "I₂", nombre: "corriente del generador", unidad: A }
+    I_3: { expr: "V_A/R_3", sim: "I₃", nombre: "corriente por R₃", unidad: A }
+    P_f: { expr: "V_p*I_1 + V_g*I_2", sim: "P_{fuentes}", nombre: "potencia que entregan las fuentes", unidad: W }
+    V_A1: { expr: "(V_p/R_1)/G_A", sim: "V_{A1}", nombre: "parcial de la pila (generador con su salida)", unidad: V, cifras: 4 }
+    V_A2: { expr: "(V_g/R_2g)/G_A", sim: "V_{A2}", nombre: "parcial del generador", unidad: V, cifras: 4 }
+    P_3: { expr: "V_A^2/R_3", sim: "P₃", nombre: "potencia en R₃ con las dos fuentes", unidad: W }
+    P_31: { expr: "V_A1^2/R_3", sim: "P₃₁", nombre: "potencia en R₃ con la pila sola", unidad: W }
+    P_32: { expr: "V_A2^2/R_3", sim: "P₃₂", nombre: "potencia en R₃ con el generador solo", unidad: W }
+    R_lim: { expr: "V_g/((V_p - V_g)/R_1)", sim: "R₃", nombre: "R₃ desde la que el generador absorbería corriente", unidad: Ω }
+    # the diode node: Thévenin of the two branches, then Newton on the diode current with the measured law
+    G_d: { expr: "1/R_1 + 1/R_2g", unidad: S, nombre: "conductancia de las dos ramas" }
+    V_t: { expr: "(V_p/R_1 + V_g/R_2g)/G_d", unidad: V, nombre: "Thévenin de las dos fuentes" }
+    R_t: { expr: "1/G_d", unidad: Ω, nombre: "resistencia de Thévenin" }
+    Ia0: { expr: "(V_t - V_0)/R_t", unidad: A, nombre: "arranque" }
+    Ia1: { expr: "Ia0 - (V_0 + m_d*log10(Ia0/I_0) + r_d*(Ia0 - I_0) - V_t + R_t*Ia0)/(m_d/(Ia0*ln(10)) + r_d + R_t)", unidad: A, nombre: "Newton 1" }
+    Ia2: { expr: "Ia1 - (V_0 + m_d*log10(Ia1/I_0) + r_d*(Ia1 - I_0) - V_t + R_t*Ia1)/(m_d/(Ia1*ln(10)) + r_d + R_t)", unidad: A, nombre: "Newton 2" }
+    I_d: { expr: "Ia2 - (V_0 + m_d*log10(Ia2/I_0) + r_d*(Ia2 - I_0) - V_t + R_t*Ia2)/(m_d/(Ia2*ln(10)) + r_d + R_t)", sim: "I_{D}", nombre: "corriente del diodo con las dos fuentes", unidad: A }
+    V_d: { expr: "V_t - R_t*I_d", sim: "V_{A}", nombre: "nodo con el diodo y las dos fuentes", unidad: V, cifras: 3 }
+    # the battery alone, the generator changed by a cable (10 kΩ to ground)
+    V_t1: { expr: "V_p*R_2/(R_1 + R_2)", unidad: V, nombre: "Thévenin de la pila sola" }
+    R_t1: { expr: "par(R_1, R_2)", unidad: Ω, nombre: "su resistencia" }
+    Ib0: { expr: "(V_t1 - V_0)/R_t1", unidad: A, nombre: "arranque" }
+    Ib1: { expr: "Ib0 - (V_0 + m_d*log10(Ib0/I_0) + r_d*(Ib0 - I_0) - V_t1 + R_t1*Ib0)/(m_d/(Ib0*ln(10)) + r_d + R_t1)", unidad: A, nombre: "Newton 1" }
+    Ib2: { expr: "Ib1 - (V_0 + m_d*log10(Ib1/I_0) + r_d*(Ib1 - I_0) - V_t1 + R_t1*Ib1)/(m_d/(Ib1*ln(10)) + r_d + R_t1)", unidad: A, nombre: "Newton 2" }
+    I_d1: { expr: "Ib2 - (V_0 + m_d*log10(Ib2/I_0) + r_d*(Ib2 - I_0) - V_t1 + R_t1*Ib2)/(m_d/(Ib2*ln(10)) + r_d + R_t1)", sim: "I_{D}", nombre: "corriente del diodo con la pila sola", unidad: A }
+    V_d1: { expr: "V_t1 - R_t1*I_d1", sim: "V_{A}", nombre: "nodo con el diodo y la pila sola", unidad: V, cifras: 3 }
+    # the generator alone, the battery changed by a cable
+    V_t2: { expr: "V_g*R_1/(R_1 + R_2g)", unidad: V, nombre: "Thévenin del generador solo" }
+    R_t2: { expr: "par(R_1, R_2g)", unidad: Ω, nombre: "su resistencia" }
+    Ic0: { expr: "(V_t2 - V_0)/R_t2", unidad: A, nombre: "arranque" }
+    Ic1: { expr: "abs(Ic0) - (V_0 + m_d*log10(abs(Ic0)/I_0) + r_d*(abs(Ic0) - I_0) - V_t2 + R_t2*abs(Ic0))/(m_d/(abs(Ic0)*ln(10)) + r_d + R_t2)", unidad: A, nombre: "Newton 1" }
+    Ic2: { expr: "Ic1 - (V_0 + m_d*log10(Ic1/I_0) + r_d*(Ic1 - I_0) - V_t2 + R_t2*Ic1)/(m_d/(Ic1*ln(10)) + r_d + R_t2)", unidad: A, nombre: "Newton 2" }
+    Ic3: { expr: "Ic2 - (V_0 + m_d*log10(Ic2/I_0) + r_d*(Ic2 - I_0) - V_t2 + R_t2*Ic2)/(m_d/(Ic2*ln(10)) + r_d + R_t2)", unidad: A, nombre: "Newton 3" }
+    I_d2: { expr: "Ic3 - (V_0 + m_d*log10(Ic3/I_0) + r_d*(Ic3 - I_0) - V_t2 + R_t2*Ic3)/(m_d/(Ic3*ln(10)) + r_d + R_t2)", sim: "I_{D}", nombre: "corriente del diodo con el generador solo", unidad: A }
+    V_d2: { expr: "V_t2 - R_t2*I_d2", sim: "V_{A}", nombre: "nodo con el diodo y el generador solo", unidad: V, cifras: 3 }
+    V_A1c: { expr: "(V_p/R_1)/(1/R_1 + 1/R_2 + 1/R_3)", sim: "V_{A1}", nombre: "parcial de la pila con el generador cambiado por un cable", unidad: V, cifras: 4 }
+    V_sum: { expr: "V_d1 + V_d2", sim: "V_{A1} + V_{A2}", nombre: "suma de las dos parciales con el diodo", unidad: V, cifras: 4 }
+
+enunciado: "La pila de 9 V por R₁ = 10 kΩ y el generador del FNIRSI, en continua a 2,5 V y con 52 Ω de salida, por R₂ = 10 kΩ, llegan al nodo A; de A a masa va R₃ = 2 kΩ. La pila se toma como 9,00 V."
+partes:
+  - id: examen-a
+    enunciado: "Calcule V_{A} por nodos, con el generador como fuente real."
+    libro: ["apP#21", "apP#23", "apP#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_A, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: kcl, criterio: "La ley de corrientes en A o Millman", puntos: 1 }
+      - { id: salida, criterio: "El generador con su resistencia de salida en serie", puntos: 1 }
+    solucion: "Con la rama del generador de 10,052 kΩ: V_{A} = (9/10 + 2,5/10,052)/(1/10 + 1/10,052 + 1/2) = 1,642 V, con las resistencias en kiloohmios."
+  - id: examen-b
+    enunciado: "Halle las tres corrientes, compruebe la ley de corrientes en A y haga el balance de potencias. ¿Cuánto entregan las fuentes?"
+    libro: ["apP#21", "apP#23", "apP#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_f, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: corrientes, criterio: "La ley de corrientes en A con las tres corrientes", puntos: 1 }
+      - { id: balance, criterio: "El balance de potencias", puntos: 1 }
+    solucion: "I₁ = 0,736 mA, I₂ = 0,085 mA e I₃ = 0,821 mA; 0,736 + 0,085 = 0,821 mA. Las fuentes entregan 6,835 mW y las resistencias, la de salida incluida, disipan 5,414 + 0,073 + 1,348 = 6,835 mW."
+  - id: examen-c
+    enunciado: "Calcule V_{A} por superposición, anulando cada fuente con su resistencia interna. ¿Cuánto da la pila sola?"
+    libro: ["apP#21", "apP#23", "apP#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_A1, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: anula, criterio: "Anula cada fuente con su resistencia interna", puntos: 1 }
+      - { id: cable, criterio: "Dice cuánto cambia si el generador se cambia por un cable", puntos: 1 }
+    solucion: "La pila sola, con el generador cambiado por sus 52 Ω, 1,287 V; el generador solo, 0,356 V; suman 1,642 V. Con el generador cambiado por un cable, la pila sola da 1,286 V y la suma queda 0,95 mV por debajo."
+  - id: examen-d
+    enunciado: "Calcule la potencia en R₃ con cada fuente sola y con las dos."
+    libro: ["apP#21", "apP#23", "apP#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: P_3, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: no-superpone, criterio: "Dice que la potencia no se superpone, con las cifras", puntos: 1 }
+    solucion: "0,828 mW y 0,063 mW, que suman 0,891 mW; con las dos, 1,642²/2 kΩ = 1,348 mW. La potencia no se superpone."
+  - id: examen-e
+    enunciado: "Con un 1N4148 en lugar de R₃ y la ley medida del autor, halle V_{A} con las dos fuentes."
+    libro: ["apP#21", "apP#23", "apP#24", "apP#8"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_d, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: ley, criterio: "Resuelve la ley de corrientes en A con la ley medida", puntos: 1 }
+      - { id: no-lineal, criterio: "Dice que las parciales no suman porque el diodo no es lineal", puntos: 1 }
+    solucion: "Con V = 0,6122 V + 108,4 mV·log10(I/1 mA) + 3,1 Ω·(I − 1 mA): 0,614 V con las dos (1,03 mA en el diodo), 0,600 V con la pila sola y 0,519 V con el generador solo. Las parciales suman 1,119 V."
+  - id: examen-f
+    enunciado: "¿Desde qué R₃ absorbería corriente el generador, y por qué ese montaje no se hace?"
+    libro: ["apP#21", "apP#23", "apP#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: R_lim, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: limite, criterio: "La R₃ desde la que el generador absorbería corriente", puntos: 1 }
+    solucion: "En el límite V_{A} = 2,5 V y toda la corriente de la pila, 0,65 mA, va por R₃: R₃ = 3,85 kΩ. El autor no ha medido el generador absorbiendo corriente: no se monta."

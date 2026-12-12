@@ -1,0 +1,396 @@
+# Chapter class of the 4.1 syllabus: chapter 23 (printed 22), «Métodos formales de análisis de circuitos».
+# Sources: section P.1 of the book 4.7 (apP#3–apP#27: the question, the estimates, E1–E6, problem P.1 and its
+# rubric, the project) and the chapter itself (sections 22.2, 22.3, 22.5, 22.11 and 22.12). The node of the class:
+# the 9 V battery through 10 kΩ and the FNIRSI generator in DC at 2,5 V (52 Ω output) through 10 kΩ, with 2 kΩ or a
+# 1N4148 to ground. The diode is the author's 1N4148 law of table M.14 as problem P.1 writes it (apP#23); the model
+# solves the node with it by Newton steps on the diode current (the calculators' language has no solver). Nothing
+# measured is written here: the learner's bench gives it live.
+parte: cap23
+id: nodo-dos-fuentes
+estado: final
+titulo: "Un nodo, dos fuentes y el diodo que no suma"
+minutos: 55
+
+libro:
+  "apP#1": "El generador no se carga con menos de 1 kΩ"
+  "apP#4": "esta clase toma un nodo al que llegan dos fuentes"
+  "apP#6": "Al mismo nodo llegan la pila de 9 V por 10 kΩ"
+  "apP#8": "0,614 V, calculado con la misma ley"
+  "apP#11": "Estimaciones de la clase del capítulo 22"
+  "apP#14": "«Un resultado negativo es un error de cálculo»"
+  "apP#20": "La pila de 9 V por R1 = 10 kΩ y el generador del FNIRSI"
+  "apP#23": "Con Millman, que es la ley de corrientes en A escrita de un golpe"
+  "apP#24": "Rúbrica del problema P.1"
+  "apP#26": "El nodo del problema, montado y medido con las dos fuentes"
+  "apP#27": "El proyecto del capítulo 22, por etapas"
+  "cap23#48": "un signo negativo es información, no un error"
+  "cap23#49": "dos puntos marcados como masa en el esquema están conectados"
+  "cap23#53": "Comprobar el balance de potencias"
+  "cap23#65": "Con n nodos salen n − 1 incógnitas"
+  "cap23#68": "Un circuito con seis mallas y cuatro nodos se resuelve con tres ecuaciones en lugar de seis"
+  "cap23#89": "Un nodo esencial, una ecuación"
+  "cap23#90": "Circuito con un solo nodo esencial además de la referencia"
+  "cap23#119": "es exactamente la definición de linealidad"
+  "cap23#122": "anularla es hacerla cero voltios"
+  "cap23#124": "las fuentes dependientes no se anulan nunca"
+  "cap23#132": "La potencia no se puede superponer"
+  "cap23#142": "repetir el experimento con un diodo en el circuito y ver que ya no suma"
+  "cap23#143": "Cómo se anula cada tipo de fuente y el error de superponer potencias"
+  "cap23#264": "las dependientes se dejan actuando"
+  "cap23#284": "la media de las tensiones, ponderada por las conductancias"
+  "cap23#298": "Solo vale para un nodo"
+  "cap23#299": "Solo con fuentes de tensión reales"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    V_p: { sim: "V_{pila}", nombre: "pila", unidad: V, valor: 9, libro: ["apP#20"] }
+    V_g: { sim: "V_{gen}", nombre: "generador en continua", unidad: V, valor: 2.5, libro: ["apP#20"] }
+    R_g: { sim: "R_{gen}", nombre: "resistencia de salida del generador", unidad: Ω, valor: 52, libro: ["apP#20"] }
+    R_1: { sim: "R₁", nombre: "rama de la pila", unidad: Ω, valor: 10000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "rama del generador", unidad: Ω, valor: 10000, origen: inventario }
+    R_3: { sim: "R₃", nombre: "de A a masa", unidad: Ω, valor: 2000, origen: inventario }
+    V_0: { sim: "V_{0}", nombre: "tensión del 1N4148 a 1 mA (ley medida)", unidad: V, valor: 0.6122, cifras: 4, libro: ["apP#23"] }
+    m_d: { sim: "m", nombre: "pendiente de la ley por década", unidad: V, valor: 0.1084, cifras: 4, libro: ["apP#23"] }
+    r_d: { sim: "r", nombre: "resistencia serie de la ley", unidad: Ω, valor: 3.1, libro: ["apP#23"] }
+    I_0: { sim: "I_{0}", nombre: "corriente de referencia de la ley", unidad: A, valor: 0.001, libro: ["apP#23"] }
+    V_f: { sim: "V_{D}", nombre: "caída fija de un diodo idealizado", unidad: V, valor: 0.7, libro: ["apP#8"] }
+  calculos:
+    R_2g: { expr: "R_2 + R_g", sim: "R₂ + R_{gen}", nombre: "rama del generador con su salida", unidad: Ω }
+    G_A: { expr: "1/R_1 + 1/R_2g + 1/R_3", sim: "ΣG", nombre: "suma de conductancias en A", unidad: S }
+    V_A: { expr: "(V_p/R_1 + V_g/R_2g)/G_A", sim: "V_{A}", nombre: "tensión del nodo (Millman)", unidad: V, cifras: 4 }
+    I_1: { expr: "(V_p - V_A)/R_1", sim: "I₁", nombre: "corriente de la pila", unidad: A }
+    I_2: { expr: "(V_g - V_A)/R_2g", sim: "I₂", nombre: "corriente del generador", unidad: A }
+    I_3: { expr: "V_A/R_3", sim: "I₃", nombre: "corriente por R₃", unidad: A }
+    P_f: { expr: "V_p*I_1 + V_g*I_2", sim: "P_{fuentes}", nombre: "potencia que entregan las fuentes", unidad: W }
+    V_A1: { expr: "(V_p/R_1)/G_A", sim: "V_{A1}", nombre: "parcial de la pila (generador con su salida)", unidad: V, cifras: 4 }
+    V_A2: { expr: "(V_g/R_2g)/G_A", sim: "V_{A2}", nombre: "parcial del generador", unidad: V, cifras: 4 }
+    P_3: { expr: "V_A^2/R_3", sim: "P₃", nombre: "potencia en R₃ con las dos fuentes", unidad: W }
+    P_31: { expr: "V_A1^2/R_3", sim: "P₃₁", nombre: "potencia en R₃ con la pila sola", unidad: W }
+    P_32: { expr: "V_A2^2/R_3", sim: "P₃₂", nombre: "potencia en R₃ con el generador solo", unidad: W }
+    R_lim: { expr: "V_g/((V_p - V_g)/R_1)", sim: "R₃", nombre: "R₃ desde la que el generador absorbería corriente", unidad: Ω }
+    # the diode node: Thévenin of the two branches, then Newton on the diode current with the measured law
+    G_d: { expr: "1/R_1 + 1/R_2g", unidad: S, nombre: "conductancia de las dos ramas" }
+    V_t: { expr: "(V_p/R_1 + V_g/R_2g)/G_d", unidad: V, nombre: "Thévenin de las dos fuentes" }
+    R_t: { expr: "1/G_d", unidad: Ω, nombre: "resistencia de Thévenin" }
+    Ia0: { expr: "(V_t - V_0)/R_t", unidad: A, nombre: "arranque" }
+    Ia1: { expr: "Ia0 - (V_0 + m_d*log10(Ia0/I_0) + r_d*(Ia0 - I_0) - V_t + R_t*Ia0)/(m_d/(Ia0*ln(10)) + r_d + R_t)", unidad: A, nombre: "Newton 1" }
+    Ia2: { expr: "Ia1 - (V_0 + m_d*log10(Ia1/I_0) + r_d*(Ia1 - I_0) - V_t + R_t*Ia1)/(m_d/(Ia1*ln(10)) + r_d + R_t)", unidad: A, nombre: "Newton 2" }
+    I_d: { expr: "Ia2 - (V_0 + m_d*log10(Ia2/I_0) + r_d*(Ia2 - I_0) - V_t + R_t*Ia2)/(m_d/(Ia2*ln(10)) + r_d + R_t)", sim: "I_{D}", nombre: "corriente del diodo con las dos fuentes", unidad: A }
+    V_d: { expr: "V_t - R_t*I_d", sim: "V_{A}", nombre: "nodo con el diodo y las dos fuentes", unidad: V, cifras: 3 }
+    # the battery alone, the generator changed by a cable (10 kΩ to ground)
+    V_t1: { expr: "V_p*R_2/(R_1 + R_2)", unidad: V, nombre: "Thévenin de la pila sola" }
+    R_t1: { expr: "par(R_1, R_2)", unidad: Ω, nombre: "su resistencia" }
+    Ib0: { expr: "(V_t1 - V_0)/R_t1", unidad: A, nombre: "arranque" }
+    Ib1: { expr: "Ib0 - (V_0 + m_d*log10(Ib0/I_0) + r_d*(Ib0 - I_0) - V_t1 + R_t1*Ib0)/(m_d/(Ib0*ln(10)) + r_d + R_t1)", unidad: A, nombre: "Newton 1" }
+    Ib2: { expr: "Ib1 - (V_0 + m_d*log10(Ib1/I_0) + r_d*(Ib1 - I_0) - V_t1 + R_t1*Ib1)/(m_d/(Ib1*ln(10)) + r_d + R_t1)", unidad: A, nombre: "Newton 2" }
+    I_d1: { expr: "Ib2 - (V_0 + m_d*log10(Ib2/I_0) + r_d*(Ib2 - I_0) - V_t1 + R_t1*Ib2)/(m_d/(Ib2*ln(10)) + r_d + R_t1)", sim: "I_{D}", nombre: "corriente del diodo con la pila sola", unidad: A }
+    V_d1: { expr: "V_t1 - R_t1*I_d1", sim: "V_{A}", nombre: "nodo con el diodo y la pila sola", unidad: V, cifras: 3 }
+    # the generator alone, the battery changed by a cable
+    V_t2: { expr: "V_g*R_1/(R_1 + R_2g)", unidad: V, nombre: "Thévenin del generador solo" }
+    R_t2: { expr: "par(R_1, R_2g)", unidad: Ω, nombre: "su resistencia" }
+    Ic0: { expr: "(V_t2 - V_0)/R_t2", unidad: A, nombre: "arranque" }
+    Ic1: { expr: "abs(Ic0) - (V_0 + m_d*log10(abs(Ic0)/I_0) + r_d*(abs(Ic0) - I_0) - V_t2 + R_t2*abs(Ic0))/(m_d/(abs(Ic0)*ln(10)) + r_d + R_t2)", unidad: A, nombre: "Newton 1" }
+    Ic2: { expr: "Ic1 - (V_0 + m_d*log10(Ic1/I_0) + r_d*(Ic1 - I_0) - V_t2 + R_t2*Ic1)/(m_d/(Ic1*ln(10)) + r_d + R_t2)", unidad: A, nombre: "Newton 2" }
+    Ic3: { expr: "Ic2 - (V_0 + m_d*log10(Ic2/I_0) + r_d*(Ic2 - I_0) - V_t2 + R_t2*Ic2)/(m_d/(Ic2*ln(10)) + r_d + R_t2)", unidad: A, nombre: "Newton 3" }
+    I_d2: { expr: "Ic3 - (V_0 + m_d*log10(Ic3/I_0) + r_d*(Ic3 - I_0) - V_t2 + R_t2*Ic3)/(m_d/(Ic3*ln(10)) + r_d + R_t2)", sim: "I_{D}", nombre: "corriente del diodo con el generador solo", unidad: A }
+    V_d2: { expr: "V_t2 - R_t2*I_d2", sim: "V_{A}", nombre: "nodo con el diodo y el generador solo", unidad: V, cifras: 3 }
+    V_sum: { expr: "V_d1 + V_d2", sim: "V_{A1} + V_{A2}", nombre: "suma de las dos parciales con el diodo", unidad: V, cifras: 4 }
+
+montaje:
+  texto: "Pila de {{V_p}} por R₁ = {{R_1}} al nodo A; generador del FNIRSI en continua a {{V_g}} ({{R_g}} de salida) por R₂ = {{R_2}}; de A a masa, R₃ = {{R_3}} o un 1N4148 con el ánodo en A."
+  figura: "cap23#90"
+  libro: ["apP#20", "apP#6", "cap23#90"]
+material: "La pila de 9 V, el generador del FNIRSI en continua, resistencias de 10 kΩ y 2 kΩ, un 1N4148 y el Brymen, que flota, para las tensiones y las corrientes."
+en_el_libro:
+  - { texto: "Sección P.1 · la clase de este capítulo", ref: "apP#4" }
+  - { texto: "Sección 22.12 · el teorema de Millman", ref: "cap23#284" }
+  - { texto: "Sección 22.5 · superposición y su límite", ref: "cap23#119" }
+  - { texto: "Ejercicios del capítulo 22", ref: "cap23#ejercicios" }
+
+pregunta_inicial:
+  texto: "Al nodo A llegan la pila de 9 V por 10 kΩ y el generador a 2,5 V por otros 10 kΩ; de A a masa va un 1N4148. La pila sola deja el nodo en 0,600 V y el generador solo, en 0,519 V. ¿Qué tensión tiene el nodo con las dos fuentes?"
+  libro: ["apP#6"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: superposicion
+  comparar:
+    - { calculo: V_sum, rotulo: "Las dos parciales sumadas" }
+    - { calculo: V_d, rotulo: "La ley medida del 1N4148" }
+    - { tarjeta: escalera-diodo, rotulo: "Su banco" }
+
+bloques:
+  - id: nodos
+    titulo: "Un nodo, una ecuación: nodos y Millman"
+    minutos: 14
+    resumen: "la ley de corrientes en A de un golpe, y cuántas ecuaciones hacen falta"
+    libro: ["cap23#65", "cap23#284"]
+    comprobacion: deduccion-millman
+    tarjetas:
+      - id: metodo-nodal
+        tipo: explicacion
+        titulo: "Tensiones de nodo como incógnitas"
+        texto: "Se elige la masa, se da una incógnita a cada uno de los demás nodos (con n nodos salen n − 1) y en cada uno se escribe la ley de corrientes con cada corriente como (V_{nodo} − V_{vecino})/R. Un circuito con seis mallas y cuatro nodos se resuelve con tres ecuaciones en lugar de seis."
+        figura: "cap23#90"
+        libro: ["cap23#65", "cap23#68", "cap23#89", "cap23#90"]
+      - id: estimar-millman
+        tipo: estimar
+        titulo: "Antes de deducir: el nodo con 2 kΩ a masa"
+        texto: "Millman es la media de las tensiones pesada por las conductancias. Con 10 kΩ, 10 kΩ y 2 kΩ las conductancias pesan 1, 1 y 5: ¿de qué orden es V_{A}, en voltios?"
+        libro: ["apP#11", "cap23#284"]
+        objetivo: V_A
+        unidad: V
+        decadas: [-1, 2]
+        tolerancia: 0.3
+        antes_de: ejemplo-nodo
+        comentarios:
+          bien: "Eso es: (9 + 2,5)/7, unos 1,6 V. El cálculo da {{V_A}}."
+          alto: "Se ha pasado en {{decadas}} décadas: la rama de 2 kΩ a masa pesa cinco veces más que cada fuente."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: las dos fuentes empujan el nodo hacia arriba."
+      - id: deduccion-millman
+        tipo: deduccion
+        titulo: "¿De dónde sale Millman?"
+        libro: ["cap23#284", "cap23#298", "cap23#299", "apP#23"]
+        supuestos:
+          - "Un solo nodo además de la masa"
+          - "Fuentes de tensión reales, cada una con su resistencia en serie"
+          - "Circuito lineal: resistencias, no diodos"
+        supuestos_enlace: superposicion
+        variables:
+          V_1: { sim: "V₁", nombre: "fuente de la rama 1", unidad: V, min: 0.5, max: 24 }
+          V_2: { sim: "V₂", nombre: "fuente de la rama 2", unidad: V, min: 0.5, max: 24 }
+          R_1: { sim: "R₁", nombre: "resistencia de la rama 1", unidad: Ω, min: 100, max: 100000, escala: log, alias: [R1] }
+          R_2: { sim: "R₂", nombre: "resistencia de la rama 2", unidad: Ω, min: 100, max: 100000, escala: log, alias: [R2] }
+          R_3: { sim: "R₃", nombre: "resistencia a masa", unidad: Ω, min: 100, max: 100000, escala: log, alias: [R3] }
+        pasos:
+          - id: paso-kcl
+            titulo: "La ley de corrientes en A"
+            texto: "Lo que llega por R₁, (V₁ − V_{A})/R₁, más lo que llega por R₂, (V₂ − V_{A})/R₂, sale por R₃: V_{A}/R₃. Es una sola ecuación con una sola incógnita."
+            libro: ["cap23#65"]
+          - id: paso-va
+            titulo: "Escriba usted V_{A}"
+            texto: "Pase todos los términos con V_{A} a un lado. Use V_1, V_2, R_1, R_2 y R_3."
+            libro: ["cap23#284"]
+            pide: V_A
+            unidad: V
+            esperada: "(V_1/R_1 + V_2/R_2)/(1/R_1 + 1/R_2 + 1/R_3)"
+            equivalentes:
+              - "(V_1*R_2*R_3 + V_2*R_1*R_3)/(R_1*R_2 + R_1*R_3 + R_2*R_3)"
+            errores:
+              - expr: "(V_1/R_1 + V_2/R_2)/(1/R_1 + 1/R_2)"
+                titulo: "Falta la rama de R₃"
+                explicacion: "R₃ también se lleva corriente del nodo: su conductancia va en el denominador, aunque en el numerador su tensión sea cero."
+              - expr: "V_1*R_3/(R_1 + R_3) + V_2*R_3/(R_2 + R_3)"
+                titulo: "Cada fuente con su divisor, sin la otra rama"
+                explicacion: "Al anular una fuente, su resistencia sigue colgando del nodo: cada parcial es un divisor sobre R₃ en paralelo con la otra rama."
+            pistas:
+              - "Agrupe: V_{A}·(1/R₁ + 1/R₂ + 1/R₃) = V₁/R₁ + V₂/R₂."
+              - "Despeje V_{A} dividiendo entre la suma de las tres conductancias."
+            solucion: "V_{A} = (V₁/R₁ + V₂/R₂)/(1/R₁ + 1/R₂ + 1/R₃): la media de las tensiones, pesada por las conductancias, con la masa a 0 V."
+          - id: paso-parcial
+            titulo: "Con la fuente 2 anulada, la parcial de la fuente 1"
+            texto: "Anular una fuente de tensión es ponerla a cero voltios: un cable. Escriba la tensión en A con la fuente 1 sola. Use || para «en paralelo»."
+            libro: ["cap23#122"]
+            pide: V_A1
+            unidad: V
+            esperada: "V_1*(R_2||R_3)/(R_1 + (R_2||R_3))"
+            equivalentes:
+              - "(V_1/R_1)/(1/R_1 + 1/R_2 + 1/R_3)"
+            errores:
+              - expr: "V_1*R_3/(R_1 + R_3)"
+                titulo: "Ha quitado R₂ en lugar de anular V₂"
+                explicacion: "Anular la fuente es cambiarla por un cable, no quitar su rama: R₂ queda de A a masa, en paralelo con R₃."
+            pistas:
+              - "Con V₂ a cero, R₂ va de A a masa."
+              - "La fuente 1 ve un divisor: R₁ arriba y R₂ ∥ R₃ abajo."
+            solucion: "V_{A1} = V₁·(R₂ ∥ R₃)/(R₁ + R₂ ∥ R₃), que es el primer término de Millman."
+        proyeccion:
+          guion: ["Escriba la ley de corrientes en A en la pizarra y deje dos minutos para despejar V_{A}."]
+          si_algo_sale_raro: ["Si alguien olvida R₃ en el denominador, pregunte por dónde sale la corriente del nodo."]
+          revelar:
+            - { texto: "V_{A} = (V₁/R₁ + V₂/R₂)/(1/R₁ + 1/R₂ + 1/R₃)" }
+      - id: concepto-ecuaciones
+        tipo: concepto
+        titulo: "Un circuito tiene cinco nodos, la masa incluida. ¿Cuántas ecuaciones nodales independientes da?"
+        libro: ["apP#14", "cap23#65"]
+        opciones:
+          - { texto: "Cinco, una por nodo", error: ecuacion-por-nodo }
+          - { texto: "Cuatro: la de la masa es combinación de las otras", bien: true, porque: "Con n nodos hay n − 1 ecuaciones de nodos: la de la masa no aporta nada nuevo." }
+          - { texto: "Tantas como ramas", error: ecuacion-por-nodo, porque: "Las ramas cuentan las incógnitas de corriente, no las ecuaciones de nodos independientes." }
+      - id: concepto-masas
+        tipo: concepto
+        titulo: "La pila y el generador tienen cada uno su símbolo de masa. ¿Hay que unirlos con un cable?"
+        libro: ["apP#14", "cap23#49"]
+        opciones:
+          - { texto: "Sí: son un solo nodo, la referencia común de las dos fuentes", bien: true, porque: "Dos puntos marcados como masa están conectados aunque no se dibuje la línea; en el banco, la pinza negra del generador va al negativo de la pila." }
+          - { texto: "No: dos masas sin línea son nodos distintos", error: masas-distintas }
+
+  - id: comprobar
+    titulo: "El nodo de la clase, calculado y comprobado"
+    minutos: 14
+    resumen: "las tres corrientes, el balance de potencias y su medida de V_{A}"
+    libro: ["apP#23", "cap23#53"]
+    comprobacion: ejemplo-nodo
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar: baja tensión, el generador y las masas"
+        libro: ["apP#1", "apP#26", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apP#1", "apP#26", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: ejemplo-nodo
+        tipo: ejemplo
+        titulo: "El nodo de la clase, con el generador como fuente real"
+        libro: ["apP#20", "apP#23"]
+        enunciado: "Pila de {{V_p}} por R₁ = {{R_1}}, generador de {{V_g}} con {{R_g}} de salida por R₂ = {{R_2}}, y R₃ = {{R_3}} de A a masa. Calcule V_{A} y las tres corrientes."
+        pasos:
+          - { texto: "V_{A} con Millman, la rama del generador con su salida en serie (R₂ + R_{gen})", resultado: V_A, tol: 0.01 }
+          - { texto: "Corriente de la pila: I₁ = (V_{pila} − V_{A})/R₁", resultado: I_1, tol: 0.01 }
+          - { texto: "Corriente del generador: I₂ = (V_{gen} − V_{A})/(R₂ + R_{gen})", resultado: I_2, tol: 0.02 }
+          - { texto: "Corriente por R₃: I₃ = V_{A}/R₃, que debe ser I₁ + I₂", resultado: I_3, tol: 0.01 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 3], fijar: { R_3: 1000 } }
+          - { modo: solo, fijar: { R_3: 1000, R_2: 5100 } }
+      - id: concepto-negativo
+        tipo: concepto
+        titulo: "Una corriente de malla sale −1,2 mA. ¿Hay un error?"
+        libro: ["apP#14", "cap23#48"]
+        opciones:
+          - { texto: "No: circula al revés de la flecha elegida", bien: true, porque: "Un signo negativo es información, no un error: el convenio se fija al principio y no se toca." }
+          - { texto: "Sí: se cambia la flecha y se repite la cuenta", error: negativo-es-error }
+      - id: banco-nodo
+        tipo: incertidumbre
+        titulo: "V_{A} en su banco, frente a Millman"
+        texto: "La masa es la pinza negra del generador, unida al negativo de la pila. Si su medida se aparta, recalcule con sus resistencias medidas: el proyecto lo hace en su etapa 1."
+        libro: ["apP#26", "apP#27"]
+        datos:
+          magnitud: { rotulo: "Tensión del nodo A", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el nodo A, respecto a la pinza negra del generador" }
+            alimentacion: "La pila por 10 kΩ al nodo A, el generador a 2,5 V por 10 kΩ y 2 kΩ a masa; la pinza negra del generador, al negativo de la pila."
+            lecturas: 5
+          referencias:
+            - { calculo: V_A, rotulo: "Millman con los valores nominales" }
+        proyeccion:
+          titulo: "El nodo A, en directo"
+          guion: ["Pida a la clase que diga el número de Millman antes de enseñar la lectura."]
+          si_algo_sale_raro: ["Si el nodo pasa de 2,5 V, falta R₃ o está mal puesta: el generador absorbería corriente."]
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "V_{A} · Brymen" }
+          revelar:
+            - { texto: "Millman con los nominales: {{V_A}}." }
+
+  - id: superposicion
+    titulo: "Superposición: lo que suma y lo que no"
+    minutos: 14
+    resumen: "anular fuentes, la potencia que no se superpone y el diodo que no suma"
+    libro: ["cap23#119", "cap23#132", "cap23#142"]
+    comprobacion: concepto-potencia
+    tarjetas:
+      - id: anular-fuentes
+        tipo: explicacion
+        titulo: "Superponer es la definición de linealidad"
+        texto: "La respuesta con varias fuentes es la suma de las respuestas a cada una sola, con las demás anuladas: una de tensión, a cero voltios (un cable); una de corriente, a cero amperios (abierta). Las dependientes no se anulan nunca. Y solo vale en un circuito lineal: con un diodo, no."
+        figura: "cap23#143"
+        libro: ["cap23#119", "cap23#122", "cap23#124", "cap23#143"]
+      - id: escalera-diodo
+        tipo: escalera
+        titulo: "El nodo con el diodo, tres modelos y su banco"
+        texto: "El nodo de la pregunta, con el 1N4148 de A a masa y las dos fuentes."
+        libro: ["apP#8", "apP#23", "apP#27"]
+        datos:
+          magnitud: { rotulo: "Tensión del nodo", unidad: V, cifras: 3 }
+          escalones:
+            - { id: suma, titulo: "1 · Sumar las parciales", detalle: "la pila sola más el generador solo: {{V_d1}} + {{V_d2}}", calculo: V_sum }
+            - { id: fija, titulo: "2 · Diodo de caída fija", detalle: "0,7 V pase la corriente que pase", expr: "V_f", libro: ["apP#8"] }
+            - { id: ley, titulo: "3 · Ley medida del 1N4148", detalle: "la tabla M.14 con las dos fuentes: {{I_d}} en el diodo", calculo: V_d, libro: ["apP#23"] }
+          banco:
+            titulo: "4 · Su banco"
+            detalle: "el nodo con las dos fuentes y el diodo"
+            medida:
+              tipo: tension
+              funcion: "V DC"
+              puntos:
+                - { rotulo: "el ánodo del 1N4148, en el nodo A" }
+              alimentacion: "La pila por 10 kΩ al nodo A, el generador a 2,5 V por 10 kΩ y el 1N4148 de A a masa, con el ánodo en A."
+              lecturas: 5
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Ha sumado algo pero no del todo: con un diodo las parciales no suman, porque no es lineal." }
+            - { entre: [1, 2], texto: "Su predicción cae entre la caída fija y la ley medida: la tensión del diodo cambia poco con la corriente." }
+      - id: concepto-led
+        tipo: concepto
+        titulo: "¿Puede sumar las contribuciones de dos fuentes sobre un LED?"
+        libro: ["apP#14", "apP#8", "cap23#119"]
+        opciones:
+          - { texto: "Sí: la superposición vale con cualquier componente", error: superposicion-no-lineal }
+          - { texto: "No: el LED no es lineal y las parciales sumadas dan de más", bien: true, porque: "Superponer es la definición de linealidad. Con el 1N4148 de la clase, 0,600 V más 0,519 V no son los 0,614 V del nodo." }
+      - id: concepto-dependiente
+        tipo: concepto
+        titulo: "Al superponer dos señales sobre un amplificador en pequeña señal, ¿qué hace con su fuente g_{m}·v_{be}?"
+        libro: ["apP#14", "cap23#264"]
+        opciones:
+          - { texto: "La deja en cada caso parcial", bien: true, porque: "Su valor depende de una variable del circuito que sigue existiendo en cada caso parcial: anularla es cambiar el circuito." }
+          - { texto: "La anula, como las demás fuentes", error: anular-dependientes }
+      - id: concepto-potencia
+        tipo: concepto
+        titulo: "Una fuente sola deja 4 V en 2 kΩ y la otra, 2 V. Con las dos, ¿cuánta potencia?"
+        libro: ["apP#14", "cap23#132"]
+        opciones:
+          - { texto: "8 + 2 = 10 mW: se suman las potencias", error: potencia-se-superpone }
+          - { texto: "18 mW: con los 6 V juntos", bien: true, porque: "Se superponen las tensiones y la potencia se calcula después: va con el cuadrado, que no es lineal." }
+        proyeccion:
+          guion: ["Vote la clase entre 10 y 18 mW antes de revelar."]
+          revelar:
+            - { texto: "Con las dos, 6 V sobre 2 kΩ: 18 mW, no 10 mW." }
+
+  - id: cierre
+    titulo: "Cierre: la potencia del nodo y el límite del montaje"
+    minutos: 8
+    resumen: "dos apartados del problema P.1 y la respuesta a la pregunta"
+    libro: ["apP#23", "apP#24"]
+    problema:
+      enunciado: "El nodo de la clase con R₃ = 2 kΩ: la pila de 9 V por 10 kΩ y el generador a 2,5 V con 52 Ω de salida por 10 kΩ."
+      libro: ["apP#20", "apP#24"]
+      partes:
+        - id: cierre-potencia
+          enunciado: "Calcule la potencia en R₃ con las dos fuentes, y compárela con la suma de las de cada fuente sola."
+          libro: ["apP#23", "apP#24"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: P_3, unidad: W, tol: 0.02 }
+          rubrica:
+            - { id: superpone-tension, criterio: "Superpone las tensiones y eleva al cuadrado después", puntos: 1 }
+            - { id: numero-potencia, criterio: "La potencia con las dos dentro del 2 %", puntos: 1, auto: true }
+          solucion: "Con las dos, 1,642²/2 kΩ = 1,348 mW; la pila sola da 0,828 mW y el generador solo 0,063 mW, que suman 0,891 mW. La potencia no se superpone."
+        - id: cierre-limite
+          enunciado: "¿Desde qué R₃ absorbería corriente el generador, y por qué ese montaje no se hace?"
+          libro: ["apP#23", "apP#24"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: R_lim, unidad: Ω, tol: 0.02 }
+          rubrica:
+            - { id: limite, criterio: "En el límite V_{A} = 2,5 V y toda la corriente de la pila va por R₃", puntos: 1 }
+            - { id: numero-limite, criterio: "R₃ dentro del 2 %", puntos: 1, auto: true }
+          solucion: "Si V_{A} pasara de 2,5 V la pila metería corriente en la salida del generador: (9 − 2,5)/10 kΩ = 0,65 mA por R₃ da R₃ = 3,85 kΩ. El autor no ha medido el generador absorbiendo corriente: no se monta."
+    resumen_final:
+      respuesta: "Unos {{V_d}}, no {{V_sum}}: el diodo no es lineal y las parciales no suman. Con 2 kΩ en su lugar sí suman: {{V_A1}} + {{V_A2}} = {{V_A}}."
+      libro: ["apP#8"]
+      ideas:
+        - { titulo: "Millman es la ley de corrientes de un nodo.", texto: "La media de las tensiones pesada por las conductancias, con la masa a 0 V." }
+        - { titulo: "Superponer es ser lineal.", texto: "Con un diodo las parciales no suman; con resistencias, sí." }
+        - { titulo: "La potencia no se superpone.", texto: "Se suman tensiones o corrientes y se eleva al cuadrado después." }
+        - { titulo: "Comprobar cuesta segundos.", texto: "La ley de corrientes en un nodo no usado y el balance de potencias detectan casi cualquier error." }
+    proyeccion:
+      guion: ["Pida la predicción de cada uno y compárela en voz alta con la escalera del bloque 3."]
+
+no_aplica:
+  diseno: "El apéndice no plantea aquí un diseño con especificaciones: el nodo se calcula, se mide y se compara."
+  hoja: "Las piezas de la clase son resistencias y un 1N4148, y el libro no lee la hoja de ninguno de ellos."

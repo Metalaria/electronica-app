@@ -1,0 +1,87 @@
+# Mock exam of the chapter 30 class (4.1): problem T.1 of the book 4.7, «Un filtro recursivo en coma fija»
+# (apT#18–apT#24), its six parts and the rubric of table T.2 (10 points; figures within 2 %).
+parte: cap30
+estado: final
+titulo: "Simulacro: un filtro recursivo en coma fija"
+minutos: 40
+libro:
+  "apT#20": "Un Arduino muestrea a fs = 1 kHz una señal"
+  "apT#21": "Se pide: (a) el coeficiente a"
+  "apT#23": "a = Δt/(RC + Δt) = 1 ms/23 ms = 0,0435"
+  "apT#24": "Rúbrica del problema T.1"
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia del RC", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "electrolítico del RC", unidad: F, valor: 2.2e-6, origen: inventario, pieza: electrolitico }
+    f_s: { sim: "f_{s}", nombre: "muestreo del Arduino", unidad: Hz, valor: 1000, libro: ["apT#20"] }
+    n_b: { sim: "n", nombre: "bits del convertidor", unidad: "", valor: 10, libro: ["apT#20"] }
+    n_m: { sim: "n", nombre: "muestras tras el escalón", unidad: "", valor: 22, libro: ["apT#21"] }
+    N_f: { sim: "N", nombre: "puntos de la FFT", unidad: "", valor: 1024, libro: ["apT#21"] }
+  calculos:
+    tau: { expr: "R*C", sim: "RC", nombre: "constante del RC", unidad: s }
+    dt: { expr: "1/f_s", sim: "Δt", nombre: "periodo de muestreo", unidad: s }
+    a: { expr: "dt/(tau + dt)", sim: "a", nombre: "coeficiente del filtro", unidad: "", cifras: 3 }
+    z_p: { expr: "1 - a", sim: "z_{p}", nombre: "polo del filtro", unidad: "", cifras: 4 }
+    y_n: { expr: "1 - z_p^n_m", sim: "y", nombre: "fracción del salto tras n muestras", unidad: "", cifras: 3 }
+    tau_d: { expr: "-dt/ln(1 - a)", sim: "τ_{d}", nombre: "constante equivalente", unidad: s, cifras: 4 }
+    a_q: { expr: "round(a*256)/256", sim: "a_{q}", nombre: "coeficiente en coma fija", unidad: "", cifras: 3 }
+    tau_q: { expr: "-dt/ln(1 - a_q)", sim: "τ_{q}", nombre: "constante en coma fija", unidad: s, cifras: 4 }
+    f_cr: { expr: "1/(2*pi*tau)", sim: "f_{c}", nombre: "corte del RC", unidad: Hz }
+    f_cd: { expr: "acos((1 + z_p^2 - 2*a^2)/(2*z_p))*f_s/(2*pi)", sim: "f_{c}", nombre: "corte del filtro digital", unidad: Hz }
+    df: { expr: "f_s/N_f", sim: "Δf", nombre: "resolución de la FFT", unidad: Hz }
+    SNR: { expr: "6.02*n_b + 1.76", sim: "SNR", nombre: "SNR de cuantificación", unidad: dB, cifras: 4 }
+
+enunciado: { texto: "Un Arduino muestrea a f_{s} = 1 kHz una señal y la suaviza con el filtro recursivo de la sección 29.7, y[n] = a·x[n] + (1 − a)·y[n − 1], que imita un RC de 10 kΩ y 2,2 µF, 22 ms. Su convertidor es de 10 bits.", libro: ["apT#20"] }
+partes:
+  - id: examen-a
+    enunciado: "Calcule el coeficiente a."
+    libro: ["apT#21", "apT#23", "apT#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: a, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: coeficiente, criterio: "a = Δt/(RC + Δt)", puntos: 1 }
+    solucion: "a = Δt/(RC + Δt) = 1 ms/23 ms = 0,0435."
+  - id: examen-b
+    enunciado: "Dé el polo del filtro en el plano z, y diga si es estable."
+    libro: ["apT#21", "apT#23", "apT#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: z_p, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: polo, criterio: "H(z) con el polo en 1 − a", puntos: 1, auto: true }
+      - { id: estable, criterio: "Dentro del círculo unidad, estable", puntos: 1 }
+    solucion: "H(z) = a/(1 − (1 − a)·z⁻¹): un polo en z = 1 − a = 0,9565, dentro del círculo unidad, así que es estable."
+  - id: examen-c
+    enunciado: "Calcule la respuesta al escalón al cabo de 22 muestras frente a la del RC, y la constante de tiempo equivalente."
+    libro: ["apT#21", "apT#23", "apT#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: tau_d, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: escalon, criterio: "1 − (1 − a)ⁿ frente a 1 − e^{−1}", puntos: 1 }
+      - { id: constante, criterio: "La constante equivalente, despejada con el logaritmo", puntos: 1, auto: true }
+    solucion: "1 − 0,9565²² = 0,624, frente a 1 − e⁻¹ = 0,632 del RC. La constante equivalente, −Δt/ln(1 − a) = 22,50 ms, un 2,3 % más larga; se acerca a 22 ms al muestrear más deprisa."
+  - id: examen-d
+    enunciado: "Calcule la frecuencia de corte a −3 dB del filtro frente a la del RC."
+    libro: ["apT#21", "apT#23", "apT#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_cd, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: plantea, criterio: "Plantea |H| = 1/√2 sobre el círculo unidad", puntos: 1, auto: true }
+      - { id: compara, criterio: "Lo compara con el del RC", puntos: 1 }
+    solucion: "|H| = a/|1 − (1 − a)·e^{−jωT}| = 1/√2 da 7,08 Hz, frente a 1/(2π × 22 ms) = 7,23 Hz del RC: un 2,2 % más bajo, coherente con su constante más larga."
+  - id: examen-e
+    enunciado: "Dé el coeficiente en coma fija con 8 bits de fracción, la constante de tiempo que da y su error."
+    libro: ["apT#21", "apT#23", "apT#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: tau_q, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: redondeo, criterio: "Redondea a 11/256", puntos: 1 }
+      - { id: error, criterio: "La nueva constante y su error", puntos: 1, auto: true }
+    solucion: "a = round(0,0435 × 256)/256 = 11/256 = 0,0430: −1 ms/ln(1 − 0,0430) = 22,77 ms, un 1,2 % más que con el coeficiente exacto. Se hace con un producto entero por 11, acumulado en 32 bits, y un desplazamiento de 8 bits."
+  - id: examen-f
+    enunciado: "Dé la resolución y el tiempo de captura de una FFT de 1 024 muestras de su salida, y la SNR de cuantificación del convertidor."
+    libro: ["apT#21", "apT#23", "apT#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: df, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: fft, criterio: "Δf = f_{s}/N con su tiempo, y la SNR de 6,02·n + 1,76 dB", puntos: 1 }
+    solucion: "Δf = f_{s}/N = 1 kHz/1 024 = 0,977 Hz, con 1,024 s de captura; la SNR de cuantificación, 6,02 × 10 + 1,76 = 61,96 dB."

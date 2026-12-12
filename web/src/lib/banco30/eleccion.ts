@@ -10,6 +10,10 @@
 // aplicación pulse teclas del FNIRSI», lib/fnirsi-real/teclas.ts), an optional field `teclas` with its own time: absent
 // means yes (the default whenever the FNIRSI's image has the key orders); two copies keep the newest. Additive: a 3.0
 // app reads the item as before and ignores the field.
+//
+// 4.1 (owner, 11-dic-2026, ENCARGO_41 point 2): another optional field, `bloqueo`, the same shape: whether the app may
+// lock the FNIRSI's keyboard while it measures (lib/fnirsi-real/vigilancia.ts). Absent means NO (off by default: the
+// FNIRSI's screen does not say it is locked and its power key still turns it off). Additive, merged the same way.
 
 import type { EleccionInstrumentos } from './tipos.ts';
 
@@ -51,6 +55,8 @@ export interface EstadoEleccion {
   aparatos: Aparatos;
   /** 3.1: whether the app may press the FNIRSI's keys (absent: yes). */
   teclas?: PreferenciaTeclas;
+  /** 4.1: whether the app may lock the FNIRSI's keyboard while it measures (absent: no). */
+  bloqueo?: PreferenciaTeclas;
   /** The user has chosen at least once (false: the default, both). */
   elegido: boolean;
   cambios: CambioEleccion[];
@@ -78,7 +84,8 @@ export function eleccionValida(v: unknown): v is EstadoEleccion {
     Array.isArray(x.cambios) &&
     x.cambios.every((c) => !!c && typeof c === 'object' && esAparatos((c as CambioEleccion).aparatos) && esTiempo((c as CambioEleccion).t)) &&
     esTiempo(x.t) &&
-    (x.teclas === undefined || preferenciaValida(x.teclas))
+    (x.teclas === undefined || preferenciaValida(x.teclas)) &&
+    (x.bloqueo === undefined || preferenciaValida(x.bloqueo))
   );
 }
 
@@ -103,12 +110,22 @@ export function teclasPermitidasEn(e: EstadoEleccion): boolean {
   return e.teclas?.permitir ?? true;
 }
 
+/** 4.1: a new state with the user's word on the keyboard's lock (`t`: now). The rest is left alone. */
+export function permitirBloqueo(e: EstadoEleccion, permitir: boolean, t: number): EstadoEleccion {
+  return { ...e, bloqueo: { permitir, t }, t: Math.max(t, e.t) };
+}
+
+/** 4.1: whether the app may lock the FNIRSI's keyboard while it measures (no unless the user said yes). */
+export function bloqueoPermitidoEn(e: EstadoEleccion): boolean {
+  return e.bloqueo?.permitir ?? false;
+}
+
 const orden = (a: CambioEleccion, b: CambioEleccion) => a.t - b.t || (a.aparatos < b.aparatos ? -1 : a.aparatos > b.aparatos ? 1 : 0);
 
 /** A new state with the user's choice (`t`: now). */
 export function elegir(e: EstadoEleccion, aparatos: Aparatos, t: number): EstadoEleccion {
   const cambios = [...e.cambios, { aparatos, t }].sort(orden).slice(-MAXIMO_CAMBIOS);
-  return { aparatos, elegido: true, cambios, t: Math.max(t, e.t), ...(e.teclas ? { teclas: e.teclas } : {}) };
+  return { aparatos, elegido: true, cambios, t: Math.max(t, e.t), ...(e.teclas ? { teclas: e.teclas } : {}), ...(e.bloqueo ? { bloqueo: e.bloqueo } : {}) };
 }
 
 /**
@@ -127,12 +144,15 @@ export function unirEleccion(a: EstadoEleccion, b: EstadoEleccion): EstadoElecci
   const guardados = cambios.slice(-MAXIMO_CAMBIOS);
   const ultimo = guardados[guardados.length - 1];
   const teclas = teclasMasNuevas(a.teclas, b.teclas);
+  // (4.1: the lock's word, merged the same way: the newer; on equal times «no»)
+  const bloqueo = teclasMasNuevas(a.bloqueo, b.bloqueo);
   return {
     aparatos: ultimo ? ultimo.aparatos : 'ambos',
     elegido: a.elegido || b.elegido,
     cambios: guardados,
     t: Math.max(a.t, b.t),
     ...(teclas ? { teclas: { permitir: teclas.permitir, t: teclas.t } } : {}),
+    ...(bloqueo ? { bloqueo: { permitir: bloqueo.permitir, t: bloqueo.t } } : {}),
   };
 }
 

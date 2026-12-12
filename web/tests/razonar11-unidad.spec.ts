@@ -74,7 +74,8 @@ test('los 186 autoevaluados de la 1.0: 181 se comprueban solos y 5 siguen autoev
     expect((it.otras ?? []).length, l).toBe(CON_PARTE_ABIERTA.includes(l) ? 1 : 0);
   }
   // (the new exercises and the expansions' ones, «Aún no en el libro», are not 1.0's: their own tests)
-  const comparar = Object.entries(items).filter(([, it]) => !it.nuevo && !it.ampliacion && it.modo === 'comparar').map(([l]) => l);
+  // (4.1: los de los apéndices O–Y (edición 4.7) are all self-checked, Y, the consoles, the last)
+  const comparar = Object.entries(items).filter(([l, it]) => !it.nuevo && !it.ampliacion && it.modo === 'comparar').map(([l]) => l);
   expect(comparar.sort()).toEqual(Object.keys(QUEDAN).sort());
   for (const l of Object.keys(QUEDAN)) expect([items[l]!.respuestas.length, preguntas(l).length], l).toEqual([0, 0]);
 });
@@ -98,7 +99,8 @@ test('cada elección: una sola correcta, opciones distintas y una explicación p
     expect(aceptadas, d).toEqual(['bien']);
     expect(comprobarPregunta(p, String(p.correcta)).tipo, d).toBe('bien');
   }
-  expect(n).toBe(280);
+  // (4.1: 281 — ej-21.11 gained a third question with the book 4.7: how to measure between two non-ground points)
+  expect(n).toBe(281);
 });
 
 test('cada orden tiene una sola solución y cada emparejamiento usa todas sus categorías', () => {

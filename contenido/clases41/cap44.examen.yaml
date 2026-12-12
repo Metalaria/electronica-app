@@ -1,0 +1,98 @@
+# Mock exam of the chapter 44 class (printed 45) (4.1): problem R.7 of the book 4.7, «Una UART y un I²C en la misma
+# placa» (apR#162–apR#168), its six parts and the rubric of table R.20 (10 points; figures within 2 %, percentages
+# ±0,2 points).
+parte: cap44
+estado: final
+titulo: "Simulacro: una UART y un I²C en la misma placa"
+minutos: 40
+libro:
+  "apR#164": "Una placa lleva una UART a 115 200 baudios, 8N1, y un bus I²C de 3,3 V con 150 pF de capacidad"
+  "apR#165": "Se pide: (a) lo que dura un bit, los bytes por segundo y el caudal útil de la UART"
+  "apR#167": "Rmáx = 1 000 ns/(0,8473 × 150 pF) = 7 868 Ω"
+  "apR#168": "Rúbrica del problema R.7"
+  "cap44#47": "Con 10 bits, eso permite un error de hasta el 5 % entre ambos relojes"
+  "cap44#25": "escribir un byte en un registro cuesta 27 ciclos de reloj"
+  "cap44#408": "\"0,8473\" dot.op R dot.op C"
+  "cap44#411": "la norma exige que sea capaz de absorber 3 mA"
+modelo:
+  valores:
+    bd: { sim: "baudios", nombre: "velocidad de la UART", unidad: "", valor: 115200, libro: ["apR#164"] }
+    n_tr: { sim: "n", nombre: "bits por byte", unidad: "", valor: 10, libro: ["cap44#47"] }
+    e_tx: { sim: "e_{tx}", nombre: "error del emisor", unidad: "", valor: 0.01, libro: ["apR#164"] }
+    e_rx: { sim: "e_{rx}", nombre: "error del receptor", unidad: "", valor: 0.015, libro: ["apR#164"] }
+    V_33: { sim: "V_{DD}", nombre: "alimentación del I²C", unidad: V, valor: 3.3, libro: ["apR#164"] }
+    C_p: { sim: "C", nombre: "capacidad del bus", unidad: F, valor: 1.5e-10, libro: ["apR#164"] }
+    V_OL: { sim: "V_{OL}", nombre: "nivel bajo del esclavo", unidad: V, valor: 0.4, libro: ["apR#167"] }
+    I_OL: { sim: "I_{OL}", nombre: "corriente del esclavo", unidad: A, valor: 0.003, libro: ["cap44#411"] }
+    k_r: { sim: "ln(7/3)", unidad: "", valor: 0.8473, cifras: 4, libro: ["cap44#408"] }
+    t_100: { sim: "t_{r(máx)}", nombre: "subida a 100 kHz", unidad: s, valor: 1.0e-6, libro: ["apR#167"] }
+    t_400: { sim: "t_{r(máx)}", nombre: "subida a 400 kHz", unidad: s, valor: 3.0e-7, libro: ["apR#167"] }
+    R_2k: { sim: "R", nombre: "pull-up de 2 kΩ", unidad: Ω, valor: 2000, origen: inventario }
+    f_400: { sim: "f_{SCL}", nombre: "reloj del I²C", unidad: Hz, valor: 400000, libro: ["apR#165"] }
+    n_27: { sim: "ciclos", nombre: "ciclos por escritura de un byte", unidad: "", valor: 27, libro: ["cap44#25"] }
+  calculos:
+    t_b: { expr: "1/bd", sim: "t_{bit}", unidad: s, cifras: 3 }
+    Bps: { expr: "bd/n_tr", sim: "bytes/s", unidad: "", cifras: 5 }
+    f_U: { expr: "bd/2", sim: "f", unidad: Hz, cifras: 3 }
+    e_tt: { expr: "100*(e_tx + e_rx)", sim: "e", unidad: "%", cifras: 2 }
+    R_mx1: { expr: "t_100/(k_r*C_p)", sim: "R_{máx}", unidad: Ω, cifras: 4 }
+    R_mn: { expr: "(V_33 - V_OL)/I_OL", sim: "R_{mín}", unidad: Ω, cifras: 3 }
+    R_mx4: { expr: "t_400/(k_r*C_p)", sim: "R_{máx}", unidad: Ω, cifras: 4 }
+    t_r2k: { expr: "k_r*R_2k*C_p", sim: "t_{r}", unidad: s, cifras: 3 }
+    n_esc: { expr: "f_400/n_27", sim: "escrituras/s", unidad: "", cifras: 3 }
+enunciado:
+  texto: "Una placa lleva una UART a 115 200 baudios, 8N1, y un bus I²C de 3,3 V con 150 pF de capacidad. El reloj del emisor de la UART se aparta un 1 % y el del receptor un 1,5 %, en sentidos opuestos."
+  libro: ["apR#164"]
+partes:
+  - id: examen-a
+    enunciado: "Lo que dura un bit, los bytes por segundo y el caudal útil de la UART. Escriba los bytes por segundo."
+    libro: ["apR#165", "apR#167", "apR#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: Bps, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: bit, criterio: "Bit y bytes por segundo con diez bits por byte", puntos: 1, auto: true }
+      - { id: util, criterio: "El caudal útil sin inicio ni parada", puntos: 1 }
+    solucion: "1/115 200 = 8,68 µs por bit; con diez bits por byte, 11 520 bytes/s; descontando el inicio y la parada, 92 160 bit/s de datos."
+  - id: examen-b
+    enunciado: "La frecuencia que se mide en la línea si se envía la «U» sin pausa."
+    libro: ["apR#165", "apR#167", "apR#168"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: f_U, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: dos, criterio: "Periodo de dos bits", puntos: 1 }
+    solucion: "La «U» es 0101 0101: con el bit de inicio (0) y el de parada (1) da una cuadrada de periodo dos bits, 57,6 kHz."
+  - id: examen-c
+    enunciado: "El error de reloj que admite la trama en teoría, y si este enlace cumple el criterio práctico. Escriba el error total del enlace."
+    libro: ["apR#165", "apR#167", "apR#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: e_tt, unidad: "%", tol: 0.08 }
+    rubrica:
+      - { id: margen, criterio: "El margen de medio bit en el bit de parada", puntos: 1 }
+      - { id: suma, criterio: "Suma los dos errores y concluye con el 2 %", puntos: 1, auto: true }
+    solucion: "El receptor muestrea en el centro de cada bit; el de parada se muestrea a 9,5 bits del flanco de inicio y no puede moverse más de medio bit: 0,5/9,5 = 5,3 %. Aquí los errores se suman, 1 + 1,5 = 2,5 %: dentro de lo teórico y fuera del 2 % que se exige en la práctica. No cumple."
+  - id: examen-d
+    enunciado: "La ventana de pull-ups del I²C a 100 kHz y uno del inventario. Escriba el máximo."
+    libro: ["apR#165", "apR#167", "apR#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_mx1, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: rmax, criterio: "R_{máx} con 0,8473·R·C", puntos: 1, auto: true }
+      - { id: rmin, criterio: "R_{mín} con los 3 mA, y un valor del inventario", puntos: 1 }
+    solucion: "R_{máx} = 1 000 ns/(0,8473 × 150 pF) = 7 868 Ω; R_{mín} = (3,3 − 0,4) V/3 mA = 967 Ω. La ventana va de 967 Ω a 7,87 kΩ: 5,1 kΩ cumple."
+  - id: examen-e
+    enunciado: "Lo mismo a 400 kHz, con el tiempo de subida que da el pull-up elegido. Escriba el tiempo de subida con 2 kΩ."
+    libro: ["apR#165", "apR#167", "apR#168"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: t_r2k, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: rmax, criterio: "La nueva R_{máx}", puntos: 1 }
+      - { id: subida, criterio: "El tiempo de subida con 2 kΩ", puntos: 1, auto: true }
+    solucion: "R_{máx} = 300 ns/(0,8473 × 150 pF) = 2 360 Ω: 2 kΩ cumple, con un tiempo de subida de 0,8473 × 2 kΩ × 150 pF = 254 ns, por debajo de 300 ns."
+  - id: examen-f
+    enunciado: "Cuántas escrituras de un byte en un registro caben por segundo a 400 kHz."
+    libro: ["apR#165", "apR#167", "apR#168"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: n_esc, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: ciclos, criterio: "Los 27 ciclos por escritura", puntos: 1 }
+    solucion: "Escribir un byte en un registro cuesta 27 ciclos de reloj: 67,5 µs a 400 kHz, unas 14 800 escrituras por segundo, mucho menos de lo que la velocidad nominal sugiere."

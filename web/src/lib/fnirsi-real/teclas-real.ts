@@ -3,6 +3,7 @@
 // user lets the app press keys at all is asked by whoever calls (lib/banco30/eleccion.svelte.ts teclasPermitidas,
 // passed to the procedure as `permitido` and checked before every key). Each link object takes the connection's key
 // orders for itself (conexion.svelte.ts tomarTeclas): only the procedure holding them can send a KEY request.
+// 4.1: the state query outside a procedure (the counters) and the keyboard's lock need no holder: nothing is pressed.
 import type { ConexionFnirsi } from './conexion.svelte.ts';
 import type { EnlaceTeclas } from './ordenes-tecla.ts';
 
@@ -24,5 +25,8 @@ export function enlaceTeclas(c: ConexionFnirsi): EnlaceTeclas | null {
       if (dueno) c.soltarTeclas(dueno);
       dueno = null;
     },
+    // (4.1: the query outside a procedure, and the lock only with an image that announces it)
+    consultar: () => c.consultarTeclas(),
+    ...(c.info.vigilanciaTeclas ? { bloquear: (poner: boolean, dueno?: object) => c.bloquearTeclado(poner, dueno) } : {}),
   };
 }

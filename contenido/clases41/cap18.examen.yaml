@@ -1,0 +1,107 @@
+# Mock exam of the chapter 18 class (4.1): problem U.2 of the book 4.7, «Un registrador: microcontrolador u ordenador
+# de placa» (apU#42–apU#48), its six parts and the rubric of table U.5 (10 points; figures within 2 %).
+parte: cap18
+estado: final
+titulo: "Simulacro: un registrador, microcontrolador u ordenador de placa"
+minutos: 40
+libro:
+  "apU#31": "Un registrador pasa 100 ms de cada minuto activo, con 20 mA"
+  "apU#33": "5,96 años (sección 17.9), en teoría"
+  "apU#44": "Un registrador mide una vez por minuto: 50 ms activo a 15 mA"
+  "apU#45": "Se pide: (a) la corriente media del microcontrolador"
+  "apU#47": "5 × 10/15,1 = 3,31 V: se pasa de 3,3 V"
+  "apU#48": "Rúbrica del problema U.2"
+  "cap18#232": "una Raspberry Pi 5 entre 1 y 1,4 W"
+modelo:
+  valores:
+    I_a: { sim: "I_{activa}", nombre: "corriente activa de la pregunta", unidad: A, valor: 0.02, libro: ["apU#31"] }
+    t_a: { sim: "t_{activo}", nombre: "tiempo activo de la pregunta", unidad: s, valor: 0.1, libro: ["apU#31"] }
+    I_d: { sim: "I_{dormido}", nombre: "corriente dormido de la pregunta", unidad: A, valor: 5e-6, libro: ["apU#31"] }
+    C_p: { sim: "C", nombre: "capacidad de la pila, en mAh", unidad: "", valor: 2000, libro: ["apU#31"] }
+    T: { sim: "T", nombre: "periodo de medida", unidad: s, valor: 60, libro: ["apU#33"] }
+    I_a2: { sim: "I_{activa}", nombre: "corriente activa del problema", unidad: A, valor: 0.015, libro: ["apU#44"] }
+    t_a2: { sim: "t_{activo}", nombre: "tiempo activo del problema", unidad: s, valor: 0.05, libro: ["apU#44"] }
+    I_d2: { sim: "I_{dormido}", nombre: "corriente dormido del problema", unidad: A, valor: 1e-5, libro: ["apU#44"] }
+    C_2: { sim: "C", nombre: "capacidad de la pila del problema, en mAh", unidad: "", valor: 2400, libro: ["apU#44"] }
+    I_pi: { sim: "I_{Pi}", nombre: "consumo de la Pi", unidad: A, valor: 0.4, libro: ["apU#44"] }
+    V_g: { sim: "V_{GPIO}", nombre: "nivel del GPIO", unidad: V, valor: 3.3, libro: ["apU#44"] }
+    V_f: { sim: "V_{f}", nombre: "tensión de los LED", unidad: V, valor: 2, libro: ["apU#44"] }
+    I_l: { sim: "I_{LED}", nombre: "corriente de cada LED", unidad: A, valor: 0.01, libro: ["apU#44"] }
+    n_b: { sim: "bytes", nombre: "bytes por fila", unidad: "", valor: 40, libro: ["apU#44"] }
+    P_pi: { sim: "P", nombre: "Pi 5 parada pero alimentada", unidad: W, valor: 1, libro: ["cap18#232"] }
+    V_5: { sim: "V_{5}", nombre: "salida de 5 V", unidad: V, valor: 5, libro: ["apU#47"] }
+    R_a: { sim: "R_{arriba}", nombre: "resistencia de arriba del divisor", unidad: Ω, valor: 10000, origen: inventario }
+    R_b: { sim: "R_{abajo}", nombre: "resistencia de abajo del divisor", unidad: Ω, valor: 5100, origen: inventario }
+    R_c: { sim: "R_{abajo,2}", nombre: "segunda resistencia de abajo", unidad: Ω, valor: 10000, origen: inventario }
+  calculos:
+    I_m: { expr: "I_a*t_a/T + I_d*(1 - t_a/T)", sim: "I_{media}", nombre: "corriente media de la pregunta", unidad: A }
+    Y: { expr: "C_p/1000/I_m/8760", sim: "autonomía", nombre: "autonomía en años", unidad: "", cifras: 3 }
+    Y_act: { expr: "C_p/1000/I_a/8760", sim: "autonomía", nombre: "solo con la corriente activa, en años", unidad: "", cifras: 3 }
+    Y_dor: { expr: "C_p/1000/I_d/8760", sim: "autonomía", nombre: "solo con la corriente dormido, en años", unidad: "", cifras: 3 }
+    I_m2: { expr: "I_a2*t_a2/T + I_d2*(1 - t_a2/T)", sim: "I_{media}", nombre: "corriente media del problema", unidad: A }
+    H_2: { expr: "C_2/1000/I_m2", sim: "autonomía", nombre: "autonomía del problema, en horas", unidad: "", cifras: 4 }
+    H_pi: { expr: "C_2/1000/I_pi", sim: "autonomía", nombre: "autonomía de la Pi, en horas", unidad: "" }
+    R_l: { expr: "(V_g - V_f)/I_l", sim: "R", nombre: "resistencia de cada LED", unidad: Ω }
+    I_t: { expr: "3*I_l", sim: "I_{total}", nombre: "corriente total del GPIO", unidad: A }
+    V_d1: { expr: "V_5*R_c/(R_b + R_c)", sim: "V_{o}", nombre: "salida del divisor de 5,1 kΩ y 10 kΩ", unidad: V }
+    V_d: { expr: "V_5*(R_b + R_c)/(R_a + R_b + R_c)", sim: "V_{o}", nombre: "salida del divisor del proyecto", unidad: V }
+    R_th: { expr: "R_a*(R_b + R_c)/(R_a + R_b + R_c)", sim: "R_{Th}", nombre: "Thévenin del divisor del proyecto", unidad: Ω }
+    E_dia: { expr: "P_pi*24", sim: "E", nombre: "vatios hora al día", unidad: "" }
+    MB: { expr: "n_b*60*24*365/1000000", sim: "datos", nombre: "megabytes de un año", unidad: "", cifras: 3 }
+
+enunciado: { texto: "Un registrador mide una vez por minuto: 50 ms activo a 15 mA y el resto durmiendo a 10 µA, con una pila de 2 400 mAh; cada medida es una fila de 40 bytes. La alternativa es una Raspberry Pi, a 400 mA. El sensor tiene una salida de 5 V, y hay tres LED rojos de 10 mA, con V_{f} = 2 V, en GPIO de 3,3 V.", libro: ["apU#44"] }
+partes:
+  - id: examen-a
+    enunciado: "Calcule la corriente media del microcontrolador."
+    libro: ["apU#45", "apU#47", "apU#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_m2, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: ciclo, criterio: "Ponderada por el ciclo", puntos: 1 }
+      - { id: estados, criterio: "Con los dos estados", puntos: 1, auto: true }
+    solucion: "15 × 0,05/60 + 0,010 × (1 − 0,05/60) = 0,0125 + 0,0100 = 0,0225 mA, 22,5 µA."
+  - id: examen-b
+    enunciado: "Calcule su autonomía, en horas."
+    libro: ["apU#45", "apU#47", "apU#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: H_2, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: cociente, criterio: "Capacidad entre consumo medio", puntos: 1, auto: true }
+      - { id: teorica, criterio: "Teórica: la limita la autodescarga", puntos: 1 }
+    solucion: "2 400/0,0225 = 106 700 h, unos 12 años, en teoría: la autodescarga la limita antes."
+  - id: examen-c
+    enunciado: "Calcule la autonomía de la Pi, en horas."
+    libro: ["apU#45", "apU#47", "apU#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: H_pi, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: horas, criterio: "Las 6 h", puntos: 0.5, auto: true }
+      - { id: cociente, criterio: "Capacidad entre los 400 mA continuos", puntos: 0.5 }
+    solucion: "2 400/400 = 6 h."
+  - id: examen-d
+    enunciado: "Calcule la resistencia de cada LED y la corriente total del GPIO."
+    libro: ["apU#45", "apU#47", "apU#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_l, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: resistencia, criterio: "La resistencia", puntos: 1, auto: true }
+      - { id: total, criterio: "El total frente a los 50 mA", puntos: 1 }
+    solucion: "(3,3 − 2)/10 mA = 130 Ω; tres LED, 30 mA de los 50 mA de todos los GPIO."
+  - id: examen-e
+    enunciado: "¿Sirve un divisor de 5,1 kΩ arriba y 10 kΩ abajo para la señal de 5 V? Proponga uno mejor con el inventario."
+    libro: ["apU#45", "apU#47", "apU#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_d1, unidad: V, tol: 0.01 }
+    rubrica:
+      - { id: pasa, criterio: "El primero se pasa de 3,3 V", puntos: 1, auto: true }
+      - { id: margen, criterio: "Una combinación del inventario con margen", puntos: 1 }
+    solucion: "5 × 10/15,1 = 3,31 V: se pasa de 3,3 V. Con 10 kΩ arriba y 10 kΩ + 5,1 kΩ abajo, 5 × 15,1/25,1 = 3,01 V, con 6,0 kΩ de Thévenin: una combinación del inventario con margen."
+  - id: examen-f
+    enunciado: "¿Cuánto ocupan los datos de un año, en megabytes?"
+    libro: ["apU#45", "apU#47", "apU#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: MB, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: cuenta, criterio: "Filas por año por bytes por fila", puntos: 0.5 }
+      - { id: bytes, criterio: "Bytes por año", puntos: 0.5, auto: true }
+    solucion: "40 bytes × 60 × 24 × 365 = 21,0 MB."

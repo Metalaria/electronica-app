@@ -117,7 +117,9 @@ test('los 30 ejercicios nuevos de la 1.1 (capítulos 22, 25 y 35) son del libro:
   expect(posiciones).toEqual([...posiciones].sort((a, b) => a - b));
   // all the book's exercises and problems of 4.1: 518 + 119 (2.3, book 4.2: + the eight of appendix L)
   // (4.0: the 33 of appendix N (edición 4.6): 22 exercises and 11 problems)
-  expect(Object.keys(datos.items)).toHaveLength(678);
+  // (4.1: los de los apéndices O–S (edición 4.7): 96 exercises and 32 problems, 806; those of T–X: 87 exercises and
+  // 29 problems, 922; those of Y: 33 exercises and 11 problems, 966)
+  expect(Object.keys(datos.items)).toHaveLength(966);
 });
 
 test('ni la búsqueda ni el banco del modo docente los marcan «Aún no en el libro»', () => {

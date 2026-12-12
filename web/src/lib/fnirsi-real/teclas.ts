@@ -21,8 +21,20 @@
 //   - 4 and 14 only with HOLD off (the note's looks need it off too; the app removes HOLD first, with 15);
 //   - a code outside {0, 4, 14, 15, 17, 18, 19} is never built (the three filters refuse it as well).
 // One order at a time, each confirmed by the status stream before the next: ordenes-tecla.ts.
+//
+// 4.1 (owner's note of 11-dic-2026, the image with `--key-watch` and `--generator-off-at-start`; the owner's decisions of
+// that day, ENCARGO_41 points 1, 2 and 4):
+//   4. the generator's output on: 23 (the blue key held, which turns it off and on) ONLY with the instrument in the
+//      generator (mode 3) and the output known to be OFF from a fresh block of the status stream (its byte 0); the
+//      state query right before it must say mode 3 ([11]), as for the other keys. The app uses it when the answer to a
+//      frequency says the output is stopped, or when the image says it starts off (INFO [52] bit 1), and goes back to
+//      the mode it was in afterwards (ordenes-tecla.ts arrancarSalida);
+//   - the keyboard's lock: a request for NO key ([2] 0) with 0x4C in [3], renewed before 3 s, and 0x55 to end it
+//     (peticionBloqueo; when, vigilancia.ts);
+//   - the KEY answer's 46 bytes: the lock, the keys dropped under it and the twenty-four counters (respuestaTecla
+//     `vigilancia`).
 
-import { FIRMA_TECLA, INFORME, ORDEN_TECLA, TECLAS_PERMITIDAS, respuestaA, u32 } from './protocolo.ts';
+import { BLOQUEO_PONER, BLOQUEO_QUITAR, FIRMA_TECLA, INFORME, ORDEN_TECLA, TECLAS_PERMITIDAS, respuestaA, u32 } from './protocolo.ts';
 
 export const TECLA_ESTADO = 0;
 export const TECLA_MOVE = 4;
@@ -31,7 +43,9 @@ export const TECLA_AZUL = 15;
 export const TECLA_A_MULTIMETRO = 17;
 export const TECLA_A_OSCILOSCOPIO = 18;
 export const TECLA_A_GENERADOR = 19;
-export type CodigoTecla = 0 | 4 | 14 | 15 | 17 | 18 | 19;
+/** 4.1: the blue key held: the generator's output off and on (the second list of keys, in the generator). */
+export const TECLA_AZUL_MANTENIDA = 23;
+export type CodigoTecla = 0 | 4 | 14 | 15 | 17 | 18 | 19 | 23;
 
 /** The mode bytes of the three measuring modes. */
 export const MODO_MULTIMETRO = 1;
@@ -61,6 +75,7 @@ export const NOMBRE_TECLA: Record<CodigoTecla, string> = {
   17: 'al multímetro',
   18: 'al osciloscopio',
   19: 'al generador',
+  23: 'tecla azul mantenida',
 };
 
 /** The multimeter as a fresh frame shows it (multimetro.ts LecturaFnirsi: menu, hold, prm) and when it arrived (ms). */
@@ -72,16 +87,30 @@ export interface MultimetroTeclas {
   hora: number;
 }
 
+/** 4.1: the generator's output as a block of the status stream showed it (byte 0: 1 on, 0 off) and when it arrived (ms). */
+export interface GeneradorTeclas {
+  /** null: the byte was neither 0 nor 1. */
+  salida: boolean | null;
+  hora: number;
+}
+
 /** What the keys are decided from. */
 export interface EstadoTeclas {
   /** The mode byte the app follows (null: not known). */
   modo: number | null;
   /** The multimeter's state from a fresh frame (null: none fresh, or the instrument is not in the multimeter). */
   multimetro: MultimetroTeclas | null;
+  /** 4.1: the generator's output from a fresh status block, only in the generator (absent or null: not known). */
+  generador?: GeneradorTeclas | null;
+  /**
+   * 4.1 (review, I2): the image has the second list of keys (INFO [47] bit 2, `--key-panels`), the only one with the
+   * blue key held (23) in the generator. Absent or false: 23 is never sent.
+   */
+  segundaLista?: boolean;
 }
 
-/** What a step of the app wants of the instrument. */
-export type Objetivo = { tipo: 'modo'; modo: ModoTecla } | { tipo: 'sin-hold' } | { tipo: 'tension'; funcion: 1 | 2 };
+/** What a step of the app wants of the instrument. 4.1: 'salida', the generator's output on. */
+export type Objetivo = { tipo: 'modo'; modo: ModoTecla } | { tipo: 'sin-hold' } | { tipo: 'tension'; funcion: 1 | 2 } | { tipo: 'salida' };
 
 /** Why the app does not press a key and asks the user instead. */
 export type MotivoManual =
@@ -92,7 +121,10 @@ export type MotivoManual =
   | 'prm'
   | 'hold'
   | 'otra-entrada'
-  | 'funcion-desconocida';
+  | 'funcion-desconocida'
+  | 'no-generador'
+  | 'salida-desconocida'
+  | 'sin-segunda-lista';
 
 export type Decision = { accion: 'hecho' } | { accion: 'tecla'; codigo: CodigoTecla } | { accion: 'manual'; motivo: MotivoManual };
 
@@ -106,6 +138,9 @@ export const TEXTO_MOTIVO: Record<MotivoManual, string> = {
   hold: 'el multímetro está en HOLD',
   'otra-entrada': 'no está en Automático ni en tensión',
   'funcion-desconocida': 'el multímetro da una función de tensión que la aplicación no conoce',
+  'no-generador': 'el FNIRSI no está en el generador',
+  'salida-desconocida': 'no llega el estado de la salida del generador del FNIRSI',
+  'sin-segunda-lista': 'la imagen del enlace de este FNIRSI no tiene la tecla azul mantenida en el generador (la segunda lista de teclas, «--key-panels»)',
 };
 
 const MANUAL = (motivo: MotivoManual): Decision => ({ accion: 'manual', motivo });
@@ -121,6 +156,13 @@ export function decidir(o: Objetivo, e: EstadoTeclas): Decision {
     return (CAMBIOS_DE_MODO[e.modo] ?? []).includes(tecla) ? TECLA(tecla) : MANUAL('modo-sin-tecla');
   }
   if (e.modo === null) return MANUAL('modo-desconocido');
+  if (o.tipo === 'salida') {
+    if (e.segundaLista !== true) return MANUAL('sin-segunda-lista');
+    if (e.modo !== MODO_GENERADOR) return MANUAL('no-generador');
+    const g = e.generador;
+    if (!g || g.salida === null) return MANUAL('salida-desconocida');
+    return g.salida ? HECHO : TECLA(TECLA_AZUL_MANTENIDA);
+  }
   if (e.modo !== MODO_MULTIMETRO) return MANUAL('no-multimetro');
   const m = e.multimetro;
   if (!m) return MANUAL('multimetro-desconocido');
@@ -149,6 +191,14 @@ export function teclaPermitida(codigo: number, e: EstadoTeclas | null): string {
   if (!e || e.modo === null) return 'La aplicación no envía teclas al FNIRSI sin saber en qué modo está.';
   if (codigo in MODO_DE_TECLA) {
     return (CAMBIOS_DE_MODO[e.modo] ?? []).includes(codigo as CodigoTecla) ? '' : `El FNIRSI no admite la tecla «${NOMBRE_TECLA[codigo as CodigoTecla]}» en el modo ${e.modo}.`;
+  }
+  // 23 (4.1): only in the generator, and only to turn on an output known to be off (it toggles)
+  if (codigo === TECLA_AZUL_MANTENIDA) {
+    if (e.segundaLista !== true) return 'La aplicación solo envía la tecla azul mantenida con una imagen del enlace que tenga la segunda lista de teclas («--key-panels»).';
+    if (e.modo !== MODO_GENERADOR) return 'La aplicación solo envía la tecla azul mantenida con el FNIRSI en el generador.';
+    const g = e.generador;
+    if (!g || g.salida === null) return 'La aplicación no envía la tecla azul mantenida sin saber si la salida del generador está apagada.';
+    return g.salida ? 'La aplicación solo envía la tecla azul mantenida para arrancar la salida del generador, y ya está encendida.' : '';
   }
   // 4, 14, 15: keys of the multimeter, only with its state known from a fresh frame and the PRM reference off
   if (e.modo !== MODO_MULTIMETRO) return 'La aplicación solo envía MOVE, derecha o la tecla azul con el FNIRSI en el multímetro.';
@@ -198,6 +248,20 @@ export function peticionTecla(secuencia: number, codigo: number, e: EstadoTeclas
 /** The KEY request that asks how the last order went (code 0: nothing is pressed). */
 export function peticionEstadoTecla(secuencia: number): Uint8Array {
   return peticionTecla(secuencia, TECLA_ESTADO, null);
+}
+
+/**
+ * 4.1: the KEY request for no key that takes or renews the keyboard's lock (`poner`: 0x4C in [3]) or ends it (0x55).
+ * Nothing is pressed; it answers as code 0 does. Whether the app may use it is vigilancia.ts's to say.
+ */
+export function peticionBloqueo(secuencia: number, poner: boolean): Uint8Array {
+  const r = new Uint8Array(INFORME);
+  r[0] = ORDEN_TECLA;
+  r[1] = secuencia & 0xff;
+  r[2] = TECLA_ESTADO;
+  r[3] = poner ? BLOQUEO_PONER : BLOQUEO_QUITAR;
+  for (let k = 0; k < 4; k++) r[4 + k] = (FIRMA_TECLA >>> (8 * k)) & 0xff;
+  return r;
 }
 
 /** The results of a key order (byte 9 of the response; note §3). */
@@ -259,13 +323,25 @@ export interface RespuestaTecla {
   racha: number;
   tramas: number;
   exploraciones: number;
+  /** 4.1: present when the answer has 46 bytes or more (an image with `--key-watch`). */
+  vigilancia?: VigilanciaTeclas;
+}
+
+/** 4.1: what an image with `--key-watch` adds to the KEY answer (bytes 28 to 53). */
+export interface VigilanciaTeclas {
+  /** [28]: a lock stands. */
+  bloqueo: boolean;
+  /** [29]: keys dropped under a lock (up to 255). */
+  descartadas: number;
+  /** [30 + n]: the keys of code n found on the keyboard, n = 0…23 (up to 255; code 0 is no key). */
+  contadores: number[];
 }
 
 /**
  * What `informe` is to the KEY request `secuencia`: its contents, 'rechazada' (a status other than 0, or fewer than 16
  * bytes), or null (another report). 4.0.1: the link's responses only grow at the end, and the KEY response did grow
- * (20 bytes with the AUTO gate, 46 with the image of 11-dic-2026: lock state and key counters after the 16); only the
- * first 16 are read, so a longer response is the same answer and not a refusal.
+ * (20 bytes with the AUTO gate, 46 with the image of 11-dic-2026: lock state and key counters after the 16); a longer
+ * response is the same answer and not a refusal. 4.1: with 46 bytes or more, `vigilancia` reads bytes 28 to 53.
  */
 export function respuestaTecla(informe: ArrayLike<number>, secuencia: number): RespuestaTecla | 'rechazada' | null {
   const a = respuestaA(informe, ORDEN_TECLA, secuencia);
@@ -284,6 +360,7 @@ export function respuestaTecla(informe: ArrayLike<number>, secuencia: number): R
     racha: b(21),
     tramas: b(22),
     exploraciones: b(23),
+    ...((informe[3] ?? 0) >= 46 ? { vigilancia: { bloqueo: b(28) === 1, descartadas: b(29), contadores: Array.from({ length: 24 }, (_, n) => b(30 + n)) } } : {}),
   };
 }
 
@@ -312,6 +389,12 @@ export function coherenteConRespuesta(codigo: CodigoTecla, e: EstadoTeclas, prev
 export function confirmada(codigo: CodigoTecla, antes: EstadoTeclas, ahora: EstadoTeclas | null, desde: number): 'si' | 'aun' | 'otro' {
   if (!ahora) return 'aun';
   if (codigo in MODO_DE_TECLA) return ahora.modo === MODO_DE_TECLA[codigo] ? 'si' : 'aun';
+  // (4.1: the output on, in a status block that arrived after the answer saying the key was sent)
+  if (codigo === TECLA_AZUL_MANTENIDA) {
+    const g = ahora.generador;
+    if (ahora.modo !== MODO_GENERADOR || !g || g.hora <= desde) return 'aun';
+    return g.salida === true ? 'si' : 'aun';
+  }
   const m = ahora.multimetro;
   if (ahora.modo !== MODO_MULTIMETRO || !m || m.hora <= desde) return 'aun';
   if (codigo === TECLA_AZUL) return m.hold ? 'aun' : 'si';

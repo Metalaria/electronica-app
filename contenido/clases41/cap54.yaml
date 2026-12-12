@@ -1,0 +1,347 @@
+# Chapter class of the 4.1 syllabus: chapter 54 (printed 56), «Ingeniería inversa de hardware».
+# Sources: section X.4 of the book 4.7 (apX#76–apX#100: the question, the estimates, E1–E6, problem X.4 and its rubric,
+# the project) and the chapter (sections 56.3, 56.5 and 56.6). The signature of a part with the curve tracer is the
+# class V.8, and the frame of a UART with its bit time on the oscilloscope, the projects of R.7 and U.3 (apX#77): not
+# repeated. The box under test is built by another person with parts of the inventory and the 9 V battery, so its
+# circuit is unknown beforehand: no reference is computed for it. The checksum arithmetic is in hexadecimal, which the
+# model language does not write: it lives in the texts, cited from the book. Nothing measured is written here.
+parte: cap54
+id: nodo-y-suma
+estado: final
+titulo: "El nodo que se anota y la suma que se deduce"
+minutos: 54
+
+libro:
+  "apX#1": "baja tensión, nada de la red, el generador por 1 kΩ o más"
+  "apX#77": "Aquí, el método de entender sin esquema, con una caja que monta otra persona y una trama que no explica nadie"
+  "apX#79": "Cuando cambias un solo bit del dato, cambian los dos últimos bytes de la trama"
+  "apX#80": "Una de estas: a) una suma de 8 bits; b) un XOR de todos los bytes; c) un CRC de 16 bits; d) una suma de 16 bits"
+  "apX#81": "La respuesta. La c. Si cambian dos bytes, la comprobación es de 16 bits, y casi siempre un CRC-16"
+  "apX#84": "Estimaciones de la clase del capítulo 56"
+  "apX#87": "«Si pita, hay una pista directa»"
+  "apX#89": "Dos almohadillas dan 2,2 Ω en el Brymen"
+  "apX#92": "el pulso más estrecho de la línea dura 52,1 µs"
+  "apX#93": "(a) la velocidad de la línea; (b) lo que dura una trama y cuántas cabrían en un segundo"
+  "apX#95": "(a) El pulso más estrecho es un bit: 1/52,1 µs = 19 194, es decir, 19 200 baudios"
+  "apX#96": "Rúbrica del problema X.4"
+  "apX#98": "El negativo de la pila es la masa"
+  "apX#99": "Si el borne sigue al generador, entrada; si apenas se mueve, salida, y se para"
+  "apX#100": "(100 µA más por voltio en los 10 kΩ)"
+  "cap54#107": "Anotar el nodo, no la conexión"
+  "cap54#110": "Un semiconductor puede dar falsa continuidad"
+  "cap54#113": "Al dibujar, el esquema empieza a tener sentido, y ese sentido guía la medida"
+  "cap54#119": "Si no funciona sobre el papel, el error está en el papel"
+  "cap54#130": "Qué se puede deducir sin ver nada"
+  "cap54#180": "Los pines a 0 V o a la alimentación son masa, alimentación o salidas en reposo"
+  "cap54#181": "Los pines a la mitad de la alimentación suelen ser entradas analógicas polarizadas o nodos de un divisor"
+  "cap54#212": "No inyectar señal en una salida"
+  "cap54#213": "usar una resistencia en serie como protección"
+  "cap54#237": "Una sola transacción no permite deducir el formato; veinte, comparadas, sí"
+  "cap54#243": "Lo que cambia solo al final es, casi siempre, la suma de comprobación"
+  "cap54#246": "una suma de 16 bits suele cambiar solo su byte bajo"
+  "cap54#247": "el rango cubierto es la otra incógnita"
+  "cap54#254": "UART a 9 600 baudios"
+  "cap54#264": "Deducción del formato de trama comparando capturas conocidas"
+  "cap54#17": "Las patentes protegen la invención aunque uno la deduzca por su cuenta"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    t_b: { sim: "t_{bit}", nombre: "pulso más estrecho", unidad: s, valor: 52.1e-6, libro: ["apX#92"] }
+    B: { sim: "B", nombre: "baudios", unidad: Hz, valor: 19200, libro: ["apX#95"] }
+    R_s: { sim: "R_{s}", nombre: "resistencia en serie del generador", unidad: Ω, valor: 10000, origen: inventario }
+    f_spi: { sim: "f_{SPI}", nombre: "reloj del SPI", unidad: Hz, valor: 2000000, libro: ["apX#84"] }
+    V_f: { sim: "V", nombre: "pin forzado", unidad: V, valor: 5, libro: ["apX#84"] }
+    R_f: { sim: "R", nombre: "resistencia del pin forzado", unidad: Ω, valor: 1000, origen: inventario }
+  calculos:
+    B_m: { expr: "1/t_b", sim: "B", nombre: "velocidad medida", unidad: Hz }
+    t_tr: { expr: "5*10/B", sim: "t_{trama}", nombre: "duración de una trama", unidad: s }
+    N_s: { expr: "B/(5*10)", sim: "N", nombre: "tramas que cabrían en un segundo", unidad: 1/s }
+    t_by: { expr: "10/B", sim: "t_{byte}", nombre: "un byte", unidad: s }
+    t_50: { expr: "50/B", sim: "t_{trama}", nombre: "una trama", unidad: s }
+    T_f: { expr: "1", sim: "T", nombre: "entre trama y trama", unidad: s }
+    p_med: { expr: "100/8", sim: "p", nombre: "veces que cambia el byte alto, de media", unidad: "%", cifras: 3 }
+    p_alto: { expr: "100/2", sim: "p", nombre: "veces que cambia, si es el bit más alto", unidad: "%", cifras: 2 }
+    p_8: { expr: "100/256", sim: "p", nombre: "trama dañada que pasa 8 bits", unidad: "%", cifras: 2 }
+    f_m: { expr: "5*f_spi", sim: "f_{m}", nombre: "muestreo del analizador", unidad: Hz }
+    I_f: { expr: "V_f/R_f", sim: "I", nombre: "corriente del pin forzado", unidad: A }
+    k_s: { expr: "1/R_s", sim: "ΔI/ΔV", nombre: "corriente de más por voltio", unidad: S }
+
+montaje:
+  texto: "La caja: un circuito de otra persona en la protoboard, tapado con una hoja que deja ver cuatro bornes, alimentado por la pila de 9 V. El negativo de la pila es la masa: el COM del Brymen, las pinzas de masa de las sondas y la pinza negra del generador, que llega a la entrada por {{R_s}}."
+  libro: ["apX#98", "apX#99", "apX#100"]
+material: { texto: "La pila de 9 V, la caja que monta otra persona con piezas del inventario, una resistencia de 10 kΩ, el FNIRSI con sus dos canales y su generador, el Brymen y un Arduino UNO por el USB que envía tramas.", libro: ["apX#98", "apX#99"] }
+en_el_libro:
+  - { texto: "Sección X.4 · la clase de este capítulo", ref: "apX#77" }
+  - { texto: "Sección 56.3 · levantar el esquema", ref: "cap54#107" }
+  - { texto: "Sección 56.5 · estímulo y respuesta", ref: "cap54#180" }
+  - { texto: "Sección 56.6 · identificar la suma de comprobación", ref: "cap54#246" }
+
+pregunta_inicial:
+  texto: "Captura muchas tramas de un sensor. Cuando cambia un solo bit del dato, cambian los dos últimos bytes de la trama. ¿Qué comprobación lleva?"
+  libro: ["apX#79", "apX#80", "apX#81"]
+  respuesta:
+    tipo: opciones
+    opciones:
+      - { texto: "Una suma de 8 bits" }
+      - { texto: "Un XOR de todos los bytes" }
+      - { texto: "Un CRC de 16 bits", bien: true }
+      - { texto: "Una suma de 16 bits" }
+  comparar_en: trama
+  comparar:
+    - { calculo: p_med, rotulo: "La suma de 16 bits cambia su byte alto, de media" }
+    - { calculo: p_alto, rotulo: "Y si el bit que cambia es el más alto de su byte" }
+
+bloques:
+  - id: caja
+    titulo: "La caja por sus bornes: reposo, entrada y respuesta"
+    minutos: 15
+    resumen: "el reposo dice mucho, y antes de inyectar, ¿es una entrada?"
+    libro: ["cap54#180", "cap54#181", "cap54#212", "cap54#213"]
+    comprobacion: concepto-salida
+    tarjetas:
+      - id: reposo
+        tipo: explicacion
+        titulo: "Lo que dice el reposo"
+        texto: "Con la pila puesta y nada más, la tensión de cada borne a masa: a 0 V o a la alimentación, masa, alimentación o salida en reposo; a la mitad, una entrada analógica polarizada o un divisor; intermedia y estable con resistencia hacia la alimentación, una entrada con pull-up. Los que fluctúan llevan señal."
+        libro: ["cap54#180", "cap54#181", "apX#99"]
+      - id: seguridad-caja
+        tipo: seguridad
+        titulo: "Antes de tocar la caja: la pila y una resistencia en serie"
+        libro: ["apX#1", "apX#98", "apX#100", "cap47#455", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apX#1", "apX#98", "apX#100", "cap47#455", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: deduccion-salida
+        tipo: deduccion
+        titulo: "¿Cuánta corriente toma un borne que no sigue al generador?"
+        libro: ["apX#99", "apX#100", "cap54#212"]
+        supuestos:
+          - "El generador en continua llega al borne por una resistencia en serie"
+          - "Si el borne es una salida, su tensión apenas se mueve"
+        variables:
+          V_g: { sim: "V_{g}", nombre: "tensión del generador", unidad: V, min: 0.1, max: 3 }
+          V_o: { sim: "V_{o}", nombre: "tensión de la salida", unidad: V, min: 0, max: 5 }
+          R_s: { sim: "R_{s}", nombre: "resistencia en serie", unidad: Ω, min: 1000, max: 100000, escala: log }
+        pasos:
+          - id: paso-corriente
+            titulo: "Escriba usted la corriente por la resistencia en serie"
+            texto: "La salida fija su tensión: la resistencia ve la diferencia entre el generador y el borne."
+            libro: ["apX#100"]
+            pide: I
+            unidad: A
+            esperada: "(V_g - V_o)/R_s"
+            errores:
+              - expr: "V_g/R_s"
+                titulo: "Ha supuesto el borne a masa"
+                explicacion: "Una salida en reposo puede estar en cualquier nivel: la resistencia ve la diferencia entre el generador y ella."
+            pistas:
+              - "La ley de Ohm en la resistencia en serie."
+            solucion: "I = (V_g − V_o)/R_s: la salida se pelea con el generador."
+          - id: paso-voltio
+            titulo: "Escriba lo que crece esa corriente por cada voltio del generador"
+            texto: "Se sube el generador de 0,5 V a 1,5 V: la salida no se mueve, y la corriente crece."
+            libro: ["apX#99", "apX#100"]
+            pide: k
+            unidad: S
+            esperada: "1/R_s"
+            pistas:
+              - "Derive la corriente del paso anterior respecto a V_g."
+            solucion: "ΔI/ΔV = 1/R_s: con 10 kΩ, 100 µA más por voltio. Si el borne no sigue al generador, es una salida, y se para."
+      - id: concepto-salida
+        tipo: concepto
+        titulo: "Forzado por 10 kΩ a 0,5 V y a 1,5 V, el pin apenas se mueve. ¿Qué es?"
+        libro: ["apX#87", "cap54#212", "cap54#213"]
+        opciones:
+          - { texto: "Una salida, que se pelea con lo que se le inyecta", bien: true, porque: "Se comprueba antes que es una entrada, se limita la amplitud con una resistencia en serie y se cuida la masa." }
+          - { texto: "Da igual: inyectar en una patilla desconocida es inofensivo", error: inyectar-inofensivo }
+      - id: estimar-forzado
+        tipo: estimar
+        titulo: "La corriente de un pin forzado a 5 V por 1 kΩ contra una salida en 0 V"
+        texto: "V/R. ¿De qué orden es, en amperios?"
+        libro: ["apX#84"]
+        objetivo: I_f
+        unidad: A
+        decadas: [-6, 0]
+        tolerancia: 0.2
+        comentarios:
+          bien: "Eso es: {{I_f}}, unos miliamperios."
+          alto: "Se ha pasado en {{decadas}} décadas: 5 V entre 1 kΩ."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 5 V entre 1 kΩ."
+
+  - id: esquema
+    titulo: "Levantar el esquema: el nodo, no la conexión"
+    minutos: 12
+    resumen: "continuidad que engaña, dibujar mientras se mide y lo legal"
+    libro: ["cap54#107", "cap54#110", "cap54#113", "cap54#119"]
+    comprobacion: concepto-pita
+    tarjetas:
+      - id: nodos
+        tipo: explicacion
+        titulo: "Cada punto común recibe un número"
+        texto: "Sin alimentación y con los condensadores descargados, una punta fija en un pin y la otra por los candidatos hasta que pite: se anota el nodo, no la conexión. Se dibuja a la vez, por función, y al final cada pin conectado o marcado, los valores coherentes y el circuito capaz de funcionar."
+        libro: ["cap54#107", "cap54#113", "cap54#119"]
+      - id: concepto-pita
+        tipo: concepto
+        titulo: "Dos almohadillas dan 2,2 Ω en el Brymen. ¿Qué hay entre ellas?"
+        libro: ["apX#87", "apX#89"]
+        opciones:
+          - { texto: "Una resistencia de valor bajo, que hay que dibujar", bien: true, porque: "Unos ohmios son una resistencia; una ferrita mide casi como una pista y solo se ve mirando la placa." }
+          - { texto: "Una pista: si pita, hay una pista directa", error: pita-pista }
+      - id: concepto-union
+        tipo: concepto
+        titulo: "Dos pines unidos por una unión en directa, ¿se dibujan unidos por un cable?"
+        libro: ["apX#87", "cap54#110"]
+        opciones:
+          - { texto: "No: se dibuja la unión, un diodo o la de un transistor", bien: true, porque: "Ante la duda, la resistencia en los dos sentidos: si conduce en uno y no en el otro, hay un semiconductor." }
+          - { texto: "Sí: un pitido es siempre una conexión", error: pitido-conexion }
+      - id: concepto-dibujar
+        tipo: concepto
+        titulo: "¿Por qué conviene dibujar a la vez que se mide?"
+        libro: ["apX#87", "cap54#113"]
+        opciones:
+          - { texto: "Porque el esquema, al tomar sentido, dice qué buscar en cada pin", bien: true, porque: "Un operacional con una resistencia de su salida a la entrada inversora ya dice qué comprobar." }
+          - { texto: "No conviene: primero se mide todo, luego se dibuja", error: medir-luego-dibujar }
+      - id: concepto-multicapa
+        tipo: concepto
+        titulo: "Para entender el circuito, ¿hace falta saber por dónde van las pistas internas?"
+        libro: ["apX#87", "cap54#130"]
+        opciones:
+          - { texto: "No: basta saber qué está unido con qué", bien: true, porque: "El trazado solo importa para reproducir la placa, y lo que falte se completa por comportamiento." }
+          - { texto: "Sí: sin ver las pistas no hay esquema", error: sin-pistas }
+      - id: concepto-patente
+        tipo: concepto
+        titulo: "¿Qué protege una patente frente a quien deduce el invento por su cuenta?"
+        libro: ["apX#87", "cap54#17"]
+        opciones:
+          - { texto: "La invención: deducirla no da derecho a fabricarla", bien: true, porque: "Reparar, interoperar o recrear están amparados en general; fabricar y vender el diseño ajeno infringe." }
+          - { texto: "Nada: si lo deduzco yo, puedo fabricarlo", error: deducir-fabricar }
+
+  - id: trama
+    titulo: "La trama: el pulso más estrecho y la suma que se deduce"
+    minutos: 15
+    resumen: "la velocidad por un bit, el formato comparando y la comprobación probando"
+    libro: ["cap54#237", "cap54#243", "cap54#246", "cap54#247"]
+    comprobacion: ejemplo-trama
+    tarjetas:
+      - id: escalera-tiempos
+        tipo: escalera
+        titulo: "De un bit al silencio entre tramas"
+        texto: "La línea del problema X.4: el bit, su pulso más estrecho; el byte y la trama, a la velocidad nominal."
+        libro: ["apX#92", "apX#95"]
+        datos:
+          magnitud: { rotulo: "Duración", unidad: s, cifras: 3 }
+          escalones:
+            - { id: bit, titulo: "1 · Un bit", detalle: "el pulso más estrecho", calculo: t_b }
+            - { id: byte, titulo: "2 · Un byte", detalle: "diez bits con el inicio y la parada", calculo: t_by }
+            - { id: trama, titulo: "3 · Una trama", detalle: "cinco bytes", calculo: t_50 }
+            - { id: silencio, titulo: "4 · Entre tramas", detalle: "llega una cada segundo", calculo: T_f }
+          salto: 3
+          comentarios:
+            - { entre: [2, 3], texto: "La línea está casi siempre en reposo: se dispara en el bit de arranque." }
+      - id: ejemplo-trama
+        tipo: ejemplo
+        titulo: "La línea del problema X.4"
+        libro: ["apX#92", "apX#93", "apX#95", "cap54#254"]
+        enunciado: "El pulso más estrecho de la línea dura {{t_b}}; las tramas son de cinco bytes en 8N1, a {{B}} nominales."
+        pasos:
+          - { texto: "La velocidad que da el pulso más estrecho", resultado: B_m, tol: 0.01 }
+          - { texto: "Lo que dura una trama a la velocidad nominal", resultado: t_tr, tol: 0.01 }
+          - { texto: "Cuántas cabrían en un segundo", resultado: N_s, tol: 0.01 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2], fijar: { B: 9600 } }
+          - { modo: solo, fijar: { B: 9600 } }
+      - id: formato
+        tipo: explicacion
+        titulo: "Comparar tramas: lo quieto, lo que cuenta y lo que mide"
+        texto: "A5 07 01 F4 A1 y A5 08 01 F5 A3: A5 no cambia, la cabecera; 07 y 08 suben de uno en uno, un contador; 01 F4 y 01 F5 son un dato de 16 bits con el byte alto primero, 500 y 501. Lo que cambia solo al final es, casi siempre, la comprobación."
+        figura: "cap54#264"
+        libro: ["apX#95", "cap54#237", "cap54#243", "cap54#264"]
+      - id: concepto-suma
+        tipo: concepto
+        titulo: "El XOR de los cuatro bytes da 57 y 59; la suma módulo 256, A1 y A3. ¿Qué es?"
+        libro: ["apX#95", "cap54#246"]
+        opciones:
+          - { texto: "La suma módulo 256: coincide con el último byte", bien: true, porque: "Se prueban la suma, el XOR y los CRC estándar sobre datos conocidos; la que encaja en todas las tramas es." }
+          - { texto: "Un CRC-16: siempre lo es", error: comprobacion-sin-probar }
+        proyeccion:
+          guion: ["Escriba las dos tramas en la pizarra y pida las dos candidatas antes de revelar."]
+          revelar:
+            - { figura: "cap54#264" }
+      - id: concepto-rango
+        tipo: concepto
+        titulo: "Si la suma de los cuatro bytes no hubiera encajado, ¿qué probaría antes que un CRC?"
+        libro: ["apX#95", "cap54#247"]
+        opciones:
+          - { texto: "La suma sin la cabecera: el rango cubierto es la otra incógnita", bien: true, porque: "Aquí 07 + 01 + F4 = FC, que no es A1; con la cabecera, A5 + FC = 1A1, A1 en módulo 256." }
+          - { texto: "Nada más: si no encaja, es un CRC", error: comprobacion-sin-probar }
+      - id: estimar-paso
+        tipo: estimar
+        titulo: "La probabilidad de que una trama dañada al azar pase una comprobación de 8 bits"
+        texto: "Un valor de 256. ¿De qué orden es, en tanto por ciento?"
+        libro: ["apX#84"]
+        objetivo: p_8
+        unidad: "%"
+        decadas: [-3, 2]
+        tolerancia: 0.2
+        comentarios:
+          bien: "Eso es: {{p_8}}, menos del 1 %."
+          alto: "Se ha pasado en {{decadas}} décadas: uno de 256 valores."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: uno de 256 valores."
+      - id: estimar-muestreo
+        tipo: estimar
+        titulo: "El muestreo del analizador lógico para un SPI con reloj de 2 MHz"
+        texto: "Cuatro o cinco veces el reloj del bus. ¿De qué orden es, en hercios?"
+        libro: ["apX#84"]
+        objetivo: f_m
+        unidad: Hz
+        decadas: [5, 9]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos {{f_m}}."
+          alto: "Se ha pasado en {{decadas}} décadas: cuatro o cinco veces 2 MHz."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: cuatro o cinco veces 2 MHz."
+
+  - id: cierre
+    titulo: "Cierre: una trama sin documentar"
+    minutos: 9
+    resumen: "dos apartados del problema X.4 y la respuesta a la pregunta"
+    libro: ["apX#93", "apX#96"]
+    problema:
+      enunciado: "Un aparato envía por una línea tramas de cinco bytes cada segundo. El pulso más estrecho de la línea dura 52,1 µs. Dos tramas seguidas son A5 07 01 F4 A1 y A5 08 01 F5 A3. El formato es de 8 bits sin paridad y un bit de parada."
+      libro: ["apX#92", "apX#96"]
+      partes:
+        - id: cierre-velocidad
+          enunciado: "La velocidad de la línea."
+          libro: ["apX#93", "apX#95", "apX#96"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: B_m, unidad: Hz, tol: 0.02 }
+          rubrica:
+            - { id: bit, criterio: "El pulso más estrecho es un bit", puntos: 0.5 }
+            - { id: baudios, criterio: "La velocidad", puntos: 0.5, auto: true }
+          solucion: "El pulso más estrecho es un bit: 1/52,1 µs = 19 194, es decir, 19 200 baudios."
+        - id: cierre-siguiente
+          enunciado: "Qué último byte tendría la trama siguiente si el contador vale 09 y el dato 512."
+          libro: ["apX#93", "apX#95", "apX#96"]
+          puntos: 1
+          rubrica:
+            - { id: suma, criterio: "Su suma, en módulo 256", puntos: 1 }
+          solucion: "512 son 02 00: A5 + 09 + 02 + 00 = B0 en módulo 256, y la trama sería A5 09 02 00 B0."
+    resumen_final:
+      respuesta: "Un CRC de 16 bits. Si cambian dos bytes, la comprobación es de 16 bits, y casi siempre un CRC-16: una suma de 16 bits suele cambiar solo su byte bajo, porque un bit del dato le suma o le resta como mucho 128 y solo pasa al alto con un acarreo."
+      libro: ["apX#81"]
+      ideas:
+        - { titulo: "El reposo es la referencia.", texto: "Cada borne a masa antes de estimular nada." }
+        - { titulo: "Antes de inyectar, ¿es una entrada?", texto: "Si no sigue al generador por 10 kΩ, es una salida, y se para." }
+        - { titulo: "El nodo, no la conexión.", texto: "Y se dibuja mientras se mide, por función." }
+        - { titulo: "La comprobación se prueba.", texto: "Cuántos bytes cambian, las candidatas y el rango cubierto." }
+
+no_aplica:
+  incertidumbre: "La caja la monta otra persona sin decir su circuito: no hay referencia que calcular antes de medir, que es justo el método de la clase."
+  diseno: "No se diseña nada: se deduce el circuito de otra persona y el formato de una trama."
+  hoja: "Las piezas de la caja no se conocen hasta la etapa 4 del proyecto, cuando se quita la hoja."

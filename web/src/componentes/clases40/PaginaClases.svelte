@@ -1,7 +1,8 @@
 <script lang="ts">
   // 4.0 (master classes, #/clases…): the page of a route of the classes (lib/clases40/ruta.ts). Loads the index or the
   // course's compiled file and the learner's stores, and hands over to the list, the class map, a block, the
-  // diagnostic test, the exam simulation, the project, the misconceptions or the projection.
+  // diagnostic test, the exam simulation, the project, the misconceptions or the projection. 4.1: the class key is a
+  // course id or a book part (a chapter's class of the syllabus: lib/clases40/datos.ts cargarCursoClases).
   import { ruta } from '../../lib/ruta.svelte';
   import { leerRutaClase } from '../../lib/clases40/ruta';
   import { cargarCursoClases } from '../../lib/clases40/datos';
@@ -16,6 +17,10 @@
   import Errores from './Errores.svelte';
   import Proyeccion from './Proyeccion.svelte';
   import Aula from './Aula.svelte';
+  // 4.1: a course's classes (its course class and one per chapter), the review of the misconceptions, the lab notebook
+  import Temario from '../clases41/Temario.svelte';
+  import Repaso from '../clases41/Repaso.svelte';
+  import Cuaderno from '../clases41/Cuaderno.svelte';
 
   const r = $derived(leerRutaClase(ruta.ancla));
   const almacenes = cargarClases40();
@@ -24,6 +29,12 @@
 {#await almacenes then}
   {#if r.pagina === 'lista'}
     <ListaClases />
+  {:else if r.pagina === 'repaso'}
+    <Repaso />
+  {:else if r.pagina === 'cuaderno'}
+    <Cuaderno />
+  {:else if r.pagina === 'temario'}
+    {#key r.curso}<Temario curso={r.curso} />{/key}
   {:else}
     {#await cargarCursoClases(r.curso)}
       <div class="cargando40" aria-live="polite">Abriendo la clase…</div>
@@ -49,7 +60,7 @@
       {/if}
     {:catch e}
       <div class="pagina21">
-        <ErrorCarga titulo="Este curso aún no tiene clase" error={e} />
+        <ErrorCarga titulo="Esta clase aún no está escrita" error={e} />
         <p><a href="#/clases">Ver las clases</a></p>
       </div>
     {/await}
