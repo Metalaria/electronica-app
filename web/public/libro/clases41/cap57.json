@@ -1,0 +1,2235 @@
+{
+ "version": 1,
+ "curso": "cap57",
+ "nombreCurso": "Capítulo 54 · Electrónica para Sistemas Robotizados",
+ "tipo": "capitulo",
+ "parte": "cap57",
+ "cursos": [
+  "proyectos"
+ ],
+ "clase": {
+  "id": "pulso-y-rueda",
+  "titulo": "El pulso que fija el ángulo y la rueda que hace derivar",
+  "minutos": 53,
+  "montaje": {
+   "texto": "Sin motores: el Arduino por el USB genera en D9 el pulso de un servo, de {{t_p}} cada {{T_s}}, y las señales del encoder y del paso a paso; CH1 y CH2, directos a los pines, con sus pinzas de masa en el GND.",
+   "libro": [
+    "apX#74",
+    "apX#75",
+    "cap57#141"
+   ],
+   "figura": "cap57#141"
+  },
+  "material": "Un Arduino UNO por el USB, dos resistencias de 1 kΩ, los dos canales del FNIRSI y el Brymen. No hay servos, motores, drivers ni finales de carrera en el inventario: el brazo y el robot se quedan sobre el papel.",
+  "en_el_libro": [
+   {
+    "texto": "Sección X.3 · la clase de este capítulo",
+    "parte": "apX",
+    "ancla": "sec-X.3"
+   },
+   {
+    "texto": "Sección 54.5 · por qué la odometría deriva",
+    "parte": "cap57",
+    "ancla": "sec-57.5"
+   },
+   {
+    "texto": "Sección 54.3 · el micropaso y la alimentación",
+    "parte": "cap57",
+    "ancla": "fig-57.5"
+   },
+   {
+    "texto": "Ejercicios del capítulo 54",
+    "parte": "cap57",
+    "ancla": "ej-57.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Un robot diferencial con {{b}} de vía tiene la rueda derecha un 0,5 % mayor que la izquierda, y su controlador mantiene iguales las cuentas de los dos encoders creyendo ir recto. Tras {{L}}, ¿a qué distancia está del sitio donde cree estar?",
+   "libro": [
+    "apX#55"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": "m"
+   },
+   "comparar_en": "odometria",
+   "comparar": [
+    {
+     "calculo": "D_x",
+     "rotulo": "Sobre el arco de circunferencia"
+    },
+    {
+     "calculo": "D_av",
+     "rotulo": "Si el error fuera de avance"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "odometria",
+    "titulo": "La odometría y el error que crece con el recorrido",
+    "minutos": 14,
+    "resumen": "una diferencia de diámetros es un giro, y el giro, una distancia",
+    "libro": [
+     "cap57#97",
+     "cap57#102",
+     "cap57#104"
+    ],
+    "tarjetas": [
+     {
+      "id": "diferencial",
+      "tipo": "explicacion",
+      "titulo": "Avanza a la media y gira a la diferencia",
+      "libro": [
+       "cap57#97",
+       "cap57#102",
+       "cap57#104",
+       "cap57#107"
+      ],
+      "texto": "Un robot diferencial avanza a la media de sus ruedas y gira a su diferencia entre la vía. La resolución de los encoders sobra; lo que deriva son los errores sistemáticos del modelo, y el peor es la diferencia de diámetros: se convierte en un error de orientación, que crece como error de posición con el recorrido.",
+      "figura": "cap57#107"
+     },
+     {
+      "id": "deduccion-deriva",
+      "tipo": "deduccion",
+      "titulo": "¿Cuánto se aparta un robot con una rueda algo mayor?",
+      "libro": [
+       "cap57#97",
+       "cap57#104"
+      ],
+      "variables": {
+       "L": {
+        "unidad": "m",
+        "min": 1,
+        "max": 100,
+        "sim": "L",
+        "nombre": "recorrido",
+        "escala": "log"
+       },
+       "d": {
+        "unidad": "",
+        "min": 0.0005,
+        "max": 0.02,
+        "sim": "δ",
+        "nombre": "diferencia relativa de diámetros",
+        "escala": "log"
+       },
+       "b": {
+        "unidad": "m",
+        "min": 0.05,
+        "max": 1,
+        "sim": "b",
+        "nombre": "vía",
+        "escala": "log"
+       }
+      },
+      "figura": "cap57#107",
+      "supuestos": [
+       "Las dos ruedas dan las mismas cuentas; una avanza una fracción δ más",
+       "El giro total es pequeño: el arco se confunde con una parábola"
+      ],
+      "pasos": [
+       {
+        "id": "paso-giro",
+        "titulo": "Escriba usted el giro total del robot",
+        "texto": "Una rueda avanza L·δ más que la otra; el giro es la diferencia entre la vía.",
+        "libro": [
+         "cap57#97"
+        ],
+        "pide": "theta",
+        "unidad": "",
+        "esperada": "L*d/b",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "d",
+          "explicacion": "La diferencia de diámetros da una diferencia de avance, L·δ, que se convierte en giro al dividir por la vía.",
+          "titulo": "Ha tomado el tanto por uno como un ángulo"
+         }
+        ],
+        "pistas": [
+         "ω = (v_{d} − v_{i})/b, integrado durante el recorrido."
+        ],
+        "solucion": "θ = L·δ/b: con 10 m, 0,5 % y 150 mm, 0,333 rad, 19,1°."
+       },
+       {
+        "id": "paso-lateral",
+        "titulo": "Escriba la desviación lateral al final, con un giro pequeño",
+        "texto": "El giro crece a lo largo del recorrido: en el punto x vale x·δ/b, y la desviación es la integral de ese ángulo.",
+        "libro": [
+         "cap57#104"
+        ],
+        "pide": "D",
+        "unidad": "m",
+        "esperada": "L^2*d/(2*b)",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "L*d",
+          "explicacion": "El de diámetros es de orientación: el ángulo erróneo hace crecer el error de posición con el recorrido.",
+          "titulo": "Ese es un error de avance"
+         }
+        ],
+        "pistas": [
+         "∫₀^L (x·δ/b) dx."
+        ],
+        "solucion": "D ≈ L²·δ/(2b): casi lo mismo que sobre el arco exacto, 1,66 m."
+       }
+      ]
+     },
+     {
+      "id": "escalera-deriva",
+      "tipo": "escalera",
+      "titulo": "La distancia al sitio donde cree estar, tres veces",
+      "libro": [
+       "apX#57",
+       "cap57#104"
+      ],
+      "texto": "El robot de la pregunta tras 10 m.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Distancia al sitio supuesto",
+        "unidad": "m",
+        "cifras": 3
+       },
+       "escalones": [
+        {
+         "id": "avance",
+         "titulo": "1 · Como error de avance",
+         "detalle": "el 0,5 % de la distancia",
+         "calculo": "D_av"
+        },
+        {
+         "id": "pequeno",
+         "titulo": "2 · Giro pequeño",
+         "detalle": "L²·δ/(2b)",
+         "calculo": "D_a"
+        },
+        {
+         "id": "arco",
+         "titulo": "3 · Sobre el arco",
+         "detalle": "un arco de {{R_arc}} de radio",
+         "calculo": "D_x"
+        }
+       ],
+       "salto": 0,
+       "comentarios": [
+        {
+         "entre": [
+          0,
+          1
+         ],
+         "texto": "Aplica el 0,5 % a la distancia: el error de diámetros es de orientación, y crece con el recorrido."
+        }
+       ]
+      }
+     },
+     {
+      "id": "concepto-resolucion",
+      "tipo": "concepto",
+      "titulo": "Con 0,155 mm por cuenta, ¿qué limita la posición estimada?",
+      "libro": [
+       "apX#63",
+       "cap57#102",
+       "cap57#104",
+       "cap57#106"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Pida la distancia a mano alzada antes de revelar: ¿centímetros o metros?"
+       ],
+       "revelar": [
+        {
+         "figura": "cap57#107"
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "Los diámetros de las ruedas, su diferencia y la vía real",
+        "bien": true,
+        "porque": "La resolución sobra: se calibran el diámetro y la vía, y la orientación se toma del giróscopo."
+       },
+       {
+        "texto": "La resolución: la odometría deriva por falta de cuentas",
+        "error": "odometria-resolucion"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-deriva"
+   },
+   {
+    "id": "base",
+    "titulo": "La base del brazo: micropasos, rampa y procesador",
+    "minutos": 14,
+    "resumen": "resolución no es exactitud, la rampa y lo que cuesta calcularla",
+    "libro": [
+     "cap57#40",
+     "cap57#67",
+     "cap57#68"
+    ],
+    "tarjetas": [
+     {
+      "id": "concepto-micropaso",
+      "tipo": "concepto",
+      "titulo": "¿Cuánto par separa dos micropasos de 1/32 en un motor de 0,40 N·m de retención?",
+      "libro": [
+       "apX#63",
+       "cap57#67"
+      ],
+      "opciones": [
+       {
+        "texto": "Un 4,9 % de ese par, unos 20 mN·m",
+        "bien": true,
+        "porque": "Si la carga pide más, el rotor no avanza hasta acumular varios: el micropaso da suavidad y resolución, no exactitud."
+       },
+       {
+        "texto": "El mismo: el micropaso multiplica la exactitud",
+        "error": "micropaso-exactitud"
+       }
+      ]
+     },
+     {
+      "id": "estimar-cuentas",
+      "tipo": "estimar",
+      "titulo": "Las cuentas de 0,5 µs en un periodo de servo de 20 ms",
+      "libro": [
+       "apX#60"
+      ],
+      "texto": "El periodo entre el paso. ¿De qué orden es?",
+      "objetivo": "n_s",
+      "unidad": "",
+      "decadas": [
+       2,
+       6
+      ],
+      "tolerancia": 0.2,
+      "comentarios": {
+       "bien": "Eso es: {{n_s}}, decenas de miles.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 20 ms entre 0,5 µs.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 20 ms entre 0,5 µs."
+      }
+     },
+     {
+      "id": "ejemplo-base",
+      "tipo": "ejemplo",
+      "titulo": "La base del problema X.3",
+      "libro": [
+       "apX#68",
+       "apX#69",
+       "apX#71",
+       "apX#63",
+       "apX#65"
+      ],
+      "enunciado": "Un paso a paso de {{n_p}} pasos en micropaso de 1/{{m}}, con una correa 1:4, a 200 mm de la punta. La base gira a 45 °/s con 90 °/s², con el Timer1 a {{f_t}}; su rutina dura hasta {{t_r}}.",
+      "pasos": [
+       {
+        "texto": "Los micropasos por vuelta de la base",
+        "resultado": "N",
+        "tol": 0.01
+       },
+       {
+        "texto": "Lo que mueve uno en la punta",
+        "resultado": "tip",
+        "tol": 0.02
+       },
+       {
+        "texto": "Los micropasos por segundo",
+        "resultado": "f_u",
+        "tol": 0.01
+       },
+       {
+        "texto": "Su intervalo, en cuentas del temporizador",
+        "resultado": "cnt",
+        "tol": 0.01
+       },
+       {
+        "texto": "Los micropasos que ocupa la rampa",
+        "resultado": "n_ramp",
+        "tol": 0.01
+       },
+       {
+        "texto": "La parte del procesador que se lleva la rutina, como mucho",
+        "resultado": "cpu",
+        "tol": 0.02
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "m": 32
+        },
+        "huecos": [
+         0,
+         2,
+         5
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "m": 8
+        }
+       }
+      ]
+     },
+     {
+      "id": "concepto-pasos",
+      "tipo": "concepto",
+      "titulo": "Después de perder pasos, ¿cómo vuelve el controlador a saber dónde está el eje?",
+      "libro": [
+       "apX#63",
+       "cap57#68"
+      ],
+      "opciones": [
+       {
+        "texto": "No lo sabe hasta referenciarlo otra vez contra el final de carrera",
+        "bien": true,
+        "porque": "Trabaja en lazo abierto: cuenta pulsos, no posiciones. Rampas, referenciado al arrancar y, donde no se tolera, un encoder."
+       },
+       {
+        "texto": "Lo sabe: un paso a paso siempre sabe dónde está",
+        "error": "paso-sabe-donde"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-base"
+   },
+   {
+    "id": "senales",
+    "titulo": "Las señales de un eje, la alimentación y la seta",
+    "minutos": 15,
+    "resumen": "el pulso del servo en su banco, el PID y la seguridad",
+    "libro": [
+     "cap57#55",
+     "cap57#71",
+     "cap57#83",
+     "cap57#123"
+    ],
+    "tarjetas": [
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de medir: solo el Arduino, sin motores",
+      "libro": [
+       "apX#1",
+       "apX#74",
+       "cap47#455",
+       "cap47#458",
+       "apD#7",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apX#1",
+        "apX#74",
+        "cap47#455",
+        "cap47#458",
+        "apD#7",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apX#1",
+         "texto": "Valen las reglas de la introducción del apéndice N y las de seguridad del apéndice V: baja tensión, nada de la red, el generador por 1 kΩ o más, y el COM del FNIRSI, la pinza negra de su generador y las masas de sus sondas en la masa del circuito, que con el USB puesto es la del ordenador (sección 48.13). Lo que una etapa pide y no está en el inventario (el kit del receptor, los servos, los motores y sus drivers) se dice en la etapa; los motores, sus fuentes de 12 V y la seguridad de un robot industrial se quedan sobre el papel.",
+         "ruta": "#/apX",
+         "donde": "apéndice X",
+         "tu": false
+        },
+        {
+         "clave": "apX#74",
+         "texto": "Las señales que gobiernan los ejes del brazo, generadas y medidas con el Arduino solo (tabla X.9): el pulso de un servo, un encoder en cuadratura recreado y la rampa del paso a paso. No hay servos, motores, drivers ni finales de carrera en el inventario, y no hacen falta: lo que se mide son los pulsos que los mandarían. El Arduino va por el USB; su GND es la masa, y ahí van las pinzas de masa de las dos sondas, con CH1 y CH2 directos a los pines de salida. En la etapa 3, las salidas que hacen de encoder van a las entradas por 1 kΩ cada una: así, si un pin queda por error como salida, no pasan más de 5 mA.",
+         "ruta": "#/apX/prob-X.3",
+         "donde": "sección X.3",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "banco-servo",
+      "tipo": "incertidumbre",
+      "titulo": "La media del pulso del servo, en su banco",
+      "libro": [
+       "apX#75",
+       "apX#84",
+       "cap57#55"
+      ],
+      "texto": "El Timer1 en el modo 14 con OCR1A = 2 999: un pulso de 1,5 ms cada 20 ms en D9. El Brymen en continua da la media, el ciclo por la amplitud; el proyecto mide el periodo y la anchura con los cursores del FNIRSI.",
+      "proyeccion": {
+       "titulo": "El pulso del servo, en directo",
+       "revelar": [
+        {
+         "texto": "1,5 ms de 20 ms con 5 V: {{V_m}}."
+        }
+       ],
+       "lecturas": [
+        {
+         "fuente": "brymen",
+         "magnitud": "pantalla",
+         "rotulo": "D9 · Brymen"
+        }
+       ]
+      },
+      "datos": {
+       "magnitud": {
+        "rotulo": "Media del pulso",
+        "unidad": "V"
+       },
+       "medida": {
+        "tipo": "tension",
+        "funcion": "V DC",
+        "puntos": [
+         {
+          "rotulo": "el pin D9, respecto al GND del Arduino"
+         }
+        ],
+        "alimentacion": "El Arduino por el USB, con el programa del pulso del servo cargado.",
+        "lecturas": 5
+       },
+       "referencias": [
+        {
+         "calculo": "V_m",
+         "rotulo": "El ciclo por 5 V",
+         "cifras": 3
+        }
+       ]
+      }
+     },
+     {
+      "id": "concepto-alimentacion",
+      "tipo": "concepto",
+      "titulo": "Si el Arduino comparte los 6 V de los servos, ¿cuándo es más fácil que se reinicie?",
+      "libro": [
+       "apX#63",
+       "cap57#71"
+      ],
+      "opciones": [
+       {
+        "texto": "Cuando un servo arranca o se bloquea y su pico hunde la línea",
+        "bien": true,
+        "porque": "El microcontrolador se reinicia con una caída de milisegundos: alimentaciones separadas y masas en estrella."
+       },
+       {
+        "texto": "Nunca: lógica y servos pueden compartir la alimentación",
+        "error": "alimentacion-compartida"
+       }
+      ]
+     },
+     {
+      "id": "concepto-pid",
+      "tipo": "concepto",
+      "titulo": "¿Qué tiene que pasarle a un eje gobernado solo por un PID para empezar a moverse?",
+      "libro": [
+       "apX#63",
+       "cap57#83"
+      ],
+      "opciones": [
+       {
+        "texto": "Quedarse atrás: sin error no hay acción",
+        "bien": true,
+        "porque": "La acción anticipativa pide con el modelo la tensión que hace falta y deja al PID lo que el modelo no sabe."
+       },
+       {
+        "texto": "Nada: un PID basta para seguir una trayectoria",
+        "error": "pid-basta"
+       }
+      ]
+     },
+     {
+      "id": "concepto-seta",
+      "tipo": "concepto",
+      "titulo": "¿Es la parada de emergencia del brazo del proyecto una función de seguridad certificada?",
+      "libro": [
+       "apX#63",
+       "cap57#123"
+      ],
+      "opciones": [
+       {
+        "texto": "No: corta los motores por hardware, y nada más",
+        "bien": true,
+        "porque": "Un brazo de modelismo no tiene ninguna función de seguridad industrial: se prueba con las manos fuera de su alcance."
+       },
+       {
+        "texto": "Sí: con la seta, el brazo es seguro",
+        "error": "seta-segura"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "concepto-alimentacion"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: la base del brazo, más despacio",
+    "minutos": 9,
+    "resumen": "dos apartados del problema X.3 y la respuesta a la pregunta",
+    "libro": [
+     "apX#71",
+     "apX#72"
+    ],
+    "problema": {
+     "enunciado": "La base del brazo: un paso a paso de 200 pasos en micropaso de 1/16, con una correa 1:4, con el Timer1 a 2 MHz. Se quiere girar la base a 45 °/s con 90 °/s². Los servos del hombro y del codo se alimentan de 6 V; uno bloqueado toma unos 2,5 A, y cada cable tiene 60 mΩ.",
+     "libro": [
+      "apX#68",
+      "apX#72"
+     ],
+     "partes": [
+      {
+       "id": "cierre-c0",
+       "enunciado": "El primer intervalo de la rampa, c₀, en cuentas.",
+       "libro": [
+        "apX#69",
+        "apX#71",
+        "apX#72"
+       ],
+       "puntos": 2,
+       "solucion": "c₀ = 0,676·f·√(2α/ε̇), con α = 2π/3 200 rad y 360 °/s² en el motor: 33 800 cuentas, 16,9 ms, √2 veces el del capítulo (23 900) porque la aceleración es la mitad.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "c0",
+        "unidad": "",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "formula",
+         "criterio": "La fórmula con α y la aceleración del motor",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "raiz",
+         "criterio": "√2 veces el del capítulo",
+         "puntos": 1
+        }
+       ]
+      },
+      {
+       "id": "cierre-cables",
+       "enunciado": "Lo que cae en los cables con un servo bloqueado, y por qué el Arduino va por el USB.",
+       "libro": [
+        "apX#69",
+        "apX#71",
+        "apX#72"
+       ],
+       "puntos": 2,
+       "solucion": "2,5 A × 2 × 60 mΩ = 0,3 V: de 6 V quedan 5,7 V, lejos de los 2,7 V del detector de caída. El peligro son los picos de los servos, que hunden la línea compartida; por el USB, tampoco lo reinicia la seta, que corta los 12 V de los motores.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "dV",
+        "unidad": "V",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "caida",
+         "criterio": "La caída en los cables, lejos del detector de caída",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "aparte",
+         "criterio": "El Arduino aparte, porque los picos hunden la línea compartida, y por la emergencia",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "{{D_x}}. La diferencia de avance, 10 m × 0,005 = 50 mm, dividida por la vía, es un giro de 0,333 rad, 19,1°: el robot ha recorrido un arco de 30 m de radio y acaba a 1,66 m del punto recto. El error de diámetros es de orientación, y crece con el recorrido.",
+     "ideas": [
+      {
+       "titulo": "La odometría deriva por el modelo.",
+       "texto": "Diámetros y vía, no resolución: se calibran, y el giróscopo da la orientación."
+      },
+      {
+       "titulo": "Resolución no es exactitud.",
+       "texto": "El micropaso da suavidad; el paso a paso cuenta pulsos, no posiciones."
+      },
+      {
+       "titulo": "Alimentaciones separadas.",
+       "texto": "Los picos de los motores reinician el microcontrolador."
+      },
+      {
+       "titulo": "La seta no es seguridad industrial.",
+       "texto": "Las manos, fuera del alcance del brazo."
+      }
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "diseno": "El apéndice no plantea un diseño con piezas del inventario: los motores, sus drivers y sus fuentes no están en él.",
+   "hoja": "Las piezas del brazo y del robot no están en el inventario: sus cifras son las del capítulo y las del enunciado."
+  },
+  "modelo": {
+   "valores": {
+    "b": {
+     "sim": "b",
+     "nombre": "vía del robot",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.15,
+     "tipo": "numero"
+    },
+    "d": {
+     "sim": "δ",
+     "nombre": "diferencia de diámetros",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.005,
+     "tipo": "numero"
+    },
+    "L": {
+     "sim": "L",
+     "nombre": "recorrido",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "n_p": {
+     "sim": "n",
+     "nombre": "pasos por vuelta del motor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 200,
+     "tipo": "numero"
+    },
+    "m": {
+     "sim": "m",
+     "nombre": "micropasos por paso",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 16,
+     "tipo": "numero"
+    },
+    "k": {
+     "sim": "k",
+     "nombre": "relación de la correa",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "r": {
+     "sim": "r",
+     "nombre": "distancia de la punta al eje",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.2,
+     "tipo": "numero"
+    },
+    "w": {
+     "sim": "ω",
+     "nombre": "velocidad de la base",
+     "unidad": "°/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 45,
+     "tipo": "numero"
+    },
+    "acc": {
+     "sim": "α",
+     "nombre": "aceleración de la base",
+     "unidad": "°/s²",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 90,
+     "tipo": "numero"
+    },
+    "f_t": {
+     "sim": "f_{T1}",
+     "nombre": "reloj del Timer1",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2000000,
+     "tipo": "numero"
+    },
+    "t_r": {
+     "sim": "t_{rutina}",
+     "nombre": "rutina más larga",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5.1e-05,
+     "tipo": "numero"
+    },
+    "I_b": {
+     "sim": "I",
+     "nombre": "servo bloqueado",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.5,
+     "tipo": "numero"
+    },
+    "R_c": {
+     "sim": "R_{cable}",
+     "nombre": "cada cable",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.06,
+     "tipo": "numero"
+    },
+    "V_s": {
+     "sim": "V_{servo}",
+     "nombre": "alimentación de los servos",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 6,
+     "tipo": "numero"
+    },
+    "T_s": {
+     "sim": "T",
+     "nombre": "periodo del servo",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "t_p": {
+     "sim": "t_{pulso}",
+     "nombre": "pulso del centro",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.0015,
+     "tipo": "numero"
+    },
+    "V_p": {
+     "sim": "V_{pin}",
+     "nombre": "nivel alto del pin",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "th": {
+     "sim": "θ",
+     "nombre": "giro tras el recorrido",
+     "unidad": "rad",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "L*d/b"
+    },
+    "R_arc": {
+     "sim": "R",
+     "nombre": "radio del arco",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "b/d"
+    },
+    "D_x": {
+     "sim": "D",
+     "nombre": "distancia al sitio donde cree estar",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "sqrt((L - R_arc*sin(th))^2 + (R_arc*(1 - cos(th)))^2)"
+    },
+    "D_a": {
+     "sim": "D",
+     "nombre": "desviación lateral con ángulo pequeño",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "L^2*d/(2*b)"
+    },
+    "D_av": {
+     "sim": "ΔL",
+     "nombre": "si el error fuera de avance",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "L*d"
+    },
+    "N": {
+     "sim": "N",
+     "nombre": "micropasos por vuelta de la base",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_p*m*k"
+    },
+    "ang": {
+     "sim": "Δθ",
+     "nombre": "giro de un micropaso, en grados",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "360/N"
+    },
+    "tip": {
+     "sim": "Δs",
+     "nombre": "movimiento en la punta",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "2*pi*r/N"
+    },
+    "f_u": {
+     "sim": "f",
+     "nombre": "micropasos por segundo",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "w*k/360*n_p*m"
+    },
+    "t_u": {
+     "sim": "t",
+     "nombre": "intervalo entre micropasos",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "1/f_u"
+    },
+    "cnt": {
+     "sim": "cuentas",
+     "nombre": "cuenta del temporizador",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "t_u*f_t"
+    },
+    "t_ramp": {
+     "sim": "t_{rampa}",
+     "nombre": "duración de la rampa",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "w/acc"
+    },
+    "n_ramp": {
+     "sim": "n",
+     "nombre": "micropasos de la rampa",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(w*k)^2/(2*acc*k)/(360/(n_p*m))"
+    },
+    "c0": {
+     "sim": "c_{0}",
+     "nombre": "primer intervalo, en cuentas",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "0.676*f_t*sqrt(2*(2*pi/(n_p*m))/(acc*k*pi/180))"
+    },
+    "cpu": {
+     "sim": "carga",
+     "nombre": "parte del procesador en las rampas",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*t_r/t_u"
+    },
+    "dV": {
+     "sim": "ΔV",
+     "nombre": "caída en los cables",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "I_b*2*R_c"
+    },
+    "n_s": {
+     "sim": "n",
+     "nombre": "cuentas de 0,5 µs en 20 ms",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "T_s/0.5e-6"
+    },
+    "V_m": {
+     "sim": "V_{media}",
+     "nombre": "media del pulso del servo",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_p*t_p/T_s"
+    }
+   },
+   "orden": [
+    "th",
+    "R_arc",
+    "D_a",
+    "D_av",
+    "N",
+    "f_u",
+    "t_ramp",
+    "n_ramp",
+    "c0",
+    "dV",
+    "n_s",
+    "V_m",
+    "D_x",
+    "ang",
+    "tip",
+    "t_u",
+    "cnt",
+    "cpu"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "micropaso-exactitud",
+    "nombre": "Cree que el micropaso multiplica la exactitud",
+    "explicacion": "Cada micropaso es un incremento de par pequeño; si la carga o el rozamiento piden más, el rotor no avanza hasta acumular varios. Da suavidad y resolución, no exactitud.",
+    "libro": [
+     "apX#63",
+     "cap57#67"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap57/concepto-micropaso",
+      "texto": "La base del brazo · bloque 2"
+     },
+     {
+      "donde": "leccion:cap57/sec-57.3",
+      "texto": "El micropaso: resolución no es exactitud"
+     }
+    ]
+   },
+   {
+    "id": "paso-sabe-donde",
+    "nombre": "Cree que el paso a paso sabe dónde",
+    "explicacion": "Trabaja en lazo abierto: cuenta pulsos, no posiciones. Se limita la aceleración con rampas, se referencia contra un final de carrera al arrancar y, donde no se tolera, se añade un encoder.",
+    "libro": [
+     "apX#63",
+     "cap57#68"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap57/concepto-pasos",
+      "texto": "La base del brazo · bloque 2"
+     },
+     {
+      "donde": "leccion:cap57/sec-57.8",
+      "texto": "La base con el paso a paso"
+     }
+    ]
+   },
+   {
+    "id": "odometria-resolucion",
+    "nombre": "Achaca la deriva a la resolución",
+    "explicacion": "La resolución sobra; lo que deriva son los errores sistemáticos del modelo y los deslizamientos. Se calibran el diámetro y la vía, y la orientación se toma del giróscopo.",
+    "libro": [
+     "apX#63",
+     "cap57#102"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap57/concepto-resolucion",
+      "texto": "La odometría · bloque 1"
+     },
+     {
+      "donde": "leccion:cap57/sec-57.5",
+      "texto": "Por qué la odometría deriva"
+     }
+    ]
+   },
+   {
+    "id": "alimentacion-compartida",
+    "nombre": "Alimenta lógica y servos de la misma línea",
+    "explicacion": "Los motores piden picos de corriente y meten ruido en las masas, y el microcontrolador se reinicia con una caída de unos milisegundos. Alimentaciones separadas y masas en estrella.",
+    "libro": [
+     "apX#63",
+     "cap57#71"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap57/concepto-alimentacion",
+      "texto": "Las señales de un eje · bloque 3"
+     },
+     {
+      "donde": "leccion:cap57/sec-57.3",
+      "texto": "La alimentación de un robot"
+     }
+    ]
+   },
+   {
+    "id": "pid-basta",
+    "nombre": "Cree que un PID basta",
+    "explicacion": "El PID solo reacciona al error: el eje tiene que quedarse atrás para moverse. La acción anticipativa pide con el modelo del motor la tensión que hace falta y deja al PID lo que el modelo no sabe.",
+    "libro": [
+     "apX#63",
+     "cap57#83"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap57/concepto-pid",
+      "texto": "Las señales de un eje · bloque 3"
+     },
+     {
+      "donde": "leccion:cap57/sec-57.4",
+      "texto": "El servo de posición"
+     }
+    ]
+   },
+   {
+    "id": "seta-segura",
+    "nombre": "Cree que la seta hace seguro el brazo",
+    "explicacion": "Un brazo de modelismo no tiene ninguna función de seguridad de un robot industrial, y un servo de 11 kg·cm aprieta un dedo con más de 40 N. Se prueba con las manos fuera de su alcance.",
+    "libro": [
+     "apX#63",
+     "cap57#123"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap57/concepto-seta",
+      "texto": "Las señales de un eje · bloque 3"
+     },
+     {
+      "donde": "leccion:cap57/sec-57.6",
+      "texto": "Los robots colaborativos"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: los ejes de un robot",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-micropaso",
+    "tipo": "concepto",
+    "titulo": "Pasa el driver de micropaso 1/8 a 1/32. ¿Qué gana?",
+    "libro": [
+     "apX#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Cuatro veces más exactitud",
+      "error": "micropaso-exactitud"
+     },
+     {
+      "texto": "Un movimiento más suave",
+      "bien": true,
+      "porque": "El micropaso da suavidad, no exactitud."
+     },
+     {
+      "texto": "Cuatro veces más resolución real en la carga",
+      "error": "micropaso-exactitud"
+     }
+    ]
+   },
+   {
+    "id": "diag-rampa",
+    "tipo": "concepto",
+    "titulo": "Un paso a paso arranca sin rampa con una carga grande. ¿Qué puede pasar?",
+    "libro": [
+     "apX#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada: cuenta los pasos",
+      "error": "paso-sabe-donde"
+     },
+     {
+      "texto": "Que el controlador lo detecte",
+      "error": "paso-sabe-donde"
+     },
+     {
+      "texto": "Que pierda pasos sin avisar",
+      "bien": true,
+      "porque": "En lazo abierto, nadie se entera."
+     }
+    ]
+   },
+   {
+    "id": "diag-torcido",
+    "tipo": "concepto",
+    "titulo": "Su robot diferencial acaba torcido tras 10 m en recto. ¿Qué calibra primero?",
+    "libro": [
+     "apX#65"
+    ],
+    "opciones": [
+     {
+      "texto": "El diámetro efectivo de cada rueda",
+      "bien": true,
+      "porque": "La diferencia de diámetros es un giro."
+     },
+     {
+      "texto": "La resolución de los encoders",
+      "error": "odometria-resolucion"
+     },
+     {
+      "texto": "El periodo del lazo",
+      "error": "odometria-resolucion"
+     }
+    ]
+   },
+   {
+    "id": "diag-alimentacion",
+    "tipo": "concepto",
+    "titulo": "¿De dónde alimenta el Arduino que manda tres servos?",
+    "libro": [
+     "apX#65"
+    ],
+    "opciones": [
+     {
+      "texto": "De la línea de los servos",
+      "error": "alimentacion-compartida"
+     },
+     {
+      "texto": "Aparte, con las masas en un solo punto",
+      "bien": true,
+      "porque": "Los picos de los servos hunden la línea."
+     },
+     {
+      "texto": "De la línea de los servos, con un condensador",
+      "error": "alimentacion-compartida"
+     }
+    ]
+   },
+   {
+    "id": "diag-pid",
+    "tipo": "concepto",
+    "titulo": "¿Qué deja al PID de un eje solo el trabajo pequeño?",
+    "libro": [
+     "apX#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Subir Kp",
+      "error": "pid-basta"
+     },
+     {
+      "texto": "Subir Ki",
+      "error": "pid-basta"
+     },
+     {
+      "texto": "La acción anticipativa",
+      "bien": true,
+      "porque": "Pide con el modelo la tensión que hace falta."
+     }
+    ]
+   },
+   {
+    "id": "diag-brazo",
+    "tipo": "concepto",
+    "titulo": "¿Cómo prueba por primera vez el brazo del proyecto?",
+    "libro": [
+     "apX#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Con las manos fuera de su alcance",
+      "bien": true,
+      "porque": "La seta no es una función de seguridad."
+     },
+     {
+      "texto": "Con una mano junto a la seta",
+      "error": "seta-segura"
+     },
+     {
+      "texto": "Guiando la pinza con la mano",
+      "error": "seta-segura"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: la base del brazo, más despacio",
+  "minutos": 40,
+  "enunciado": "La base del brazo: un paso a paso de 200 pasos en micropaso de 1/16, con una correa 1:4, gobernado por la rampa con el Timer1 a 2 MHz. Se quiere girar la base a 45 °/s con 90 °/s². Su rutina dura hasta 51 µs. Los servos del hombro y del codo se alimentan de 6 V; uno bloqueado toma unos 2,5 A, y cada cable tiene 60 mΩ.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Los micropasos por vuelta de la base y lo que mueve uno en la punta, a 200 mm del eje. Dé el movimiento en la punta.",
+    "libro": [
+     "apX#69",
+     "apX#71",
+     "apX#72"
+    ],
+    "puntos": 2,
+    "solucion": "200 × 16 × 4 = 12 800 micropasos por vuelta, 0,0281° cada uno: a 200 mm, 0,098 mm en la punta. Es la resolución, no la exactitud.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "tip",
+     "unidad": "m",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "vuelta",
+      "criterio": "Los de una vuelta con la correa",
+      "puntos": 1
+     },
+     {
+      "id": "punta",
+      "criterio": "El movimiento en la punta, que es resolución",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "Los micropasos por segundo, su intervalo y su cuenta del temporizador. Dé la cuenta.",
+    "libro": [
+     "apX#69",
+     "apX#71",
+     "apX#72"
+    ],
+    "puntos": 2,
+    "solucion": "El motor gira cuatro veces más deprisa, 180 °/s: 1 600 micropasos por segundo, uno cada 625 µs, 1 250 cuentas de 0,5 µs.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "cnt",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "motor",
+      "criterio": "La velocidad del motor",
+      "puntos": 1
+     },
+     {
+      "id": "cuenta",
+      "criterio": "El intervalo y su cuenta",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Cuánto dura la rampa y cuántos micropasos ocupa. Dé los micropasos.",
+    "libro": [
+     "apX#69",
+     "apX#71",
+     "apX#72"
+    ],
+    "puntos": 1,
+    "solucion": "La rampa dura v/a = 0,5 s; en el motor, 180²/(2 × 360) = 45°, 400 micropasos.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "n_ramp",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "duracion",
+      "criterio": "La duración",
+      "puntos": 0.5
+     },
+     {
+      "id": "micropasos",
+      "criterio": "Los micropasos",
+      "puntos": 0.5,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "El primer intervalo de la rampa, c₀, en cuentas.",
+    "libro": [
+     "apX#69",
+     "apX#71",
+     "apX#72"
+    ],
+    "puntos": 2,
+    "solucion": "c₀ = 0,676·f·√(2α/ε̇), con α = 2π/3 200 rad y 360 °/s² en el motor: 33 800 cuentas, 16,9 ms, √2 veces el del capítulo (23 900) porque la aceleración es la mitad.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "c0",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "formula",
+      "criterio": "La fórmula con α y la aceleración del motor",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "raiz",
+      "criterio": "√2 veces el del capítulo",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "La parte del procesador que se lleva la rutina como mucho, y la que se lleva a velocidad de crucero. Dé la primera, en tanto por ciento.",
+    "libro": [
+     "apX#69",
+     "apX#71",
+     "apX#72"
+    ],
+    "puntos": 1,
+    "solucion": "Como mucho, en las rampas: 51 µs de cada 625 µs, un 8,2 %, la mitad del 16 % del capítulo. En el crucero no divide: su coste es del orden del mínimo de 99 ciclos, 6,2 µs, un 1 % de 625 µs (deducido del código, no medido).",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "cpu",
+     "unidad": "%",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "pico",
+      "criterio": "El pico en las rampas frente a su intervalo",
+      "puntos": 0.5,
+      "auto": true
+     },
+     {
+      "id": "crucero",
+      "criterio": "En el crucero no divide",
+      "puntos": 0.5
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Lo que cae en los cables con un servo bloqueado, y por qué el Arduino va por el USB. Dé la caída.",
+    "libro": [
+     "apX#69",
+     "apX#71",
+     "apX#72"
+    ],
+    "puntos": 2,
+    "solucion": "2,5 A × 2 × 60 mΩ = 0,3 V: de 6 V quedan 5,7 V, muy por encima de los 2,7 V del detector de caída del UNO. El peligro es que los picos de los servos hunden la línea compartida; por el USB, tampoco lo reinicia la seta, que corta los 12 V de los motores.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "dV",
+     "unidad": "V",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "caida",
+      "criterio": "La caída en los cables, lejos del detector de caída",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "aparte",
+      "criterio": "El Arduino aparte, porque los picos hunden la línea compartida, y por la emergencia",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "b": {
+     "sim": "b",
+     "nombre": "vía del robot",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.15,
+     "tipo": "numero"
+    },
+    "d": {
+     "sim": "δ",
+     "nombre": "diferencia de diámetros",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.005,
+     "tipo": "numero"
+    },
+    "L": {
+     "sim": "L",
+     "nombre": "recorrido",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "n_p": {
+     "sim": "n",
+     "nombre": "pasos por vuelta del motor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 200,
+     "tipo": "numero"
+    },
+    "m": {
+     "sim": "m",
+     "nombre": "micropasos por paso",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 16,
+     "tipo": "numero"
+    },
+    "k": {
+     "sim": "k",
+     "nombre": "relación de la correa",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "r": {
+     "sim": "r",
+     "nombre": "distancia de la punta al eje",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.2,
+     "tipo": "numero"
+    },
+    "w": {
+     "sim": "ω",
+     "nombre": "velocidad de la base",
+     "unidad": "°/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 45,
+     "tipo": "numero"
+    },
+    "acc": {
+     "sim": "α",
+     "nombre": "aceleración de la base",
+     "unidad": "°/s²",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 90,
+     "tipo": "numero"
+    },
+    "f_t": {
+     "sim": "f_{T1}",
+     "nombre": "reloj del Timer1",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2000000,
+     "tipo": "numero"
+    },
+    "t_r": {
+     "sim": "t_{rutina}",
+     "nombre": "rutina más larga",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5.1e-05,
+     "tipo": "numero"
+    },
+    "I_b": {
+     "sim": "I",
+     "nombre": "servo bloqueado",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.5,
+     "tipo": "numero"
+    },
+    "R_c": {
+     "sim": "R_{cable}",
+     "nombre": "cada cable",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.06,
+     "tipo": "numero"
+    },
+    "V_s": {
+     "sim": "V_{servo}",
+     "nombre": "alimentación de los servos",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 6,
+     "tipo": "numero"
+    },
+    "T_s": {
+     "sim": "T",
+     "nombre": "periodo del servo",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "t_p": {
+     "sim": "t_{pulso}",
+     "nombre": "pulso del centro",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.0015,
+     "tipo": "numero"
+    },
+    "V_p": {
+     "sim": "V_{pin}",
+     "nombre": "nivel alto del pin",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "th": {
+     "sim": "θ",
+     "nombre": "giro tras el recorrido",
+     "unidad": "rad",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "L*d/b"
+    },
+    "R_arc": {
+     "sim": "R",
+     "nombre": "radio del arco",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "b/d"
+    },
+    "D_x": {
+     "sim": "D",
+     "nombre": "distancia al sitio donde cree estar",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "sqrt((L - R_arc*sin(th))^2 + (R_arc*(1 - cos(th)))^2)"
+    },
+    "D_a": {
+     "sim": "D",
+     "nombre": "desviación lateral con ángulo pequeño",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "L^2*d/(2*b)"
+    },
+    "D_av": {
+     "sim": "ΔL",
+     "nombre": "si el error fuera de avance",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "L*d"
+    },
+    "N": {
+     "sim": "N",
+     "nombre": "micropasos por vuelta de la base",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_p*m*k"
+    },
+    "ang": {
+     "sim": "Δθ",
+     "nombre": "giro de un micropaso, en grados",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "360/N"
+    },
+    "tip": {
+     "sim": "Δs",
+     "nombre": "movimiento en la punta",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "2*pi*r/N"
+    },
+    "f_u": {
+     "sim": "f",
+     "nombre": "micropasos por segundo",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "w*k/360*n_p*m"
+    },
+    "t_u": {
+     "sim": "t",
+     "nombre": "intervalo entre micropasos",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "1/f_u"
+    },
+    "cnt": {
+     "sim": "cuentas",
+     "nombre": "cuenta del temporizador",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "t_u*f_t"
+    },
+    "t_ramp": {
+     "sim": "t_{rampa}",
+     "nombre": "duración de la rampa",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "w/acc"
+    },
+    "n_ramp": {
+     "sim": "n",
+     "nombre": "micropasos de la rampa",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(w*k)^2/(2*acc*k)/(360/(n_p*m))"
+    },
+    "c0": {
+     "sim": "c_{0}",
+     "nombre": "primer intervalo, en cuentas",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "0.676*f_t*sqrt(2*(2*pi/(n_p*m))/(acc*k*pi/180))"
+    },
+    "cpu": {
+     "sim": "carga",
+     "nombre": "parte del procesador en las rampas",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*t_r/t_u"
+    },
+    "dV": {
+     "sim": "ΔV",
+     "nombre": "caída en los cables",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "I_b*2*R_c"
+    },
+    "n_s": {
+     "sim": "n",
+     "nombre": "cuentas de 0,5 µs en 20 ms",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "T_s/0.5e-6"
+    },
+    "V_m": {
+     "sim": "V_{media}",
+     "nombre": "media del pulso del servo",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_p*t_p/T_s"
+    }
+   },
+   "orden": [
+    "th",
+    "R_arc",
+    "D_a",
+    "D_av",
+    "N",
+    "f_u",
+    "t_ramp",
+    "n_ramp",
+    "c0",
+    "dV",
+    "n_s",
+    "V_m",
+    "D_x",
+    "ang",
+    "tip",
+    "t_u",
+    "cnt",
+    "cpu"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Las señales de un eje, sin motor",
+  "texto": "El Arduino solo, por el USB: su GND es la masa, y ahí van las pinzas de masa de las dos sondas, con CH1 y CH2 directos a los pines de salida. No hay servos, motores, drivers ni finales de carrera: se miden los pulsos que los mandarían. En la etapa 3, las salidas, por 1 kΩ.",
+  "etapas": [
+   {
+    "id": "etapa-servo",
+    "titulo": "El pulso de un servo",
+    "texto": "El Timer1 en el modo 14 con OCR1A = 2 999; CH1 en D9. El periodo y la anchura con los cursores, frente a 20 ms y 1,5 ms.",
+    "libro": [
+     "apX#75"
+    ],
+    "lecciones": [
+     "cap57/sec-57.3"
+    ],
+    "clase": "senales",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "periodo",
+      "texto": "El periodo y la anchura medidos"
+     }
+    ]
+   },
+   {
+    "id": "etapa-bufer",
+    "titulo": "El doble búfer",
+    "texto": "OCR1A pasa de 999 a 3 999 y vuelve, una vez por segundo, sin esperar al final del pulso; disparo único en CH1. Ningún pulso sale deformado: o 0,5 ms o 2 ms, nunca uno intermedio.",
+    "libro": [
+     "apX#75"
+    ],
+    "lecciones": [
+     "cap57/sec-57.3"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "deformado",
+      "texto": "Ningún pulso intermedio"
+     }
+    ]
+   },
+   {
+    "id": "etapa-encoder",
+    "titulo": "El encoder en cuadratura",
+    "texto": "D6 y D7 dan A y B; por 1 kΩ, D2 y D3 los leen con la tabla de la sección 54.4; 1 320 pasos adelante y atrás, y un salto de 00 a 11. La posición frente a 1 320 y 0; los errores, frente a 0 y a 1; el desfase, un cuarto de periodo.",
+    "libro": [
+     "apX#75"
+    ],
+    "lecciones": [
+     "cap57/sec-57.4"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "posicion",
+      "texto": "La posición y los errores"
+     },
+     {
+      "id": "desfase",
+      "texto": "El desfase entre A y B"
+     }
+    ]
+   },
+   {
+    "id": "etapa-rampa",
+    "titulo": "La rampa del paso a paso",
+    "texto": "La rutina mueve 2 000 pasos, con STEP en D4 y sin driver; CH1 en D4. El intervalo entre los dos primeros pulsos, frente a 7,17 ms; el de crucero, frente a 312,5 µs; el movimiento, 1,10 s.",
+    "libro": [
+     "apX#75"
+    ],
+    "lecciones": [
+     "cap57/sec-57.8"
+    ],
+    "clase": "base",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "intervalos",
+      "texto": "Los intervalos de la rampa"
+     }
+    ]
+   },
+   {
+    "id": "etapa-carga",
+    "titulo": "La carga del procesador",
+    "texto": "STEP dura lo que la rutina tarda en calcular el siguiente intervalo. Su anchura: hasta 51 µs en las rampas, donde divide, y pocos µs en el crucero.",
+    "libro": [
+     "apX#75"
+    ],
+    "lecciones": [
+     "cap57/sec-57.8"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "anchura",
+      "texto": "La anchura de STEP en rampa y crucero"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: la ficha del eje sin motor",
+    "texto": "El pulso, las cuentas sin errores, los intervalos de la rampa y la carga del procesador; la cuenta de corrientes de la etapa 1 de la sección 54.8, sobre el papel.",
+    "libro": [
+     "apX#75"
+    ],
+    "lecciones": [
+     "cap57/sec-57.8"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "ficha",
+      "texto": "La ficha completa"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apX#1": {
+   "cita": "los motores, sus fuentes de 12 V y la seguridad de un robot industrial se quedan sobre el papel",
+   "parte": "apX",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice X"
+  },
+  "apX#53": {
+   "cita": "El inventario no tiene servos, motores, drivers ni finales de carrera",
+   "parte": "apX",
+   "bloque": 53,
+   "tipo": "p",
+   "ancla": "sec-X.3",
+   "donde": "sección X.3"
+  },
+  "apX#55": {
+   "cita": "Un robot diferencial con 150 mm de vía tiene la rueda derecha un 0,5 % mayor que la izquierda",
+   "parte": "apX",
+   "bloque": 55,
+   "tipo": "p",
+   "ancla": "sec-X.3",
+   "donde": "sección X.3"
+  },
+  "apX#57": {
+   "cita": "1,66 m. La diferencia de avance, 10 m × 0,005 = 50 mm",
+   "parte": "apX",
+   "bloque": 57,
+   "tipo": "p",
+   "ancla": "sec-X.3",
+   "donde": "sección X.3"
+  },
+  "apX#60": {
+   "cita": "Estimaciones de la clase del capítulo 54",
+   "parte": "apX",
+   "bloque": 60,
+   "tipo": "tabla",
+   "ancla": "tab-X.7",
+   "donde": "tabla X.7"
+  },
+  "apX#63": {
+   "cita": "«El micropaso multiplica la exactitud»",
+   "parte": "apX",
+   "bloque": 63,
+   "tipo": "lista",
+   "ancla": "tab-X.7",
+   "donde": "sección X.3"
+  },
+  "apX#65": {
+   "cita": "Pasas el driver de micropaso 1/8 a 1/32",
+   "parte": "apX",
+   "bloque": 65,
+   "tipo": "lista",
+   "ancla": "tab-X.7",
+   "donde": "sección X.3"
+  },
+  "apX#68": {
+   "cita": "un paso a paso de 200 pasos en micropaso de 1/16, con una correa 1:4",
+   "parte": "apX",
+   "bloque": 68,
+   "tipo": "p",
+   "ancla": "prob-X.3",
+   "donde": "sección X.3"
+  },
+  "apX#69": {
+   "cita": "lo que mueve uno en la punta, a 200 mm del eje",
+   "parte": "apX",
+   "bloque": 69,
+   "tipo": "p",
+   "ancla": "prob-X.3",
+   "donde": "sección X.3"
+  },
+  "apX#71": {
+   "cita": "(a) 200 × 16 × 4 = 12 800 micropasos por vuelta",
+   "parte": "apX",
+   "bloque": 71,
+   "tipo": "p",
+   "ancla": "prob-X.3",
+   "donde": "sección X.3"
+  },
+  "apX#72": {
+   "cita": "Rúbrica del problema X.3",
+   "parte": "apX",
+   "bloque": 72,
+   "tipo": "tabla",
+   "ancla": "tab-X.8",
+   "donde": "tabla X.8"
+  },
+  "apX#74": {
+   "cita": "Las señales que gobiernan los ejes del brazo, generadas y medidas con el Arduino solo",
+   "parte": "apX",
+   "bloque": 74,
+   "tipo": "p",
+   "ancla": "tab-X.8",
+   "donde": "sección X.3"
+  },
+  "apX#75": {
+   "cita": "El proyecto del capítulo 54, por etapas",
+   "parte": "apX",
+   "bloque": 75,
+   "tipo": "tabla",
+   "ancla": "tab-X.9",
+   "donde": "tabla X.9"
+  },
+  "apX#84": {
+   "cita": "el ciclo por la amplitud (sección 56.5)",
+   "parte": "apX",
+   "bloque": 84,
+   "tipo": "tabla",
+   "ancla": "tab-X.10",
+   "donde": "tabla X.10"
+  },
+  "cap57#40": {
+   "cita": "La última fila es la resolución, no la exactitud",
+   "parte": "cap57",
+   "bloque": 40,
+   "tipo": "p",
+   "ancla": "fig-57.3",
+   "donde": "sección 54.2"
+  },
+  "cap57#55": {
+   "cita": "un pulso cada 20 ms cuya anchura es la posición",
+   "parte": "cap57",
+   "bloque": 55,
+   "tipo": "figura",
+   "ancla": "fig-57.4",
+   "donde": "figura 54.4",
+   "figura": {
+    "src": "fig/rob-servo.svg",
+    "num": "54.4",
+    "pie": "(a) La orden de un servo de modelismo: un pulso cada 20 ms cuya anchura es la posición, de 1 a 2 ms en el recorrido nominal. (b) El lazo que cierra el propio servo: el pulso se convierte en consigna, se compara con el potenciómetro del eje y el error mueve el motor a través del puente.",
+    "label": "fig-57.4"
+   }
+  },
+  "cap57#67": {
+   "cita": "Por eso un micropaso de 1/32 da más suavidad, pero no treinta y dos veces más exactitud",
+   "parte": "cap57",
+   "bloque": 67,
+   "tipo": "p",
+   "ancla": "fig-57.5",
+   "donde": "sección 54.3"
+  },
+  "cap57#68": {
+   "cita": "el motor pierde pasos y el controlador no se entera",
+   "parte": "cap57",
+   "bloque": 68,
+   "tipo": "p",
+   "ancla": "fig-57.5",
+   "donde": "sección 54.3"
+  },
+  "cap57#71": {
+   "cita": "Alimentaciones separadas: la lógica no se alimenta de la misma línea que los servos",
+   "parte": "cap57",
+   "bloque": 71,
+   "tipo": "lista",
+   "ancla": "fig-57.5",
+   "donde": "sección 54.3"
+  },
+  "cap57#83": {
+   "cita": "un PID solo reacciona al error: para que el eje se mueva, primero tiene que quedarse atrás",
+   "parte": "cap57",
+   "bloque": 83,
+   "tipo": "p",
+   "ancla": "fig-57.6",
+   "donde": "sección 54.4"
+  },
+  "cap57#97": {
+   "cita": "ω = (v_(\"d\") - v_(\"i\"))/b",
+   "parte": "cap57",
+   "bloque": 97,
+   "tipo": "ec",
+   "ancla": "sec-57.5",
+   "donde": "sección 54.5"
+  },
+  "cap57#102": {
+   "cita": "La resolución sobra; el problema de la odometría es otro",
+   "parte": "cap57",
+   "bloque": 102,
+   "tipo": "p",
+   "ancla": "sec-57.5",
+   "donde": "sección 54.5"
+  },
+  "cap57#104": {
+   "cita": "El peor es la diferencia de diámetros",
+   "parte": "cap57",
+   "bloque": 104,
+   "tipo": "p",
+   "ancla": "sec-57.5",
+   "donde": "sección 54.5"
+  },
+  "cap57#106": {
+   "cita": "Lo que la odometría mide mal es justo lo que un giróscopo mide bien",
+   "parte": "cap57",
+   "bloque": 106,
+   "tipo": "p",
+   "ancla": "sec-57.5",
+   "donde": "sección 54.5"
+  },
+  "cap57#107": {
+   "cita": "Un recorrido de 10 m con la rueda derecha un 0,5 % mayor que la izquierda",
+   "parte": "cap57",
+   "bloque": 107,
+   "tipo": "figura",
+   "ancla": "fig-57.8",
+   "donde": "figura 54.8",
+   "figura": {
+    "src": "fig/rob-diferencial.svg",
+    "num": "54.8",
+    "pie": "(a) El robot diferencial: velocidades de las ruedas, del robot y centro instantáneo de rotación (CIR). (b) Un recorrido de 10 m con la rueda derecha un 0,5 % mayor que la izquierda y las dos cuentas iguales: la trayectoria real, la que estima la odometría (recta) y la que estima la odometría con la orientación del giróscopo, con 0,05 °/s de desplazamiento residual.",
+    "label": "fig-57.8"
+   }
+  },
+  "cap57#123": {
+   "cita": "no es una función de seguridad certificada: el brazo se prueba con las manos fuera de su alcance",
+   "parte": "cap57",
+   "bloque": 123,
+   "tipo": "caja",
+   "ancla": "fig-57.9",
+   "donde": "sección 54.6"
+  },
+  "cap57#141": {
+   "cita": "El brazo de tres ejes por bloques",
+   "parte": "cap57",
+   "bloque": 141,
+   "tipo": "figura",
+   "ancla": "fig-57.10",
+   "donde": "figura 54.10",
+   "figura": {
+    "src": "fig/rob-proyecto.svg",
+    "num": "54.10",
+    "pie": "El brazo de tres ejes por bloques. La fuente de 12 V llega a los motores a través de K1, el contactor (o relé de potencia) que abren la seta de emergencia y su rearme; un reductor da 6 V a los servos a través del PCA9685, que genera sus pulsos por I²C. El UNO manda los pasos al DRV8825 y lee el final de carrera de la base y el estado de la seta.",
+    "label": "fig-57.10"
+   }
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "Con el FNIRSI no se mide nada conectado a la red",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  }
+ }
+}

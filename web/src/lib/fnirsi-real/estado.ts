@@ -13,6 +13,9 @@
 //     [8]     duty cycle in %
 //     [9]     amplitude in tenths of a volt
 //     ([0] goes between 0 and 1 while the generator screen is operated; not understood, not used)
+//     4.1 (owner's note of 11-dic-2026, §2.1): [0] is the output: 1 on, 0 off («byte 0 del bloque 1 del flujo de
+//     estado»; the link's logs of that day read it 0 after a start with the output off and 1 once it was turned on).
+//     salidaGenerador reads it; decodificarGenerador leaves it out, as before.
 //
 //   oscilloscope, FNIRSI's own measurements of CH1 as its screen shows them, 12 words at 0x20000208
 //     [0] frequency in Hz, [1] period in ns, [2] and [3] positive and negative duty in 0.01 %, [4] and [5]
@@ -121,6 +124,12 @@ export interface AjustesGenerador {
   ciclo: number;
   /** Amplitude as the instrument's screen gives it, V. */
   amplitud: number;
+}
+
+/** 4.1: the generator's output from its ten bytes ([0]: 1 on, 0 off); null for any other value or a short block. */
+export function salidaGenerador(b: ArrayLike<number>): boolean | null {
+  if (b.length < LARGO_GENERADOR) return null;
+  return b[0] === 1 ? true : b[0] === 0 ? false : null;
 }
 
 /** The generator's settings from its ten bytes; null when they cannot be settings (another firmware, a bad read). */

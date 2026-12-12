@@ -88,6 +88,12 @@ export interface EstadoProyeccion {
   lecturas: LecturaProyectada[];
   /** Two traces (CH1, CH2) as 0–1 heights, at most 300 points each, or null. */
   trazas: [number[] | null, number[] | null] | null;
+  /**
+   * 4.1 (app41, point 6): the step is a bench card whose live readings the class did not name: the audience shows
+   * `lecturas` with their own labels, and the traces too with 'trazas' (lib/clases40/widgets/banco-aula.ts). Absent or
+   * null: as in 4.0.
+   */
+  banco?: 'lecturas' | 'trazas' | null;
   /** The presenter's window is still there (sent every few seconds). */
   t: number;
 }
@@ -117,7 +123,8 @@ export type MensajeProyeccion =
 /** Bounds of a message (it comes from another window or a presentation receiver: never trusted as it is). */
 export const MAXIMO_PUNTOS_TRAZA = 300;
 export const MAXIMO_LECTURAS = 12;
-const esCurso = (x: unknown): x is string => typeof x === 'string' && /^[a-z]{1,40}$/.test(x);
+// (4.1: a class key is a course id or a book part of the syllabus: «cap01», «apK», «consola-nes»)
+const esCurso = (x: unknown): x is string => typeof x === 'string' && /^[A-Za-z0-9-]{1,40}$/.test(x);
 const esNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const esTexto = (x: unknown, n: number): x is string => typeof x === 'string' && x.length <= n;
 const esEntero = (x: unknown, max: number): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= max;
@@ -145,7 +152,8 @@ export function mensajeValido(x: unknown): x is MensajeProyeccion {
     Array.isArray(e.lecturas) &&
     e.lecturas.length <= MAXIMO_LECTURAS &&
     e.lecturas.every((l) => !!l && typeof l === 'object' && esTexto((l as LecturaProyectada).rotulo, 200) && esTexto((l as LecturaProyectada).texto, 80) && typeof (l as LecturaProyectada).vivo === 'boolean') &&
-    (e.trazas === null || (Array.isArray(e.trazas) && e.trazas.length === 2 && e.trazas.every(trazaValida)))
+    (e.trazas === null || (Array.isArray(e.trazas) && e.trazas.length === 2 && e.trazas.every(trazaValida))) &&
+    (e.banco === undefined || e.banco === null || e.banco === 'lecturas' || e.banco === 'trazas')
   );
 }
 

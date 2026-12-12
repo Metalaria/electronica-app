@@ -1,0 +1,2231 @@
+{
+ "version": 1,
+ "curso": "cap31",
+ "nombreCurso": "Capítulo 30 · Control y Comunicaciones",
+ "tipo": "capitulo",
+ "parte": "cap31",
+ "cursos": [
+  "senales"
+ ],
+ "clase": {
+  "id": "proporcional-windup",
+  "titulo": "El error que deja el proporcional y el integrador que se satura",
+  "minutos": 52,
+  "montaje": {
+   "texto": "El pin 9 de un Arduino, con su PWM, carga por R = {{R}} un electrolítico de C = {{C}}: una planta de ganancia {{K_g}} y τ = {{tau}}. A0 lee el condensador; el lazo corre cada {{T_s}}.",
+   "libro": [
+    "apT#31",
+    "apT#50",
+    "cap31#38"
+   ],
+   "figura": "cap31#38"
+  },
+  "material": "Un Arduino UNO por el USB, una resistencia de 10 kΩ y un electrolítico de 100 µF; el Brymen, o el multímetro del FNIRSI, para la tensión final. No hay generador: todo sale de los 5 V del USB.",
+  "en_el_libro": [
+   {
+    "texto": "Sección T.2 · la clase de este capítulo",
+    "parte": "apT",
+    "ancla": "sec-T.2"
+   },
+   {
+    "texto": "Sección 30.10 · el tipo y el error en régimen permanente",
+    "parte": "cap31",
+    "ancla": "fig-new-31-segundo-orden"
+   },
+   {
+    "texto": "Sección 30.5 · el windup del integrador",
+    "parte": "cap31",
+    "ancla": "sec-31.5"
+   },
+   {
+    "texto": "Ejercicios del capítulo 30",
+    "parte": "cap31",
+    "ancla": "ej-31.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "El PWM de un Arduino carga un electrolítico de {{C}} a través de {{R}}: una planta de primer orden de ganancia {{K_g}} y τ = {{tau}}. Un control solo proporcional, con K_{p} = {{K_p}}, le pide {{V_c}}. ¿En qué tensión se queda el condensador?",
+   "libro": [
+    "apT#31"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": "V"
+   },
+   "comparar_en": "proporcional",
+   "comparar": [
+    {
+     "calculo": "V_f",
+     "rotulo": "Tipo 0: A·K_{pos}/(1 + K_{pos})"
+    },
+    {
+     "tarjeta": "banco-final",
+     "rotulo": "Su banco"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "proporcional",
+    "titulo": "La planta primero, y el error que deja el proporcional",
+    "minutos": 15,
+    "resumen": "caracterizar la planta, el tipo 0 y su tensión final medida",
+    "libro": [
+     "cap31#33",
+     "cap31#362",
+     "cap31#366"
+    ],
+    "tarjetas": [
+     {
+      "id": "planta",
+      "tipo": "explicacion",
+      "titulo": "Tres números de la planta antes que el controlador",
+      "libro": [
+       "cap31#33",
+       "cap31#37",
+       "cap31#38",
+       "apT#31"
+      ],
+      "texto": "Un lazo mide, compara, decide y actúa. Antes de elegir el controlador hay que tener la ganancia, la constante de tiempo y el retardo de la planta, que salen de un escalón en lazo abierto. Aquí, el RC del Arduino: ganancia {{K_g}} y τ = {{tau}}.",
+      "figura": "cap31#38"
+     },
+     {
+      "id": "concepto-planta",
+      "tipo": "concepto",
+      "titulo": "Va a controlar la temperatura de un horno que no conoce. ¿Qué hace primero?",
+      "libro": [
+       "apT#39",
+       "cap31#33"
+      ],
+      "opciones": [
+       {
+        "texto": "Un escalón en lazo abierto",
+        "bien": true,
+        "porque": "La ganancia, la constante de tiempo y el retardo deciden el controlador. Media hora con un escalón ahorra horas de prueba y error."
+       },
+       {
+        "texto": "Ajustar un PID de prueba y retocarlo",
+        "error": "pid-primero"
+       }
+      ]
+     },
+     {
+      "id": "deduccion-error",
+      "tipo": "deduccion",
+      "titulo": "¿Dónde se queda un lazo solo proporcional?",
+      "libro": [
+       "cap31#362",
+       "cap31#366"
+      ],
+      "variables": {
+       "A": {
+        "unidad": "V",
+        "min": 0.5,
+        "max": 5,
+        "sim": "A",
+        "nombre": "consigna"
+       },
+       "K_p": {
+        "unidad": "",
+        "min": 0.1,
+        "max": 100,
+        "sim": "K_{p}",
+        "nombre": "ganancia proporcional",
+        "escala": "log",
+        "alias": [
+         "Kp"
+        ]
+       },
+       "K": {
+        "unidad": "",
+        "min": 0.1,
+        "max": 10,
+        "sim": "K",
+        "nombre": "ganancia de la planta",
+        "escala": "log"
+       },
+       "tau": {
+        "unidad": "s",
+        "min": 0.01,
+        "max": 100,
+        "sim": "τ",
+        "nombre": "constante de la planta",
+        "escala": "log"
+       }
+      },
+      "figura": "cap31#370",
+      "supuestos": [
+       "La planta es de primer orden y el lazo cerrado es estable",
+       "El actuador no satura: el PWM puede dar lo que pide el controlador"
+      ],
+      "supuestos_enlace": "digital",
+      "pasos": [
+       {
+        "id": "paso-reposo",
+        "titulo": "En régimen permanente, la planta da K·u",
+        "texto": "Asentado, el condensador deja de cargarse: V = K·u. El proporcional da u = K_{p}·e, con e = A − V.",
+        "libro": [
+         "cap31#362"
+        ]
+       },
+       {
+        "id": "paso-v",
+        "titulo": "Escriba usted la tensión final V",
+        "texto": "Sustituya u y e y despeje V. Use A, K_p y K.",
+        "libro": [
+         "cap31#366"
+        ],
+        "pide": "V",
+        "unidad": "V",
+        "esperada": "K_p*K*A/(1 + K_p*K)",
+        "equivalentes": [
+         "A - A/(1 + K_p*K)"
+        ],
+        "errores": [
+         {
+          "expr": "A",
+          "explicacion": "Sin error, el proporcional da cero voltios: para que el PWM dé algo tiene que haber error. Solo un integrador lo anula.",
+          "titulo": "Ha supuesto que el error se anula",
+          "error": "p-anula-error"
+         },
+         {
+          "expr": "A - A/K_p",
+          "explicacion": "El error final es la consigna entre 1 + K_{pos}, no entre K_{p}: la planta también cuenta.",
+          "titulo": "Ha tomado el error como la consigna entre K_{p}"
+         },
+         {
+          "expr": "A/K_p",
+          "explicacion": "Eso sería el error con otra cuenta, no la tensión: la salida es K_{p}·K veces el error.",
+          "titulo": "Ha dividido la consigna entera por K_{p}"
+         }
+        ],
+        "pistas": [
+         "V = K·K_{p}·(A − V).",
+         "Pase V al lado izquierdo: V·(1 + K_{p}·K) = K_{p}·K·A."
+        ],
+        "solucion": "V = A·K_{p}·K/(1 + K_{p}·K): el error final es A/(1 + K_{pos}), con K_{pos} = K_{p}·K."
+       },
+       {
+        "id": "paso-tau",
+        "titulo": "Escriba la constante de tiempo del lazo cerrado",
+        "texto": "τ·dV/dt = K·K_{p}·(A − V) − V. Agrupe los términos en V.",
+        "libro": [
+         "apT#47"
+        ],
+        "pide": "tau_c",
+        "unidad": "s",
+        "esperada": "tau/(1 + K_p*K)",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "tau*(1 + K_p*K)",
+          "explicacion": "El coeficiente de V es (1 + K_{p}·K)/τ: la constante se divide por 1 + K_{pos}.",
+          "titulo": "Al revés: el lazo acelera, no frena"
+         },
+         {
+          "expr": "tau/(K_p*K)",
+          "explicacion": "La planta ya se descarga sola con τ: el lazo suma K_{pos} a ese 1.",
+          "titulo": "Falta el 1 del propio condensador"
+         }
+        ],
+        "pistas": [
+         "τ·dV/dt = K·K_{p}·A − (1 + K·K_{p})·V."
+        ],
+        "solucion": "τ_{c} = τ/(1 + K_{p}·K): con K_{p} = 4, 0,2 s."
+       }
+      ]
+     },
+     {
+      "id": "concepto-proporcional",
+      "tipo": "concepto",
+      "titulo": "¿Por qué la salida de un proporcional no puede sostener 2 V con el error a cero?",
+      "libro": [
+       "apT#39",
+       "apT#33",
+       "cap31#366"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Pida la tensión final a mano alzada antes de revelar: ¿2,5, 2,0 o menos?"
+       ],
+       "revelar": [
+        {
+         "texto": "Tipo 0: el error final es la consigna dividida por 1 + K_{pos}. Con K_{pos} = 4, 0,5 V."
+        },
+        {
+         "figura": "cap31#370"
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "Porque vale K_{p} por el error: sin error, cero voltios",
+        "bien": true,
+        "porque": "Un lazo sin integrador es de tipo 0 y deja un error A/(1 + K_{pos}). Subir K_{p} lo reduce sin anularlo."
+       },
+       {
+        "texto": "Sí puede: el proporcional acaba anulando el error",
+        "error": "p-anula-error"
+       }
+      ]
+     },
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de montar la planta: el Arduino por el USB y las masas",
+      "libro": [
+       "apT#1",
+       "apT#50",
+       "cap47#455",
+       "cap47#458",
+       "apD#7",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apT#1",
+        "apT#50",
+        "cap47#455",
+        "cap47#458",
+        "apD#7",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apT#1",
+         "texto": "Valen las tres reglas de la introducción del apéndice N. Las cifras medidas son del banco del autor y salen de su fichero de datos; donde el autor no ha medido algo se dice así. Las cifras calculadas se dan como calculadas, y las del simulador, con el simulador que las da. En el banco solo se trabaja a baja tensión: el generador del FNIRSI, que da ondas de 0 a su amplitud y no pasa de 3 V, la pila de 9 V o los 5 V de un Arduino UNO alimentado por el USB del ordenador. La radiofrecuencia de estos capítulos no se monta: el inventario no tiene cables coaxiales, bobinas, mezcladores ni un receptor de radio, y lo que los pide se estudia sobre el papel, en el simulador o con señales de audio que hacen su papel, y cada clase lo dice. El generador no se carga con menos de 1 kΩ, y lo más que el autor le ha medido en continua es 2,25 mA, en el barrido de la sección M.8. El COM del multímetro del FNIRSI está unido a la masa del USB y a la pinza negra de su generador (sección 48.13), y el GND del Arduino, por su USB, a la misma masa del ordenador: en todos los proyectos la pinza negra, los COM de los dos canales y el GND del Arduino son un solo nudo, y cada etapa con un canal del osciloscopio dice el orden de las piezas respecto de él. El inventario es el de la introducción del apéndice N, con hasta tres piezas por posición del esquema.",
+         "ruta": "#/apT",
+         "donde": "apéndice T",
+         "tu": false
+        },
+        {
+         "clave": "apT#50",
+         "texto": "Un lazo de control de verdad con el Arduino y una planta RC (tabla T.6). El pin 9, con su PWM de 490 Hz (sección 16.5), va a 10 kΩ; la resistencia, al positivo de un electrolítico de 100 µF, y su negativo al GND del Arduino, que es la masa: el condensador solo ve tensiones de 0 a 5 V con el positivo hacia la resistencia. A0 va al condensador. No hay generador: todo sale de los 5 V del USB. Con 1 s de constante, el rizado del PWM queda en unos 2,55 mV de pico a pico, la mitad de un escalón del convertidor, de 4,88 mV (calculado; la sección 16.5 da unos 0,25 V con solo 10 ms), y el lazo ve una tensión continua. Si miras el condensador con el FNIRSI, CH1 en él y su COM en el GND. El PI corre cada 20 ms, marcados por una interrupción de temporizador (sección 39.4), y envía por serie la consigna, la medida y la salida en una línea de texto a 115 200 baudios.",
+         "ruta": "#/apT/prob-T.2",
+         "donde": "sección T.2",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "banco-final",
+      "tipo": "incertidumbre",
+      "titulo": "La tensión final del lazo proporcional, en su banco",
+      "libro": [
+       "apT#50",
+       "apT#51"
+      ],
+      "texto": "El pin 9 a 10 kΩ, la resistencia al positivo del electrolítico de 100 µF y su negativo al GND del Arduino, que es la masa; A0 en el condensador. Cargue el programa solo proporcional y espere unos segundos a que se asiente.",
+      "proyeccion": {
+       "titulo": "Dónde se queda el condensador, en directo",
+       "guion": [
+        "Recuerde las predicciones antes de enseñar la lectura."
+       ],
+       "si_algo_sale_raro": [
+        "Si la tensión sube hasta 5 V, el signo del lazo está cambiado en el programa."
+       ],
+       "revelar": [
+        {
+         "texto": "Tipo 0: {{V_f}} con la consigna de {{V_c}}."
+        }
+       ],
+       "lecturas": [
+        {
+         "fuente": "brymen",
+         "magnitud": "pantalla",
+         "rotulo": "Condensador · Brymen"
+        }
+       ]
+      },
+      "datos": {
+       "magnitud": {
+        "rotulo": "Tensión final del condensador",
+        "unidad": "V"
+       },
+       "medida": {
+        "tipo": "tension",
+        "funcion": "V DC",
+        "puntos": [
+         {
+          "rotulo": "el positivo del electrolítico, respecto al GND del Arduino"
+         }
+        ],
+        "alimentacion": "El Arduino por el USB, con el programa solo proporcional: K_{p} = {{K_p}} y consigna de {{V_c}}.",
+        "lecturas": 5
+       },
+       "referencias": [
+        {
+         "calculo": "V_f",
+         "rotulo": "Tipo 0: A·K_{pos}/(1 + K_{pos})",
+         "cifras": 3
+        },
+        {
+         "calculo": "V_c",
+         "rotulo": "La consigna",
+         "cifras": 2
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "concepto-proporcional"
+   },
+   {
+    "id": "integrador",
+    "titulo": "El integrador que anula el error",
+    "minutos": 12,
+    "resumen": "el PI con su cero sobre el polo, la rampa y el periodo",
+    "libro": [
+     "apT#47",
+     "cap31#366",
+     "cap31#101"
+    ],
+    "tarjetas": [
+     {
+      "id": "estimar-error",
+      "tipo": "estimar",
+      "titulo": "El error final de un lazo de tipo 0 con K_{pos} = 9",
+      "libro": [
+       "apT#36",
+       "cap31#366"
+      ],
+      "texto": "1/(1 + K_{pos}). ¿De qué orden es, en tanto por ciento?",
+      "objetivo": "e_9",
+      "unidad": "%",
+      "decadas": [
+       -1,
+       2
+      ],
+      "tolerancia": 0.2,
+      "comentarios": {
+       "bien": "Eso es: un {{e_9}}. Más ganancia lo reduce, pero no lo anula.",
+       "alto": "Se ha pasado en {{decadas}} décadas: uno entre diez.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: uno entre diez."
+      }
+     },
+     {
+      "id": "ejemplo-pi",
+      "tipo": "ejemplo",
+      "titulo": "El PI del problema T.2, con T_{i} = τ",
+      "libro": [
+       "apT#44",
+       "apT#47",
+       "apT#36"
+      ],
+      "enunciado": "La planta de R = {{R}} y C = {{C}}, de ganancia {{K_g}}, con K_{p} = {{K_p}} y consigna de {{V_c}}. Compare el proporcional solo con el PI de T_{i} = τ, que corre cada {{T_s}}.",
+      "pasos": [
+       {
+        "texto": "Solo proporcional: el error final, A/(1 + K_{pos})",
+        "resultado": "e_p",
+        "tol": 0.02
+       },
+       {
+        "texto": "Solo proporcional: la constante del lazo cerrado, τ/(1 + K_{p})",
+        "resultado": "tau_p",
+        "tol": 0.02
+       },
+       {
+        "texto": "Con el PI, el cero cancela el polo: L(s) = K_{p}/(T_{i}·s), con constante T_{i}/K_{p}",
+        "resultado": "tau_pi",
+        "tol": 0.02
+       },
+       {
+        "texto": "El retraso ante la rampa: A/K_{v}, con K_{v} = K_{p}/T_{i}",
+        "resultado": "e_r",
+        "tol": 0.02
+       },
+       {
+        "texto": "El coeficiente integral de la forma discreta: k_{i} = (K_{p}/T_{i})·T_{s}",
+        "resultado": "k_i",
+        "tol": 0.02
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "K_p": 9
+        },
+        "huecos": [
+         0,
+         2,
+         4
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "K_p": 9,
+         "R": 5100
+        }
+       }
+      ]
+     },
+     {
+      "id": "concepto-periodo",
+      "tipo": "concepto",
+      "titulo": "¿Qué le pasa a la sintonía si el PID se llama desde un bucle que tarda distinto en cada vuelta?",
+      "libro": [
+       "apT#39",
+       "cap31#113"
+      ],
+      "opciones": [
+       {
+        "texto": "Cambia sola, porque I y D dependen de T_{s}",
+        "bien": true,
+        "porque": "Un periodo irregular equivale a un ruido en los coeficientes. El PID va en una interrupción de temporizador."
+       },
+       {
+        "texto": "Nada: el periodo del lazo puede variar",
+        "error": "periodo-variable"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-pi"
+   },
+   {
+    "id": "digital",
+    "titulo": "El lazo digital: windup, retardo y signo",
+    "minutos": 14,
+    "resumen": "lo que el código debe prever y lo que el muestreo resta",
+    "libro": [
+     "cap31#185",
+     "cap31#175",
+     "cap31#115"
+    ],
+    "tarjetas": [
+     {
+      "id": "windup",
+      "tipo": "explicacion",
+      "titulo": "El integrador que sigue acumulando",
+      "libro": [
+       "cap31#185",
+       "cap31#103",
+       "cap31#104",
+       "cap31#203",
+       "apT#45",
+       "apT#47"
+      ],
+      "texto": "Con el actuador saturado, el término integral sigue acumulando sin servir de nada, y al cambiar el error de signo tarda en descargarse: es el fallo más común de un PID. Con la consigna en 6 V durante 10 s, la integral llega a {{I_w}} y el PWM sigue a tope {{t_sat}}. La integración condicional lo evita.",
+      "figura": "cap31#203"
+     },
+     {
+      "id": "concepto-windup",
+      "tipo": "concepto",
+      "titulo": "Un horno pasa minutos con la puerta abierta sin llegar a la consigna. ¿Qué hace al cerrarla?",
+      "libro": [
+       "apT#39",
+       "cap31#185"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Pida que digan qué hace el horno al cerrar la puerta antes de enseñar la figura."
+       ],
+       "revelar": [
+        {
+         "figura": "cap31#203"
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "Se dispara muy por encima de la consigna",
+        "bien": true,
+        "porque": "Con el actuador a tope, el término integral sigue acumulando y tarda en descargarse. Se integra solo cuando la salida no está saturada."
+       },
+       {
+        "texto": "Nada raro: si el actuador satura, el integrador no importa",
+        "error": "windup-no-importa"
+       }
+      ]
+     },
+     {
+      "id": "estimar-fase",
+      "tipo": "estimar",
+      "titulo": "La fase que resta muestrear cada 10 ms, a 10 Hz de cruce",
+      "libro": [
+       "apT#36",
+       "cap31#175"
+      ],
+      "texto": "Medio periodo de retardo. ¿De qué orden es, en grados?",
+      "objetivo": "fase_e",
+      "unidad": "°",
+      "decadas": [
+       0,
+       3
+      ],
+      "tolerancia": 0.2,
+      "comentarios": {
+       "bien": "Eso es: {{fase_e}}, que se restan del margen de fase.",
+       "alto": "Se ha pasado en {{decadas}} décadas: medio periodo de muestreo es la vigésima parte de un periodo de la señal.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: medio periodo de muestreo es la vigésima parte de un periodo de la señal."
+      }
+     },
+     {
+      "id": "concepto-muestreo",
+      "tipo": "concepto",
+      "titulo": "Un lazo digital se muestrea muy despacio. ¿Qué riesgo corre?",
+      "libro": [
+       "apT#39",
+       "cap31#177"
+      ],
+      "opciones": [
+       {
+        "texto": "Volverse inestable",
+        "bien": true,
+        "porque": "Entre dos muestras el lazo queda abierto: medio periodo de retardo resta margen de fase. Uno analógico lento solo es lento."
+       },
+       {
+        "texto": "Ninguno: solo responde más tarde",
+        "error": "lento-solo-lento"
+       }
+      ]
+     },
+     {
+      "id": "concepto-signo",
+      "tipo": "concepto",
+      "titulo": "Cambia la resistencia calefactora por una célula Peltier que enfría. ¿Qué cambia en el lazo?",
+      "libro": [
+       "apT#39",
+       "cap31#115"
+      ],
+      "opciones": [
+       {
+        "texto": "El signo del lazo",
+        "bien": true,
+        "porque": "El sentido de la acción fija el signo. Con el signo cambiado, la realimentación deja de ser negativa y el lazo se desboca."
+       },
+       {
+        "texto": "Nada: calentar o enfriar, el lazo es el mismo",
+        "error": "signo-da-igual"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "concepto-windup"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: el PI y su windup",
+    "minutos": 8,
+    "resumen": "dos apartados del problema T.2 y la respuesta a la pregunta",
+    "libro": [
+     "apT#47",
+     "apT#48"
+    ],
+    "problema": {
+     "enunciado": "La planta de la pregunta: el PWM de un Arduino, de 0 a 5 V de media, sobre 10 kΩ y 100 µF, con un PI de K_{p} = 4 y T_{i} = τ y la salida limitada de 0 a 5 V.",
+     "libro": [
+      "apT#44",
+      "apT#48"
+     ],
+     "partes": [
+      {
+       "id": "cierre-p",
+       "enunciado": "Con solo el proporcional, el error final y la constante de tiempo del lazo cerrado.",
+       "libro": [
+        "apT#45",
+        "apT#47",
+        "apT#48"
+       ],
+       "puntos": 2,
+       "solucion": "Tipo 0 con K_{pos} = 4: un error de 1/5, el 20 % de la consigna. El lazo cerrado vale 4/(5 + s): una constante de τ/(1 + K_{p}) = 0,2 s.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "tau_p",
+        "unidad": "s",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "error",
+         "criterio": "Error de 1/(1 + K_{pos})",
+         "puntos": 1
+        },
+        {
+         "id": "constante",
+         "criterio": "Constante del lazo cerrado, τ/(1 + K_{p})",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-windup",
+       "enunciado": "La consigna pasa de 2,5 V a 6 V durante 10 s y vuelve a 2,5 V: cuánto tiempo sigue la salida a tope después, sin anti-windup.",
+       "libro": [
+        "apT#45",
+        "apT#47",
+        "apT#48"
+       ],
+       "puntos": 3,
+       "solucion": "El error vale 1 + 2,5·e^{−t}: su integral en 10 s es 12,50 V·s, y la integral pasa de 2,5 a 52,5 V. Al volver, la salida, −10 + 52,5 − 10·t, sigue por encima de 5 V hasta t = 3,75 s. Con integración condicional baja a 0 en cuanto cambia la consigna.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "t_sat",
+        "unidad": "s",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "integral",
+         "criterio": "La integral acumulada, 52,5 V",
+         "puntos": 1
+        },
+        {
+         "id": "tiempo",
+         "criterio": "Los 3,75 s a tope",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "condicional",
+         "criterio": "La integración condicional evita la espera",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "En {{V_f}}. Sin integrador el lazo es de tipo 0, y el error final es la consigna dividida por 1 + K_{pos}: 2,5/5 = 0,5 V. Para que el PWM dé 2,0 V hace falta ese error. Subir K_{p} lo reduce sin anularlo; lo anula un integrador.",
+     "ideas": [
+      {
+       "titulo": "La planta primero.",
+       "texto": "Ganancia, constante y retardo, con un escalón en lazo abierto."
+      },
+      {
+       "titulo": "El proporcional deja error.",
+       "texto": "A/(1 + K_{pos}); el integrador lo anula ante un escalón."
+      },
+      {
+       "titulo": "El integrador se satura.",
+       "texto": "Integración condicional: no acumular con la salida a tope."
+      },
+      {
+       "titulo": "Lo digital añade retardo.",
+       "texto": "Medio periodo de muestreo, que resta margen; y el PID, en una interrupción."
+      }
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "escalera": "El tipo del lazo decide la tensión final de un golpe: los modelos más finos de la planta cambian el transitorio, que la receta del banco no mide, y no el valor final que se compara.",
+   "diseno": "El apéndice no plantea un diseño con especificaciones con piezas del inventario: el controlador es un programa, y sus ganancias se eligen con la planta medida.",
+   "hoja": "La clase no depende de la hoja de una pieza: la planta se caracteriza midiéndola, como pide el capítulo."
+  },
+  "modelo": {
+   "valores": {
+    "R": {
+     "sim": "R",
+     "nombre": "resistencia de la planta",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000,
+     "tipo": "numero"
+    },
+    "C": {
+     "sim": "C",
+     "nombre": "electrolítico de la planta",
+     "unidad": "F",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.0001,
+     "tipo": "numero"
+    },
+    "K_g": {
+     "sim": "K",
+     "nombre": "ganancia de la planta",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1,
+     "tipo": "numero"
+    },
+    "K_p": {
+     "sim": "K_{p}",
+     "nombre": "ganancia proporcional",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "V_c": {
+     "sim": "A",
+     "nombre": "consigna",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.5,
+     "tipo": "numero"
+    },
+    "V_5": {
+     "sim": "V_{máx}",
+     "nombre": "salida máxima del PWM",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    },
+    "V_6": {
+     "sim": "A_{alta}",
+     "nombre": "consigna inalcanzable",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 6,
+     "tipo": "numero"
+    },
+    "t_w": {
+     "sim": "t_{sat}",
+     "nombre": "tiempo con la consigna inalcanzable",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "A_r": {
+     "sim": "A",
+     "nombre": "pendiente de la rampa",
+     "unidad": "V/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1,
+     "tipo": "numero"
+    },
+    "T_s": {
+     "sim": "T_{s}",
+     "nombre": "periodo del lazo del proyecto",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "K_9": {
+     "sim": "K_{pos}",
+     "nombre": "ganancia de la estimación",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9,
+     "tipo": "numero"
+    },
+    "f_x": {
+     "sim": "f_{c}",
+     "nombre": "cruce de la estimación",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "T_e": {
+     "sim": "T_{s}",
+     "nombre": "periodo de la estimación",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.01,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "tau": {
+     "sim": "τ",
+     "nombre": "constante de la planta",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "R*C"
+    },
+    "K_pos": {
+     "sim": "K_{pos}",
+     "nombre": "constante de error de posición",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "K_p*K_g"
+    },
+    "e_p": {
+     "sim": "e_{∞}",
+     "nombre": "error final con solo proporcional",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c/(1 + K_pos)"
+    },
+    "V_f": {
+     "sim": "V_{∞}",
+     "nombre": "tensión final con solo proporcional",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c - e_p"
+    },
+    "tau_p": {
+     "sim": "τ_{c}",
+     "nombre": "constante del lazo cerrado con solo proporcional",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "tau/(1 + K_pos)"
+    },
+    "T_i": {
+     "sim": "T_{i}",
+     "nombre": "tiempo integral, igual a τ",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "tau"
+    },
+    "tau_pi": {
+     "sim": "τ_{c}",
+     "nombre": "constante del lazo cerrado con el PI",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "T_i/K_pos"
+    },
+    "t_s": {
+     "sim": "t_{s}",
+     "nombre": "establecimiento al 2 % con el PI",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "4*tau_pi"
+    },
+    "K_v": {
+     "sim": "K_{v}",
+     "nombre": "constante de error de velocidad",
+     "unidad": "1/s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "K_pos/T_i"
+    },
+    "e_r": {
+     "sim": "e_{rampa}",
+     "nombre": "retraso ante la rampa",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "A_r/K_v"
+    },
+    "k_i": {
+     "sim": "k_{i}",
+     "nombre": "coeficiente integral de la forma discreta",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "K_p/T_i*T_s"
+    },
+    "I_w": {
+     "sim": "I",
+     "nombre": "integral acumulada tras la saturación",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c + K_p/T_i*((V_6 - V_5)*t_w + (V_5 - V_c)*tau*(1 - exp(-t_w/tau)))"
+    },
+    "t_sat": {
+     "sim": "t",
+     "nombre": "tiempo a tope tras volver la consigna",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(I_w + K_p*(V_c - V_5) - V_5)/(K_p/T_i*(V_5 - V_c))"
+    },
+    "e_9": {
+     "sim": "e_{∞}",
+     "nombre": "error final con K_{pos} = 9",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100/(1 + K_9)"
+    },
+    "fase_e": {
+     "sim": "Δφ",
+     "nombre": "fase que resta medio periodo",
+     "unidad": "°",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "360*f_x*T_e/2"
+    },
+    "fase_pi": {
+     "sim": "Δφ",
+     "nombre": "fase que resta el muestreo en el cruce del PI",
+     "unidad": "°",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "T_s/2*K_v*180/pi"
+    }
+   },
+   "orden": [
+    "tau",
+    "K_pos",
+    "e_9",
+    "fase_e",
+    "e_p",
+    "tau_p",
+    "T_i",
+    "V_f",
+    "tau_pi",
+    "K_v",
+    "k_i",
+    "I_w",
+    "t_s",
+    "e_r",
+    "t_sat",
+    "fase_pi"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "pid-primero",
+    "nombre": "Ajusta el PID antes de conocer la planta",
+    "explicacion": "Sin la ganancia, la constante de tiempo y el retardo de la planta, el ajuste es prueba y error, y con un sistema lento cada prueba cuesta horas. Media hora con un escalón en lazo abierto ahorra ese trabajo.",
+    "libro": [
+     "apT#39",
+     "cap31#33"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap31/concepto-planta",
+      "texto": "La planta primero · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap31/etapa-planta",
+      "texto": "Proyecto · la planta en lazo abierto"
+     },
+     {
+      "donde": "leccion:cap31/sec-31.1",
+      "texto": "Sistemas de control"
+     }
+    ]
+   },
+   {
+    "id": "windup-no-importa",
+    "nombre": "Cree que saturado, el integrador no importa",
+    "explicacion": "Con el actuador a tope el error persiste y el término integral sigue acumulando; cuando el error cambia de signo tarda en descargarse y el sistema se pasa. Se integra solo cuando la salida no está saturada.",
+    "libro": [
+     "apT#39",
+     "cap31#103"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap31/concepto-windup",
+      "texto": "El lazo digital · bloque 3"
+     },
+     {
+      "donde": "examen:cap31/examen-e",
+      "texto": "Simulacro, apartado e"
+     },
+     {
+      "donde": "proyecto:cap31/etapa-windup",
+      "texto": "Proyecto · el windup"
+     }
+    ]
+   },
+   {
+    "id": "p-anula-error",
+    "nombre": "Cree que el proporcional acaba anulando el error",
+    "explicacion": "Un lazo sin integrador es de tipo 0 y deja un error A/(1 + K_{pos}): para que el actuador dé algo tiene que haber error. Solo un integrador antes del actuador lo anula ante un escalón.",
+    "libro": [
+     "apT#39",
+     "cap31#366"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap31/concepto-proporcional",
+      "texto": "El error que deja el proporcional · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap31/etapa-proporcional",
+      "texto": "Proyecto · solo proporcional"
+     }
+    ]
+   },
+   {
+    "id": "periodo-variable",
+    "nombre": "Cree que el periodo del lazo puede variar",
+    "explicacion": "Las ganancias integral y derivativa de la forma discreta van escaladas con T_{s}, y un periodo irregular equivale a un ruido en los coeficientes. El PID va en una interrupción de temporizador.",
+    "libro": [
+     "apT#39",
+     "cap31#113"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap31/concepto-periodo",
+      "texto": "El integrador · bloque 2"
+     },
+     {
+      "donde": "examen:cap31/examen-d",
+      "texto": "Simulacro, apartado d"
+     }
+    ]
+   },
+   {
+    "id": "lento-solo-lento",
+    "nombre": "Cree que un lazo digital lento solo tarda",
+    "explicacion": "Entre dos muestras el lazo queda abierto, y ese medio periodo de retardo resta fase. Un lazo digital muestreado despacio puede volverse inestable; uno analógico lento solo es lento.",
+    "libro": [
+     "apT#39",
+     "cap31#177"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap31/concepto-muestreo",
+      "texto": "El lazo digital · bloque 3"
+     },
+     {
+      "donde": "examen:cap31/examen-f",
+      "texto": "Simulacro, apartado f"
+     }
+    ]
+   },
+   {
+    "id": "signo-da-igual",
+    "nombre": "Cree que calentar o enfriar da igual",
+    "explicacion": "El sentido de la acción fija el signo del lazo. Con el signo cambiado, el controlador empuja en la dirección que aumenta el error, y la realimentación deja de ser negativa.",
+    "libro": [
+     "apT#39",
+     "cap31#115"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap31/concepto-signo",
+      "texto": "El lazo digital · bloque 3"
+     },
+     {
+      "donde": "leccion:cap31/sec-31.3",
+      "texto": "Sintonía del PID, forma discreta y anti-windup"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: la planta, el proporcional y el lazo digital",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-horno",
+    "tipo": "concepto",
+    "titulo": "Va a controlar la temperatura de un horno que no conoce. ¿Qué hace primero?",
+    "libro": [
+     "apT#41"
+    ],
+    "opciones": [
+     {
+      "texto": "Un escalón en lazo abierto",
+      "bien": true,
+      "porque": "Da la ganancia, la constante de tiempo y el retardo de la planta."
+     },
+     {
+      "texto": "Ajustar un PID de prueba",
+      "error": "pid-primero"
+     },
+     {
+      "texto": "Copiar el PID de otro horno",
+      "error": "pid-primero"
+     }
+    ]
+   },
+   {
+    "id": "diag-tope",
+    "tipo": "concepto",
+    "titulo": "Un PI va a trabajar a menudo con su actuador a tope. ¿Qué le añade?",
+    "libro": [
+     "apT#41"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada, el integral se recupera",
+      "error": "windup-no-importa"
+     },
+     {
+      "texto": "Integración condicional",
+      "bien": true,
+      "porque": "No acumula mientras la salida está saturada."
+     },
+     {
+      "texto": "Más ganancia integral",
+      "error": "windup-no-importa"
+     }
+    ]
+   },
+   {
+    "id": "diag-error",
+    "tipo": "concepto",
+    "titulo": "Un lazo solo proporcional deja un error final ante un escalón. ¿Qué lo anula?",
+    "libro": [
+     "apT#41"
+    ],
+    "opciones": [
+     {
+      "texto": "Subir K_{p} hasta que desaparezca",
+      "error": "p-anula-error"
+     },
+     {
+      "texto": "Esperar a que se extinga",
+      "error": "p-anula-error"
+     },
+     {
+      "texto": "Un integrador en el controlador",
+      "bien": true,
+      "porque": "Hace el lazo de tipo 1: sin error ante un escalón."
+     }
+    ]
+   },
+   {
+    "id": "diag-llamada",
+    "tipo": "concepto",
+    "titulo": "¿Desde dónde llama al PID en un microcontrolador?",
+    "libro": [
+     "apT#41"
+    ],
+    "opciones": [
+     {
+      "texto": "Desde una interrupción de temporizador",
+      "bien": true,
+      "porque": "Con periodo constante: I y D dependen de T_{s}."
+     },
+     {
+      "texto": "Desde el bucle principal, cuando toque",
+      "error": "periodo-variable"
+     },
+     {
+      "texto": "Desde el bucle principal, en cada pasada",
+      "error": "periodo-variable"
+     }
+    ]
+   },
+   {
+    "id": "diag-lento",
+    "tipo": "concepto",
+    "titulo": "Un lazo digital se muestrea muy despacio. ¿Qué riesgo corre?",
+    "libro": [
+     "apT#41"
+    ],
+    "opciones": [
+     {
+      "texto": "Ninguno, solo responde más tarde",
+      "error": "lento-solo-lento"
+     },
+     {
+      "texto": "Volverse inestable",
+      "bien": true,
+      "porque": "Medio periodo de retardo resta margen de fase."
+     },
+     {
+      "texto": "Ninguno, solo usa menos el procesador",
+      "error": "lento-solo-lento"
+     }
+    ]
+   },
+   {
+    "id": "diag-peltier",
+    "tipo": "concepto",
+    "titulo": "Cambia la resistencia calefactora por una célula Peltier que enfría. ¿Qué cambia en el lazo?",
+    "libro": [
+     "apT#41"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada del lazo",
+      "error": "signo-da-igual"
+     },
+     {
+      "texto": "Las ganancias del lazo",
+      "error": "signo-da-igual"
+     },
+     {
+      "texto": "El signo del lazo",
+      "bien": true,
+      "porque": "Con el signo equivocado, la realimentación es positiva."
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: un PI para el RC del Arduino, con su windup",
+  "minutos": 40,
+  "enunciado": "La planta de la pregunta inicial: el PWM de un Arduino, de 0 a 5 V de media, sobre 10 kΩ y 100 µF, G(s) = 1/(1 + s·τ) con τ = 1 s. El controlador es un PI con K_{p} = 4 y T_{i} = τ, en la forma posicional de la sección 30.3, con la salida limitada de 0 a 5 V.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Con solo el proporcional, calcule el error final y la constante de tiempo del lazo cerrado.",
+    "libro": [
+     "apT#45",
+     "apT#47",
+     "apT#48"
+    ],
+    "puntos": 2,
+    "solucion": "Tipo 0 con K_{pos} = 4: un error de 1/5, el 20 % de la consigna. El lazo cerrado vale 4/(5 + s): una constante de τ/(1 + K_{p}) = 0,2 s.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "tau_p",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "error",
+      "criterio": "Error de 1/(1 + K_{pos})",
+      "puntos": 1
+     },
+     {
+      "id": "constante",
+      "criterio": "Constante del lazo cerrado, τ/(1 + K_{p})",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "Con el PI, dé la función de lazo L(s) y la respuesta a un escalón de consigna.",
+    "libro": [
+     "apT#45",
+     "apT#47",
+     "apT#48"
+    ],
+    "puntos": 2,
+    "solucion": "Con T_{i} = τ, el cero del PI cancela el polo de la planta: L(s) = K_{p}/(T_{i}·s) = 4/s, de tipo 1. El lazo cerrado es de primer orden con 0,25 s: sin error ante el escalón, y dentro del 2 % en unos 4 × 0,25 = 1 s.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "tau_pi",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "cancela",
+      "criterio": "El cero cancela el polo y L = 4/s",
+      "puntos": 1
+     },
+     {
+      "id": "sin-error",
+      "criterio": "Sin error, con 0,25 s",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Calcule el retraso ante una rampa de consigna de 1 V/s.",
+    "libro": [
+     "apT#45",
+     "apT#47",
+     "apT#48"
+    ],
+    "puntos": 1,
+    "solucion": "K_{v} = lím s·L(s) = 4 s⁻¹; el retraso ante la rampa, A/K_{v} = 1/4 = 0,25 V.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "e_r",
+     "unidad": "V",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "kv",
+      "criterio": "A/K_{v} con K_{v} = 4 s⁻¹",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Elija un periodo de muestreo con la regla del capítulo, y calcule el coeficiente k_{i} de la forma discreta.",
+    "libro": [
+     "apT#45",
+     "apT#47",
+     "apT#48"
+    ],
+    "puntos": 1,
+    "solucion": "La constante dominante es ahora la del lazo cerrado, 0,25 s: T_{s} de 12,5 a 25 ms. Con 20 ms, k_{i} = K_{i}·T_{s} = (K_{p}/T_{i})·T_{s} = 4 × 0,02 = 0,08.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "k_i",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "regla",
+      "criterio": "T_{s} por la regla y k_{i} = K_{i}·T_{s}",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "La consigna pasa de 2,5 V a 6 V durante 10 s y vuelve a 2,5 V. ¿Cuánto ha acumulado el término integral, y cuánto tiempo sigue la salida a tope después, sin anti-windup y con integración condicional?",
+    "libro": [
+     "apT#45",
+     "apT#47",
+     "apT#48"
+    ],
+    "puntos": 3,
+    "solucion": "Con la salida a 5 V desde 2,5 V, el condensador sigue v = 5 − 2,5·e^{−t} y el error vale 1 + 2,5·e^{−t}: su integral en 10 s es 12,50 V·s, y la integral acumulada pasa de 2,5 a 52,5 V. Al volver la consigna, el error es −2,5 V y la salida, −10 + 52,5 − 10·t, sigue por encima de 5 V hasta t = 3,75 s. Con integración condicional el término integral se queda en 2,5 V y la salida baja a 0 en cuanto cambia la consigna.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_sat",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "integral",
+      "criterio": "La integral acumulada, 52,5 V",
+      "puntos": 1
+     },
+     {
+      "id": "tiempo",
+      "criterio": "Los 3,75 s a tope",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "condicional",
+      "criterio": "La integración condicional evita la espera",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "¿Qué fase resta el muestreo en el cruce?",
+    "libro": [
+     "apT#45",
+     "apT#47",
+     "apT#48"
+    ],
+    "puntos": 1,
+    "solucion": "Medio periodo de retardo, 10 ms, en el cruce, ω_{c} = 4 rad/s: 0,04 rad, 2,3°, despreciable.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "fase_pi",
+     "unidad": "°",
+     "tol": 0.05
+    },
+    "rubrica": [
+     {
+      "id": "retardo",
+      "criterio": "Medio periodo, en grados en el cruce",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "R": {
+     "sim": "R",
+     "nombre": "resistencia de la planta",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000,
+     "tipo": "numero"
+    },
+    "C": {
+     "sim": "C",
+     "nombre": "electrolítico de la planta",
+     "unidad": "F",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.0001,
+     "tipo": "numero"
+    },
+    "K_g": {
+     "sim": "K",
+     "nombre": "ganancia de la planta",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1,
+     "tipo": "numero"
+    },
+    "K_p": {
+     "sim": "K_{p}",
+     "nombre": "ganancia proporcional",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "V_c": {
+     "sim": "A",
+     "nombre": "consigna",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.5,
+     "tipo": "numero"
+    },
+    "V_5": {
+     "sim": "V_{máx}",
+     "nombre": "salida máxima del PWM",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    },
+    "V_6": {
+     "sim": "A_{alta}",
+     "nombre": "consigna inalcanzable",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 6,
+     "tipo": "numero"
+    },
+    "t_w": {
+     "sim": "t_{sat}",
+     "nombre": "tiempo con la consigna inalcanzable",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "A_r": {
+     "sim": "A",
+     "nombre": "pendiente de la rampa",
+     "unidad": "V/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1,
+     "tipo": "numero"
+    },
+    "T_s": {
+     "sim": "T_{s}",
+     "nombre": "periodo del lazo del proyecto",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "K_9": {
+     "sim": "K_{pos}",
+     "nombre": "ganancia de la estimación",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9,
+     "tipo": "numero"
+    },
+    "f_x": {
+     "sim": "f_{c}",
+     "nombre": "cruce de la estimación",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "T_e": {
+     "sim": "T_{s}",
+     "nombre": "periodo de la estimación",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.01,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "tau": {
+     "sim": "τ",
+     "nombre": "constante de la planta",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "R*C"
+    },
+    "K_pos": {
+     "sim": "K_{pos}",
+     "nombre": "constante de error de posición",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "K_p*K_g"
+    },
+    "e_p": {
+     "sim": "e_{∞}",
+     "nombre": "error final con solo proporcional",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c/(1 + K_pos)"
+    },
+    "V_f": {
+     "sim": "V_{∞}",
+     "nombre": "tensión final con solo proporcional",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c - e_p"
+    },
+    "tau_p": {
+     "sim": "τ_{c}",
+     "nombre": "constante del lazo cerrado con solo proporcional",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "tau/(1 + K_pos)"
+    },
+    "T_i": {
+     "sim": "T_{i}",
+     "nombre": "tiempo integral, igual a τ",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "tau"
+    },
+    "tau_pi": {
+     "sim": "τ_{c}",
+     "nombre": "constante del lazo cerrado con el PI",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "T_i/K_pos"
+    },
+    "t_s": {
+     "sim": "t_{s}",
+     "nombre": "establecimiento al 2 % con el PI",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "4*tau_pi"
+    },
+    "K_v": {
+     "sim": "K_{v}",
+     "nombre": "constante de error de velocidad",
+     "unidad": "1/s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "K_pos/T_i"
+    },
+    "e_r": {
+     "sim": "e_{rampa}",
+     "nombre": "retraso ante la rampa",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "A_r/K_v"
+    },
+    "k_i": {
+     "sim": "k_{i}",
+     "nombre": "coeficiente integral de la forma discreta",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "K_p/T_i*T_s"
+    },
+    "I_w": {
+     "sim": "I",
+     "nombre": "integral acumulada tras la saturación",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c + K_p/T_i*((V_6 - V_5)*t_w + (V_5 - V_c)*tau*(1 - exp(-t_w/tau)))"
+    },
+    "t_sat": {
+     "sim": "t",
+     "nombre": "tiempo a tope tras volver la consigna",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(I_w + K_p*(V_c - V_5) - V_5)/(K_p/T_i*(V_5 - V_c))"
+    },
+    "e_9": {
+     "sim": "e_{∞}",
+     "nombre": "error final con K_{pos} = 9",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100/(1 + K_9)"
+    },
+    "fase_e": {
+     "sim": "Δφ",
+     "nombre": "fase que resta medio periodo",
+     "unidad": "°",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "360*f_x*T_e/2"
+    },
+    "fase_pi": {
+     "sim": "Δφ",
+     "nombre": "fase que resta el muestreo en el cruce del PI",
+     "unidad": "°",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "T_s/2*K_v*180/pi"
+    }
+   },
+   "orden": [
+    "tau",
+    "K_pos",
+    "e_9",
+    "fase_e",
+    "e_p",
+    "tau_p",
+    "T_i",
+    "V_f",
+    "tau_pi",
+    "K_v",
+    "k_i",
+    "I_w",
+    "t_s",
+    "e_r",
+    "t_sat",
+    "fase_pi"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Un lazo PI con el Arduino",
+  "texto": "El pin 9, con su PWM de 490 Hz, a 10 kΩ; la resistencia al positivo de un electrolítico de 100 µF y su negativo al GND, la masa; A0 al condensador. Todo sale de los 5 V del USB. El PI corre cada 20 ms en una interrupción de temporizador.",
+  "etapas": [
+   {
+    "id": "etapa-planta",
+    "titulo": "La planta en lazo abierto",
+    "texto": "El PWM pasa de 0 a 128 (2,5 V de media) y se registra A0 cada 20 ms. La ganancia y la constante al 63,2 %, frente a 1 y a 1 s; con el electrolítico del autor, 104,9 a 105,0 µF, serían 1,049 s (calculado).",
+    "libro": [
+     "apT#51"
+    ],
+    "lecciones": [
+     "cap31/sec-31.1",
+     "cap31/sec-31.2"
+    ],
+    "clase": "proporcional",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "registro",
+      "texto": "La respuesta al escalón registrada"
+     },
+     {
+      "id": "parametros",
+      "texto": "La ganancia y la constante medidas"
+     }
+    ]
+   },
+   {
+    "id": "etapa-proporcional",
+    "titulo": "Solo proporcional",
+    "texto": "K_{p} = {{K_p}}, consigna de {{V_c}}. La tensión final frente a {{V_f}} y su constante frente a 0,2 s.",
+    "libro": [
+     "apT#51"
+    ],
+    "lecciones": [
+     "cap31/sec-new-31-respuesta"
+    ],
+    "clase": "proporcional",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "final",
+      "texto": "La tensión final medida"
+     },
+     {
+      "id": "constante",
+      "texto": "La constante medida"
+     }
+    ],
+    "medida": {
+     "texto": "Tensión final del condensador",
+     "unidad": "V",
+     "calculo": "V_f"
+    }
+   },
+   {
+    "id": "etapa-pi",
+    "titulo": "El PI",
+    "texto": "T_{i} igual a la constante medida en la etapa 1, y un escalón de consigna de 2,5 a 3,5 V. El error final, cero dentro de un escalón del convertidor, y la constante frente a 0,25 s.",
+    "libro": [
+     "apT#51"
+    ],
+    "lecciones": [
+     "cap31/sec-31.3"
+    ],
+    "clase": "integrador",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "error",
+      "texto": "El error final, dentro de un escalón"
+     },
+     {
+      "id": "constante",
+      "texto": "La constante del lazo cerrado medida"
+     }
+    ]
+   },
+   {
+    "id": "etapa-windup",
+    "titulo": "El windup",
+    "texto": "Consigna de 6 V durante 10 s y vuelta a 2,5 V, sin anti-windup. Cuánto sigue el PWM a 255 tras volver la consigna, frente a 3,75 s (calculado).",
+    "libro": [
+     "apT#51"
+    ],
+    "lecciones": [
+     "cap31/sec-31.5"
+    ],
+    "clase": "digital",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "tope",
+      "texto": "El tiempo a tope medido"
+     }
+    ]
+   },
+   {
+    "id": "etapa-condicional",
+    "titulo": "La integración condicional",
+    "texto": "El código de la sección 30.3, con la misma prueba: el PWM baja en cuanto cambia la consigna.",
+    "libro": [
+     "apT#51"
+    ],
+    "lecciones": [
+     "cap31/sec-31.3"
+    ],
+    "clase": "digital",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "baja",
+      "texto": "El PWM baja en cuanto cambia la consigna"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: la rampa",
+    "texto": "Una rampa de consigna de 1 V/s, de 1 a 4 V, con el PI de la etapa 5. El retraso de la medida en el tramo recto, frente a 0,25 V.",
+    "libro": [
+     "apT#51"
+    ],
+    "lecciones": [
+     "cap31/sec-new-31-respuesta"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "rampa",
+      "texto": "La rampa registrada"
+     },
+     {
+      "id": "retraso",
+      "texto": "El retraso en el tramo recto medido"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "K_p": {
+     "sim": "K_{p}",
+     "nombre": "K_p",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "V_c": {
+     "sim": "A",
+     "nombre": "V_c",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.5,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "V_f": {
+     "sim": "V_{∞}",
+     "nombre": "tensión final con solo proporcional",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c*K_p/(1 + K_p)"
+    }
+   },
+   "orden": [
+    "V_f"
+   ]
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apT#1": {
+   "cita": "El generador no se carga con menos de 1 kΩ",
+   "parte": "apT",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice T"
+  },
+  "apT#29": {
+   "cita": "La parte de comunicaciones del capítulo sale en los ejercicios",
+   "parte": "apT",
+   "bloque": 29,
+   "tipo": "p",
+   "ancla": "sec-T.2",
+   "donde": "sección T.2"
+  },
+  "apT#31": {
+   "cita": "una planta de primer orden de ganancia 1 y τ = 1 s",
+   "parte": "apT",
+   "bloque": 31,
+   "tipo": "p",
+   "ancla": "sec-T.2",
+   "donde": "sección T.2"
+  },
+  "apT#33": {
+   "cita": "En 2,0 V. Sin integrador el lazo es de tipo 0",
+   "parte": "apT",
+   "bloque": 33,
+   "tipo": "p",
+   "ancla": "sec-T.2",
+   "donde": "sección T.2"
+  },
+  "apT#36": {
+   "cita": "Estimaciones de la clase del capítulo 30",
+   "parte": "apT",
+   "bloque": 36,
+   "tipo": "tabla",
+   "ancla": "tab-T.4",
+   "donde": "tabla T.4"
+  },
+  "apT#39": {
+   "cita": "«Primero se ajusta el PID; la planta, después»",
+   "parte": "apT",
+   "bloque": 39,
+   "tipo": "lista",
+   "ancla": "tab-T.4",
+   "donde": "sección T.2"
+  },
+  "apT#44": {
+   "cita": "el PWM de un Arduino, de 0 a 5 V de media",
+   "parte": "apT",
+   "bloque": 44,
+   "tipo": "p",
+   "ancla": "prob-T.2",
+   "donde": "sección T.2"
+  },
+  "apT#45": {
+   "cita": "la consigna pasa de 2,5 V a 6 V durante 10 s y vuelve a 2,5 V",
+   "parte": "apT",
+   "bloque": 45,
+   "tipo": "p",
+   "ancla": "prob-T.2",
+   "donde": "sección T.2"
+  },
+  "apT#47": {
+   "cita": "la integral acumulada pasa de 2,5 a 2,5 + 4 × 12,50 = 52,5 V",
+   "parte": "apT",
+   "bloque": 47,
+   "tipo": "p",
+   "ancla": "prob-T.2",
+   "donde": "sección T.2"
+  },
+  "apT#48": {
+   "cita": "Rúbrica del problema T.2",
+   "parte": "apT",
+   "bloque": 48,
+   "tipo": "tabla",
+   "ancla": "tab-T.5",
+   "donde": "tabla T.5"
+  },
+  "apT#50": {
+   "cita": "Un lazo de control de verdad con el Arduino y una planta RC",
+   "parte": "apT",
+   "bloque": 50,
+   "tipo": "p",
+   "ancla": "tab-T.5",
+   "donde": "sección T.2"
+  },
+  "apT#51": {
+   "cita": "El proyecto del capítulo 30, por etapas",
+   "parte": "apT",
+   "bloque": 51,
+   "tipo": "tabla",
+   "ancla": "tab-T.6",
+   "donde": "tabla T.6"
+  },
+  "cap31#33": {
+   "cita": "Sin conocer la ganancia, la constante de tiempo y el retardo",
+   "parte": "cap31",
+   "bloque": 33,
+   "tipo": "p",
+   "ancla": "sec-31.1",
+   "donde": "sección 30.1"
+  },
+  "cap31#37": {
+   "cita": "Los tres números que salen de esa curva",
+   "parte": "cap31",
+   "bloque": 37,
+   "tipo": "p",
+   "ancla": "sec-31.1",
+   "donde": "sección 30.1"
+  },
+  "cap31#38": {
+   "cita": "Sistema de control en lazo cerrado con realimentación negativa",
+   "parte": "cap31",
+   "bloque": 38,
+   "tipo": "figura",
+   "ancla": "fig-31.1",
+   "donde": "figura 30.1",
+   "figura": {
+    "src": "fig/31.1.svg",
+    "num": "30.1",
+    "pie": "Sistema de control en lazo cerrado con realimentación negativa.",
+    "label": "fig-31.1"
+   }
+  },
+  "cap31#101": {
+   "cita": "Ts entre 10 y 20 veces menor que la constante de tiempo dominante",
+   "parte": "cap31",
+   "bloque": 101,
+   "tipo": "p",
+   "ancla": "sec-31.3",
+   "donde": "sección 30.3"
+  },
+  "cap31#103": {
+   "cita": "Es el fallo más común de un PID",
+   "parte": "cap31",
+   "bloque": 103,
+   "tipo": "p",
+   "ancla": "sec-31.3",
+   "donde": "sección 30.3"
+  },
+  "cap31#104": {
+   "cita": "la integración condicional",
+   "parte": "cap31",
+   "bloque": 104,
+   "tipo": "p",
+   "ancla": "sec-31.3",
+   "donde": "sección 30.3"
+  },
+  "cap31#113": {
+   "cita": "Llamarlo con periodo irregular",
+   "parte": "cap31",
+   "bloque": 113,
+   "tipo": "p",
+   "ancla": "sec-31.3",
+   "donde": "sección 30.3"
+  },
+  "cap31#115": {
+   "cita": "Olvidar el sentido de la acción",
+   "parte": "cap31",
+   "bloque": 115,
+   "tipo": "p",
+   "ancla": "sec-31.3",
+   "donde": "sección 30.3"
+  },
+  "cap31#175": {
+   "cita": "Eso equivale a un retardo medio de medio periodo de muestreo",
+   "parte": "cap31",
+   "bloque": 175,
+   "tipo": "p",
+   "ancla": "sec-31.5",
+   "donde": "sección 30.5"
+  },
+  "cap31#177": {
+   "cita": "un lazo digital lento no es simplemente peor, es potencialmente inestable",
+   "parte": "cap31",
+   "bloque": 177,
+   "tipo": "p",
+   "ancla": "sec-31.5",
+   "donde": "sección 30.5"
+  },
+  "cap31#185": {
+   "cita": "el término integral sigue acumulando aunque no sirva de nada",
+   "parte": "cap31",
+   "bloque": 185,
+   "tipo": "p",
+   "ancla": "sec-31.5",
+   "donde": "sección 30.5"
+  },
+  "cap31#203": {
+   "cita": "El windup del integrador tras una saturación del actuador",
+   "parte": "cap31",
+   "bloque": 203,
+   "tipo": "figura",
+   "ancla": "fig-31.10",
+   "donde": "figura 30.10",
+   "figura": {
+    "src": "fig/31.10.svg",
+    "num": "30.10",
+    "pie": "El windup del integrador tras una saturación del actuador, con y sin protección.",
+    "label": "fig-31.10"
+   }
+  },
+  "cap31#362": {
+   "cita": "Con realimentación unitaria, el error es E(s) = R(s)/(1 + L(s))",
+   "parte": "cap31",
+   "bloque": 362,
+   "tipo": "p",
+   "ancla": "fig-new-31-segundo-orden",
+   "donde": "sección 30.10"
+  },
+  "cap31#366": {
+   "cita": "A/(1 + Kpos)",
+   "parte": "cap31",
+   "bloque": 366,
+   "tipo": "tabla",
+   "ancla": "fig-new-31-segundo-orden",
+   "donde": "sección 30.10"
+  },
+  "cap31#370": {
+   "cita": "con acción proporcional (tipo 0) queda un 20 % de error",
+   "parte": "cap31",
+   "bloque": 370,
+   "tipo": "figura",
+   "ancla": "fig-new-31-error",
+   "donde": "figura 30.20",
+   "figura": {
+    "src": "fig/control-error.svg",
+    "num": "30.20",
+    "pie": "La planta térmica de 0,8 °C/W y 120 s, simulada con ngspice. A la izquierda, un escalón de 10 °C: con acción proporcional (tipo 0) queda un 20 % de error; con el PI (tipo 1), ninguno. A la derecha, una rampa de 2 °C/min: el PI la sigue con un retraso constante de 1,0 °C, y el proporcional se queda cada vez más atrás.",
+    "label": "fig-new-31-error"
+   }
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "Con el FNIRSI no se mide nada conectado a la red",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "apT#41": {
+   "cita": "Vas a controlar la temperatura de un horno que no conoces",
+   "parte": "apT",
+   "bloque": 41,
+   "tipo": "lista",
+   "ancla": "tab-T.4",
+   "donde": "sección T.2"
+  }
+ }
+}

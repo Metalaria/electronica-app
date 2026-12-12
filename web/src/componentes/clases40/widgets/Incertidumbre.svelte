@@ -13,6 +13,7 @@
   import type { Variacion } from '../../../lib/clases40/widgets/diseno';
   import type { EsquemaClase } from '../../../lib/clases40/widgets/sim';
   import { formatoValor } from '../../calculadoras/unidades';
+  import { rotuloLegible } from '../../../lib/clases41/referencias';
   import TextoClase from './partes/TextoClase.svelte';
   import Cabecera from './partes/Cabecera.svelte';
   import MedidaBanco from './partes/MedidaBanco.svelte';
@@ -24,7 +25,7 @@
     referencias?: ({ rotulo: string; calculo: string; variaciones?: Record<string, Variacion>; cifras?: number; medidas?: MedidaDeTarjeta[] } | { rotulo: string; simulacion: { esquema: EsquemaClase; lectura: string } })[];
   }
 
-  let { tarjeta, clase, valores, estado, guardar, completar, proyectando, resultados }: PropsWidget40 = $props();
+  let { tarjeta, clase, valores, estado, guardar, completar, proyectando, resultados, anotarMedida }: PropsWidget40 = $props();
 
   const datos = $derived(tarjeta.datos as Partial<DatosIncertidumbre> | null);
   const completa = $derived(!!datos && !!datos.magnitud && !!datos.medida);
@@ -81,7 +82,14 @@
 
   function alMedir(m: MedidaGuardada) {
     guardar({ ...guardado, medida: m });
-    completar({ valor: m.valor, incertidumbre: m.U, k: m.k, ...(Number.isFinite(m.resultado.balance.nuEf) ? { nuEf: m.resultado.balance.nuEf } : {}), simulado: m.simulado, unidad: m.unidad, resumen: `${d.magnitud.rotulo}: ${m.texto}${m.simulado ? ' (banco simulado)' : ''}` });
+    // (4.1, owner's point 7: the references and the verdict of THIS measurement go to the lab notebook with it)
+    const conReferencias = referencias.map((r) => {
+      const c = r.valor !== null ? compararConReferencia(m.valor, m.U, r.valor, r.Uref, { medido: 'su banco', referencia: r.rotulo.toLowerCase() }, unidad, r.cifras ?? d.magnitud.cifras ?? 3) : null;
+      return { rotulo: rotuloLegible(r.rotulo, (id) => formatoValor(valores[id] ?? NaN, (clase.modelo.valores[id] ?? clase.modelo.calculos[id])?.unidad ?? '', 3, false)), valor: r.valor, ...(r.Uref > 0 ? { incertidumbre: r.Uref } : {}), unidad, ...(c ? { veredicto: c.veredicto, texto: c.texto } : {}) };
+    });
+    const resumen = `${d.magnitud.rotulo}: ${m.texto}${m.simulado ? ' (banco simulado)' : ''}`;
+    completar({ valor: m.valor, incertidumbre: m.U, k: m.k, ...(Number.isFinite(m.resultado.balance.nuEf) ? { nuEf: m.resultado.balance.nuEf } : {}), simulado: m.simulado, unidad: m.unidad, resumen });
+    anotarMedida?.({ valor: m.valor, incertidumbre: m.U, k: m.k, simulado: m.simulado, unidad: m.unidad, resumen, referencias: conReferencias });
   }
 </script>
 

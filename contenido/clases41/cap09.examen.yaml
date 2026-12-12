@@ -1,0 +1,100 @@
+# Mock exam of the chapter 9 class (4.1): problem R.1 of the book 4.7, «Del Arduino a un módulo de 3,3 V, y de vuelta
+# por colector abierto» (apR#18–apR#24), its six parts and the rubric of table R.2 (10 points; figures within 2 %).
+parte: cap09
+estado: final
+titulo: "Simulacro: del Arduino a un módulo de 3,3 V y de vuelta"
+minutos: 45
+libro:
+  "apR#20": "Un Arduino UNO manda una señal a un módulo de 3,3 V que no tolera 5 V"
+  "apR#21": "Se pide: (a) la tensión que da el divisor con 5 V y con los 4,2 V del peor caso"
+  "apR#23": "5 V × 10/15,1 = 3,311 V"
+  "apR#24": "Rúbrica del problema R.1"
+  "cap09#97": "Los márgenes son 4,4 − 3,5 = 0,9 V en alto y 1,5 − 0,33 = 1,17 V en bajo"
+modelo:
+  valores:
+    V_pin: { sim: "V_{OH}", nombre: "nivel alto del pin", unidad: V, valor: 5, libro: ["apR#21"] }
+    V_OHA: { sim: "V_{OH(mín)}", nombre: "nivel alto garantizado del ATmega328P", unidad: V, valor: 4.2, libro: ["apR#20"] }
+    V_OLA: { sim: "V_{OL(máx)}", nombre: "nivel bajo garantizado del ATmega328P", unidad: V, valor: 0.9, libro: ["apR#20"] }
+    I_pin: { sim: "I", nombre: "corriente de la garantía", unidad: A, valor: 0.02, libro: ["apR#20"] }
+    V_IHm: { sim: "V_{IH}", nombre: "lo que exige la entrada LVCMOS del módulo", unidad: V, valor: 2.0, libro: ["apR#20"] }
+    R_1: { sim: "R₁", nombre: "resistencia de arriba", unidad: Ω, valor: 5100, origen: inventario }
+    R_2: { sim: "R₂", nombre: "resistencia de abajo", unidad: Ω, valor: 10000, origen: inventario }
+    C_in: { sim: "C_{in}", nombre: "entrada del módulo y su pista", unidad: F, valor: 1.5e-11, libro: ["apR#20"] }
+    C_L: { sim: "C_{L}", nombre: "capacidad de la línea de vuelta", unidad: F, valor: 1.0e-10, libro: ["apR#20"] }
+    t_max: { sim: "t_{r(máx)}", nombre: "subida admisible", unidad: s, valor: 1.0e-6, libro: ["apR#21"] }
+    V_DD: { sim: "V_{CC}", nombre: "los 5 V", unidad: V, valor: 5, libro: ["apR#21"] }
+    V_OLm: { sim: "V_{OL}", nombre: "nivel bajo del módulo", unidad: V, valor: 0.3, libro: ["apR#20"] }
+    V_33: { sim: "V_{3,3}", nombre: "alimentación del módulo", unidad: V, valor: 3.3, libro: ["apR#20"] }
+    V_IHHC: { sim: "V_{IH}", nombre: "el 70 % de 5 V", unidad: V, valor: 3.5, libro: ["cap09#97"] }
+    V_ILHC: { sim: "V_{IL}", nombre: "el 30 % de 5 V", unidad: V, valor: 1.5, libro: ["cap09#97"] }
+    R_a: { sim: "R", nombre: "una de las dos de 2 kΩ en serie", unidad: Ω, valor: 2000, origen: inventario }
+  calculos:
+    V_d: { expr: "V_pin*R_2/(R_1 + R_2)", sim: "V_{div}", nombre: "salida del divisor con 5 V", unidad: V, cifras: 4 }
+    V_d42: { expr: "V_OHA*R_2/(R_1 + R_2)", sim: "V_{div}", nombre: "salida del divisor con 4,2 V", unidad: V, cifras: 4 }
+    M_in: { expr: "V_d42 - V_IHm", sim: "margen", nombre: "lo que supera los 2,0 V", unidad: V, cifras: 2 }
+    R_th: { expr: "par(R_1, R_2)", sim: "R_{Th}", nombre: "resistencia que ve la entrada", unidad: Ω, cifras: 4 }
+    tau_d: { expr: "R_th*C_in", sim: "τ", unidad: s, cifras: 3 }
+    f_d: { expr: "1/(2*pi*tau_d)", sim: "f", nombre: "frecuencia hasta la que sirve", unidad: Hz, cifras: 3 }
+    I_div: { expr: "V_pin/(R_1 + R_2)", sim: "I", nombre: "corriente del divisor en alto", unidad: A, cifras: 3 }
+    R_max: { expr: "t_max/(2.2*C_L)", sim: "R_{máx}", unidad: Ω, cifras: 3 }
+    R_pu: { expr: "2*R_a", sim: "R_{PU}", nombre: "2 kΩ + 2 kΩ", unidad: Ω }
+    t_r: { expr: "2.2*R_pu*C_L", sim: "t_{r}", unidad: s, cifras: 3 }
+    I_bajo: { expr: "(V_DD - V_OLm)/R_pu", sim: "I", nombre: "corriente en bajo", unidad: A, cifras: 3 }
+    NM_H: { expr: "V_DD - V_IHHC", sim: "NM_{H}", unidad: V, cifras: 2 }
+    NM_L: { expr: "V_ILHC - V_OLm", sim: "NM_{L}", unidad: V, cifras: 2 }
+    NM_H33: { expr: "V_33 - V_IHHC", sim: "NM_{H}", nombre: "con el pull-up a 3,3 V", unidad: V, cifras: 2 }
+
+enunciado: "Un Arduino UNO manda una señal a un módulo de 3,3 V que no tolera 5 V, por un divisor de 5,1 kΩ arriba y 10 kΩ abajo; la entrada del módulo y su pista suman 15 pF. El ATmega328P garantiza al menos 4,2 V en alto y como mucho 0,9 V en bajo a 20 mA; la entrada LVCMOS del módulo exige 2,0 V en alto. El módulo contesta por una salida de colector abierto a una entrada CMOS del Arduino, por una línea de 100 pF; su salida da 0,3 V en bajo y admite 5 V cuando suelta la línea."
+partes:
+  - id: examen-a
+    enunciado: "La tensión que da el divisor con 5 V y con los 4,2 V del peor caso, frente a lo que exige la entrada y a los 3,3 V del módulo. Escriba la de 4,2 V."
+    libro: ["apR#20", "apR#21", "apR#23", "apR#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_d42, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: tensiones, criterio: "La tensión con 5 V y con 4,2 V", puntos: 1, auto: true }
+      - { id: compara, criterio: "La compara con lo que exige la entrada y con los 3,3 V", puntos: 1 }
+    solucion: "5 V × 10/15,1 = 3,311 V, apenas por encima de los 3,3 V del módulo; con 4,2 V, 2,781 V, que supera en 0,78 V los 2,0 V que exige la entrada."
+  - id: examen-b
+    enunciado: "La resistencia que ve la entrada, la constante de tiempo y la frecuencia hasta la que sirve, con el criterio 1/(2π·τ) del problema 9.C. Escriba la frecuencia."
+    libro: ["apR#20", "apR#21", "apR#23", "apR#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_d, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: paralelo, criterio: "Las dos resistencias en paralelo", puntos: 1 }
+      - { id: tau, criterio: "La constante de tiempo y la frecuencia", puntos: 1, auto: true }
+    solucion: "5,1 kΩ ‖ 10 kΩ = 3,377 kΩ; τ = 3,377 kΩ × 15 pF = 50,7 ns; 1/(2π·τ) = 3,14 MHz. Por encima, los flancos son rampas: sirve para señales lentas."
+  - id: examen-c
+    enunciado: "La corriente que consume el divisor mientras la salida está en alto."
+    libro: ["apR#20", "apR#21", "apR#23", "apR#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: I_div, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: corriente, criterio: "La corriente del divisor en alto, con las dos resistencias en serie", puntos: 1 }
+    solucion: "5 V/15,1 kΩ = 0,331 mA."
+  - id: examen-d
+    enunciado: "El pull-up de la línea de vuelta, a 5 V, para que suba en menos de 1 µs, elegido con piezas del inventario, y su corriente con la línea en bajo. Escriba la corriente."
+    libro: ["apR#20", "apR#21", "apR#23", "apR#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_bajo, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: despeja, criterio: "Despeja R de 2,2·R·C", puntos: 1 }
+      - { id: elige, criterio: "Elige 2 kΩ + 2 kΩ y da su corriente en bajo", puntos: 1, auto: true }
+    solucion: "R ≤ 1 µs/(2,2 × 100 pF) = 4,55 kΩ. Con 5,1 kΩ subiría en 1,12 µs; con 2 kΩ + 2 kΩ en serie, 4 kΩ, en 0,880 µs. En bajo circulan (5 − 0,3) V/4 kΩ = 1,18 mA."
+  - id: examen-e
+    enunciado: "Los dos márgenes de ruido de la línea de vuelta frente a una entrada CMOS de 5 V con umbrales al 30 y al 70 %. Escriba NM_{L}."
+    libro: ["apR#20", "apR#21", "apR#23", "apR#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: NM_L, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: nmh, criterio: "NM_{H} con el nivel del pull-up", puntos: 1 }
+      - { id: nml, criterio: "NM_{L} con el bajo del colector abierto", puntos: 1, auto: true }
+    solucion: "El nivel alto lo pone el pull-up, 5 V, porque la entrada CMOS no toma corriente: NM_{H} = 5 − 3,5 = 1,5 V. NM_{L} = 1,5 − 0,3 = 1,2 V."
+  - id: examen-f
+    enunciado: "¿Qué pasaría con el pull-up a 3,3 V en lugar de a 5 V? Escriba el margen en alto."
+    libro: ["apR#20", "apR#21", "apR#23", "apR#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: NM_H33, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: negativo, criterio: "Margen negativo: incompatible", puntos: 1 }
+    solucion: "La línea subiría solo a 3,3 V, por debajo de los 3,5 V que exige la entrada: NM_{H} = −0,2 V, incompatible. Con el pull-up a 5 V el colector abierto traduce el nivel sin más componentes, siempre que la salida del módulo admita esos 5 V."

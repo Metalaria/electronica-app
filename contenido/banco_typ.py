@@ -110,6 +110,100 @@ def expandir(texto, banco):
 
     texto = texto.replace('#raw(BANCO.repositorio.nombre)', '#raw("' + banco['repositorio']['nombre'] + '")')
 
+    # 4.1 (app41-motor3): a raw text built by concatenation, «#raw(".model … RS=" + tabla-banco("uniones").filas.at(2)
+    # .at(6) + " TNOM=25)")», written out as the one string Typst prints (the parser keeps only a literal string)
+    texto = expandir_raw(texto, banco, cf)
+    return _cifras(texto, banco, cf)
+
+
+# a string literal of Typst code, and a value of the bench file as code writes it (no «#»)
+_CADENA = re.compile(r'"((?:[^"\\]|\\.)*)"')
+_VALOR = re.compile(
+    r'(?:cifra\("([^"]+)"\)\.(valor|hasta|unidad)'
+    r'|tabla-banco\("([^"]+)"\)\.filas\.at\((\d+)\)\.at\((\d+)\)'
+    r'|(cv|cf|cfde|ch|num-libro)\("([^"]+)"\)'
+    r'|cel\("([^"]+)", (\d+), (\d+)\))')
+
+
+def _cadena_typst(s):
+    """The value of a Typst string literal's body (the escapes the book uses)."""
+    return re.sub(r'\\u\{([0-9A-Fa-f]+)\}|\\(.)',
+                  lambda m: chr(int(m.group(1), 16)) if m.group(1) else {'n': '\n', 't': '\t'}.get(m.group(2), m.group(2)),
+                  s)
+
+
+def _literal_typst(s):
+    return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+def expandir_raw(texto, banco, cf=None):
+    """Every `#raw(a + b + …)` whose terms are string literals or values of the bench file, as `#raw("ab…")`. A value
+    reached through `cifra(…)` or `tabla-banco(…)` is the file's text as it is (Typst prints it so: «2.499», not
+    «2,499»); `cv`, `cf`, `cel`… are written as banco.typ writes them. A concatenation with any other term is left as
+    it is, so the converter still reports it."""
+    cif, tab = banco['cifras'], banco['tablas']
+    if cf is None:
+        def cf(k):
+            c = cif[k]
+            v = num_libro(c['valor'])
+            if 'hasta' in c:
+                v += ' a ' + num_libro(c['hasta'])
+            return v + _unidad(c)
+
+    def valor(m):
+        if m.group(1):
+            return str(cif[m.group(1)].get(m.group(2), ''))
+        if m.group(3):
+            return str(tab[m.group(3)]['filas'][int(m.group(4))][int(m.group(5))])
+        if m.group(6):
+            f, k = m.group(6), m.group(7)
+            return {'cv': lambda: num_libro(cif[k]['valor']), 'cf': lambda: cf(k), 'cfde': lambda: 'de ' + cf(k),
+                    'ch': lambda: num_libro(cif[k]['hasta']), 'num-libro': lambda: num_libro(k)}[f]()
+        return num_libro(tab[m.group(8)]['filas'][int(m.group(9))][int(m.group(10))])
+
+    out = []
+    i = 0
+    while True:
+        j = texto.find('#raw(', i)
+        if j < 0:
+            out.append(texto[i:])
+            return ''.join(out)
+        k = j + len('#raw(')
+        trozos = []
+        mas = 0
+        while True:
+            while k < len(texto) and texto[k] in ' \t':
+                k += 1
+            m = _CADENA.match(texto, k)
+            if m:
+                trozos.append(_cadena_typst(m.group(1)))
+            else:
+                m = _VALOR.match(texto, k)
+                if not m:
+                    break
+                try:
+                    trozos.append(valor(m))
+                except (KeyError, IndexError, ValueError):
+                    break
+            k = m.end()
+            while k < len(texto) and texto[k] in ' \t':
+                k += 1
+            if texto.startswith('+', k):
+                k += 1
+                mas += 1
+                continue
+            break
+        if mas and len(trozos) == mas + 1 and texto.startswith(')', k):
+            out.append(texto[i:j] + '#raw(' + _literal_typst(''.join(trozos)) + ')')
+            i = k + 1
+        else:
+            out.append(texto[i:k if k > j + len('#raw(') else j + len('#raw(')])
+            i = k if k > j + len('#raw(') else j + len('#raw(')
+
+
+def _cifras(texto, banco, cf):
+    cif, tab = banco['cifras'], banco['tablas']
+
     # figures
     texto = re.sub(r'#cel\("([^"]+)", (\d+), (\d+)\)',
                    lambda m: esc(num_libro(tab[m.group(1)]['filas'][int(m.group(2))][int(m.group(3))])), texto)

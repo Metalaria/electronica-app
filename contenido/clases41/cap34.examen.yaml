@@ -1,0 +1,92 @@
+# Mock exam of the chapter 34 class (printed 35) (4.1): problem R.4 of the book 4.7, «Un DAC R-2R de tres bits con el
+# inventario» (apR#90–apR#96), its six parts and the rubric of table R.11 (10 points; figures within 2 %, DNL and INL
+# ±0,02 LSB). The worst case of part (d) is the book's, from the 64 combinations; it is not recomputed here.
+parte: cap34
+estado: final
+titulo: "Simulacro: un DAC R-2R de tres bits con el inventario"
+minutos: 45
+libro:
+  "apR#92": "R = 5,1 kΩ y 2R = 10 kΩ, en lugar de los 5 kΩ que pediría el 2R de 10 kΩ"
+  "apR#93": "Se pide: (a) el escalón ideal y las tensiones ideales de los códigos 3 y 4"
+  "apR#95": "1,8665 V y 2,5155 V"
+  "apR#96": "Rúbrica del problema R.4"
+modelo:
+  valores:
+    V_H: { sim: "V_{H}", nombre: "nivel alto de los pines", unidad: V, valor: 5, libro: ["apR#92"] }
+    R_s: { sim: "R", nombre: "resistencia entre nudos", unidad: Ω, valor: 5100, libro: ["apR#92"] }
+    R_p: { sim: "2R", nombre: "resistencia de cada bit y de la terminación", unidad: Ω, valor: 10000, origen: inventario }
+    V_ref: { sim: "V_{ref}", nombre: "referencia del ADC", unidad: V, valor: 5, libro: ["apR#92"] }
+    N_c: { sim: "2^{10}", nombre: "códigos del ADC", unidad: "", valor: 1024, libro: ["apR#95"] }
+    n_8: { sim: "n", nombre: "bits del DAC de cadena mayor", unidad: "", valor: 8, libro: ["apR#93"] }
+  calculos:
+    R_0: { expr: "par(R_p, R_p)", unidad: Ω }
+    R_A: { expr: "R_0 + R_s", unidad: Ω }
+    R_1: { expr: "par(R_A, R_p)", unidad: Ω }
+    R_B: { expr: "R_1 + R_s", unidad: Ω }
+    k_0: { expr: "R_p/(R_A + R_p)", unidad: "" }
+    k_1: { expr: "R_p/(R_B + R_p)", unidad: "" }
+    v_b2: { expr: "V_H*R_B/(R_B + R_p)", unidad: V }
+    v_b1: { expr: "V_H*R_A/(R_A + R_p)*k_1", unidad: V }
+    v_b0: { expr: "V_H/2*k_0*k_1", unidad: V }
+    V_3: { expr: "v_b0 + v_b1", sim: "V(3)", unidad: V, cifras: 5 }
+    V_4: { expr: "v_b2", sim: "V(4)", unidad: V, cifras: 5 }
+    V_7: { expr: "v_b0 + v_b1 + v_b2", sim: "V(7)", unidad: V, cifras: 4 }
+    LSB_i: { expr: "V_H/8", sim: "LSB", nombre: "escalón ideal", unidad: V, cifras: 3 }
+    d_34: { expr: "V_4 - V_3", sim: "Δ", nombre: "escalón del bit alto", unidad: V, cifras: 3 }
+    LSB_r: { expr: "V_7/7", sim: "LSB", unidad: V, cifras: 4 }
+    DNL: { expr: "d_34/LSB_r - 1", sim: "DNL", unidad: "", cifras: 2 }
+    R_o: { expr: "par(R_B, R_p)", sim: "R_{o}", nombre: "resistencia de salida", unidad: Ω, cifras: 3 }
+    n_str: { expr: "2^n_8", sim: "2^{n}", unidad: "", cifras: 3 }
+enunciado: "Tres pines del Arduino (0 o 5 V, ideales) gobiernan un DAC R-2R de tres bits hecho con el inventario: R = 5,1 kΩ y 2R = 10 kΩ. Cada bit llega por su 10 kΩ a un nudo; los nudos se unen por 5,1 kΩ; el nudo del bit bajo va a masa por otros 10 kΩ, y la salida es el nudo del bit alto. La salida la lee el ADC de 10 bits del Arduino, con 5 V de referencia."
+partes:
+  - id: examen-a
+    enunciado: "El escalón ideal y las tensiones ideales de los códigos 3 y 4. Escriba el escalón."
+    libro: ["apR#93", "apR#95", "apR#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: LSB_i, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: ideal, criterio: "5 V/8 y las dos tensiones", puntos: 1 }
+    solucion: "Escalón ideal, 5 V/8 = 625 mV: el código 3 da 1,875 V y el 4, 2,500 V."
+  - id: examen-b
+    enunciado: "Las tensiones reales de esos dos códigos con 5,1 kΩ, y el escalón entre ellos frente a los demás. Escriba la del código 4."
+    libro: ["apR#93", "apR#95", "apR#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_4, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: nudos, criterio: "Resuelve los nudos o los Thévenin", puntos: 1, auto: true }
+      - { id: escalon, criterio: "El escalón del bit alto frente a los demás", puntos: 1 }
+    solucion: "Resolviendo los nudos, o por Thévenin nudo a nudo: 1,8665 V y 2,5155 V. El escalón entre ellos mide 0,649 V; los que cambian solo el bit bajo, 0,618 V."
+  - id: examen-c
+    enunciado: "El DNL de ese escalón y el INL mayor, con el LSB de la recta entre los extremos, y si es monótono. Escriba el DNL."
+    libro: ["apR#93", "apR#95", "apR#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: DNL, unidad: "", tol: 0.5 }
+    rubrica:
+      - { id: dnl, criterio: "DNL con el LSB de los extremos", puntos: 1, auto: true }
+      - { id: inl, criterio: "INL y monotonía", puntos: 1 }
+    solucion: "La recta entre los extremos (0 y 4,382 V) da un LSB de 0,6260 V. DNL del escalón del bit alto: 0,649/0,6260 − 1 = +0,037 LSB; el INL mayor, ±0,018 LSB. Ningún DNL baja de −1 LSB: es monótono."
+  - id: examen-d
+    enunciado: "El DNL de ese escalón en el peor caso con resistencias del 5 %."
+    libro: ["apR#93", "apR#95", "apR#96"]
+    puntos: 2
+    rubrica:
+      - { id: combina, criterio: "Combina las tolerancias en el peor sentido", puntos: 1 }
+      - { id: monotono, criterio: "Concluye que sigue siendo monótono", puntos: 1 }
+    solucion: "Con las seis resistencias en sus extremos del 5 %, combinadas en el peor sentido, el DNL de ese escalón va de −0,36 a +0,43 LSB (calculado con las 64 combinaciones): la tolerancia pesa diez veces más que el 5,1 frente a 5, y sigue siendo monótono."
+  - id: examen-e
+    enunciado: "La resistencia de salida del DAC frente a lo que admite el ADC, y qué código lee este en el código 4. Escriba la resistencia."
+    libro: ["apR#93", "apR#95", "apR#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_o, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: salida, criterio: "La resistencia de salida frente a 10 kΩ", puntos: 1, auto: true }
+      - { id: codigo, criterio: "El código y el error de cuantificación frente al del escalón", puntos: 1 }
+    solucion: "Con todos los bits a masa, la escalera vista desde la salida vale 5,03 kΩ (5 kΩ con un R-2R exacto): menos que los 10 kΩ que admite el ADC. El código 4 da 2,5155/5 × 1 024 = 515,2: lee 515, con un error de cuantificación de medio LSB, 2,4 mV, frente a los 31 mV que se aparta el escalón."
+  - id: examen-f
+    enunciado: "Cuántas resistencias necesitaría un DAC de cadena de 3 y de 8 bits, y qué garantiza que el R-2R no. Escriba las de 8 bits."
+    libro: ["apR#93", "apR#95", "apR#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: n_str, unidad: "", tol: 0.001 }
+    rubrica:
+      - { id: cadena, criterio: "2ⁿ resistencias y la monotonía", puntos: 1 }
+    solucion: "2³ = 8 y 2⁸ = 256 resistencias iguales: la cadena garantiza la monotonía por construcción, que importa en un lazo de control; el R-2R solo la cumple si sus pares están bien apareados."

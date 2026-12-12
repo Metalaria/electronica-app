@@ -1,0 +1,91 @@
+# Simulacro de la clase del capítulo 51 impreso (fichero cap50, 4.1): el problema S.5 del libro 4.7, «El peor caso de
+# una fuente de 0 a 20 V, sobre el papel», con sus seis apartados y la rúbrica de la tabla S.14 (10 puntos).
+parte: cap50
+estado: final
+titulo: "Simulacro: el peor caso de una fuente de 0 a 20 V"
+minutos: 40
+libro:
+  "apS#116": "Una fuente lineal de laboratorio tiene 24 V tras su rectificador"
+  "apS#117": "(f) la resistencia de descarga para que la salida baje de 20 a 5 V en vacío en 0,5 s"
+  "apS#119": "(a) (24 − 20) × 1,5 = 6 W"
+  "apS#120": "Rúbrica del problema S.5"
+modelo:
+  valores:
+    V_e: { sim: "V_{in}", unidad: V, valor: 24, libro: ["apS#116"] }
+    I_e: { sim: "I", unidad: A, valor: 1.5, libro: ["apS#116"] }
+    V_20: { sim: "V_{sal}", unidad: V, valor: 20, libro: ["apS#116"] }
+    V_33: { sim: "V_{sal}", unidad: V, valor: 3.3, libro: ["apS#119"] }
+    I_f: { sim: "I", unidad: A, valor: 0.3, libro: ["apS#119"] }
+    R_jc: { sim: "R_{jc}", unidad: "°C/W", valor: 1, libro: ["apS#116"] }
+    R_cs: { sim: "R_{cs}", unidad: "°C/W", valor: 0.3, libro: ["apS#116"] }
+    T_a: { sim: "T_{a}", unidad: "°C", valor: 40, libro: ["apS#116"] }
+    T_j: { sim: "T_{j}", unidad: "°C", valor: 110, libro: ["apS#119"] }
+    A_b: { sim: "A·β", unidad: "", valor: 500, libro: ["apS#116"] }
+    dV_a: { sim: "ΔV", unidad: V, valor: 0.5, libro: ["apS#119"] }
+    R_c: { sim: "R_{cable}", unidad: Ω, valor: 0.04, libro: ["apS#116"] }
+    C_o: { sim: "C", unidad: F, valor: 0.00047, libro: ["apS#116"] }
+    V_5: { sim: "V", unidad: V, valor: 5, libro: ["apS#117"] }
+    t_d: { sim: "t", unidad: s, valor: 0.5, libro: ["apS#117"] }
+  calculos:
+    P_33: { expr: "(V_e - V_33)*I_e", sim: "P", unidad: W }
+    P_cc: { expr: "V_e*I_e", sim: "P", unidad: W }
+    Rsa: { expr: "(T_j - T_a)/P_33 - (R_jc + R_cs)", sim: "R_{sa}", unidad: "°C/W" }
+    dV_c: { expr: "dV_a/(1 + A_b)", sim: "ΔV", unidad: V }
+    dV_cab: { expr: "I_e*2*R_c", sim: "ΔV", unidad: V }
+    R_d: { expr: "t_d/(C_o*ln(V_20/V_5))", sim: "R", unidad: Ω }
+enunciado: "Una fuente lineal de laboratorio tiene 24 V tras su rectificador, da de 0 a 20 V y 1,5 A, y su transistor de paso tiene R_{jc} = 1 °C/W y R_{cs} = 0,3 °C/W, con 40 °C dentro de la caja; su lazo tiene una ganancia de 500 y su salida, un condensador de 470 µF. La carga se conecta con dos cables de 40 mΩ. Datos del enunciado: la entrada de red no se lleva al banco."
+partes:
+  - id: examen-a
+    enunciado: "La disipación del paso con 20 V y con 3,3 V de salida, a 1,5 A. Dé la de 3,3 V."
+    libro: ["apS#119", "apS#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_33, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: caida, criterio: "Caída por corriente en los dos casos", puntos: 1, auto: true }
+      - { id: peor, criterio: "Dice que el caso peor es la salida baja", puntos: 1 }
+    solucion: "(24 − 20) × 1,5 = 6 W; (24 − 3,3) × 1,5 = 31,1 W: el caso peor es la salida baja."
+  - id: examen-b
+    enunciado: "La del cortocircuito con límite constante, y con un límite replegado que baja a 0,3 A. Dé la del límite constante."
+    libro: ["apS#119", "apS#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_cc, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: constante, criterio: "Con límite constante", puntos: 1, auto: true }
+      - { id: replegado, criterio: "Con el replegado", puntos: 1 }
+    solucion: "24 V × 1,5 A = 36 W; con el límite replegado, 24 × 0,3 = 7,2 W (sección 51.8)."
+  - id: examen-c
+    enunciado: "El disipador para no pasar de 110 °C de unión en el caso (a) peor, en cortocircuito, y con un prerregulador que deje 3 V de caída. Dé el del caso (a) peor."
+    libro: ["apS#119", "apS#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: Rsa, unidad: "°C/W", tol: 0.03 }
+    rubrica:
+      - { id: despeja, criterio: "Despeja R_{sa} con el peor caso", puntos: 1, auto: true }
+      - { id: prerregulador, criterio: "El efecto del prerregulador", puntos: 1 }
+    solucion: "R_{sa} ≤ (110 − 40)/P − 1,3: con 31,1 W, 0,95 °C/W; en cortocircuito, 0,64 °C/W, un disipador enorme o un ventilador; con el prerregulador (3 V × 1,5 A = 4,5 W), 14,3 °C/W (sección 51.7)."
+  - id: examen-d
+    enunciado: "Lo que queda de una variación de 0,5 V en lazo abierto."
+    libro: ["apS#119", "apS#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: dV_c, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: lazo, criterio: "La variación entre 1 + A·β", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "0,5 V/(1 + 500) = 1,0 mV (sección 51.6)."
+  - id: examen-e
+    enunciado: "Lo que pierde la carga de 3,3 V en los cables, y cómo se arregla."
+    libro: ["apS#119", "apS#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: dV_cab, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: ir, criterio: "I·R de los dos cables", puntos: 0.5, auto: true }
+      - { id: sensado, criterio: "El sensado remoto", puntos: 0.5 }
+    solucion: "1,5 A × 80 mΩ = 120 mV, un 3,6 % de 3,3 V; se arregla con el sensado remoto, dos hilos más que llevan la medida a la carga (sección 51.12)."
+  - id: examen-f
+    enunciado: "La resistencia de descarga para que la salida baje de 20 a 5 V en vacío en 0,5 s, lo que disipa a 20 V, y la alternativa con 2 kΩ. Dé la resistencia."
+    libro: ["apS#117", "apS#119", "apS#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_d, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: logaritmo, criterio: "Despeja R con el logaritmo", puntos: 1, auto: true }
+      - { id: compromiso, criterio: "Su disipación y el compromiso", puntos: 1 }
+    solucion: "t = R·C·ln(20/5) pide R = 0,5 s/(470 µF × 1,386) = 767 Ω, que a 20 V disipa 20²/767 = 0,52 W siempre. Con 2 kΩ disipa 0,2 W y tarda R·C·ln 4 = 1,30 s: más lento y más frío. Por eso la descarga se hace con un circuito activo (sección 51.3)."

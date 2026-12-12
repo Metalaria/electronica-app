@@ -149,6 +149,8 @@ test.describe('el circuito, los puntos y la receta', () => {
     expect(p4.find((p) => p.clave === 'vac:out')?.motivo).toContain('no es lineal');
     expect(puntosPosibles(rcEditor(), NINGUNO).every((p) => !p.disponible && p.motivo.includes('ningún aparato'))).toBe(true);
     expect(NO_SE_OFRECE.join(' ')).toContain('respecto a masa');
+    // Book labels must go through {{num:…}}, never raw.
+    expect(NO_SE_OFRECE.join(' ')).not.toMatch(/(?<!\{\{num:)sec-new-/);
     for (const k of ['vdc:out', 'vac:n2', 'idc:R1']) expect(claveDe(puntoDeClave(k)!)).toBe(k);
     expect(leerFrecuencias('100; 1k 2,5k 10000 60000')).toEqual([100, 1000, 2500, 10000, 60000]);
     expect(frecuenciasValidas([0.2, 100, 100.4, 1694, 50000, 60000])).toEqual({ validas: [100, 1694, 50000], fuera: [0.2, 60000] });

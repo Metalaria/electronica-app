@@ -1,0 +1,337 @@
+# Clase del capítulo 33 (temario 4.1): electrónica de potencia, el ciclo de trabajo y el interruptor que no disipa.
+# Sección S.2 del libro 4.7 (apéndice S): la pregunta inicial, las estimaciones, los errores de concepto, el problema
+# S.2 y el proyecto salen de ahí; el interruptor ideal, el balance voltios-segundo, el rizado y el elevador, de las
+# secciones 33.1 a 33.3. El inventario no tiene bobinas: el reductor y el elevador se calculan sobre el papel y se
+# simulan; el banco mide lo que no las necesita, el ciclo de trabajo de un PWM del Arduino promediado por un RC. La
+# bomba de carga es la etapa 2 del proyecto del curso (N.10) y no se repite. Lo medido viene del banco del lector.
+parte: cap33
+id: ciclo-trabajo
+estado: final
+titulo: "Potencia conmutada: el ciclo de trabajo y el interruptor que no disipa"
+minutos: 55
+
+libro:
+  "apS#1": "en el banco solo se trabaja a baja tensión, con la pila de 9 V, el generador del FNIRSI o los 5 V de un Arduino"
+  "apS#29": "Se apoya en las secciones 33.1 (el interruptor como base de la eficiencia)"
+  "apS#31": "Un regulador da 5 V y 1 A a partir de 12 V"
+  "apS#33": "Con 0,45 A el rendimiento es 5 W/(12 V × 0,45 A) = 93 %"
+  "apS#36": "Estimaciones de la clase del capítulo 33"
+  "apS#39": "«La salida del reductor depende de la carga»"
+  "apS#44": "Un reductor da 3,3 V y 1,5 A a partir de 12 V, conmutando a 500 kHz"
+  "apS#47": "(a) D = 3,3/12 = 0,275"
+  "apS#48": "Rúbrica del problema S.2"
+  "apS#50": "un PWM del Arduino promediado por un RC, que da D por la tensión como el reductor sin bobina"
+  "apS#51": "analogWrite en un pin al 25, 50 y 75 %"
+  "cap33#3": "el 58 % de la energía se convierte en calor"
+  "cap33#7": "la potencia perdida es, en el ideal, exactamente cero"
+  "cap33#16": "bobina y condensador no disipan. Almacenan y devuelven"
+  "cap33#31": "el lineal toma 1 A de entrada y el conmutado unos 0,45 A"
+  "cap33#32": "Rendimiento del lineal frente al conmutado"
+  "cap33#46": "lr(( V_(\"in\") - V_(\"out\") )) dot.op t_(\"on\") = V_(\"out\") dot.op t_(\"off\")"
+  "cap33#49": "la salida solo depende del ciclo de trabajo, no de la carga, ni de la bobina, ni de la frecuencia"
+  "cap33#53": "\"Δ\" I = (V_(\"out\") dot.op lr(( \"1\" - D )))/(L dot.op f_(\"s\"))"
+  "cap33#54": "Con Vout = 5 V, D = 0,417, L = 47 µH y fs = 300 kHz: ΔI = 207 mA"
+  "cap33#58": "la corriente de pico de la bobina es Iout + ΔI/2"
+  "cap33#65": "Por la capacidad: la carga que el rizado triangular deposita en el condensador"
+  "cap33#66": "El rizado lo fija la ESR, no la capacidad"
+  "cap33#75": "Las dos fases del reductor"
+  "cap33#84": "Vout = Vin / (1 − D)"
+  "cap33#87": "la entrada toma al menos 1,35 A"
+  "cap47#451": "Brymen BM869s. Su manual"
+
+modelo:
+  valores:
+    V_in: { sim: "V_{in}", nombre: "entrada", unidad: V, valor: 12, libro: ["apS#31"] }
+    V_o: { sim: "V_{out}", nombre: "salida", unidad: V, valor: 5, libro: ["apS#31"] }
+    I_o: { sim: "I_{out}", nombre: "corriente de salida", unidad: A, valor: 1, libro: ["apS#31"] }
+    I_real: { sim: "I_{in}", nombre: "lo que toma un conmutado real (medido)", unidad: A, valor: 0.45, libro: ["cap33#31"] }
+    V_bat: { sim: "V_{in}", nombre: "la batería del elevador", unidad: V, valor: 3.7, libro: ["cap33#87"] }
+    V_s: { sim: "V_{out}", nombre: "salida del problema", unidad: V, valor: 3.3, libro: ["apS#44"] }
+    I_s: { sim: "I_{out}", nombre: "corriente del problema", unidad: A, valor: 1.5, libro: ["apS#44"] }
+    f_s: { sim: "f_{s}", nombre: "frecuencia de conmutación", unidad: Hz, valor: 500000, libro: ["apS#44"] }
+    L: { sim: "L", nombre: "bobina del problema", unidad: H, valor: 0.00001, libro: ["apS#44"] }
+    C: { sim: "C", nombre: "condensador de salida", unidad: F, valor: 0.000047, libro: ["apS#44"] }
+    ESR: { sim: "ESR", nombre: "su resistencia serie", unidad: Ω, valor: 0.02, libro: ["apS#44"] }
+    D_pwm: { sim: "D", nombre: "el PWM al 50 %", unidad: "", valor: 0.5, libro: ["apS#51"] }
+    V_OH: { sim: "V_{OH}", nombre: "el pin en alto", unidad: V, valor: 5, libro: ["apS#1"] }
+  calculos:
+    I_lin: { expr: "I_o", sim: "I_{in}", nombre: "lo que toma el lineal", unidad: A }
+    I_id: { expr: "V_o*I_o/V_in", sim: "I_{in}", nombre: "lo que tomaría un conmutado ideal", unidad: A, cifras: 3 }
+    eta_r: { expr: "100*V_o*I_o/(V_in*I_real)", sim: "η", nombre: "rendimiento del conmutado real", unidad: "%" }
+    D_r: { expr: "V_o/V_in", sim: "D", nombre: "ciclo de trabajo del reductor de 12 a 5 V", unidad: "", cifras: 3 }
+    D_e: { expr: "1 - V_bat/V_o", sim: "D", nombre: "ciclo del elevador de 3,7 a 5 V", unidad: "", cifras: 2 }
+    I_e: { expr: "V_o*I_o/V_bat", sim: "I_{in}", nombre: "entrada mínima del elevador", unidad: A }
+    D_s: { expr: "V_s/V_in", sim: "D", nombre: "ciclo del problema", unidad: "", cifras: 3 }
+    dI: { expr: "V_s*(1 - D_s)/(L*f_s)", sim: "ΔI", nombre: "rizado de corriente", unidad: A }
+    I_pk: { expr: "I_s + dI/2", sim: "I_{pico}", nombre: "pico de la bobina", unidad: A }
+    dV_C: { expr: "dI/(8*C*f_s)", sim: "ΔV_{C}", nombre: "rizado por la capacidad", unidad: V }
+    dV_E: { expr: "dI*ESR", sim: "ΔV_{ESR}", nombre: "rizado por la ESR", unidad: V }
+    V_pwm: { expr: "D_pwm*V_OH", sim: "V", nombre: "continua del RC", unidad: V }
+
+montaje:
+  texto: "Sobre el papel, un reductor de {{V_in}} a {{V_s}} con {{L}} y {{C}}. En el banco, un PWM del Arduino al {{D_pwm}} de ciclo promediado por 1 kΩ y 100 µF."
+  figura: "cap33#75"
+  libro: ["apS#44", "apS#50", "apS#51", "cap33#75"]
+material: "Papel, calculadora y el simulador; para el banco, un Arduino por USB, la resistencia de 1 kΩ, un electrolítico y el Brymen."
+en_el_libro:
+  - { texto: "Sección S.2 · la clase del capítulo 33", ref: "apS#29" }
+  - { texto: "Sección 33.1 · el interruptor que no disipa", ref: "cap33#7" }
+  - { texto: "Sección 33.2 · el balance voltios-segundo", ref: "cap33#49" }
+  - { texto: "Ejercicios del capítulo 33", ref: "cap33#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un regulador da 5 V y 1 A a partir de 12 V. Si es lineal toma 1 A de la entrada. ¿Cuánto toma si es un convertidor conmutado, en amperios?"
+  libro: ["apS#31"]
+  respuesta: { tipo: numero, unidad: A }
+  comparar_en: interruptor
+  comparar:
+    - { calculo: I_lin, rotulo: "El lineal" }
+    - { calculo: I_id, rotulo: "Un conmutado ideal, sin pérdidas" }
+    - { calculo: I_real, rotulo: "La medida de la sección 33.1" }
+
+bloques:
+  - id: interruptor
+    titulo: "Un interruptor ideal no disipa"
+    minutos: 13
+    resumen: "por qué conmutar, y la escalera de la corriente de entrada"
+    libro: ["cap33#7", "cap33#16", "cap33#31"]
+    comprobacion: escalera-entrada
+    tarjetas:
+      - id: no-disipa
+        tipo: explicacion
+        titulo: "Cerrado no tiene tensión; abierto, no tiene corriente"
+        texto: "Un lineal disipa la diferencia entre entrada y salida: de 12 a 5 V, el 58 % se convierte en calor. Un conmutado enciende y apaga: su interruptor ideal no disipa nunca, y la bobina y el condensador almacenan y devuelven."
+        figura: "cap33#32"
+        libro: ["cap33#3", "cap33#7", "cap33#16", "cap33#32"]
+      - id: escalera-entrada
+        tipo: escalera
+        titulo: "La corriente de entrada, en tres escalones"
+        texto: "Con 5 V y 1 A de salida desde 12 V. Lo que se conserva en un conmutado es la potencia, no la corriente; las pérdidas de conducción y de conmutación se llevan unos puntos."
+        libro: ["apS#33", "cap33#31"]
+        datos:
+          magnitud: { rotulo: "Corriente de entrada", unidad: A, cifras: 3 }
+          escalones:
+            - { id: lineal, titulo: "1 · Lineal", detalle: "la corriente pasa igual que en la salida", calculo: I_lin }
+            - { id: ideal, titulo: "2 · Conmutado ideal", detalle: "la potencia se conserva: 5 W/12 V", calculo: I_id }
+            - { id: real, titulo: "3 · Conmutado real", detalle: "la medida de la sección 33.1", calculo: I_real, libro: ["cap33#31"] }
+          salto: 0
+        proyeccion:
+          titulo: "¿Cuánto toma el conmutado?"
+          guion: ["Recoja las predicciones: ¿1 A, 0,42 A o algo más?"]
+          revelar:
+            - { texto: "Unos 0,45 A: un 93 % de rendimiento, frente al 42 % del lineal." }
+
+  - id: reductor
+    titulo: "El reductor: el balance voltios-segundo"
+    minutos: 15
+    resumen: "D, el rizado de corriente y el rizado de tensión, deducidos"
+    libro: ["cap33#46", "cap33#49", "cap33#53", "cap33#65"]
+    comprobacion: deduccion-reductor
+    tarjetas:
+      - id: estimar-d
+        tipo: estimar
+        titulo: "Antes de calcular: el elevador de 3,7 a 5 V"
+        texto: "La potencia se conserva. Con 5 V y 1 A de salida desde una batería de {{V_bat}}, ¿qué corriente toma como mínimo de la entrada, en amperios?"
+        libro: ["apS#36", "cap33#87"]
+        objetivo: I_e
+        unidad: A
+        decadas: [-2, 2]
+        tolerancia: 0.15
+        comentarios:
+          bien: "Eso es: algo más de 1,3 A, 1,35 A como mínimo."
+          alto: "Se ha pasado en {{decadas}} décadas: 5 W entre 3,7 V."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: si la tensión sube, la corriente de entrada es mayor que la de salida."
+      - id: deduccion-reductor
+        tipo: deduccion
+        titulo: "Del balance voltios-segundo al rizado"
+        libro: ["cap33#46", "cap33#49", "cap33#53", "cap33#65", "cap33#84"]
+        figura: "cap33#75"
+        supuestos:
+          - "Régimen permanente y modo continuo"
+          - "Interruptor y diodo ideales"
+        variables:
+          V_in: { sim: "V_{in}", nombre: "tensión de entrada", unidad: V, min: 5, max: 50 }
+          D: { sim: "D", nombre: "ciclo de trabajo", unidad: "", min: 0.05, max: 0.95 }
+          V_out: { sim: "V_{out}", nombre: "tensión de salida", unidad: V, min: 0.5, max: 30 }
+          L: { sim: "L", nombre: "bobina", unidad: H, min: 0.000001, max: 0.001, escala: log }
+          f_s: { sim: "f_{s}", nombre: "frecuencia de conmutación", unidad: Hz, min: 10000, max: 1000000, escala: log, alias: [fs] }
+          C: { sim: "C", nombre: "condensador de salida", unidad: F, min: 0.000001, max: 0.001, escala: log }
+          dI: { sim: "ΔI", nombre: "rizado de corriente", unidad: A, min: 0.01, max: 2, escala: log, alias: [DI] }
+        pasos:
+          - id: paso-balance
+            titulo: "En régimen permanente: (V_{in} − V_{out})·t_{on} = V_{out}·t_{off}"
+            texto: "La corriente de la bobina al final del ciclo es la del principio: el producto tensión por tiempo es igual en las dos fases."
+            libro: ["cap33#46"]
+          - id: paso-d
+            titulo: "Con D = t_{on}/T, escriba V_{out}"
+            pide: V_s
+            unidad: V
+            esperada: "D*V_in"
+            errores:
+              - expr: "V_in/(1 - D)"
+                titulo: "Ese es el elevador"
+                explicacion: "V_{in}/(1 − D) sale del balance del elevador, donde la bobina se carga con toda la entrada. En el reductor, V_{out} = D·V_{in}."
+            pistas:
+              - "Divida por T: (V_{in} − V_{out})·D = V_{out}·(1 − D)."
+            solucion: "V_{out} = D·V_{in}: no depende de la carga, ni de la bobina, ni de la frecuencia."
+          - id: paso-rizado
+            titulo: "Con el interruptor abierto, la bobina tiene V_{out} encima: escriba ΔI"
+            texto: "Baja durante t_{off} = (1 − D)/f_{s} con pendiente V_{out}/L."
+            pide: dI
+            unidad: A
+            esperada: "V_out*(1 - D)/(L*f_s)"
+            errores:
+              - expr: "V_out*D/(L*f_s)"
+                titulo: "Ese es el tiempo de conducción"
+                explicacion: "Con el interruptor abierto la bobina se descarga sobre la salida durante t_{off} = (1 − D)·T, no durante t_{on}."
+            pistas:
+              - "ΔI = (V_{out}/L)·t_{off}."
+            solucion: "ΔI = V_{out}·(1 − D)/(L·f_{s})"
+          - id: paso-capacidad
+            titulo: "La parte del rizado de tensión que pone la capacidad"
+            texto: "La carga que el rizado triangular deposita en el condensador. Use dI, C y f_s."
+            libro: ["cap33#65"]
+            pide: dV
+            unidad: V
+            esperada: "dI/(8*C*f_s)"
+            errores:
+              - expr: "dI/(C*f_s)"
+                titulo: "Falta el 8"
+                explicacion: "La carga que deposita el triángulo es la de medio periodo con media amplitud: ΔI·T/8."
+            pistas:
+              - "Q = ½·(ΔI/2)·(T/2)."
+            solucion: "ΔV_{C} = ΔI/(8·C·f_{s}); la otra parte, ΔI·ESR, suele mandar."
+        proyeccion:
+          guion: ["Antes del paso 2, pregunte si la salida depende de la carga."]
+          revelar:
+            - { texto: "V_{out} = D·V_{in}: ni la carga, ni la bobina, ni la frecuencia." }
+            - { figura: "cap33#75" }
+      - id: concepto-carga
+        tipo: concepto
+        titulo: "¿Cuándo empieza la salida de un reductor a depender de la carga?"
+        libro: ["apS#39", "cap33#49"]
+        opciones:
+          - { texto: "Al entrar en modo discontinuo, con poca carga", bien: true, porque: "En régimen permanente y modo continuo, V_{out} = D·V_{in}, sin la carga." }
+          - { texto: "Siempre: más carga, menos salida", error: salida-depende-carga }
+
+  - id: problema
+    titulo: "Un reductor de 12 a 3,3 V, y el PWM en su banco"
+    minutos: 15
+    resumen: "el problema S.2 que se desvanece, y D medido con un RC"
+    libro: ["apS#44", "apS#47", "apS#50"]
+    comprobacion: ejemplo-reductor
+    tarjetas:
+      - id: ejemplo-reductor
+        tipo: ejemplo
+        titulo: "El reductor del problema S.2"
+        libro: ["apS#44", "apS#47", "cap33#54", "cap33#58"]
+        enunciado: "Un reductor de {{V_in}} a {{V_s}} y {{I_s}}, a {{f_s}}, con {{L}} y {{C}} de {{ESR}}. Calcule D, el rizado de corriente, el pico de la bobina y las dos partes del rizado de tensión."
+        pasos:
+          - { texto: "D = V_{out}/V_{in}", resultado: D_s }
+          - { texto: "ΔI = V_{out}·(1 − D)/(L·f_{s})", resultado: dI }
+          - { texto: "Pico de la bobina: I_{out} + ΔI/2", resultado: I_pk }
+          - { texto: "Por la capacidad: ΔI/(8·C·f_{s})", resultado: dV_C }
+          - { texto: "Por la ESR: ΔI·ESR", resultado: dV_E }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 4], fijar: { V_s: 5, L: 0.000047, f_s: 300000 } }
+          - { modo: solo, fijar: { V_s: 5, L: 0.000047, f_s: 300000, ESR: 0.05, C: 0.0001 } }
+        proyeccion:
+          guion: ["Tras la fase 1, pregunte cuál de las dos partes del rizado de tensión manda."]
+      - id: concepto-esr
+        tipo: concepto
+        titulo: "Con 207 mA de rizado de corriente, 100 µF y 50 mΩ de ESR a 300 kHz, ¿qué término manda?"
+        libro: ["apS#39", "cap33#66"]
+        opciones:
+          - { texto: "La ESR: 10 mV frente a 0,9 mV", bien: true, porque: "El condensador de salida se elige por su ESR." }
+          - { texto: "La capacidad", error: rizado-capacidad }
+      - id: concepto-pico
+        tipo: concepto
+        titulo: "¿Qué corriente de la bobina no debe llegar a la saturación del núcleo?"
+        libro: ["apS#39", "cap33#58"]
+        opciones:
+          - { texto: "El pico, I_{out} + ΔI/2", bien: true, porque: "La corriente sube y baja en triángulo alrededor de la media; el núcleo satura con el pico." }
+          - { texto: "La media, que es la de salida", error: bobina-media }
+      - id: seguridad-arduino
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión y la masa del Arduino"
+        libro: ["apS#1", "apS#50", "cap47#451"]
+        datos:
+          referencias: ["apS#1", "apS#50", "cap47#451"]
+          por_instrumento: { brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [brymen]
+      - id: banco-voh
+        tipo: incertidumbre
+        titulo: "El pin en alto"
+        texto: "El pin con analogWrite al 100 %, en alto fijo: su V_{OH} con el Brymen, del pin al GND del Arduino."
+        libro: ["apS#51"]
+        datos:
+          magnitud: { rotulo: "V_{OH} del pin", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el pin en alto, respecto al GND del Arduino" }
+            alimentacion: "El Arduino por USB, con el pin en alto fijo."
+            lecturas: 5
+      - id: banco-pwm
+        tipo: incertidumbre
+        titulo: "D por la tensión: el PWM promediado por un RC"
+        texto: "El mismo pin al 50 %, por 1 kΩ en serie al electrolítico de 100 µF, con su positivo hacia la resistencia y su negativo al GND. La continua del condensador frente a D·V_{OH}, con su V_{OH}: el reductor sin bobina."
+        libro: ["apS#50", "apS#51"]
+        datos:
+          magnitud: { rotulo: "Continua del condensador", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el positivo del electrolítico, respecto al GND" }
+            alimentacion: "El Arduino por USB, con analogWrite al 50 % en el pin."
+            lecturas: 5
+          referencias:
+            - { calculo: V_pwm, rotulo: "D·V_{OH}, con su V_{OH}", medidas: { V_OH: banco-voh } }
+        proyeccion:
+          titulo: "D por la tensión, en directo"
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Brymen · condensador" }
+
+  - id: cierre
+    titulo: "Cierre: un reductor de 12 a 3,3 V"
+    minutos: 10
+    resumen: "dos apartados del problema S.2 y la respuesta a la pregunta"
+    libro: ["apS#44", "apS#47", "apS#48"]
+    problema:
+      enunciado: "Un reductor da 3,3 V y 1,5 A a partir de 12 V, conmutando a 500 kHz, con una bobina de 10 µH y un condensador de salida de 47 µF con 20 mΩ de ESR. Datos del enunciado: el inventario no tiene bobinas."
+      libro: ["apS#44"]
+      partes:
+        - id: cierre-rizado
+          enunciado: "El rizado de corriente de la bobina, y si cumple el criterio del 20 al 40 %."
+          libro: ["apS#47", "apS#48"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: dI, unidad: A, tol: 0.02 }
+          rubrica:
+            - { id: formula, criterio: "La fórmula con (1 − D)", puntos: 1, auto: true }
+            - { id: criterio, criterio: "El porcentaje frente al 20–40 %", puntos: 1 }
+          solucion: "ΔI = V_{out}·(1 − D)/(L·f_{s}) = 3,3 × 0,725/(10 µH × 500 kHz) = 0,479 A: el 32 % de 1,5 A, dentro del criterio."
+        - id: cierre-tension
+          enunciado: "Las dos partes del rizado de tensión de salida, y cuál manda. Dé la de la ESR."
+          libro: ["apS#47", "apS#48"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: dV_E, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: dos-partes, criterio: "Las dos partes", puntos: 1, auto: true }
+            - { id: manda, criterio: "Manda la ESR", puntos: 1 }
+          solucion: "Por la capacidad, ΔI/(8·C·f_{s}) = 0,479/(8 × 47 µF × 500 kHz) = 2,5 mV; por la ESR, 0,479 A × 20 mΩ = 9,6 mV: manda la ESR (sección 33.2)."
+    resumen_final:
+      respuesta: "Unos {{I_real}}: el conmutado no se queda con la diferencia de tensión. Con {{I_real}}, el rendimiento es del {{eta_r}}; el ideal tomaría {{I_id}}, pero la conducción y la conmutación se llevan unos puntos."
+      libro: ["apS#33"]
+      ideas:
+        - { titulo: "Un interruptor ideal no disipa.", texto: "Cerrado no tiene tensión; abierto, no tiene corriente." }
+        - { titulo: "V_{out} = D·V_{in}.", texto: "Del balance voltios-segundo: ni la carga, ni la bobina, ni la frecuencia." }
+        - { titulo: "El rizado lo fija la ESR.", texto: "Y la bobina se dimensiona por su pico, no por su media." }
+        - { titulo: "Se conserva la potencia, no la corriente.", texto: "Un elevador toma más corriente de la que entrega." }
+
+no_aplica:
+  diseno: "El inventario no tiene bobinas: el reductor y el elevador se calculan sobre el papel y se simulan, sin piezas que elegir."
+  hoja: "El libro no lee la hoja de un convertidor ni del BC337: los datos del problema S.2 son del enunciado."

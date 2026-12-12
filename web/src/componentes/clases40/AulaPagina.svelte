@@ -6,6 +6,7 @@
   import { abrirCanal, mensajeValido, type EstadoProyeccion, type MensajeProyeccion } from '../../lib/clases40/proyeccion';
   import type { CursoClases40 } from '../../lib/clases40/tipos';
   import AulaVista from './AulaVista.svelte';
+  import { CURSO } from '../../lib/aprendizaje/cursos';
 
   const curso = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/')[0] ?? '';
   let d: CursoClases40 | null = $state(null);
@@ -41,11 +42,12 @@
     });
 
   onMount(() => {
-    if (!/^[a-z]+$/.test(curso)) {
+    // (4.1: a course id or a book part of the syllabus, whose class is in libro/clases41/)
+    if (!/^[A-Za-z0-9-]{1,40}$/.test(curso)) {
       fallo = 'Falta el curso en la dirección.';
       return;
     }
-    fetch(`libro/clases40/${curso}.json`)
+    fetch(`libro/${CURSO.has(curso) ? 'clases40' : 'clases41'}/${curso}.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((x: CursoClases40) => (d = x))
       .catch((x: unknown) => (fallo = `No se ha podido cargar la clase: ${x instanceof Error ? x.message : String(x)}`));

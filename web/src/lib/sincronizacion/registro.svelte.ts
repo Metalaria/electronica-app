@@ -76,6 +76,10 @@ import {
   itemTarjetaValido,
 } from '../clases40/progreso';
 import { CLAVE_INVENTARIO, cargarInventario, guardadoInventario, itemInventarioValido, unirItemInventario } from '../clases40/widgets/inventario.svelte';
+import { CLAVE_REPASO, itemRepasoValido, unirItemRepaso, type ItemRepaso } from '../clases41/repaso';
+import { cargarRepaso41, guardadoRepaso } from '../clases41/repaso.svelte';
+import { CLAVE_CUADERNO_CLASES, entradaCuadernoValida, unirEntradaCuaderno, type EntradaCuadernoClase } from '../clases41/cuaderno';
+import { cargarCuaderno41, guardadoCuaderno41 } from '../clases41/cuaderno.svelte';
 import type { ItemInventario } from '../clases40/widgets/inventario';
 
 export type Valores = Record<string, unknown>;
@@ -501,6 +505,31 @@ registrarSincronizable(
     tiempo: (v) => v.t,
     valido: itemInventarioValido,
     unir: (a, b) => unirItemInventario(a as ItemInventario, b as ItemInventario),
+  }),
+);
+
+// 4.1 (app41-temario): two new stores of the classes; an older app keeps them in the file untouched. `clases-repaso`:
+// the spaced review's answers per misconception («<clave>/<error>»), merged as their union (the calendar is replayed
+// from them and from `clases-errores`: lib/clases41/repaso.ts); `clases-cuaderno`: the lab notebook, one entry per
+// measurement, written once (lib/clases41/cuaderno.ts).
+registrarSincronizable(
+  sincronizableGuardado(guardadoRepaso, {
+    clave: CLAVE_REPASO,
+    nombre: 'Repaso de los errores de concepto',
+    cargar: cargarRepaso41,
+    tiempo: (v) => v.t,
+    valido: itemRepasoValido,
+    unir: (a, b) => unirItemRepaso(a as ItemRepaso, b as ItemRepaso),
+  }),
+);
+registrarSincronizable(
+  sincronizableGuardado(guardadoCuaderno41, {
+    clave: CLAVE_CUADERNO_CLASES,
+    nombre: 'Cuaderno de laboratorio de las clases',
+    cargar: cargarCuaderno41,
+    tiempo: (v) => v.t,
+    valido: entradaCuadernoValida,
+    unir: (a, b) => unirEntradaCuaderno(a as EntradaCuadernoClase, b as EntradaCuadernoClase),
   }),
 );
 

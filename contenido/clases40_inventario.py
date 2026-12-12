@@ -12,19 +12,27 @@ transistors, integrated circuits, push-buttons and switches. The owner has given
 potentiometers, push-buttons, switches and ICs he may give later: their tables stay EMPTY until he does (nothing is
 invented here), and a class that names one is refused until then. The book's appendix M adds the parts it measures on
 the author's bench (app40e): the 1 kΩ resistor, the ceramic marked 104 and the red LED.
+
+4.1 (ENCARGO_41 point 8; the owner's note of 11-dic-2026): the electrolytic of 2,2 µF (marked 2.2 uF 50 V) by its value,
+as inventario.ts SEMILLA `c-electrolitico-2u2`; the other parts that note names were already here. And the owner's
+answer of 11-dic-2026 (late): the NE555, the LM358 and the logic-level MOSFET IRLZ44N, without quantities.
 """
 import math
 
 RESISTENCIAS = (10, 100, 220, 330, 1000, 2000, 5100, 10000, 100000, 1000000)
 ELECTROLITICOS = {'desde': 1e-6, 'hasta': 1e-3, 'tensiones': (25, 50)}
+# (4.1) electrolytics the owner listed by their value (farads), besides the range: the 2,2 µF of 11-dic-2026
+ELECTROLITICOS_SUELTOS = (2.2e-6,)
 # (value in ohms, law 'lin' or 'log'): none given yet
 POTENCIOMETROS = ()
 # values in farads: the one the book's appendix M measures, «un cerámico marcado 104» (100 nF)
 CERAMICOS = (1e-7,)
 # parts named by their reference (inventario.ts SEMILLA)
 DIODOS = ('1N4148', '1N4007', '1N5408', '6A6', 'LED rojo')
-TRANSISTORES = ('BC547B', 'BC557B', 'BC337', 'BC327', 'BC517', 'BC516', 'BD139', 'BD140')
-INTEGRADOS = ()
+# (4.1: the owner's answer of 11-dic-2026: the logic-level MOSFET IRLZ44N, kept with the transistors as inventario.ts does)
+TRANSISTORES = ('BC547B', 'BC557B', 'BC337', 'BC327', 'BC517', 'BC516', 'BD139', 'BD140', 'IRLZ44N')
+# (4.1: the owner's answer of 11-dic-2026)
+INTEGRADOS = ('NE555', 'LM358')
 PULSADORES = ()
 INTERRUPTORES = ()
 POR_REFERENCIA = {'diodo': DIODOS, 'transistor': TRANSISTORES, 'integrado': INTEGRADOS, 'pulsador': PULSADORES, 'interruptor': INTERRUPTORES}
@@ -107,7 +115,7 @@ def en_inventario(valor, unidad, pieza=None, referencia=None, ley=None):
         return 'el inventario del dueño no tiene una resistencia de %s (tiene %s)' % (
             texto_valor(valor, 'Ω'), ', '.join(texto_valor(r, 'Ω') for r in RESISTENCIAS))
     if unidad == 'F':
-        electro = pieza in (None, 'condensador', 'electrolitico') and any(_igual(valor, c) for c in condensadores())
+        electro = pieza in (None, 'condensador', 'electrolitico') and any(_igual(valor, c) for c in condensadores() + list(ELECTROLITICOS_SUELTOS))
         ceram = pieza in (None, 'condensador', 'ceramico') and any(_igual(valor, c) for c in CERAMICOS)
         if electro or ceram:
             return None
@@ -124,8 +132,11 @@ def piezas_semilla(tipo, serie=None):
     of the position's series inside the electrolytics' range, none without a series)."""
     if tipo == 'resistencia':
         return len(RESISTENCIAS)
-    # (the ceramics have a value: the search offers them to any capacitor position, as inventario.ts disponibles)
-    return (len(condensadores(serie)) if serie else 0) + len(CERAMICOS)
+    # (the ceramics and the electrolytics listed by value have a value: the search offers them to any capacitor position,
+    # as inventario.ts disponibles, one entry per value)
+    con_valor = list(CERAMICOS) + list(ELECTROLITICOS_SUELTOS)
+    serie_v = condensadores(serie) if serie else []
+    return len(serie_v) + len([c for c in con_valor if not any(_igual(c, x) for x in serie_v)])
 
 
 def cantidad_de(valor, unidad):

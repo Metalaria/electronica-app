@@ -52,6 +52,15 @@ export const ESPACIOS: Record<string, number> = { ' ': 0.17, ' ': 0.17, ' 
 /** Invisible characters (dropped). */
 export const INVISIBLES = /[­​-‍⁠﻿]/g;
 
+/**
+ * 4.1: symbols none of the fonts has, written out instead (explicitly, never dropped): «⎓», the direct-current sign of
+ * a multimeter's dial (the book's «V⎓» in problem V.9), becomes « DC», as the app writes «V DC».
+ */
+const SUSTITUTOS: Record<string, string> = { '⎓': ' DC' };
+export function sustituir(texto: string): string {
+  return texto.replace(/⎓/g, (c) => SUSTITUTOS[c] ?? c).replace(/ {2,}DC/g, ' DC');
+}
+
 export class Fuentes {
   private bytes = new Map<IdFuente, Uint8Array>();
   private cobertura = new Map<IdFuente, { hasGlyphForCodePoint(cp: number): boolean }>();
@@ -131,7 +140,7 @@ export class Fuentes {
   /** Splits a text into runs of one font each («?» for what no font has). */
   trozos(e: EstiloFuente, texto: string): { id: IdFuente | null; texto: string }[] {
     const r: { id: IdFuente | null; texto: string }[] = [];
-    for (const c of texto.replace(INVISIBLES, '')) {
+    for (const c of sustituir(texto.replace(INVISIBLES, ''))) {
       let id: IdFuente | null;
       let t = c;
       if (c === ' ' || c in ESPACIOS) id = null;
@@ -189,7 +198,7 @@ export class Fuentes {
     const k = claveEstilo(e);
     let u = usos.get(k);
     if (!u) usos.set(k, (u = { estilo: e, caracteres: new Set() }));
-    for (const c of texto.replace(INVISIBLES, '')) u.caracteres.add(c);
+    for (const c of sustituir(texto.replace(INVISIBLES, ''))) u.caracteres.add(c);
     u.caracteres.add('?');
   }
 }

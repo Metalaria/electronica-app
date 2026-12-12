@@ -1,0 +1,321 @@
+# Chapter class of the 4.1 syllabus: chapter 28 (printed 27), «Osciladores, PLL y referencias de frecuencia».
+# Sources: section Q.5 of the book 4.7 (apQ#100–apQ#123: the question, the estimates, E1–E6, problem Q.5 and its
+# rubric, the project) and the chapter (sections 27.1, 27.3, 27.4, 27.5 and 27.7), with the BC547B datasheet as
+# section 12.4 reads it (cap12#100–104). The two-BC547B astable of problem Q.5, at 5 V, is the bench circuit; the
+# Wien and the phase-shift oscillators (10 kΩ and 10 nF, a capacitor the inventory lacks) stay on paper and in the
+# simulator. Nothing measured is written here.
+parte: cap28
+id: ganancia-que-arranca
+estado: final
+titulo: "Osciladores: la ganancia que arranca y el astable de dos transistores"
+minutos: 53
+
+libro:
+  "apQ#1": "El generador no se carga con menos de 1 kΩ"
+  "apQ#101": "el PLL y el ruido de fase (secciones 27.2 y 27.6) no tienen banco con el inventario"
+  "apQ#103": "Un oscilador de desplazamiento de fase usa tres células RC iguales"
+  "apQ#105": "Cada célula carga a la anterior, y no aportan 60° cada una sino unos 56°, 56° y 68°"
+  "apQ#108": "Estimaciones de la clase del capítulo 27"
+  "apQ#111": "«Basta una ganancia de lazo exactamente 1»"
+  "apQ#116": "Un Wien y un desplazamiento de fase con R = 10 kΩ y C = 10 nF"
+  "apQ#117": "Se pide: (a) la frecuencia del Wien"
+  "apQ#119": "f = 1/(2πRC) = 1 592 Hz"
+  "apQ#120": "Rúbrica del problema Q.5"
+  "apQ#122": "Un astable de dos BC547B medido en el banco, a 5 V"
+  "apQ#123": "El proyecto del capítulo 27, por etapas"
+  "cap28#5": "Módulo igual a 1"
+  "cap28#7": "se diseña con ganancia mayor que 1 para que arranque desde el ruido"
+  "cap28#29": "Estructura de un oscilador: amplificador con realimentación positiva"
+  "cap28#94": "la ganancia debe ser exactamente 3"
+  "cap28#100": "la calidad de la senoide depende enteramente de lo suave que sea ese mecanismo"
+  "cap28#103": "ahí la atenuación de la red es de 1/29"
+  "cap28#121": "Cuando la base del transistor cortado alcanza los 0,6 V, conduce"
+  "cap28#124": "el condensador recorre medio camino restante"
+  "cap28#127": "Una exactitud del 10 % es lo esperable"
+  "cap28#129": "la base sufre una excursión negativa de casi −VCC"
+  "cap28#144": "Tensión de base y de colector de un mismo transistor en un astable"
+  "cap12#100": "El BC547B: onsemi, BC546/D, revisión 8 (agosto de 2021)"
+  "cap12#101": "6,0 V entre emisor y base"
+  "cap12#102": "tiene hFE de 200 como mínimo, 290 típica y 450 como máximo a 2,0 mA y 5,0 V"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia del Wien y del desfasador", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "condensador del Wien y del desfasador", unidad: F, valor: 0.00000001, libro: ["apQ#116"] }
+    A_ps: { sim: "A", nombre: "ganancia del desplazamiento de fase", unidad: "", valor: 29, libro: ["apQ#105"] }
+    R_B: { sim: "R_{B}", nombre: "resistencia de base del astable", unidad: Ω, valor: 100000, origen: inventario }
+    C_a: { sim: "C", nombre: "condensador del astable", unidad: F, valor: 0.000001, origen: inventario, pieza: electrolitico }
+    R_Ca: { sim: "R_{C}", nombre: "resistencia de colector del astable", unidad: Ω, valor: 2000, origen: inventario }
+    V: { sim: "V", nombre: "alimentación del Arduino", unidad: V, valor: 5, libro: ["apQ#116"] }
+    V_BE: { sim: "V_{BE}", nombre: "tensión base-emisor al conmutar", unidad: V, valor: 0.65, libro: ["apQ#119"] }
+    V_sat: { sim: "V_{CE(sat)}", nombre: "colector saturado", unidad: V, valor: 0.1, libro: ["apQ#119"] }
+    C_L: { sim: "C_{L}", nombre: "capacidad de carga del cristal", unidad: F, valor: 0.000000000018, libro: ["apQ#116"] }
+    C_p: { sim: "C_{p}", nombre: "parásitas de la placa", unidad: F, valor: 0.000000000005, libro: ["apQ#116"] }
+    ppm: { sim: "ppm", nombre: "error del reloj, en ppm", unidad: "", valor: 20, libro: ["apQ#117"] }
+    dia: { sim: "día", nombre: "segundos de un día", unidad: s, valor: 86400, libro: ["apQ#119"] }
+    V_9: { sim: "V", nombre: "la pila", unidad: V, valor: 9, libro: ["apQ#119"] }
+  calculos:
+    f_w: { expr: "1/(2*pi*R*C)", sim: "f_{0}", nombre: "frecuencia del Wien", unidad: Hz, cifras: 4 }
+    f_ps: { expr: "1/(2*pi*sqrt(6)*R*C)", sim: "f", nombre: "frecuencia del desplazamiento de fase", unidad: Hz, cifras: 3 }
+    f_seg: { expr: "1/(2*pi*sqrt(3)*R*C)", sim: "f", nombre: "con seguidores entre las células", unidad: Hz, cifras: 3 }
+    A_seg: { expr: "2^3", sim: "A", nombre: "ganancia con seguidores", unidad: "" }
+    t_ideal: { expr: "ln(2)*R_B*C_a", sim: "t", nombre: "semiperiodo con 0,693·R·C", unidad: s, cifras: 3 }
+    f_ideal: { expr: "1/(2*t_ideal)", sim: "f", nombre: "frecuencia con 0,693·R·C", unidad: Hz, cifras: 2 }
+    t_vbe: { expr: "R_B*C_a*ln((2*V - V_BE - V_sat)/(V - V_BE))", sim: "t", nombre: "semiperiodo con V_BE y la saturación", unidad: s, cifras: 3 }
+    f_vbe: { expr: "1/(2*t_vbe)", sim: "f", nombre: "frecuencia con V_BE y la saturación", unidad: Hz, cifras: 2 }
+    V_min: { expr: "V_BE - (V - V_sat)", sim: "V_{B,min}", nombre: "mínimo de la base a 5 V", unidad: V, cifras: 3 }
+    V_min9: { expr: "V_BE - (V_9 - V_sat)", sim: "V_{B,min}", nombre: "mínimo de la base a 9 V", unidad: V, cifras: 3 }
+    C_12: { expr: "2*(C_L - C_p)", sim: "C₁ = C₂", nombre: "condensadores del cristal", unidad: F }
+    dt_dia: { expr: "ppm*0.000001*dia", sim: "Δt", nombre: "desviación en un día", unidad: s, cifras: 3 }
+
+montaje:
+  texto: "El astable del problema Q.5: dos BC547B con R_{C} de {{R_Ca}}, R_{B} de {{R_B}} y dos electrolíticos de {{C_a}}, desde los {{V}} del Arduino. CH1 en el colector de un transistor y CH2 en su base."
+  figura: "cap28#144"
+  libro: ["apQ#116", "apQ#122", "cap28#144"]
+material: "Dos BC547B, dos resistencias de 2 kΩ y dos de 100 kΩ, dos electrolíticos de 1 µF, los 5 V de un Arduino y los dos canales del FNIRSI. El Wien y el desplazamiento de fase, en el simulador."
+en_el_libro:
+  - { texto: "Sección Q.5 · la clase de este capítulo", ref: "apQ#101" }
+  - { texto: "Sección 27.1 · las condiciones de Barkhausen", ref: "cap28#7" }
+  - { texto: "Sección 27.5 · el astable y su excursión negativa", ref: "cap28#129" }
+  - { texto: "Ejercicios del capítulo 27", ref: "cap28#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un oscilador de desplazamiento de fase usa tres células RC iguales, conectadas una tras otra sin nada entre ellas, que suman 180°; un amplificador inversor pone los otros 180°. ¿Qué ganancia tiene que dar el amplificador?"
+  libro: ["apQ#103"]
+  respuesta: { tipo: numero, unidad: "" }
+  comparar_en: senoidales
+  comparar:
+    - { calculo: A_ps, rotulo: "Las células que se cargan unas a otras" }
+    - { calculo: A_seg, rotulo: "Con seguidores entre ellas" }
+
+bloques:
+  - id: barkhausen
+    titulo: "Barkhausen: la ganancia que arranca"
+    minutos: 13
+    resumen: "módulo uno y fase cero, pero con margen y un mecanismo que lo baje"
+    libro: ["cap28#5", "cap28#7"]
+    comprobacion: concepto-arranque
+    tarjetas:
+      - id: condiciones
+        tipo: explicacion
+        titulo: "Las dos condiciones, y el matiz"
+        texto: "Un circuito realimentado oscila si su ganancia de lazo tiene módulo 1 y fase 0°. Pero exactamente 1 no se mantiene: se diseña mayor, entre un 5 y un 20 % en el peor caso, para que arranque del ruido, y un mecanismo no lineal la baja a 1 en régimen. De ese mecanismo depende la pureza del seno."
+        figura: "cap28#29"
+        libro: ["cap28#5", "cap28#7", "cap28#29", "apQ#111", "cap28#100"]
+      - id: estimar-wien
+        tipo: estimar
+        titulo: "La frecuencia del Wien del problema"
+        texto: "f = 1/(2πRC) con 10 kΩ y 10 nF. ¿De qué orden es, en hercios?"
+        libro: ["apQ#108", "apQ#116"]
+        objetivo: f_w
+        unidad: Hz
+        decadas: [1, 5]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 1,6 kHz, {{f_w}}."
+          alto: "Se ha pasado en {{decadas}} décadas: RC son 100 µs, y hay que dividir uno entre 2π veces eso."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: RC son 100 µs."
+      - id: concepto-arranque
+        tipo: concepto
+        titulo: "Un oscilador arranca en el banco y no arranca en frío. ¿Qué le falta?"
+        libro: ["apQ#111", "cap28#7"]
+        opciones:
+          - { texto: "Margen de ganancia: entre un 5 y un 20 % por encima de 1 en el peor caso", bien: true, porque: "Con ganancia de lazo menor que 1 la oscilación se extingue, y ningún circuito la mantiene exactamente en 1." }
+          - { texto: "Nada: basta una ganancia de lazo exactamente 1", error: ganancia-exacta }
+        proyeccion:
+          guion: ["Pregunte qué pasa con una ganancia de lazo algo menor que 1, y con una algo mayor, antes de revelar."]
+          revelar:
+            - { texto: "Con menos de 1 se extingue; con más, crece hasta que algo la limita." }
+      - id: concepto-pureza
+        tipo: concepto
+        titulo: "Un Wien con R y C del 0,1 % y dos diodos que fijan la amplitud, ¿da una senoide pura?"
+        libro: ["apQ#111", "cap28#100"]
+        opciones:
+          - { texto: "No: los diodos dejan distorsión del orden del 1 %", bien: true, porque: "La red fija la frecuencia; la distorsión la decide el mecanismo que fija la amplitud." }
+          - { texto: "Sí: la red decide la pureza del seno", error: red-decide-pureza }
+
+  - id: senoidales
+    titulo: "Wien y desplazamiento de fase"
+    minutos: 13
+    resumen: "dos redes, dos frecuencias y la ganancia que pide cada una"
+    libro: ["cap28#94", "cap28#103"]
+    comprobacion: ejemplo-senoidales
+    tarjetas:
+      - id: redes
+        tipo: explicacion
+        titulo: "Una red que no desfasa y otra que suma 180°"
+        texto: "El Wien atenúa 1/3 sin desfasar a 1/(2πRC): pide un no inversor de ganancia 3. Tres células RC sin separadores suman 180° a 1/(2π·√6·RC) y atenúan 1/29, porque cada una carga a la anterior y aportan unos 56°, 56° y 68°."
+        libro: ["cap28#94", "cap28#103", "apQ#105"]
+      - id: ejemplo-senoidales
+        tipo: ejemplo
+        titulo: "Las frecuencias del problema Q.5"
+        libro: ["apQ#116", "apQ#119"]
+        enunciado: "Con R = {{R}} y C = {{C}}, calcule la frecuencia del Wien, la del desplazamiento de fase y la del desfasador con seguidores."
+        pasos:
+          - { texto: "Wien: 1/(2πRC)", resultado: f_w, tol: 0.01 }
+          - { texto: "Desplazamiento de fase: 1/(2π·√6·RC)", resultado: f_ps, tol: 0.01 }
+          - { texto: "Con seguidores, 60° por célula: 1/(2π·√3·RC)", resultado: f_seg, tol: 0.01 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2], fijar: { C: 0.000001 } }
+          - { modo: solo, fijar: { R: 100000, C: 0.000001 } }
+      - id: concepto-celulas
+        tipo: concepto
+        titulo: "Tres células RC iguales sin separadores, a la frecuencia en que cada una sola desfasa 60°. ¿Suman 180°?"
+        libro: ["apQ#111", "apQ#105"]
+        opciones:
+          - { texto: "No: unos 160°; los 180° llegan más abajo", bien: true, porque: "Cada célula carga a la anterior: la red no es el producto de tres células aisladas." }
+          - { texto: "Sí: cada célula aporta 60°", error: sesenta-por-celula }
+
+  - id: astable
+    titulo: "El astable de dos transistores, a 5 V"
+    minutos: 15
+    resumen: "su semiperiodo con V_{BE}, la base que baja de masa y la hoja"
+    libro: ["cap28#121", "cap28#129"]
+    comprobacion: deduccion-astable
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar el astable: 5 V y la masa"
+        libro: ["apQ#1", "apQ#122", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apQ#1", "apQ#122", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: deduccion-astable
+        tipo: deduccion
+        titulo: "El semiperiodo del astable, con V_{BE} y la saturación"
+        libro: ["cap28#121", "cap28#124", "apQ#119"]
+        figura: "cap28#144"
+        supuestos:
+          - "El colector que conduce baja a V_{sat}; la base conmuta al llegar a V_{BE}"
+          - "La base sube hacia V por R_{B} con constante R_{B}·C"
+        variables:
+          R: { sim: "R_{B}", nombre: "resistencia de base", unidad: Ω, min: 1000, max: 1000000, escala: log, alias: [R_B, RB] }
+          C: { sim: "C", nombre: "condensador", unidad: F, min: 0.0000001, max: 0.0001, escala: log }
+          V: { sim: "V", nombre: "alimentación", unidad: V, min: 3, max: 12 }
+          V_BE: { sim: "V_{BE}", nombre: "tensión base-emisor al conmutar", unidad: V, min: 0.5, max: 0.8, alias: [VBE] }
+          V_sat: { sim: "V_{sat}", nombre: "colector saturado", unidad: V, min: 0.05, max: 0.3, alias: [Vsat] }
+        pasos:
+          - id: paso-salto
+            titulo: "Dónde empieza la base"
+            texto: "Al caer el colector del otro transistor de V a V_{sat}, el condensador arrastra la base desde V_{BE} hasta V_{BE} − (V − V_{sat}): por debajo de masa."
+            libro: ["apQ#119"]
+          - id: paso-t
+            titulo: "Escriba usted el semiperiodo t"
+            texto: "La base sube desde ahí hacia V con constante R·C y conmuta al llegar a V_{BE}. Use R, C, V, V_BE y V_sat."
+            libro: ["apQ#119", "cap28#124"]
+            pide: t
+            unidad: s
+            esperada: "R*C*ln((2*V - V_BE - V_sat)/(V - V_BE))"
+            errores:
+              - expr: "R*C*ln(2)"
+                titulo: "Esa es la cuenta con V_{BE} y V_{sat} nulas"
+                explicacion: "0,693·R·C supone que la base sale de −V y conmuta en 0 V: vale como aproximación, y con 5 V se aparta casi un 10 %."
+              - expr: "R*C*ln(V/(V - V_BE))"
+                titulo: "La base no empieza en cero"
+                explicacion: "El condensador la ha arrastrado por debajo de masa: parte de V_{BE} − (V − V_{sat}), no de 0 V."
+            pistas:
+              - "t = R·C·ln((V_{final} − V_{inicial})/(V_{final} − V_{umbral}))."
+              - "V_{final} = V, V_{inicial} = V_{BE} − V + V_{sat}, V_{umbral} = V_{BE}."
+            solucion: "t = R·C·ln((2V − V_{BE} − V_{sat})/(V − V_{BE})): con 100 kΩ, 1 µF y 5 V, 75,4 ms."
+      - id: escalera-astable
+        tipo: escalera
+        titulo: "La frecuencia del astable del problema, dos modelos"
+        texto: "R_{B} = {{R_B}} y C = {{C_a}} desde {{V}}."
+        libro: ["apQ#119", "apQ#123"]
+        datos:
+          magnitud: { rotulo: "Frecuencia del astable", unidad: Hz, cifras: 2 }
+          escalones:
+            - { id: ideal, titulo: "1 · 0,693·R·C", detalle: "la base sale de −V y conmuta en 0 V", calculo: f_ideal }
+            - { id: vbe, titulo: "2 · Con V_{BE} y saturación", detalle: "sale de {{V_min}} y conmuta en 0,65 V", calculo: f_vbe }
+          comentarios:
+            - { entre: [0, 1], texto: "La diferencia de un 9 % es de la cuenta; el banco añade la de sus piezas: un 10 % de exactitud es lo esperable." }
+      - id: hoja-bc547b
+        tipo: hoja
+        titulo: "La unión base-emisor del BC547B, en su hoja"
+        texto: "A 5 V la base baja hasta {{V_min}}; a 9 V, hasta {{V_min9}}, más allá de lo que la hoja admite entre emisor y base. Por eso el astable se monta a 5 V."
+        libro: ["cap12#100", "cap12#101", "cap12#102"]
+        datos:
+          componente: BC547B
+          fuente:
+            fabricante: "onsemi"
+            documento: "BC546/D, «Amplifier Transistors, NPN Silicon»"
+            revision: "8, agosto de 2021"
+            url: "https://www.onsemi.com/download/data-sheet/pdf/bc546-d.pdf"
+            fecha: "consultado el 10 de diciembre de 2026"
+          parametros:
+            - id: vebo
+              nombre: "Tensión emisor-base, máximo absoluto"
+              unidad: V
+              max: 6.0
+              pagina: 1
+              condiciones: "un límite que destruye, no de trabajo"
+              libro: ["cap12#101"]
+            - id: hfe
+              nombre: "h_{FE} del grupo B"
+              unidad: ""
+              min: 200
+              tip: 290
+              max: 450
+              pagina: 2
+              condiciones: "a 2,0 mA y 5,0 V; el astable necesita 56 para saturar"
+              libro: ["cap12#102", "apQ#122"]
+      - id: concepto-nueve-voltios
+        tipo: concepto
+        titulo: "Con 9 V, ¿hasta dónde baja la base de un transistor del astable?"
+        libro: ["apQ#111", "cap28#129"]
+        opciones:
+          - { texto: "Hasta unos −8 V, más de lo que aguanta su unión base-emisor", bien: true, porque: "Por encima de unos 5 V se pasa de los 5 o 6 V inversos de la base-emisor, y el transistor se degrada hasta dejar de oscilar." }
+          - { texto: "Hasta 0 V: el astable vale a cualquier tensión", error: astable-cualquier-tension }
+      - id: concepto-exactitud
+        tipo: concepto
+        titulo: "¿Qué exactitud de frecuencia cabe esperar de un astable con R y C del 1 %?"
+        libro: ["apQ#111", "cap28#127"]
+        opciones:
+          - { texto: "Un 10 %", bien: true, porque: "Depende de R y C, y también de la alimentación, la temperatura y la β. Si la frecuencia es un dato del sistema, un cristal." }
+          - { texto: "Un 1 %, la de sus piezas", error: solo-rc }
+
+  - id: cierre
+    titulo: "Cierre: la base del astable y los condensadores del cristal"
+    minutos: 8
+    resumen: "dos apartados del problema Q.5 y la respuesta a la pregunta"
+    libro: ["apQ#119", "apQ#120"]
+    problema:
+      enunciado: "Del problema Q.5: el astable de dos BC547B con R_{B} = 100 kΩ, C = 1 µF y R_{C} = 2 kΩ, y un cristal de 32 768 Hz de 18 pF de carga en una placa con 5 pF de parásitas."
+      libro: ["apQ#116", "apQ#120"]
+      partes:
+        - id: cierre-base
+          enunciado: "¿Hasta dónde baja la base del astable a 5 V y a 9 V, y qué alimentación se acepta?"
+          libro: ["apQ#119", "apQ#120"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: V_min9, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: excursion, criterio: "La excursión negativa a 5 y a 9 V", puntos: 1 }
+            - { id: ruptura, criterio: "La decisión por la ruptura base-emisor", puntos: 1 }
+          solucion: "Hasta −4,25 V a 5 V, por debajo de los 5 o 6 V que rompen la base-emisor; a 9 V, hasta −8,25 V, más allá: se acepta 5 V y no 9 V."
+        - id: cierre-cristal
+          enunciado: "¿Qué condensadores lleva el cristal?"
+          libro: ["apQ#119", "apQ#120"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: C_12, unidad: F, tol: 0.02 }
+          rubrica:
+            - { id: serie, criterio: "Los condensadores en serie más las parásitas", puntos: 1 }
+          solucion: "Vistos desde el cristal están en serie: C₁·C₂/(C₁ + C₂) + 5 pF = 18 pF pide C₁ = C₂ = 26 pF."
+    resumen_final:
+      respuesta: "29: a la frecuencia en que la red suma 180°, atenúa 1/29, porque cada célula carga a la anterior. Con seguidores entre ellas bastaría {{A_seg}}. Y no 29 justos: algo más para arrancar, y un mecanismo que la baje."
+      libro: ["apQ#105", "cap28#103"]
+      ideas:
+        - { titulo: "Ganancia de lazo mayor que 1 para arrancar.", texto: "Y un mecanismo no lineal que la baje a 1: de él depende la pureza." }
+        - { titulo: "Una red real se carga a sí misma.", texto: "Tres células RC no son tres células aisladas." }
+        - { titulo: "La base del astable baja de masa.", texto: "Casi −V: a 9 V rompe la base-emisor; a 5 V, no." }
+        - { titulo: "Relajación cuando basta con que oscile.", texto: "Cristal cuando la frecuencia es un dato del sistema." }
+
+no_aplica:
+  diseno: "El apéndice no plantea aquí un diseño con especificaciones: el astable se calcula y se mide, y el Wien va al simulador."
+  incertidumbre: "Lo que se mide aquí son frecuencias y mínimos de un astable que da su propia señal; la receta del banco mide tensiones y ganancias con el seno del generador. El proyecto lo mide con el FNIRSI a mano."

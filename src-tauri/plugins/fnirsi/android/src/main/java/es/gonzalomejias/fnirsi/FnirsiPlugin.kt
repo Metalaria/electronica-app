@@ -79,7 +79,8 @@ class FnirsiPlugin(private val activity: Activity) : Plugin(activity) {
 
     // (2.1: what the page may send is decided by Peticiones.permitida: identification, subscription, the
     // generator's custom wave and the read of its table only; 2.5: and the generator's frequency, 1 to 50000 Hz; 3.1:
-    // and the key order 0x06 with one of seven codes, its «KEY1» signature and nothing else)
+    // and the key order 0x06 with one of seven codes, its «KEY1» signature and nothing else; 4.1: code 23 too, the
+    // keyboard's lock (no key, 0x4C or 0x55 in [3]) and a read of one byte at 0x2000012C)
 
     // reports kept for the page; a full queue is emptied whole (half a record is of no use)
     const val COLA_MAXIMA = 4096

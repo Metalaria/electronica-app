@@ -25,15 +25,34 @@
 // when a step would use keys and again before every key (turning the setting off in the middle of a run stops the
 // keys at once); without it, no key at all.
 //
+// 4.1 (owner's decisions of 11-dic-2026, ENCARGO_41 points 1 to 4; the image of that day):
+//   1. the generator's output: when the answer to a frequency says it is stopped (its last byte), the app turns it on
+//      with the blue key held (lib/fnirsi-real/ordenes-tecla.ts arrancarSalida: to the generator, the key only with the
+//      output seen off there, and back to the mode it was in), then sets the frequency again; and when a step takes
+//      the FNIRSI to the generator and the image says its output starts off (INFO [52] bit 1), the output is turned on
+//      there if a fresh status block says it is off. Both only with the user's leave for the keys, as every key;
+//   2. the keyboard's lock while a step «medir» reads (only with an image that has it and the user's own checkbox,
+//      option `bloquearTeclado`, off by default): taken at the first good reading, right before the counters are
+//      read, renewed every second, ended after the counters are read again (and on any stop); while the step waits
+//      for something that may need the user's hands on the FNIRSI (X-Y, its mode, HOLD, STOP…) it is ended, and taken
+//      again, with the counters read again, when good readings come back (review, I1);
+//   3. a step of the oscilloscope that gets no trace says when the display is in X-Y, and how to go back by hand;
+//   4. the counters of the FNIRSI's keyboard read right before and right after every step «medir» (state query, code
+//      0, nothing pressed): when keys were pressed in between (and not all dropped by the lock), the point keeps its
+//      readings but is marked `tocado`, not stable, and the run says which keys (lib/fnirsi-real/vigilancia.ts); so
+//      is a point whose counters could not be read, or went down (review, M1 and M2: not known).
+//
 // It runs against a BackendBanco (tipos.ts): backend-real.ts binds it to fnirsiReal and brymenReal, and
 // backend-simulado.ts gives the tests a bench whose answers are known. Pure TypeScript: runs in Node.
 
 import { seMueve } from '../banco24/barrido.ts';
 import { muestrasDeOnda, nombreTabla, ondaConVariable } from './tablas.ts';
-import { textoModo } from '../fnirsi-real/protocolo.ts';
+import { TEXTO_XY, textoModo } from '../fnirsi-real/protocolo.ts';
+import { BloqueoTeclado, veredictoTeclas } from '../fnirsi-real/vigilancia.ts';
+import type { VigilanciaTeclas } from '../fnirsi-real/teclas.ts';
 import { brymenEnFuncion, DEL_OSCILOSCOPIO, mediana, valorBrymen, valorFnirsiMultimetro, valorFnirsiTraza, type Valor } from './lecturas.ts';
 import { NOMBRE_INSTRUMENTO, planificar, tablaDeOnda, unidadDe, valoresBarrido } from './plan.ts';
-import { llevarConTeclas, textoSinTeclas, type EnlaceTeclas, type LimitesTeclas, type ResultadoTeclas } from '../fnirsi-real/ordenes-tecla.ts';
+import { arrancarSalida, llevarConTeclas, textoSinTeclas, type EnlaceTeclas, type LimitesTeclas, type ResultadoTeclas } from '../fnirsi-real/ordenes-tecla.ts';
 import { NOMBRE_TECLA, type Objetivo } from '../fnirsi-real/teclas.ts';
 import type {
   BackendBanco,
@@ -73,6 +92,25 @@ export interface OpcionesEjecutor {
   permitirTeclas?: () => boolean;
   /** 3.1: the key procedure's bounds (the tests shorten them). */
   limitesTeclas?: Partial<LimitesTeclas>;
+  /**
+   * 4.1: whether the user lets the app lock the FNIRSI's keyboard while it measures (eleccion.svelte.ts
+   * bloqueoPermitido; off by default). Absent, or an error: no lock.
+   */
+  bloquearTeclado?: () => boolean;
+}
+
+/** 4.1: the counters read before a step «medir», and the lock taken for it. */
+interface Vigilancia {
+  enlace: EnlaceTeclas;
+  antes: VigilanciaTeclas | null;
+  /** The lock the user wants (created, put only while readings arrive); null without it. */
+  bloqueo: BloqueoTeclado | null;
+  /**
+   * The watch is to be taken (again) at the next good reading: the lock put and «antes» read then (review, I1). True
+   * at the start with the lock (it is not put before the first good reading) and after any wait that may need the
+   * user's hands on the FNIRSI (X-Y, its mode, HOLD, STOP…), during which the lock is off.
+   */
+  pendiente: boolean;
 }
 
 class Cancelado extends Error {
@@ -110,6 +148,8 @@ export class EjecutorReceta {
   private avisos: string[] = [];
   /** The generator's frequency as last set (it stays across the steps). */
   private generador: Contexto['frecuencia'] = null;
+  /** 4.1: the keyboard's lock of the step «medir» running, if any (ended on any stop). */
+  private bloqueoActivo: BloqueoTeclado | null = null;
   private readonly periodo: number;
 
   constructor(
@@ -221,6 +261,9 @@ export class EjecutorReceta {
       return fin('terminada');
     } catch (e) {
       this.cerrar(principal);
+      // (4.1: a lock taken for a step that stopped is ended at once, not left to expire)
+      await this.bloqueoActivo?.quitar();
+      this.bloqueoActivo = null;
       if (e instanceof Cancelado || this.cancelado) {
         this.avisar({ fase: 'cancelada', texto: 'Cancelado: lo medido hasta aquí se conserva.', aviso: '', punto: null });
         return fin('cancelada');
@@ -325,17 +368,19 @@ export class EjecutorReceta {
 
   /**
    * Tries to reach `objetivos` with keys: null when no key could be tried (no image with them, not allowed), else the
-   * procedure's result. What was done goes to the progress (one line) and to the run's notes.
+   * procedure's result. What was done goes to the progress (one line) and to the run's notes. 4.1: `salida` turns the
+   * generator's output on instead (arrancarSalida: to the generator and back).
    */
-  private async conTeclas(objetivos: Objetivo[], haciendo: string): Promise<ResultadoTeclas | null> {
+  private async conTeclas(objetivos: Objetivo[] | 'salida', haciendo: string): Promise<ResultadoTeclas | null> {
     const e = this.enlaceTeclas();
     if (!e) return null;
     this.avisar({ texto: haciendo, aviso: '' });
-    const r = await llevarConTeclas(e, objetivos, {
+    const opciones = {
       cancelado: () => this.cancelado,
       permitido: () => this.teclasPermitidas(),
       ...(this.o.limitesTeclas ? { limites: this.o.limitesTeclas } : {}),
-    });
+    };
+    const r = objetivos === 'salida' ? await arrancarSalida(e, opciones) : await llevarConTeclas(e, objetivos, opciones);
     this.comprobar();
     if (r.pulsadas.length) {
       const nota = `Órdenes de tecla enviadas al FNIRSI: ${r.pulsadas.map((c) => NOMBRE_TECLA[c]).join(', ')}.`;
@@ -359,6 +404,7 @@ export class EjecutorReceta {
     if (r?.ok) {
       if (b.fnirsi()?.modo === modo) {
         if (r.hecho) this.avisar({ texto: r.hecho, aviso: '' });
+        await this.salidaAlLlegar(modo);
         return;
       }
     }
@@ -374,6 +420,19 @@ export class EjecutorReceta {
         ? `${ahora} El enlace sigue conectado: la aplicación ve el cambio en cuanto lo haga.`
         : `${ahora} Sin el enlace mantenido el FNIRSI deja el USB un momento al cambiar de modo y la aplicación se vuelve a conectar sola.`;
     });
+    await this.salidaAlLlegar(modo);
+  }
+
+  /**
+   * 4.1: the FNIRSI has just reached `modo`; in the generator, with an image whose output starts off (INFO [52] bit 1),
+   * the output is turned on with the blue key held when a fresh status block says it is off (nothing when it is on or
+   * not known; the frequency's answer checks it again later). Only with the user's leave for the keys.
+   */
+  private async salidaAlLlegar(modo: 'generador' | 'multimetro' | 'osciloscopio'): Promise<void> {
+    const f = this.o.backend.fnirsi();
+    if (modo !== 'generador' || !f?.conectado || !f.apagadoAlArrancar || f.salidaGenerador !== false) return;
+    const r = await this.conTeclas([{ tipo: 'salida' }], 'Arrancando la salida del generador del FNIRSI con la tecla azul mantenida…');
+    if (r?.ok && r.hecho) this.avisar({ texto: r.hecho, aviso: '' });
   }
 
   private ponerGenerador(c: Contexto, pedida: number, real: number | null): void {
@@ -395,6 +454,8 @@ export class EjecutorReceta {
     }
     // (owner, 3-dic: FREQ works with the FNIRSI in its multimeter, but only plays when the generator's output was
     // left on; with it off the link only stores the number, and its answer says so: byte 13 of the reply = 0)
+    const aMano = `${SALIDA_DETENIDA} Ponga el FNIRSI en el generador, arranque la salida (tecla azul mantenida), vuelva al modo en que estaba y pulse «Hecho»: la aplicación vuelve a poner los ${hz} Hz.`;
+    let probadas = false;
     for (let intento = 0; ; intento++) {
       this.avisar({ texto: `Poniendo el generador en ${hz} Hz…`, aviso: '' });
       const r = await b.fijarFrecuencia(hz);
@@ -404,7 +465,14 @@ export class EjecutorReceta {
         return;
       }
       if (intento >= 2) throw new Error(SALIDA_DETENIDA);
-      await this.preguntar({ texto: `${SALIDA_DETENIDA} Ponga el FNIRSI en el generador, arranque la salida (tecla azul mantenida), vuelva al modo en que estaba y pulse «Hecho»: la aplicación vuelve a poner los ${hz} Hz.` });
+      // (4.1: the app turns it on itself, once, with the blue key held, and goes back to the mode it was in)
+      const t = probadas ? null : await this.conTeclas('salida', `${SALIDA_DETENIDA} La aplicación la arranca con la tecla azul mantenida…`);
+      probadas = true;
+      if (t?.ok) {
+        if (t.hecho) this.avisar({ texto: t.hecho, aviso: '' });
+        continue;
+      }
+      await this.preguntar({ texto: t ? `${textoSinTeclas(t.motivo)} ${aMano}` : aMano });
     }
   }
 
@@ -477,6 +545,8 @@ export class EjecutorReceta {
     if (traza) {
       if (f.modo !== 'osciloscopio') return { hora: 0, v: { valor: null, cuenta: 0, aviso: `Ponga el FNIRSI en el osciloscopio: «${p.magnitud}» se toma de su traza.` } };
       const canal = p.canal ?? 1;
+      // (4.1: no trace, and the display read as X-Y: said with the way back by hand)
+      if (!f.trazas[canal - 1] && f.pantallaXY === true) return { hora: 0, v: { valor: null, cuenta: 0, aviso: TEXTO_XY } };
       // (4.0, app40f: «Vfund» fits the generator's frequency, the divider's real one when the link gave it)
       const f0 = this.generador ? (this.generador.real ?? this.generador.pedida) : null;
       const t = f.trazas[canal - 1] ?? null;
@@ -521,6 +591,8 @@ export class EjecutorReceta {
     const sinTeclas = r && !r.ok && !b.fnirsi()?.lectura?.prm ? textoSinTeclas(r.motivo) : '';
     this.avisar({ texto: r?.ok && r.hecho ? `${r.hecho} ${texto}` : texto, aviso: '' });
     const limite = (this.o.limiteMedida ?? 20 + 2 * p.lecturas) * 1000;
+    // (4.1: the counters before the readings; the lock, when the user wants it, from the first good reading on)
+    const vig = await this.vigilar();
     // (only readings that arrive after the step began: what the meters showed before belongs to another state)
     let ultima = this.leer(p).hora;
     const valores: number[] = [];
@@ -531,13 +603,23 @@ export class EjecutorReceta {
     let estable = false;
     for (;;) {
       this.comprobar();
+      await vig?.bloqueo?.renovar();
       const { hora, v } = this.leer(p);
       if (v.aviso) {
+        // (review, I1: a wait may ask for the user's hands on the FNIRSI — X-Y and its five keys, its mode, HOLD,
+        // STOP —: the lock goes while it lasts, and the watch is taken again when good readings come back)
+        if (vig && !vig.pendiente) await this.soltarVigilancia(vig);
         // (a stop or a change of state empties the window: the readings must settle again)
         if (valores.length) valores.length = escalas.length = 0;
         // (3.1: the safety guard's «Alto» is said alone; any other wait says first why the keys did not do it)
         const aviso = sinTeclas && !v.aviso.startsWith('Alto') ? `${sinTeclas} ${v.aviso}` : v.aviso;
         if (this.progreso.aviso !== aviso) this.avisar({ aviso });
+      } else if (hora > ultima && vig?.pendiente) {
+        // (the first good reading, or the first after a wait: the lock put and «antes» read now; this reading came
+        // before them, so it is not kept)
+        ultima = hora;
+        if (this.progreso.aviso) this.avisar({ aviso: '' });
+        await this.rearmarVigilancia(vig);
       } else if (hora > ultima) {
         ultima = hora;
         if (this.progreso.aviso) this.avisar({ aviso: '' });
@@ -553,8 +635,11 @@ export class EjecutorReceta {
       if (primera !== null && b.ahora() - primera > limite && valores.length) break;
       await this.esperar(this.periodo);
     }
+    // (4.1: the counters after the readings, then the lock ended)
+    const tocado = await this.cerrarVigilancia(vig, c.i);
     const kept = valores.slice(-p.lecturas);
     if (!estable) this.avisos.push(`En el punto ${c.i + 1}, ${quien} no se quedó quieto en «${p.magnitud}»: se guarda con sus ${kept.length} últimas lecturas, marcado como inestable.`);
+    if (tocado) estable = false;
     const med = mediana(kept);
     const escala = escalaComun(escalas.slice(-p.lecturas));
     const punto: PuntoSerie = {
@@ -567,10 +652,101 @@ export class EjecutorReceta {
       lecturas: kept,
       estable,
       ...(escala ? { escala } : {}),
+      ...(tocado ? { tocado } : {}),
     };
     if (p.a === 'x') c.xMedida = med;
     this.serie(p.a, p.magnitud, unidad, p.instrumento === 'cualquiera' ? 'brymen' : p.instrumento).puntos.push(punto);
     c.puntos.push(punto);
+  }
+
+  // ---------------------------------------------------------------- 4.1: the FNIRSI's keyboard watched
+
+  /** The user's word on the lock, now (no function, or one that fails: no). */
+  private bloqueoPermitido(): boolean {
+    try {
+      return this.o.bloquearTeclado?.() === true;
+    } catch {
+      return false;
+    }
+  }
+
+  private avisoUnico(t: string): void {
+    if (t && !this.avisos.includes(t)) this.avisos.push(t);
+  }
+
+  /**
+   * Before a step «medir»: with an image that counts the keys (INFO [52] bit 0), the counters (state query, code 0;
+   * nothing pressed). With the lock the user wants, nothing yet: the lock is put at the first good reading and the
+   * counters read right after it (review, I1: never while the app may still ask the user to press keys). Null when
+   * the bench's FNIRSI does not count them.
+   */
+  private async vigilar(): Promise<Vigilancia | null> {
+    const b = this.o.backend;
+    const f = b.fnirsi();
+    if (!f?.conectado || !f.vigilanciaTeclas) return null;
+    const enlace = b.teclas?.() ?? null;
+    if (!enlace?.consultar) return null;
+    if (this.bloqueoPermitido() && enlace.bloquear) {
+      const bloquear = enlace.bloquear;
+      const bloqueo = (this.bloqueoActivo = new BloqueoTeclado((poner, dueno) => bloquear(poner, dueno), () => b.ahora()));
+      return { enlace, antes: null, bloqueo, pendiente: true };
+    }
+    const antes = await this.contadores(enlace);
+    this.comprobar();
+    return { enlace, antes, bloqueo: null, pendiente: false };
+  }
+
+  /** The counters now (null when they cannot be read). */
+  private async contadores(enlace: EnlaceTeclas): Promise<VigilanciaTeclas | null> {
+    try {
+      return (await enlace.consultar!()).vigilancia ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Review, I1: the watch taken again at a good reading — the lock put (when wanted), then «antes» read. */
+  private async rearmarVigilancia(v: Vigilancia): Promise<void> {
+    if (v.bloqueo && !(await v.bloqueo.poner()))
+      this.avisoUnico(`No se ha podido bloquear el teclado del FNIRSI${v.bloqueo.error ? `: ${v.bloqueo.error.replace(/\.$/, '')}` : ''}. La medida se vigila igual con sus contadores de teclas.`);
+    v.antes = await this.contadores(v.enlace);
+    v.pendiente = false;
+    this.comprobar();
+  }
+
+  /** Review, I1: a wait that may need the user's hands: the lock ended (0x55) and «antes» to be read again later. */
+  private async soltarVigilancia(v: Vigilancia): Promise<void> {
+    v.pendiente = true;
+    await v.bloqueo?.quitar();
+  }
+
+  /**
+   * After a step «medir»: the counters again, the lock ended, and the verdict (vigilancia.ts veredictoTeclas): the
+   * sentence that marks the point as touched, or '' when it holds. What was dropped by the lock, or a counter at its
+   * top, goes to the run's notes.
+   */
+  private async cerrarVigilancia(v: Vigilancia | null, i: number): Promise<string> {
+    if (!v) return '';
+    let despues: VigilanciaTeclas | null = null;
+    try {
+      despues = (await v.enlace.consultar!()).vigilancia ?? null;
+    } catch {
+      despues = null;
+    }
+    const enPie = !!v.bloqueo?.enPie;
+    await v.bloqueo?.quitar();
+    this.bloqueoActivo = null;
+    if (!v.antes || !despues) {
+      // (review, M2: a measurement not watched is marked, with its point, and not taken as good)
+      const texto = `En el punto ${i + 1}: no se han podido leer los contadores de teclas del FNIRSI ${!v.antes ? 'antes' : 'después'} de la medida: no se sabe si se tocó el aparato y la medida no se da por buena.`;
+      this.avisoUnico(texto);
+      return texto;
+    }
+    const r = veredictoTeclas(v.antes, despues, enPie);
+    if (!r.texto) return '';
+    const texto = `En el punto ${i + 1}: ${r.texto}`;
+    this.avisoUnico(texto);
+    return r.buena ? '' : texto;
   }
 
   private anotarManual(c: Contexto, a: string, magnitud: string, valor: number | undefined): void {

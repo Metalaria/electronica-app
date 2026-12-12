@@ -5,7 +5,8 @@
   // nominal checks with the class's model, the seeded Monte Carlo of a thousand copies with its histogram and the
   // specification's band, «Céntrelo» (the inventory's combination that brings the nominal to the centre), and «Montarlo y
   // medirlo» (the build list and the bench measurement, placed among the copies). lib/clases40/widgets/diseno.ts. app40f:
-  // a card may turn its Monte Carlo off (`montecarlo: false`, the book's «Aquí no hace falta Monte Carlo») and ask a
+  // a card may turn its Monte Carlo off (`montecarlo: false`, as apN#152's «Aquí no hace falta Monte Carlo»; 4.1,
+  // app41-motor5: the note then says only that the nominal decides, diseno.ts notaVeredicto) and ask a
   // quantity «lo más baja posible» (`optimo`): then the design must reach the best value its inventory gives.
   import { onMount } from 'svelte';
   import type { PropsWidget40 } from '../../../lib/clases40/tipos';
@@ -18,6 +19,8 @@
     combinacionMasCercana,
     comprobarNominal,
     conMonteCarlo,
+    notaVeredicto,
+    textoMaxPartes,
     optimoDiseno,
     alcanzaOptimo,
     excesoCantidades,
@@ -41,13 +44,14 @@
   import { cifrasES } from '../../../lib/clases40/widgets/incertidumbre';
   import { leer } from '../../../lib/magnitudes';
   import { formatoValor } from '../../calculadoras/unidades';
+  import { referenciasDiseno, rotuloLegible } from '../../../lib/clases41/referencias';
   import TextoClase from './partes/TextoClase.svelte';
   import Cabecera from './partes/Cabecera.svelte';
   import Histograma from './partes/Histograma.svelte';
   import Inventario from './partes/Inventario.svelte';
   import MedidaBanco from './partes/MedidaBanco.svelte';
 
-  let { tarjeta, clase, valores, estado, guardar, completar, proyectando }: PropsWidget40 = $props();
+  let { tarjeta, clase, valores, estado, guardar, completar, proyectando, anotarMedida }: PropsWidget40 = $props();
 
   const datos = $derived(tarjeta.datos as Partial<DatosDiseno> | null);
   const completa = $derived(!!datos && Array.isArray(datos.especificaciones) && Array.isArray(datos.posiciones) && !!datos.variaciones);
@@ -185,8 +189,27 @@
     });
   }
   let montar = $state(false);
+  /**
+   * The quantity the bench measures: the histogram's (diseno.ts monteCarlo: `histograma.valor`, else the one to centre,
+   * else the first), with or without a Monte Carlo.
+   */
+  const espBanco = $derived.by(() => {
+    if (!completa) return null;
+    const cual = d.histograma?.valor ?? d.especificaciones.find((e) => e.centrar)?.valor ?? d.especificaciones[0]?.valor;
+    return d.especificaciones.find((e) => e.valor === cual) ?? null;
+  });
   function alMedir(m: MedidaGuardada) {
     guardar({ ...guardado, posiciones: guardarDiseno(diseno), medida: m });
+    // (4.1, owner's point 7, review finding 1: the copy measured goes to the lab notebook — not the nominal value of
+    // «Comprobar el diseño», which the model works out —, with the design's nominal value and its verdict, the
+    // specification's band and, with the Monte Carlo, where it falls among the copies)
+    const e = espBanco;
+    const n = e ? nominal.find((x) => x.especificacion === e) : undefined;
+    const u = e ? unidadDe(e.valor) : m.unidad;
+    const plano = (s: string) => rotuloLegible(s, (id) => formatoValor(valores[id] ?? NaN, unidadDe(id), 3, false));
+    const pc = mc && e && mc.valor === e.valor ? mc.valores.filter((v) => v <= m.valor).length / mc.valores.length : null;
+    const referencias = e ? referenciasDiseno({ valor: m.valor, U: m.U }, { especificacion: plano(e.rotulo), min: e.min, max: e.max, nominal: n?.valor ?? null, unidad: u, percentil: pc, muestras: mc?.muestras }) : [];
+    anotarMedida?.({ valor: m.valor, incertidumbre: m.U, k: m.k, simulado: m.simulado, unidad: m.unidad, resumen: `Su copia del diseño, medida: ${m.texto}${m.simulado ? ' (banco simulado)' : ''}`, referencias });
   }
   const percentil = $derived(medida && mc ? mc.valores.filter((v) => v <= medida.valor).length / mc.valores.length : null);
   const usados = $derived(new Set(Object.values(diseno).flatMap((e) => hojas(e.combinacion.red).map((i) => e.partes[i]!.valor))));
@@ -208,7 +231,7 @@
               {#if e.min !== undefined && e.max !== undefined}entre {fmtB(e.valor, e.min)} y {fmtB(e.valor, e.max)}{:else if e.min !== undefined}al menos {fmtB(e.valor, e.min)}{:else if e.max !== undefined}como mucho {fmtB(e.valor, e.max)}{/if}{#if e.optimo}{e.min !== undefined || e.max !== undefined ? ', y ' : ''}{e.optimo === 'minimo' ? 'lo más baja posible' : 'lo más alta posible'} con su inventario{/if}
             </li>
           {/each}
-          <li>Hasta {d.max_partes} {d.max_partes === 1 ? 'pieza' : 'piezas'} de su inventario por posición, en serie y en paralelo</li>
+          <li data-max-partes={d.max_partes}>{textoMaxPartes(d.max_partes)}</li>
         </ul>
       </div>
 
@@ -331,6 +354,13 @@
             {/if}
           </div>
         {/if}
+        {#if d.sobre_el_papel}
+          <!-- (4.1, app41-motor4: a design that stays on paper is neither built nor measured) -->
+          <div class="caja" data-sobre-el-papel>
+            <h2 class="caja-titulo">Solo sobre el papel</h2>
+            <p class="nota21">Este diseño se queda sobre el papel: en esta clase no se monta ni se mide. Lo que se comprueba es el modelo{mc ? ` y sus ${mc.muestras} copias simuladas` : ''}.</p>
+          </div>
+        {:else}
         <div class="caja" data-montar>
           <h2 class="caja-titulo">Después, en su banco</h2>
           {#if !montar}
@@ -356,6 +386,7 @@
             {/if}
           {/if}
         </div>
+        {/if}
       </div>
       {#if !proyectando}
         <div class="comprobar">
@@ -368,7 +399,7 @@
           {/if}
         </div>
       {/if}
-      <p class="nota21">Lo nominal de su diseño: el modelo de la clase.{mc ? ` El histograma: el mismo modelo con ${mc.muestras} copias de sus piezas.` : ' Sin Monte Carlo: el peor caso del modelo decide, como dice el libro.'}</p>
+      <p class="nota21" data-nota-veredicto>{notaVeredicto(mc ? mc.muestras : null)}</p>
     </section>
   </div>
   </div>

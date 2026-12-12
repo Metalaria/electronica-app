@@ -18,6 +18,7 @@
   import { MONTAJES } from '../protoboard/montajes';
   import { circuitoDeRuta, type CircuitoCargado } from '../../lib/medida30/fuente';
   import { textoTolerancias } from '../../lib/medida30/circuito';
+  import { conNumerosImpresos } from '../../lib/datos';
   import { NO_SE_OFRECE, leerFrecuencias, puntoDeClave, puntosPosibles, serie125, frecuenciasValidas, type PuntoMedida } from '../../lib/medida30/puntos';
   import { recetaDeCircuito, nodosDePlaca } from '../../lib/medida30/receta';
   import { necesita, simularCircuito, type SimulacionCircuito } from '../../lib/medida30/simulacion';
@@ -348,7 +349,7 @@
         <summary>Lo que no se mide, y por qué</summary>
         <ul class="cambios">
           {#each posibles.filter((p) => !p.disponible) as p (p.clave)}<li data-declarado={p.clave}>{p.nombre}: {p.motivo}</li>{/each}
-          {#each NO_SE_OFRECE as t, k (k)}<li>{t}</li>{/each}
+          {#each NO_SE_OFRECE as t, k (k)}<li>{conNumerosImpresos(t)}</li>{/each}
         </ul>
       </details>
       <button type="button" class="boton primario" disabled={simulando || !puntos.length} onclick={() => void simularAhora()} data-simular-circuito>

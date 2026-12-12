@@ -1,0 +1,349 @@
+# Chapter class of the 4.1 syllabus: chapter 17 (printed 16), «Microcontroladores».
+# Sources: section U.1 of the book 4.7 (apU#3–apU#27: the question, the estimates, E1–E6, problem U.1 and its rubric,
+# the project) and the chapter (sections 16.3, 16.4, 16.5, 16.6, 16.9 and 16.10). The internal 1,1 V reference and
+# oversampling are stage 1 of the N.7 project, and the counter with the Arduino a stage of the N.4 project: they are not
+# used here (apU#4). The loop is timed with a pin and the oscilloscope in the project; the bench measurement of the class
+# is the 5 V pin, which is the converter's reference. Nothing measured is written here.
+parte: cap17
+id: bucle-que-no-bloquea
+estado: final
+titulo: "El bucle que no debe bloquearse y el pin que lo mide"
+minutos: 53
+
+libro:
+  "apU#1": "En el banco solo hay baja tensión"
+  "apU#4": "La referencia interna de 1,1 V y el sobremuestreo son la etapa 1 del proyecto de la N.7"
+  "apU#6": "una línea de 22 caracteres contando el fin de línea, a 9 600 baudios en 8N1"
+  "apU#8": "43,6 vueltas por segundo (calculado)"
+  "apU#11": "Estimaciones de la clase del capítulo 16"
+  "apU#14": "«Con delay() se programa cualquier cosa»"
+  "apU#20": "Un Arduino UNO lee en cada vuelta cuatro entradas analógicas"
+  "apU#21": "a 115 200 y a 9 600 baudios"
+  "apU#23": "Con 10 bits por carácter en 8N1, 300 bits"
+  "apU#24": "Rúbrica del problema U.1"
+  "apU#26": "El Arduino solo, alimentado por el USB, y el osciloscopio del FNIRSI con CH1 en el pin 8"
+  "apU#27": "El proyecto del capítulo 16, por etapas"
+  "cap17#66": "da vueltas cientos de miles de veces por segundo sin hacer nada"
+  "cap17#72": "Con 2 KB de RAM"
+  "cap17#75": "Es la forma correcta de guardar el estado de una tarea entre pasadas del bucle"
+  "cap17#86": "Imprimir por serie dentro de un bucle rápido"
+  "cap17#87": "No comprobar el valor de retorno de las funciones que pueden fallar"
+  "cap17#89": "una salida que conmute en cada pasada de loop()"
+  "cap17#90": "Su periodo es el tiempo de ciclo"
+  "cap17#91": "Estructura de un programa de Arduino y dónde vive cada tipo de variable"
+  "cap17#95": "Corriente por grupo de pines (aproximadamente, por puerto)"
+  "cap17#121": "Con 5 V, cada paso vale 4,88 mV"
+  "cap17#123": "La referencia es la alimentación"
+  "cap17#130": "Una conversión tarda 13 ciclos del reloj del convertidor"
+  "cap17#155": "las velocidades deben coincidir en ambos extremos"
+  "cap17#232": "delay(1000) detiene el programa un segundo"
+  "cap17#237": "El bucle principal recorre esa comprobación miles de veces por segundo sin bloquearse"
+  "cap17#239": "se desborda a los 49,7 días"
+  "cap17#255": "Programación bloqueante con delay() frente a comprobación de tiempo con millis()"
+  "cap17#266": "alimentar con 7 u 8 V, no con 12"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    n_c: { sim: "n", nombre: "caracteres de la línea", unidad: "", valor: 22, libro: ["apU#6"] }
+    B: { sim: "B", nombre: "baudios", unidad: Hz, valor: 9600, libro: ["apU#6"] }
+    b_c: { sim: "b", nombre: "bits por carácter en 8N1", unidad: "", valor: 10, libro: ["apU#23"] }
+    n_p: { sim: "n", nombre: "caracteres de la línea del problema", unidad: "", valor: 30, libro: ["apU#20"] }
+    c: { sim: "c", nombre: "canales leídos por vuelta", unidad: "", valor: 4, libro: ["apU#23"] }
+    t_c: { sim: "t_{conv}", nombre: "tiempo de una conversión", unidad: s, valor: 104e-6, libro: ["apU#23"] }
+    I_led: { sim: "I_{LED}", nombre: "corriente de cada LED", unidad: A, valor: 0.015, libro: ["apU#20"] }
+    n_led: { sim: "n_{LED}", nombre: "LED en el mismo puerto", unidad: "", valor: 6, libro: ["apU#23"] }
+    V_j: { sim: "V_{jack}", nombre: "tensión del jack", unidad: V, valor: 9, libro: ["apU#20"] }
+    I_b: { sim: "I_{placa}", nombre: "consumo de la placa", unidad: A, valor: 0.15, libro: ["apU#20"] }
+    V_5: { sim: "V_{5}", nombre: "salida del regulador y referencia del convertidor", unidad: V, valor: 5, libro: ["apU#23"] }
+    I_300: { sim: "I", nombre: "consumo de la estimación", unidad: A, valor: 0.3, libro: ["apU#11"] }
+  calculos:
+    T_l: { expr: "n_c*b_c/B", sim: "T_{línea}", nombre: "lo que tarda la línea", unidad: s }
+    N_l: { expr: "1/T_l", sim: "N", nombre: "vueltas por segundo imprimiendo", unidad: 1/s }
+    N_8: { expr: "B/(8*n_c)", sim: "N", nombre: "con 8 bits por carácter", unidad: 1/s }
+    N_b: { expr: "B/n_c", sim: "N", nombre: "con los baudios como caracteres", unidad: 1/s }
+    T_a: { expr: "2*c*t_c", sim: "T_{lecturas}", nombre: "lecturas de cada vuelta, descartando la primera", unidad: s }
+    T_p: { expr: "n_p*b_c/B", sim: "T_{línea}", nombre: "lo que tarda la línea del problema", unidad: s }
+    N_p: { expr: "1/(T_p + T_a)", sim: "N", nombre: "vueltas por segundo del problema", unidad: 1/s }
+    I_port: { expr: "n_led*I_led", sim: "I_{puerto}", nombre: "corriente del puerto", unidad: A }
+    P_reg: { expr: "(V_j - V_5)*I_b", sim: "P", nombre: "disipación del regulador", unidad: W }
+    P_300: { expr: "(V_j - V_5)*I_300", sim: "P", nombre: "disipación con 300 mA", unidad: W }
+    d_m: { expr: "2^32/1000/86400", sim: "t", nombre: "días hasta el desbordamiento de millis()", unidad: "", cifras: 3 }
+    q: { expr: "V_5/1024", sim: "q", nombre: "escalón del convertidor", unidad: V }
+
+montaje:
+  texto: "El Arduino solo, por el USB: el pin 8 cambia en cada vuelta de loop() y CH1 del FNIRSI, con su COM en el GND, mide su periodo. Una línea de {{n_c}} caracteres a {{B}} baudios tarda {{T_l}}."
+  figura: "cap17#91"
+  libro: ["apU#26", "apU#6", "cap17#91"]
+material: { texto: "Un Arduino UNO por el USB, el FNIRSI con CH1 y el Brymen, o el multímetro del FNIRSI, para el pin de 5 V. Sin generador ni condensadores.", libro: ["apU#26"] }
+en_el_libro:
+  - { texto: "Sección U.1 · la clase de este capítulo", ref: "apU#4" }
+  - { texto: "Sección 16.3 · los errores característicos", ref: "cap17#86" }
+  - { texto: "Sección 16.9 · millis() frente a delay()", ref: "cap17#237" }
+  - { texto: "Ejercicios del capítulo 16", ref: "cap17#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un programa de Arduino envía por el puerto serie, en cada vuelta de loop(), una línea de {{n_c}} caracteres contando el fin de línea, a {{B}} baudios en 8N1. ¿Cuántas vueltas por segundo da?"
+  libro: ["apU#6"]
+  respuesta: { tipo: numero, unidad: 1/s }
+  comparar_en: serie
+  comparar:
+    - { calculo: N_l, rotulo: "Diez bits por carácter" }
+    - { calculo: N_8, rotulo: "Si se olvidan el inicio y la parada" }
+
+bloques:
+  - id: serie
+    titulo: "Lo que cuesta imprimir: el puerto marca el ritmo"
+    minutos: 14
+    resumen: "diez bits por carácter, el bucle al ritmo del puerto"
+    libro: ["cap17#86", "apU#8"]
+    comprobacion: concepto-imprimir
+    tarjetas:
+      - id: estructura
+        tipo: explicacion
+        titulo: "Un programa que no termina nunca"
+        texto: "loop() se vuelve a llamar sin fin: vacío, da cientos de miles de vueltas por segundo. Leer, actualizar cada tarea si le toca y escribir; sin bloquear. Un pin que conmuta en cada pasada, visto con el osciloscopio, da el tiempo de ciclo: microsegundos, el programa responde; un segundo, hay un delay()."
+        figura: "cap17#91"
+        libro: ["cap17#66", "cap17#89", "cap17#90", "cap17#91"]
+      - id: escalera-vueltas
+        tipo: escalera
+        titulo: "Las vueltas por segundo, de la cuenta ingenua a la buena"
+        texto: "La línea de la pregunta en cada vuelta; el resto del bucle, despreciable frente a ella."
+        libro: ["apU#8", "apU#23"]
+        datos:
+          magnitud: { rotulo: "Vueltas por segundo", unidad: 1/s, cifras: 3 }
+          escalones:
+            - { id: baudios, titulo: "1 · Un carácter por baudio", detalle: "los baudios como caracteres por segundo", calculo: N_b }
+            - { id: ocho, titulo: "2 · Ocho bits por carácter", detalle: "sin el bit de inicio ni el de parada", calculo: N_8 }
+            - { id: diez, titulo: "3 · Diez bits por carácter", detalle: "8N1, con el inicio y la parada: la línea tarda {{T_l}}", calculo: N_l }
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Ha contado los baudios como caracteres por segundo: cada carácter son varios bits." }
+            - { entre: [1, 2], texto: "Cuenta ocho bits por carácter: faltan el de inicio y el de parada." }
+      - id: concepto-imprimir
+        tipo: concepto
+        titulo: "Un bucle que daba miles de vueltas por segundo baja a unas decenas al añadirle una impresión. ¿Por qué?"
+        libro: ["apU#14", "cap17#86"]
+        opciones:
+          - { texto: "Porque la línea tarda en salir por el puerto y el bucle la espera", bien: true, porque: "Cada carácter son diez bits; a 9 600 baudios, un milisegundo. Se imprime cada cierto tiempo, no en cada pasada." }
+          - { texto: "No puede ser: imprimir por serie no cuesta nada", error: imprimir-gratis }
+        proyeccion:
+          guion: ["Pida las vueltas por segundo a mano alzada antes de revelar."]
+          revelar:
+            - { texto: "220 bits a 9 600 baudios: 22,9 ms por vuelta, 43,6 vueltas por segundo." }
+      - id: concepto-velocidad
+        tipo: concepto
+        titulo: "¿Por qué una velocidad serie mal puesta da siempre la misma basura, y no errores sueltos?"
+        libro: ["apU#14", "cap17#155"]
+        opciones:
+          - { texto: "Porque el receptor muestrea cada bit a su ritmo: el error es sistemático", bien: true, porque: "Una UART no comparte reloj; con velocidades distintas lee mal de forma sistemática, no aleatoria." }
+          - { texto: "Es ruido: las dos velocidades no tienen que coincidir", error: velocidades-distintas }
+
+  - id: tiempos
+    titulo: "El presupuesto de tiempo de un bucle"
+    minutos: 14
+    resumen: "conversiones, línea serie y vueltas, en el problema U.1"
+    libro: ["apU#23", "cap17#130"]
+    comprobacion: ejemplo-bucle
+    tarjetas:
+      - id: deduccion-bucle
+        tipo: deduccion
+        titulo: "¿Cuántas vueltas da un bucle que lee e imprime?"
+        libro: ["apU#23", "cap17#130"]
+        figura: "cap17#255"
+        supuestos:
+          - "8N1: un bit de inicio, ocho de datos y uno de parada por carácter"
+          - "El bucle espera a que salga la línea, y descarta la primera lectura de cada canal"
+        variables:
+          n: { sim: "n", nombre: "caracteres de la línea", unidad: "", min: 5, max: 100, escala: log }
+          B: { sim: "B", nombre: "baudios", unidad: Hz, min: 1200, max: 1000000, escala: log }
+          c: { sim: "c", nombre: "canales leídos", unidad: "", min: 1, max: 8 }
+          t_c: { sim: "t_{conv}", nombre: "tiempo de una conversión", unidad: s, min: 0.00001, max: 0.001, escala: log, alias: [tc] }
+        pasos:
+          - id: paso-linea
+            titulo: "Escriba usted lo que tarda la línea"
+            texto: "Cada carácter son diez bits en 8N1; cada bit dura 1/B."
+            libro: ["apU#23", "apU#8"]
+            pide: T
+            unidad: s
+            esperada: "10*n/B"
+            errores:
+              - expr: "8*n/B"
+                titulo: "Faltan el bit de inicio y el de parada"
+                explicacion: "En 8N1 cada carácter lleva un bit de inicio y uno de parada: diez bits, no ocho."
+              - expr: "n/B"
+                titulo: "Los baudios no son caracteres"
+                explicacion: "Los baudios son bits por segundo: cada carácter son diez."
+            pistas:
+              - "Bits de la línea: 10·n."
+            solucion: "T = 10·n/B: con 22 caracteres a 9 600 baudios, 22,9 ms."
+          - id: paso-vueltas
+            titulo: "Escriba las vueltas por segundo si además lee c canales"
+            texto: "Descartando la primera lectura tras cambiar de canal: dos conversiones por canal. Use n, B, c y t_c."
+            libro: ["apU#23", "cap17#130"]
+            pide: N
+            unidad: Hz
+            esperada: "1/(10*n/B + 2*c*t_c)"
+            errores:
+              - expr: "1/(10*n/B)"
+                titulo: "Se ha olvidado de las lecturas"
+                explicacion: "Las conversiones también tardan: 104 µs cada una, y dos por canal."
+              - expr: "1/(10*n/B + c*t_c)"
+                titulo: "Falta la lectura que se descarta"
+                explicacion: "Tras cambiar de canal se descarta la primera lectura: dos conversiones por canal."
+            pistas:
+              - "Una vuelta = la línea + 2·c conversiones."
+            solucion: "N = 1/(10·n/B + 2·c·t_{conv}): el puerto manda."
+      - id: estimar-conversion
+        tipo: estimar
+        titulo: "Lo que tarda una conversión"
+        texto: "13 ciclos de un reloj de 125 kHz. ¿De qué orden es, en segundos?"
+        libro: ["apU#11", "cap17#130"]
+        objetivo: t_c
+        unidad: s
+        decadas: [-6, -2]
+        tolerancia: 0.2
+        antes_de: ejemplo-bucle
+        comentarios:
+          bien: "Eso es: {{t_c}}, una décima de milisegundo."
+          alto: "Se ha pasado en {{decadas}} décadas: 125 kHz son 8 µs por ciclo."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 125 kHz son 8 µs por ciclo."
+      - id: ejemplo-bucle
+        tipo: ejemplo
+        titulo: "El bucle del problema U.1"
+        libro: ["apU#20", "apU#21", "apU#23", "apU#6", "cap17#95", "cap17#266"]
+        enunciado: "Un Arduino UNO lee en cada vuelta {{c}} entradas analógicas, descartando la primera lectura tras cambiar de canal, y envía una línea de {{n_p}} caracteres a {{B}} baudios. Gobierna {{n_led}} LED de {{I_led}} en el mismo puerto y se alimenta por el jack con {{V_j}}, con {{I_b}} de consumo."
+        pasos:
+          - { texto: "Las lecturas de cada vuelta: dos conversiones por canal", resultado: T_a, tol: 0.01 }
+          - { texto: "La línea: diez bits por carácter", resultado: T_p, tol: 0.01 }
+          - { texto: "Las vueltas por segundo", resultado: N_p, tol: 0.01 }
+          - { texto: "La corriente del puerto, frente a los 100 mA", resultado: I_port, tol: 0.01 }
+          - { texto: "La disipación del regulador, (V − 5)·I", resultado: P_reg, tol: 0.01 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2, 4], fijar: { B: 115200 } }
+          - { modo: solo, fijar: { B: 115200, n_p: 22 } }
+      - id: concepto-retorno
+        tipo: concepto
+        titulo: "Una lectura por I²C falla y el programa usa el dato como bueno. ¿Qué pasa?"
+        libro: ["apU#14", "cap17#87"]
+        opciones:
+          - { texto: "Trabaja con basura sin saberlo, y el fallo aparece lejos de su causa", bien: true, porque: "Las funciones que pueden fallar devuelven si lo han conseguido: hay que mirarlo." }
+          - { texto: "Nada: el valor de retorno no importa", error: retorno-no-importa }
+
+  - id: sin-bloquear
+    titulo: "Programar sin bloquear, y la referencia del convertidor"
+    minutos: 15
+    resumen: "millis() frente a delay(), variables, interrupciones y los 5 V"
+    libro: ["cap17#232", "cap17#237", "cap17#123"]
+    comprobacion: concepto-delay
+    tarjetas:
+      - id: concepto-delay
+        tipo: concepto
+        titulo: "Un programa parpadea con delay(1000) y lee un pulsador. ¿Cuándo atiende el pulsador?"
+        libro: ["apU#14", "cap17#232"]
+        opciones:
+          - { texto: "Solo entre esperas: pierde las pulsaciones", bien: true, porque: "Durante delay() el microcontrolador no hace nada más. La estructura correcta comprueba millis() y no bloquea nunca." }
+          - { texto: "Siempre: con delay() se programa cualquier cosa", error: delay-todo }
+        proyeccion:
+          revelar:
+            - { figura: "cap17#255" }
+      - id: concepto-globales
+        tipo: concepto
+        titulo: "Una variable guarda el estado de una tarea entre vueltas del bucle. ¿Cómo la declara?"
+        libro: ["apU#14", "cap17#72", "cap17#75"]
+        opciones:
+          - { texto: "Local y estática", bien: true, porque: "Vive como una global pero solo se ve en su función: con 2 KB de RAM, las globales se agotan y nadie sabe quién cambió qué." }
+          - { texto: "Global, como todas: mejor todas globales", error: todo-global }
+      - id: concepto-interrupcion
+        tipo: concepto
+        titulo: "Una rutina de interrupción que imprime por serie hace perder otras interrupciones. ¿Por qué?"
+        libro: ["apU#14"]
+        opciones:
+          - { texto: "Porque mientras corre, las demás esperan", bien: true, porque: "La rutina anota en una variable volátil y el bucle hace el resto." }
+          - { texto: "No debería: dentro de una interrupción cabe cualquier trabajo", error: interrupcion-pesada }
+      - id: estimar-millis
+        tipo: estimar
+        titulo: "Cuándo se desborda millis()"
+        texto: "Un contador de 32 bits de milisegundos. ¿De qué orden es, en días?"
+        libro: ["apU#11", "cap17#239"]
+        objetivo: d_m
+        unidad: ""
+        decadas: [0, 3]
+        tolerancia: 0.15
+        comentarios:
+          bien: "Eso es: unos {{d_m}} días, mes y medio."
+          alto: "Se ha pasado en {{decadas}} décadas: 2³² ms son unos cuatro mil millones de milisegundos."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 2³² ms son unos cuatro mil millones de milisegundos."
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: el Arduino por el USB y las masas"
+        libro: ["apU#1", "apU#26", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apU#1", "apU#26", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: banco-referencia
+        tipo: incertidumbre
+        titulo: "Los 5 V de su placa, que son la referencia del convertidor"
+        texto: "Por defecto el convertidor mide respecto a los 5 V del regulador, que no son 5,000 V: una lectura «de 2,5 V» es la mitad de lo que valga la alimentación. Mida el pin de 5 V respecto al GND."
+        libro: ["cap17#123", "cap17#121", "apU#27"]
+        datos:
+          magnitud: { rotulo: "Pin de 5 V", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el pin de 5 V, respecto al GND del Arduino" }
+            alimentacion: "El Arduino por el USB, con cualquier programa cargado."
+            lecturas: 5
+          referencias:
+            - { calculo: V_5, rotulo: "La referencia nominal" }
+        proyeccion:
+          titulo: "Los 5 V de la placa, en directo"
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Pin de 5 V · Brymen" }
+
+  - id: cierre
+    titulo: "Cierre: el presupuesto de tiempo de un bucle"
+    minutos: 9
+    resumen: "dos apartados del problema U.1 y la respuesta a la pregunta"
+    libro: ["apU#23", "apU#24"]
+    problema:
+      enunciado: "Un Arduino UNO lee en cada vuelta cuatro entradas analógicas, descartando la primera lectura tras cambiar de canal, envía una línea de 30 caracteres contando el fin de línea y gobierna seis LED de 15 mA en pines del mismo puerto. Se alimenta por el jack con 9 V, y la placa consume 150 mA."
+      libro: ["apU#20", "apU#24"]
+      partes:
+        - id: cierre-vueltas
+          enunciado: "¿Cuántas vueltas por segundo da el bucle si imprime en cada una a 9 600 baudios?"
+          libro: ["apU#21", "apU#23", "apU#24"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: N_p, unidad: 1/s, tol: 0.02 }
+          rubrica:
+            - { id: bits, criterio: "10 bits por carácter y la línea a 9 600 baudios", puntos: 1 }
+            - { id: manda, criterio: "Las vueltas: el puerto manda", puntos: 1, auto: true }
+          solucion: "La línea, 300 bits: 31,25 ms. Las lecturas, 4 × 2 × 104 µs = 832 µs. 1/(31,25 + 0,83) ms = 31,2 vueltas por segundo: el puerto manda."
+        - id: cierre-regulador
+          enunciado: "¿Cuánto disipa el regulador de la placa?"
+          libro: ["apU#21", "apU#23", "apU#24"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: P_reg, unidad: W, tol: 0.02 }
+          rubrica:
+            - { id: formula, criterio: "(V − 5)·I", puntos: 1, auto: true }
+            - { id: recomendacion, criterio: "La recomendación de 7 u 8 V", puntos: 1 }
+          solucion: "(9 − 5) × 0,15 = 0,6 W; la sección 16.10 recomienda alimentar con 7 u 8 V, que lo bajarían a 0,3 o 0,45 W."
+    resumen_final:
+      respuesta: "Unas 44: {{N_l}}. En 8N1 cada carácter son diez bits: la línea son 220 bits, 22,9 ms a 9 600 baudios, y el bucle va al ritmo del puerto. Vacío, daría cientos de miles: imprimir dentro de un bucle rápido lo frena en órdenes de magnitud."
+      libro: ["apU#8"]
+      ideas:
+        - { titulo: "loop() no debe bloquear.", texto: "millis() en vez de delay(), y cada tarea con su tiempo." }
+        - { titulo: "Imprimir cuesta.", texto: "Diez bits por carácter: el bucle va al ritmo del puerto." }
+        - { titulo: "Un pin mide el programa.", texto: "Conmutado en cada vuelta, su periodo es el tiempo de ciclo." }
+        - { titulo: "La referencia es la alimentación.", texto: "Los 5 V del regulador no son 5,000 V." }
+
+no_aplica:
+  diseno: "El apéndice no plantea un diseño con especificaciones con piezas del inventario: lo que se decide en esta clase es la estructura del programa."
+  hoja: "Las cifras del ATmega328P que usa la clase (corrientes, conversión, RAM) las da el capítulo; la clase no enlaza la hoja del fabricante, que el libro no cita página a página."

@@ -1,0 +1,338 @@
+# Clase del capítulo 2 (temario 4.1): resistencias, tolerancia, cociente y potencia. Sección O.3 del libro 4.7
+# (apéndice O): la pregunta inicial, las estimaciones, los errores de concepto, el problema O.3 y el proyecto salen de
+# ahí; la sensibilidad del divisor (problema 2.A), las series E, el derating y la medida, de las secciones 2.3, 2.5,
+# 2.8, 2.12 y 2.13 del capítulo. Todo número es de un bloque citado o lo calcula el modelo; las resistencias del banco
+# son del inventario del dueño. Lo medido viene del banco del lector.
+parte: cap02
+id: tolerancia-cociente
+estado: final
+titulo: "Resistencias: el cociente, la tolerancia y la potencia"
+minutos: 55
+
+libro:
+  "apO#53": "Se apoya en las secciones 2.3 (tolerancia, coeficiente de temperatura y ruido)"
+  "apO#55": "Un divisor 1:2 con dos resistencias de 10 kΩ del 1 %"
+  "apO#57": "Un 1,00 %. La relación k = R2/(R1 + R2) tiene una sensibilidad de (1 − k)"
+  "apO#60": "Estimaciones de la clase del capítulo 2"
+  "apO#63": "«El divisor tiene la tolerancia de sus resistencias»"
+  "apO#65": "se desvían las dos un 2 % hacia arriba"
+  "apO#68": "Un atenuador de relación k = 0,1 para entradas de hasta 9 V"
+  "apO#69": "qué tolerancia comprar para garantizar ±1 % en el peor caso"
+  "apO#71": "100 ppm/°C × 30 °C = 0,3 % en cada una"
+  "apO#72": "Rúbrica del problema O.3"
+  "apO#74": "Con la pila de 9 V y el Brymen, que flota"
+  "apO#75": "Un divisor de dos de 10 kΩ desde la pila"
+  "cap02#40": "Lo que importa a menudo no es la tolerancia absoluta sino la relativa"
+  "cap02#96": "E24 ±5 % 1,101 10,1 %"
+  "cap02#150": "Por encima de la temperatura de referencia, la potencia admisible disminuye linealmente"
+  "cap02#151": "Temperatura ambiente Potencia admisible"
+  "cap02#166": "Curva de derating de una resistencia de 0,25 W"
+  "cap02#253": "S_(\"1\")"
+  "cap02#257": "Si las dos resistencias se desvían juntas y en la misma proporción, el divisor no cambia"
+  "cap02#259": "lr(( \"1\" - k )) dot.op lr(( δ_(\"2\") - δ_(\"1\") ))"
+  "cap02#261": "Peor caso: δ₂ = +tol y δ₁ = −tol"
+  "cap02#264": "k = 0,25 1,500 % 1,061 % 1,41"
+  "cap02#268": "Usar RSS para una protección es un error conceptual, no un atajo"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apO#1": "El generador no se carga con menos de 1 kΩ"
+
+modelo:
+  valores:
+    k_0: { sim: "k", nombre: "relación del divisor 1:2", unidad: "", valor: 0.5, libro: ["apO#57"] }
+    tol: { sim: "tol", nombre: "tolerancia de cada resistencia", unidad: "", valor: 0.01, libro: ["apO#55"] }
+    k: { sim: "k", nombre: "relación del atenuador", unidad: "", valor: 0.1, libro: ["apO#68"] }
+    d_T: { sim: "δ_{T}", nombre: "deriva de cada resistencia en 30 °C", unidad: "", valor: 0.003, libro: ["apO#71"] }
+    V_e: { sim: "V", nombre: "tensión de la estimación", unidad: V, valor: 250, libro: ["apO#60"] }
+    R_e: { sim: "R", nombre: "resistencia de la estimación", unidad: Ω, valor: 10000000, libro: ["apO#60"] }
+    R_1: { sim: "R₁", nombre: "resistencia de arriba del atenuador", unidad: Ω, valor: 18000, libro: ["apO#71"] }
+    R_2: { sim: "R₂", nombre: "resistencia de abajo del atenuador", unidad: Ω, valor: 2000, origen: inventario }
+    R_a: { sim: "R_{a}", nombre: "resistencia de arriba del divisor del banco", unidad: Ω, valor: 10000, origen: inventario }
+    R_b: { sim: "R_{b}", nombre: "resistencia de abajo del divisor del banco", unidad: Ω, valor: 10000, origen: inventario }
+    V_pm: { sim: "V_{pila}", nombre: "tensión de la pila", unidad: V, valor: 9, libro: ["apO#74"] }
+  calculos:
+    peor_0: { expr: "100*2*(1 - k_0)*tol", sim: "Δk/k", nombre: "peor caso del divisor 1:2", unidad: "%", cifras: 3 }
+    rss_0: { expr: "100*sqrt(2)*(1 - k_0)*tol", sim: "Δk/k", nombre: "RSS del divisor 1:2", unidad: "%", cifras: 2 }
+    peor_k: { expr: "100*2*(1 - k)*tol", sim: "Δk/k", nombre: "peor caso", unidad: "%" }
+    rss_k: { expr: "100*sqrt(2)*(1 - k)*tol", sim: "Δk/k", nombre: "RSS", unidad: "%", cifras: 3 }
+    der_k: { expr: "100*2*(1 - k)*d_T", sim: "Δk/k", nombre: "deriva en el peor caso", unidad: "%" }
+    tot_k: { expr: "peor_k + der_k", sim: "Δk/k", nombre: "tolerancia y deriva", unidad: "%" }
+    P_e: { expr: "V_e^2/R_e", sim: "P", nombre: "potencia de la estimación", unidad: W }
+    k_d: { expr: "R_2/(R_1 + R_2)", sim: "k", nombre: "relación del diseño", unidad: "", cifras: 4 }
+    err_d: { expr: "100*(k_d - k)/k", sim: "error", nombre: "error de la relación del diseño", unidad: "%" }
+    V_div: { expr: "V_pm*R_b/(R_a + R_b)", sim: "V_{o}", nombre: "salida del divisor del banco", unidad: V, cifras: 4 }
+
+montaje:
+  texto: "Sobre el papel, el divisor 1:2 de dos resistencias de 10 kΩ del 1 %. En el banco, el mismo divisor con {{R_a}} y {{R_b}} del inventario, desde la pila."
+  figura: "cap02#166"
+  libro: ["apO#55", "apO#75", "cap02#166"]
+material: "La pila de 9 V, dos resistencias de 10 kΩ, el Brymen en tensión continua y, para «¿Qué pieza es?», el generador y los dos canales del FNIRSI."
+en_el_libro:
+  - { texto: "Sección O.3 · la clase del capítulo 2", ref: "apO#53" }
+  - { texto: "Problema 2.A · peor caso frente a estadístico", ref: "cap02#259" }
+  - { texto: "Sección 2.8 · potencia nominal y derating", ref: "cap02#150" }
+  - { texto: "Ejercicios del capítulo 2", ref: "cap02#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un divisor 1:2 con dos resistencias de 10 kΩ del 1 %. ¿Cuánto puede apartarse su relación de 0,5 en el peor caso, en tanto por ciento?"
+  libro: ["apO#55"]
+  respuesta: { tipo: numero, unidad: "%" }
+  comparar_en: sensibilidad
+  comparar:
+    - { calculo: peor_0, rotulo: "El peor caso, con la sensibilidad" }
+    - { calculo: rss_0, rotulo: "El criterio estadístico" }
+
+bloques:
+  - id: sensibilidad
+    titulo: "El cociente no tiene la tolerancia de sus resistencias"
+    minutos: 15
+    resumen: "la sensibilidad (1 − k), deducida, y los dos criterios"
+    libro: ["cap02#40", "cap02#259", "cap02#261"]
+    comprobacion: deduccion-sensibilidad
+    tarjetas:
+      - id: lo-relativo
+        tipo: explicacion
+        titulo: "Lo que importa es el cociente"
+        texto: "En un divisor, en un amplificador de ganancia fijada por dos resistencias o en un puente, lo que fija el resultado es el cociente. Si las dos resistencias se desvían juntas y en la misma proporción, el divisor no cambia: importa el apareamiento, no el valor absoluto."
+        libro: ["cap02#40", "cap02#257"]
+      - id: deduccion-sensibilidad
+        tipo: deduccion
+        titulo: "El error de la relación k = R₂/(R₁ + R₂)"
+        libro: ["cap02#253", "cap02#259", "cap02#261", "apO#63"]
+        supuestos:
+          - "Desarrollo de primer orden: tolerancias pequeñas"
+          - "Para el criterio estadístico, desviaciones independientes de igual desviación típica"
+        variables:
+          k: { sim: "k", nombre: "relación del divisor", unidad: "", min: 0.05, max: 0.95 }
+          d_1: { sim: "δ₁", nombre: "desviación relativa de R₁", unidad: "", min: -0.05, max: 0.05, alias: [d1] }
+          d_2: { sim: "δ₂", nombre: "desviación relativa de R₂", unidad: "", min: -0.05, max: 0.05, alias: [d2] }
+          t: { sim: "tol", nombre: "tolerancia de las dos", unidad: "", min: 0.001, max: 0.2, escala: log, alias: [tol] }
+        pasos:
+          - id: paso-sensibilidades
+            titulo: "Las dos sensibilidades: −(1 − k) a R₁ y +(1 − k) a R₂"
+            texto: "Se deriva k respecto de cada resistencia y se pasa a relativo multiplicando por R/k. Las dos valen (1 − k) en magnitud, con signo opuesto."
+            libro: ["cap02#253"]
+          - id: paso-error
+            titulo: "Escriba el error relativo de k, Δk/k, con δ₁ y δ₂"
+            texto: "Cada desviación por su sensibilidad, y se suman. Use k, d_1 y d_2."
+            pide: dk
+            unidad: ""
+            esperada: "(1 - k)*(d_2 - d_1)"
+            errores:
+              - expr: "d_2 - d_1"
+                titulo: "Falta la sensibilidad"
+                explicacion: "El error de la relación no es la diferencia de los errores: va multiplicado por (1 − k). Con k = 0,9 es diez veces menor."
+                error: divisor-tolerancia
+              - expr: "d_1 + d_2"
+                titulo: "Las dos no empujan igual"
+                explicacion: "R₁ y R₂ tienen sensibilidades de signo opuesto: si se desvían juntas y en la misma proporción, k no cambia."
+                error: divisor-tolerancia
+            pistas:
+              - "Δk/k = S₁·δ₁ + S₂·δ₂, con S₁ = −(1 − k) y S₂ = +(1 − k)."
+            solucion: "Δk/k = (1 − k)·(δ₂ − δ₁)"
+          - id: paso-peor
+            titulo: "El peor caso: δ₂ = +tol y δ₁ = −tol. Escriba |Δk/k|"
+            pide: dk
+            unidad: ""
+            esperada: "2*(1 - k)*t"
+            errores:
+              - expr: "2*t"
+                titulo: "Suma las tolerancias sin la sensibilidad"
+                explicacion: "Con k = 0,5 daría un 2 %: el doble del peor caso de verdad. Falta (1 − k)."
+                error: divisor-tolerancia
+              - expr: "sqrt(2)*(1 - k)*t"
+                titulo: "Ese es el criterio estadístico"
+                explicacion: "√2 sale de sumar varianzas de desviaciones independientes. El peor caso pone las dos en contra."
+            pistas:
+              - "(1 − k)·(tol − (−tol))."
+            solucion: "|Δk/k| = 2·(1 − k)·tol"
+          - id: paso-rss
+            titulo: "Y el estadístico, con desviaciones independientes: escriba |Δk/k|"
+            texto: "La varianza de una suma de independientes es la suma de las varianzas."
+            libro: ["cap02#261", "cap02#268"]
+            pide: dk
+            unidad: ""
+            esperada: "sqrt(2)*(1 - k)*t"
+            errores:
+              - expr: "2*(1 - k)*t"
+                titulo: "Ese es el peor caso"
+                explicacion: "Con independencia se suman las varianzas: aparece √2, no 2. La relación entre los dos criterios es √2 y no depende de k."
+            pistas:
+              - "√((1 − k)²·tol² + (1 − k)²·tol²)."
+            solucion: "|Δk/k| = √2·(1 − k)·tol"
+        proyeccion:
+          guion: ["Antes del paso 3, pida la predicción a mano alzada: ¿2 %, 1 % o menos?"]
+          si_algo_sale_raro: ["Si alguien suma las dos tolerancias, pregunte qué pasa si las dos se desvían juntas."]
+          revelar:
+            - { texto: "Δk/k = (1 − k)·(δ₂ − δ₁): peor caso 2·(1 − k)·tol, estadístico √2·(1 − k)·tol." }
+
+  - id: atenuador
+    titulo: "Un atenuador 10:1: tolerancia, deriva y potencia"
+    minutos: 13
+    resumen: "el ejemplo que se desvanece y dos preguntas de concepto"
+    libro: ["apO#68", "apO#71", "cap02#264"]
+    comprobacion: concepto-juntas
+    tarjetas:
+      - id: ejemplo-atenuador
+        tipo: ejemplo
+        titulo: "El error de un divisor, con tolerancia y deriva"
+        libro: ["apO#68", "apO#71", "apO#57", "cap02#264"]
+        enunciado: "Un divisor de relación k = {{k}}, con resistencias del 1 % y una deriva de {{d_T}} (como fracción) en cada una. Calcule el error de la relación en el peor caso, el estadístico, el de la deriva y la suma de tolerancia y deriva."
+        pasos:
+          - { texto: "Peor caso: 2·(1 − k)·tol", resultado: peor_k }
+          - { texto: "Estadístico: √2·(1 − k)·tol", resultado: rss_k }
+          - { texto: "Deriva, con la misma sensibilidad: 2·(1 − k)·δ_{T}", resultado: der_k }
+          - { texto: "Tolerancia y deriva sumadas en el peor caso", resultado: tot_k }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 3], fijar: { k: 0.5 } }
+          - { modo: solo, fijar: { k: 0.25 } }
+        proyeccion:
+          guion: ["En la fase 3, con k = 0,25, pregunte si un divisor que atenúa más es más o menos sensible."]
+      - id: estimar-potencia
+        tipo: estimar
+        titulo: "Antes de calcular: 10 MΩ con 250 V"
+        texto: "Una resistencia de {{R_e}} con {{V_e}} entre sus patas, sobre el papel. ¿De qué orden es la potencia que disipa, en vatios?"
+        libro: ["apO#60"]
+        objetivo: P_e
+        unidad: W
+        decadas: [-6, 0]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos milivatios, 6,25 mW. En una de 10 MΩ el límite es su tensión máxima, no la potencia."
+          alto: "Se ha pasado en {{decadas}} décadas: V²/R con 10 MΩ en el denominador."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 250 V al cuadrado son muchos voltios."
+      - id: concepto-derating
+        tipo: concepto
+        titulo: "¿A qué temperatura de ambiente se da la potencia nominal de una resistencia?"
+        libro: ["apO#63", "cap02#150", "cap02#151"]
+        opciones:
+          - { texto: "A 70 °C, y baja en recta hasta cero en la temperatura máxima", bien: true, porque: "Una de 0,25 W admite 0,162 W a 100 °C; y la regla de diseño es no pasar del 50 % en las peores condiciones." }
+          - { texto: "A cualquiera: es su potencia", error: potencia-cualquier-temperatura }
+      - id: concepto-juntas
+        tipo: concepto
+        titulo: "Dos resistencias de un divisor, de la misma partida, suben las dos un 2 %. ¿Cuánto cambia la relación?"
+        libro: ["apO#63", "apO#65", "cap02#257"]
+        opciones:
+          - { texto: "Nada: el factor común se simplifica", bien: true, porque: "Si se desvían juntas y en la misma proporción, el divisor no cambia: importa el apareamiento." }
+          - { texto: "Un 2 %", error: divisor-tolerancia }
+          - { texto: "Un 4 %", error: divisor-tolerancia }
+
+  - id: banco
+    titulo: "Su cajón de resistencias, en el banco"
+    minutos: 15
+    resumen: "qué pieza es, un divisor medido y el diseño con su inventario"
+    libro: ["apO#74", "apO#75"]
+    comprobacion: diseno-atenuador
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión, 1 kΩ y masas"
+        libro: ["apO#1", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+        datos:
+          referencias: ["apO#1", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi, brymen]
+      - id: pieza-resistencia
+        tipo: pieza
+        titulo: "¿Qué pieza es la suya?"
+        texto: "Lea primero las bandas de una resistencia del cajón y monte después la pieza detrás de la de 1 kΩ: la aplicación dice su valor y los valores E24 que caben."
+        libro: ["apO#75", "cap02#96"]
+        datos:
+          patas: 2
+          ohmios: 1000
+      - id: banco-pila
+        tipo: incertidumbre
+        titulo: "La pila, primero"
+        texto: "El Brymen en la pila: su tensión entra en la predicción del divisor."
+        libro: ["apO#75"]
+        datos:
+          magnitud: { rotulo: "Tensión de la pila", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el positivo de la pila, respecto al negativo" }
+            alimentacion: "La pila sola, sin nada conectado más que el Brymen."
+            lecturas: 5
+      - id: banco-divisor
+        tipo: incertidumbre
+        titulo: "El divisor de dos de 10 kΩ, con su incertidumbre"
+        texto: "El divisor desde la pila, el negativo es la masa. La predicción usa la tensión que midió en la pila y el 5 % de cada resistencia."
+        libro: ["apO#75", "cap02#96"]
+        datos:
+          magnitud: { rotulo: "Salida del divisor", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el punto medio del divisor, respecto a masa" }
+            alimentacion: "La pila: un extremo del divisor al positivo, el otro al negativo, que es la masa."
+            lecturas: 5
+          referencias:
+            - { calculo: V_div, rotulo: "La predicción con su pila", medidas: { V_pm: banco-pila }, variaciones: { R_a: 0.05, R_b: 0.05 } }
+        proyeccion:
+          titulo: "El divisor, en directo"
+          guion: ["Caliente con los dedos una de las dos resistencias y mire cuántos milivoltios se mueve la salida."]
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Brymen · punto medio" }
+      - id: diseno-atenuador
+        tipo: diseno
+        titulo: "Un atenuador 10:1 con su inventario"
+        texto: "La relación k = 0,1 con piezas del cajón, y su Monte Carlo con el 5 % de la serie E24. Para garantizar ±1 % en el peor caso, el libro pide resistencias del 0,1 % o una red apareada: su cajón, ¿llega?"
+        libro: ["apO#68", "apO#69", "apO#71", "cap02#96"]
+        datos:
+          especificaciones:
+            - { valor: err_d, min: -1, max: 1, unidad: "%", rotulo: "Error de la relación", centrar: true }
+          posiciones:
+            - { valor: R_1, tipo: resistencia, rotulo: "R₁", donde: "entre la entrada y la salida" }
+            - { valor: R_2, tipo: resistencia, rotulo: "R₂", donde: "entre la salida y masa" }
+          max_partes: 3
+          inicio: { R_1: [10000, 5100, 2000], R_2: 2000 }
+          variaciones:
+            resistencias: 0.05
+          montecarlo: { muestras: 2000 }
+          histograma: { valor: err_d, barras: 16 }
+
+  - id: cierre
+    titulo: "Cierre: un atenuador 10:1"
+    minutos: 10
+    resumen: "dos apartados del problema O.3 y la respuesta a la pregunta"
+    libro: ["apO#68", "apO#71", "apO#72"]
+    problema:
+      enunciado: "Un atenuador de relación k = 0,1 para entradas de hasta 9 V, con resistencias de la serie E24 del 1 % y 100 ppm/°C, en un margen de 30 °C."
+      libro: ["apO#68"]
+      partes:
+        - id: cierre-peor
+          enunciado: "El error de la relación por la tolerancia en el peor caso, en tanto por ciento."
+          libro: ["apO#71", "apO#72"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: peor_k, unidad: "%", tol: 0.02 }
+          rubrica:
+            - { id: sensibilidad, criterio: "Usa (1 − k) o la deduce", puntos: 1 }
+            - { id: signos, criterio: "Peor caso con signos opuestos", puntos: 1 }
+            - { id: numero-peor, criterio: "La cifra dentro del 2 %", puntos: 1, auto: true }
+          solucion: "La sensibilidad es (1 − k) = 0,9 a cada resistencia, con signos opuestos: peor caso, 2 × 0,9 × 1 % = 1,8 %."
+        - id: cierre-deriva
+          enunciado: "El error por la deriva si las resistencias no están apareadas, en el peor caso."
+          libro: ["apO#71", "apO#72"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: der_k, unidad: "%", tol: 0.02 }
+          rubrica:
+            - { id: tcr, criterio: "TCR por ΔT con la misma sensibilidad", puntos: 1 }
+            - { id: numero-deriva, criterio: "La cifra dentro del 2 %", puntos: 1, auto: true }
+          solucion: "100 ppm/°C × 30 °C = 0,3 % en cada una; con la misma sensibilidad, en el peor caso, 2 × 0,9 × 0,3 % = 0,54 %."
+    resumen_final:
+      respuesta: "Un {{peor_0}} en el peor caso: la relación tiene una sensibilidad de (1 − k) a cada resistencia, con signos opuestos. Con el criterio estadístico, {{rss_0}}."
+      libro: ["apO#57", "apO#63"]
+      ideas:
+        - { titulo: "La sensibilidad es (1 − k).", texto: "El error de la relación es (1 − k)·(δ₂ − δ₁): no la tolerancia de las resistencias." }
+        - { titulo: "Importa el apareamiento.", texto: "Si se desvían juntas, el divisor no cambia: de ahí las redes apareadas." }
+        - { titulo: "La potencia nominal es a 70 °C.", texto: "Y baja en recta hasta cero en la temperatura máxima." }
+
+no_aplica:
+  escalera: "El capítulo 2 no apila modelos de un mismo circuito: el divisor se ve con la sensibilidad y se mide en el banco."
+  hoja: "El capítulo 2 no lee la hoja de un fabricante: tolerancias, series y derating salen de sus tablas."

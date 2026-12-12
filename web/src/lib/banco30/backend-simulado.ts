@@ -18,6 +18,13 @@
 // what the real link may do and the first simulator could not: a change of mode by a key that keeps the bus (the
 // link held; not checked on the unit), frames that show the instrument late (`retrasoTramas`), and the image's key
 // scan running with the virtual clock (every 10 ms), not only when the app asks.
+//
+// 4.1 (owner's note of 11-dic-2026): with `vigilanciaTeclas` the image is the one of that day — KEY answers of 46 bytes
+// with the keys counted and the keyboard's lock (a key by hand: `firmware.aMano`), the state query outside a procedure
+// (`consultar`) and the lock (`bloquear`) through the same filter; with `apagadoAlArrancar` the generator's output
+// starts off and the image says so; the blue key held (23) turns it on and off in the generator, and the generator's
+// output is in the state the keys are decided from (a status block every 100 ms of the virtual clock, in the
+// oscilloscope and the generator); with `pantallaXY` the oscilloscope hands no trace over and its display reads X-Y.
 
 import { BM_FUNCIONES, FN_FUNCIONES, autoRango, mostrar, type Funcion } from '../../componentes/instrumentos/motor/dmm.ts';
 import { construirPaquete, decodificar, type LecturaReal, type PantallaReal } from '../brymen-real/protocolo.ts';
@@ -25,9 +32,10 @@ import type { FuncionFnirsi, LecturaFnirsi } from '../fnirsi-real/multimetro.ts'
 import { leerAjustes, type Traza } from '../fnirsi-real/osciloscopio.ts';
 import { frecuenciaReal, modoDe, permitidaEnLaAplicacion, type FrecuenciaFijada } from '../fnirsi-real/protocolo.ts';
 import { TEXTO_PRM } from '../fnirsi-real/multimetro.ts';
-import { TECLA_OCUPADA, TECLA_RECHAZADA, errorTecla, peticionTecla, respuestaTecla, type CodigoTecla, type EstadoTeclas } from '../fnirsi-real/teclas.ts';
+import { TECLA_OCUPADA, TECLA_RECHAZADA, TECLA_SIN_ORDENES, errorTecla, peticionBloqueo, peticionEstadoTecla, peticionTecla, respuestaTecla, type CodigoTecla, type EstadoTeclas, type RespuestaTecla } from '../fnirsi-real/teclas.ts';
 import { FirmwareTeclas, type OpcionesTeclasSimuladas } from '../fnirsi-real/teclas-simuladas.ts';
 import type { EnlaceTeclas } from '../fnirsi-real/ordenes-tecla.ts';
+import { DuenosBloqueo } from '../fnirsi-real/vigilancia.ts';
 import { FONDO_ONDA, PUNTOS_ONDA, guardadas } from '../fnirsi-real/ondas.ts';
 import type { BackendBanco, EstadoBrymenBanco, EstadoFnirsiBanco, FuncionBrymen, IdentidadBanco, ModoPedido } from './tipos.ts';
 
@@ -78,6 +86,23 @@ export interface OpcionesSimulado {
   retrasoTramas?: number;
   /** 4.0 (app40g): CH1's input coupling at the start (default 'CC'); `acoplamientoCh1` changes it during a run. */
   acoplamientoCh1?: 'CA' | 'CC';
+  /** 4.1: the image of 11-dic-2026 with `--key-watch` (needs `teclas`): 46-byte answers, the counters, the lock. */
+  vigilanciaTeclas?: boolean;
+  /**
+   * 4.1 (review, I2): the image has the second list of keys (`--key-panels`, INFO [47] bit 2), with the blue key held
+   * in the generator. Default: true with `teclas` (the owner's unit has the three lists since 11-dic-2026); false: 23
+   * is refused by the simulated image and never sent by the app.
+   */
+  segundaLista?: boolean;
+  /** 4.1: the image's output starts off at power-on (`--generator-off-at-start`): the generator starts with it off. */
+  apagadoAlArrancar?: boolean;
+  /** 4.1: the oscilloscope's display in X-Y at the start (`pantallaXY` changes it): no trace. */
+  pantallaXY?: boolean;
+  /**
+   * 4.1 (app41-motor4): the current through the Brymen in series (A; a SYNTHETIC value of a test), shown on its µA·mA
+   * jack's mA display with three decimals. Absent: 0,000 mA, as before.
+   */
+  corriente?: number;
 }
 
 /** The simulated generator's line (V per stored count, offset): the simulator's own, not a measurement. */
@@ -159,11 +184,21 @@ export class BancoSimulado implements BackendBanco {
   sesiones = 1;
   private secuenciaTecla = 0;
   private tomadas = false;
-  private cambio = 0;
+  /** 4.1 (review, M4): who holds the keyboard's one lock; the last to let it go sends 0x55. */
+  readonly duenosBloqueo = new DuenosBloqueo();
+  /** 4.1 (review, I2): the simulated image's second list of keys (option `segundaLista`). */
+  get segundaLista(): boolean {
+    return !!this.o.teclas && this.o.segundaLista !== false;
+  }
+  cambio = 0;
   private programados: { t: number; f: () => void }[] = [];
   private readonly o: OpcionesSimulado;
   /** 4.0 (app40g): CH1's coupling, as the user leaves it (AC takes the mean out of the trace, as the real input). */
   acoplamientoCh1: 'CA' | 'CC';
+  /** 4.1: the oscilloscope's display in X-Y (a test sets it). */
+  pantallaXY: boolean;
+  /** 4.1: every request of the state query outside a procedure and of the lock (64 bytes each; the tests check them). */
+  peticionesVigilancia: Uint8Array[] = [];
 
   constructor(o: OpcionesSimulado = {}) {
     this.o = o;
@@ -176,7 +211,8 @@ export class BancoSimulado implements BackendBanco {
     this.funcionFnirsi = o.funcionFnirsi ?? 'vdc';
     this.usbSeleccionada = o.usbSeleccionada ?? true;
     this.amplitud = o.amplitud ?? 30;
-    this.salidaGenerador = o.salidaGenerador ?? true;
+    this.salidaGenerador = o.salidaGenerador ?? !o.apagadoAlArrancar;
+    this.pantallaXY = !!o.pantallaXY;
     this.entradaFnirsi = o.entradaFnirsi ?? MENU_FNIRSI[this.funcionFnirsi]?.entrada ?? 1;
     this.holdFnirsi = o.holdFnirsi ?? false;
     this.prmFnirsi = o.prmFnirsi ?? false;
@@ -216,9 +252,17 @@ export class BancoSimulado implements BackendBanco {
         set prm(v) {
           b.prmFnirsi = v;
         },
+        // (4.1: the blue key held turns the generator's output on and off)
+        get salida() {
+          return b.salidaGenerador;
+        },
+        set salida(v) {
+          b.salidaGenerador = v;
+          b.cambio = b.t;
+        },
       },
       () => this.t,
-      o.condicionesTeclas ?? {},
+      this.condiciones(),
     );
     this.firmware.alCambiarModo = () => {
       // (a held link that keeps the bus: an option, not checked on the unit)
@@ -237,6 +281,11 @@ export class BancoSimulado implements BackendBanco {
       Array.from({ length: PUNTOS_ONDA }, (_, i) => Math.round(FONDO_ONDA / 2 + (FONDO_ONDA / 2) * Math.sin((2 * Math.PI * i) / PUNTOS_ONDA))),
       this.amplitud,
     );
+  }
+
+  /** 3.1: the simulated image's conditions (4.1: and whether it is the image with `--key-watch`). */
+  private condiciones(): OpcionesTeclasSimuladas {
+    return { ...this.o.condicionesTeclas, vigilancia: !!this.o.vigilanciaTeclas, segundaLista: this.segundaLista };
   }
 
   /** Runs `f` when the virtual clock reaches `ms` from now. */
@@ -259,7 +308,7 @@ export class BancoSimulado implements BackendBanco {
       const exploracion = this.firmware.resultado === 1 ? this.t + 10 : Infinity;
       if (exploracion <= hasta && (!prox || exploracion < prox.t)) {
         this.t = exploracion;
-        this.firmware.opciones = this.o.condicionesTeclas ?? {};
+        this.firmware.opciones = this.condiciones();
         this.firmware.avanzar();
         this.foto();
         continue;
@@ -351,7 +400,8 @@ export class BancoSimulado implements BackendBanco {
 
   private lecturaBrymen(hora: number): LecturaReal {
     const f = this.funcionBrymen;
-    if (f === 'A DC' || f === 'A AC') return decodificar(construirPaquete({ principal: '0.000', unidad: 'mA', dc: f === 'A DC', ac: f === 'A AC', auto: true }));
+    if (f === 'A DC' || f === 'A AC')
+      return decodificar(construirPaquete({ principal: (Math.abs(this.o.corriente ?? 0) * 1000).toFixed(3), unidad: 'mA', dc: f === 'A DC', ac: f === 'A AC', auto: true }));
     if (f === 'Ω') return decodificar(construirPaquete({ principal: '0L', unidad: 'MΩ', auto: true }));
     const fn = BM_FUNCIONES[BRYMEN_DMM[f]] ?? BM_FUNCIONES.vdc!;
     const m = this.medir(fn, `bm:${f}`, hora, 1, f === 'V AC');
@@ -364,7 +414,7 @@ export class BancoSimulado implements BackendBanco {
 
   fnirsi(): EstadoFnirsiBanco | null {
     if (!this.fnirsiConectado)
-      return { conectado: false, modo: 'otro', modoNumero: null, mantiene: false, parche: null, protocolo: null, frecuenciaUsb: false, ondasAMedida: false, entradaUsb: 0, lectura: null, horaLectura: 0, trazas: [null, null], horaTraza: 0, generador: null, frecuenciaFijada: null, ordenesTecla: false };
+      return { conectado: false, modo: 'otro', modoNumero: null, mantiene: false, parche: null, protocolo: null, frecuenciaUsb: false, ondasAMedida: false, entradaUsb: 0, lectura: null, horaLectura: 0, trazas: [null, null], horaTraza: 0, generador: null, frecuenciaFijada: null, ordenesTecla: false, salidaGenerador: null, pantallaXY: null };
     const horaLectura = Math.floor(this.t / 170) * 170;
     const horaTraza = Math.floor(this.t / 300) * 300;
     const modo = modoDe(this.modoNumero);
@@ -381,11 +431,18 @@ export class BancoSimulado implements BackendBanco {
       entradaUsb: this.parche >= 6 ? 17 : 0,
       lectura: modo === 'multimetro' ? this.lecturaFnirsi(horaLectura) : null,
       horaLectura: modo === 'multimetro' ? horaLectura : 0,
-      trazas: modo === 'osciloscopio' ? [this.traza(horaTraza), null] : [null, null],
-      horaTraza: modo === 'osciloscopio' ? horaTraza : 0,
+      // (4.1: in X-Y the oscilloscope hands no trace over)
+      trazas: modo === 'osciloscopio' && !this.pantallaXY ? [this.traza(horaTraza), null] : [null, null],
+      horaTraza: modo === 'osciloscopio' && !this.pantallaXY ? horaTraza : 0,
       generador: this.parche >= 3 ? { forma: this.usbSeleccionada ? 17 : 0, nombre: null, rotulo: null, frecuencia: this.frecuencia?.pedida ?? 1000, ciclo: 50, amplitud: this.amplitud / 10 } : null,
       frecuenciaFijada: fijada,
       ordenesTecla: !!this.o.teclas,
+      // (4.1: what the image announces; the output only where the status stream sends the generator's block; the display
+      // read as the connection reads it, when no trace arrives in the oscilloscope)
+      vigilanciaTeclas: !!this.o.teclas && !!this.o.vigilanciaTeclas,
+      apagadoAlArrancar: !!this.o.teclas && !!this.o.apagadoAlArrancar,
+      salidaGenerador: this.parche >= 3 && (modo === 'generador' || modo === 'osciloscopio') ? this.salidaGenerador : null,
+      pantallaXY: modo === 'osciloscopio' && this.pantallaXY ? true : null,
     };
   }
 
@@ -406,10 +463,30 @@ export class BancoSimulado implements BackendBanco {
       if (!antes) return { modo: null, multimetro: null };
       v = antes;
     }
+    // (4.1: the generator's block of the status stream, every 100 ms, in the generator; its byte 0 is the output)
+    const horaBloque = Math.floor(this.t / 100) * 100;
     return {
       modo: v.modo,
       multimetro: v.modo === 1 ? { entrada: v.entrada, funcion: v.funcion, hold: v.hold, prm: v.prm, hora: horaLectura } : null,
+      generador: this.modoNumero === 3 && this.parche >= 3 ? { salida: this.salidaGenerador, hora: horaBloque } : null,
+      segundaLista: this.segundaLista,
     };
+  }
+
+  /** 4.1: a KEY request that presses nothing (the state query, the lock): through the filter, answered by the image. */
+  private async sinTecla(hacer: (secuencia: number) => Uint8Array): Promise<RespuestaTecla> {
+    if (!this.fnirsiConectado) throw new Error('Se ha perdido la conexión con el FNIRSI.');
+    const secuencia = (this.secuenciaTecla = (this.secuenciaTecla + 1) & 0xff);
+    const informe = hacer(secuencia);
+    if (!permitidaEnLaAplicacion(informe)) {
+      this.fueraDeFiltro.push(informe);
+      throw new Error('El filtro de la aplicación ha rechazado la petición.');
+    }
+    this.peticionesVigilancia.push(informe);
+    this.firmware.opciones = this.condiciones();
+    const d = respuestaTecla(this.firmware.peticion(informe), secuencia);
+    if (!d || d === 'rechazada') throw errorTecla(TECLA_RECHAZADA, 'El FNIRSI ha rechazado la petición.');
+    return d;
   }
 
   teclas(): EnlaceTeclas | null {
@@ -428,7 +505,7 @@ export class BancoSimulado implements BackendBanco {
           throw new Error('El filtro de la aplicación ha rechazado la orden de tecla.');
         }
         this.peticionesTecla.push(informe);
-        this.firmware.opciones = this.o.condicionesTeclas ?? {};
+        this.firmware.opciones = this.condiciones();
         this.foto();
         const r = this.firmware.peticion(informe);
         this.foto();
@@ -450,6 +527,16 @@ export class BancoSimulado implements BackendBanco {
         if (!mio) return;
         this.tomadas = mio = false;
       },
+      // (4.1: needing no holder: nothing is pressed)
+      consultar: () => this.sinTecla((sec) => peticionEstadoTecla(sec)),
+      ...(this.o.vigilanciaTeclas
+        ? {
+            bloquear: (poner: boolean, dueno: object = this) => {
+              if (!this.o.vigilanciaTeclas) return Promise.reject(errorTecla(TECLA_SIN_ORDENES, 'sin bloqueo'));
+              return this.duenosBloqueo.pedir(poner, dueno, (p) => this.sinTecla((sec) => peticionBloqueo(sec, p)));
+            },
+          }
+        : {}),
     };
   }
 

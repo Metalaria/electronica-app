@@ -67,7 +67,9 @@ test.describe('apéndice L en «Taller e instrumentos»', () => {
     expect(taller.partes.at(-1)).toBe('apL');
     expect(INDICE.partes.apL!.titulo).toBe('Tu Banco de Trabajo');
     const ls = leccionesDeCurso(taller, INDICE).filter((s) => s.parte === 'apL');
-    expect(ls.map((s) => s.label)).toEqual(['sec-L.1', ...CON_LECCION]);
+    // (since the book 4.6 the appendix ends with the GUM section, sec-new-L-gum, a lesson of the course without a
+    // hand-made lesson of its own)
+    expect(ls.map((s) => s.label)).toEqual(['sec-L.1', ...CON_LECCION, 'sec-new-L-gum']);
     const v = verificarCursos(INDICE);
     expect(v.sinCurso).toEqual([]);
     expect(v.inexistentes).toEqual([]);

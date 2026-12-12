@@ -1,0 +1,340 @@
+# Clase del capítulo 51 impreso (fichero cap50, temario 4.1): la fuente de laboratorio, el lazo que regula y el peor
+# caso del calor. Sección S.5 del libro 4.7 (apéndice S): la pregunta inicial, las estimaciones, los errores de
+# concepto, el problema S.5 y el proyecto salen de ahí; el lazo, la disipación, el límite de corriente y la medida, de
+# las secciones 51.6, 51.7, 51.8 y 51.12. La fuente del capítulo trabaja con la red: su entrada se calcula sobre el
+# papel. Su versión de baja tensión es el proyecto del curso (N.10) y no se repite; esta clase cierra el lazo que a su
+# seguidor le falta, con la pila de 9 V, el BD139, un BC547B y el LED rojo. Lo medido viene del banco del lector.
+parte: cap50
+id: fuente-laboratorio
+estado: final
+titulo: "La fuente de laboratorio: el lazo que regula y el peor caso del calor"
+minutos: 55
+
+libro:
+  "apS#1": "en el banco solo se trabaja a baja tensión"
+  "apS#100": "Fuente de Laboratorio: el Lazo que Regula"
+  "apS#103": "Una fuente lineal de laboratorio tiene 26 V tras su rectificador y da 2 A"
+  "apS#104": "a) con 25 V, unos 50 W; b) con 5 V, unos 40 W"
+  "apS#105": "(26 − 5) V × 2 A = 42 W, para entregar 10 W"
+  "apS#108": "Estimaciones de la clase del capítulo 51"
+  "apS#111": "«El disipador se calcula a la salida máxima»"
+  "apS#116": "Una fuente lineal de laboratorio tiene 24 V tras su rectificador, da de 0 a 20 V y 1,5 A"
+  "apS#117": "(f) la resistencia de descarga para que la salida baje de 20 a 5 V en vacío en 0,5 s"
+  "apS#119": "(a) (24 − 20) × 1,5 = 6 W; (24 − 3,3) × 1,5 = 31,1 W"
+  "apS#120": "Rúbrica del problema S.5"
+  "apS#123": "4,92 V en vacío y 4,87 V con 330 Ω"
+  "apS#122": "El proyecto del capítulo 51, por etapas"
+  "cap02#96": "E24 ±5 % 1,101 10,1 %"
+  "cap50#36": "Una fuente de banco es el primer proyecto de este libro que se conecta directamente a la red"
+  "cap50#188": "\"variación real\" = (\"variación en lazo abierto\")/(\"1\" + A dot.op β)"
+  "cap50#189": "Con una ganancia de lazo de 1 000, una variación de 1 V en lazo abierto queda en 1 mV"
+  "cap50#192": "más ganancia regula mejor y acerca la inestabilidad"
+  "cap50#198": "los reguladores LDO antiguos necesitan una ESR mínima para ser estables"
+  "cap50#202": "un hueco seguido de sobreoscilación indica margen escaso"
+  "cap50#213": "Respuesta a un escalón de carga según el margen de fase"
+  "cap50#217": "P = lr(( V_(\"entrada\") - V_(\"salida\") )) times I"
+  "cap50#223": "La disipación es máxima con la salida más baja y la corriente más alta"
+  "cap50#225": "el error clásico: dimensionar el disipador para el caso de 30 V de salida"
+  "cap50#230": "los 42 W del ejemplo se convierten en 6 W"
+  "cap50#233": "Con 26 V y 3 A son 78 W en un solo componente"
+  "cap50#243": "La disipación en el transistor de paso es máxima con la salida baja"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+
+modelo:
+  valores:
+    V_in: { sim: "V_{in}", nombre: "tras el rectificador, en la pregunta", unidad: V, valor: 26, libro: ["apS#103"] }
+    I: { sim: "I", nombre: "corriente de la pregunta", unidad: A, valor: 2, libro: ["apS#103"] }
+    V_5: { sim: "V_{sal}", nombre: "salida baja", unidad: V, valor: 5, libro: ["apS#104"] }
+    V_25: { sim: "V_{sal}", nombre: "salida alta", unidad: V, valor: 25, libro: ["apS#104"] }
+    V_e: { sim: "V_{in}", nombre: "entrada del problema", unidad: V, valor: 24, libro: ["apS#116"] }
+    I_e: { sim: "I", nombre: "corriente del problema", unidad: A, valor: 1.5, libro: ["apS#116"] }
+    V_20: { sim: "V_{sal}", nombre: "salida de 20 V", unidad: V, valor: 20, libro: ["apS#116"] }
+    V_33: { sim: "V_{sal}", nombre: "salida de 3,3 V", unidad: V, valor: 3.3, libro: ["apS#119"] }
+    I_f: { sim: "I_{límite}", nombre: "límite replegado", unidad: A, valor: 0.3, libro: ["apS#119"] }
+    A_b: { sim: "A·β", nombre: "ganancia de lazo del problema", unidad: "", valor: 500, libro: ["apS#116"] }
+    dV_a: { sim: "ΔV", nombre: "variación en lazo abierto", unidad: V, valor: 0.5, libro: ["apS#119"] }
+    C_o: { sim: "C", nombre: "condensador de salida", unidad: F, valor: 0.00047, libro: ["apS#116"] }
+    V_5f: { sim: "V", nombre: "tensión a la que debe bajar", unidad: V, valor: 5, libro: ["apS#117"] }
+    t_d: { sim: "t", nombre: "tiempo de descarga", unidad: s, valor: 0.5, libro: ["apS#117"] }
+    R_d: { sim: "R", nombre: "resistencia de descarga", unidad: Ω, valor: 1000, origen: inventario }
+    V_reg: { sim: "V_{sal}", nombre: "salida del regulador de baja tensión, calculada", unidad: V, valor: 4.92, libro: ["apS#123"] }
+  calculos:
+    P_5: { expr: "(V_in - V_5)*I", sim: "P", nombre: "disipación con 5 V", unidad: W }
+    P_25: { expr: "(V_in - V_25)*I", sim: "P", nombre: "disipación con 25 V", unidad: W }
+    eta_5: { expr: "100*V_5/V_in", sim: "η", nombre: "rendimiento con 5 V", unidad: "%" }
+    P_20: { expr: "(V_e - V_20)*I_e", sim: "P", nombre: "disipación con 20 V", unidad: W }
+    P_33: { expr: "(V_e - V_33)*I_e", sim: "P", nombre: "disipación con 3,3 V", unidad: W }
+    P_cc: { expr: "V_e*I_e", sim: "P", nombre: "en cortocircuito, límite constante", unidad: W }
+    P_fb: { expr: "V_e*I_f", sim: "P", nombre: "en cortocircuito, límite replegado", unidad: W }
+    dV_c: { expr: "dV_a/(1 + A_b)", sim: "ΔV", nombre: "variación en lazo cerrado", unidad: V }
+    t_R: { expr: "R_d*C_o*ln(V_20/V_5f)", sim: "t", nombre: "tiempo de descarga de 20 a 5 V", unidad: s }
+    P_R: { expr: "V_20^2/R_d", sim: "P", nombre: "lo que disipa la descarga a 20 V", unidad: W }
+
+montaje:
+  texto: "Sobre el papel, la fuente de {{V_in}} tras el rectificador, con {{I}}. En el banco, el regulador de lazo cerrado del proyecto, con la pila: {{V_reg}} calculados en vacío."
+  figura: "cap50#243"
+  libro: ["apS#103", "apS#123", "cap50#243"]
+material: "Papel y calculadora; para el banco, la pila, el BD139, un BC547B, el LED rojo, resistencias del inventario y el Brymen. La red, nunca."
+en_el_libro:
+  - { texto: "Sección S.5 · la clase del capítulo 51", ref: "apS#100" }
+  - { texto: "Sección 51.7 · el talón de Aquiles del lineal", ref: "cap50#223" }
+  - { texto: "Sección 51.6 · el lazo de regulación", ref: "cap50#188" }
+  - { texto: "Ejercicios del capítulo 51", ref: "cap50#ejercicios" }
+
+pregunta_inicial:
+  texto: "Una fuente lineal de laboratorio tiene 26 V tras su rectificador y da 2 A. ¿Con qué salida disipa más el transistor de paso, con 25 V o con 5 V, y cuánto?"
+  libro: ["apS#103", "apS#104"]
+  respuesta:
+    tipo: opciones
+    opciones:
+      - { texto: "Con 25 V, unos 50 W" }
+      - { texto: "Con 5 V, unos 40 W", bien: true }
+      - { texto: "Igual en las dos" }
+      - { texto: "Depende del disipador" }
+  comparar_en: calor
+  comparar:
+    - { calculo: P_5, rotulo: "Con 5 V de salida" }
+    - { calculo: P_25, rotulo: "Con 25 V de salida" }
+
+bloques:
+  - id: calor
+    titulo: "El paso disipa la caída por la corriente"
+    minutos: 15
+    resumen: "la disipación y el lazo, deducidos; el peor caso es la salida baja"
+    libro: ["cap50#217", "cap50#223", "cap50#188"]
+    comprobacion: deduccion-fuente
+    tarjetas:
+      - id: talon
+        tipo: explicacion
+        titulo: "El talón de Aquiles del lineal"
+        texto: "La entrada es fija y la salida ajustable: el caso peor no es a plena tensión. Con 26 V de entrada, 5 V y 2 A, cuarenta y dos vatios de calor para entregar diez. Y es como más se usa una fuente: para un circuito de 3,3 o 5 V."
+        figura: "cap50#243"
+        libro: ["cap50#223", "cap50#243", "apS#105"]
+      - id: estimar-corto
+        tipo: estimar
+        titulo: "Antes de calcular: el cortocircuito"
+        texto: "Con 26 V de entrada y la salida en cortocircuito con 3 A de límite, toda la entrada cae sobre el paso. ¿De qué orden es la disipación, en vatios?"
+        libro: ["apS#108", "cap50#233"]
+        objetivo: P_cc
+        fijar: { V_e: 26, I_e: 3 }
+        unidad: W
+        decadas: [0, 3]
+        tolerancia: 0.15
+        comentarios:
+          bien: "Eso es: unos 80 W, 78 W en un solo componente."
+          alto: "Se ha pasado en {{decadas}} décadas: 26 V por 3 A."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: en cortocircuito, toda la entrada sobre el paso."
+      - id: deduccion-fuente
+        tipo: deduccion
+        titulo: "La disipación del paso, el lazo y los cables"
+        libro: ["cap50#217", "cap50#188", "apS#119", "apS#105", "cap50#230"]
+        figura: "cap50#243"
+        supuestos:
+          - "La entrada tras el rectificador es fija"
+          - "El lazo es estable: su margen de fase alcanza"
+        variables:
+          V_in: { sim: "V_{in}", nombre: "tensión tras el rectificador", unidad: V, min: 5, max: 50 }
+          V_s: { sim: "V_{sal}", nombre: "salida ajustada", unidad: V, min: 0.5, max: 30 }
+          I: { sim: "I", nombre: "corriente de la carga", unidad: A, min: 0.01, max: 5, escala: log }
+          A_b: { sim: "A·β", nombre: "ganancia de lazo", unidad: "", min: 10, max: 100000, escala: log, alias: [Ab] }
+          dV: { sim: "ΔV", nombre: "variación en lazo abierto", unidad: V, min: 0.01, max: 5, escala: log }
+          R_c: { sim: "R_{cable}", nombre: "resistencia de cada cable", unidad: Ω, min: 0.001, max: 1, escala: log, alias: [Rc] }
+        pasos:
+          - id: paso-paso
+            titulo: "Escriba la potencia que disipa el transistor de paso"
+            texto: "Por él pasa toda la corriente, con la diferencia entre entrada y salida encima."
+            pide: P
+            unidad: W
+            esperada: "(V_in - V_s)*I"
+            errores:
+              - expr: "V_s*I"
+                titulo: "Esa es la potencia entregada"
+                explicacion: "V_{sal}·I es lo que recibe la carga. El paso disipa la caída por la corriente: máxima con la salida baja."
+                error: disipador-salida-alta
+            pistas:
+              - "P = (V_{entrada} − V_{salida})·I."
+            solucion: "P = (V_{in} − V_{sal})·I: con la entrada fija, máxima con la salida baja."
+          - id: paso-lazo
+            titulo: "Escriba lo que queda de una variación ΔV con la ganancia de lazo A·β"
+            libro: ["cap50#188", "cap50#189"]
+            pide: dV_c
+            unidad: V
+            esperada: "dV/(1 + A_b)"
+            errores:
+              - expr: "dV*A_b"
+                titulo: "La realimentación la reduce"
+                explicacion: "En lazo cerrado la variación se divide por 1 + A·β: con 1 000, 1 V queda en 1 mV."
+            pistas:
+              - "Como en cualquier realimentación negativa: entre 1 + A·β."
+            solucion: "ΔV_{real} = ΔV/(1 + A·β)"
+          - id: paso-cables
+            titulo: "La carga, al final de dos cables de R_{cable}: escriba su tensión"
+            texto: "Por los dos cables, ida y vuelta, pasa la corriente de la carga. Use V_s, I y R_c."
+            pide: V_L
+            unidad: V
+            esperada: "V_s - 2*I*R_c"
+            errores:
+              - expr: "V_s"
+                titulo: "La de los bornes, no la de la carga"
+                explicacion: "Los cables llevan la corriente y caen I·R: el lazo regula donde mide. Para regular en la carga hace falta el sensado remoto."
+                error: carga-bornes
+            pistas:
+              - "Cada cable cae I·R_{cable}."
+            solucion: "V_{carga} = V_{sal} − 2·I·R_{cable}"
+        proyeccion:
+          guion: ["Antes del paso 2, vote: ¿con 25 o con 5 V de salida calienta más?"]
+          revelar:
+            - { texto: "Con 5 V: (26 − 5) × 2 = 42 W para entregar 10 W. Con 25 V, 2 W." }
+
+  - id: peor-caso
+    titulo: "El peor caso de una fuente de 0 a 20 V, sobre el papel"
+    minutos: 14
+    resumen: "el problema S.5 que se desvanece, la descarga con su inventario y dos preguntas"
+    libro: ["apS#116", "apS#119"]
+    comprobacion: diseno-descarga
+    tarjetas:
+      - id: ejemplo-fuente
+        tipo: ejemplo
+        titulo: "La disipación de la fuente del problema S.5"
+        libro: ["apS#116", "apS#119", "apS#103", "apS#108"]
+        enunciado: "Una fuente lineal con {{V_e}} tras el rectificador da hasta {{I_e}}. Calcule la disipación del paso con {{V_20}} y con {{V_33}}, y en cortocircuito con límite constante y con uno replegado a {{I_f}}."
+        pasos:
+          - { texto: "Con la salida alta: (V_{in} − V_{sal})·I", resultado: P_20 }
+          - { texto: "Con la salida baja", resultado: P_33 }
+          - { texto: "Cortocircuito, límite constante: V_{in}·I", resultado: P_cc }
+          - { texto: "Cortocircuito, límite replegado", resultado: P_fb }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2], fijar: { V_e: 26, I_e: 2 } }
+          - { modo: solo, fijar: { V_e: 26, I_e: 3 } }
+        proyeccion:
+          guion: ["Tras la fase 1, pregunte para qué caso hay que calcular el disipador."]
+      - id: concepto-disipador
+        tipo: concepto
+        titulo: "¿Con qué salida se dimensiona el disipador de una fuente lineal de 0 a 30 V?"
+        libro: ["apS#111", "cap50#225"]
+        opciones:
+          - { texto: "Con la más baja y la corriente máxima", bien: true, porque: "La entrada es fija: la disipación es máxima con la salida baja. A 30 V es donde menos calienta." }
+          - { texto: "Con la de 30 V, la máxima", error: disipador-salida-alta }
+      - id: concepto-replegada
+        tipo: concepto
+        titulo: "Una fuente con limitación replegada alimenta una lámpara. ¿Qué puede pasar?"
+        libro: ["apS#111"]
+        opciones:
+          - { texto: "Que se quede enganchada a baja tensión y no arranque", bien: true, porque: "En el laboratorio se quiere una corriente predecible y ajustable: limitación constante." }
+          - { texto: "Nada: cualquier límite sirve", error: limite-cualquiera }
+      - id: diseno-descarga
+        tipo: diseno
+        titulo: "La resistencia de descarga, con su inventario"
+        texto: "La salida, con 470 µF, debe bajar de 20 a 5 V en vacío en 0,5 s como mucho; la resistencia disipa 20²/R siempre. Busque la combinación de su inventario que cumple el tiempo y disipa lo menos posible. Sobre el papel: 20 V no se llevan al banco."
+        libro: ["apS#116", "apS#117", "apS#119", "cap02#96"]
+        datos:
+          especificaciones:
+            - { valor: t_R, max: 0.5, unidad: s, rotulo: "Tiempo de 20 a 5 V" }
+            - { valor: P_R, optimo: minimo, unidad: W, rotulo: "Lo que disipa a 20 V" }
+          posiciones:
+            - { valor: R_d, tipo: resistencia, rotulo: "R", donde: "entre la salida y masa, sobre el papel" }
+          max_partes: 2
+          inicio: { R_d: [330, 220] }
+          variaciones:
+            resistencias: 0.05
+          montecarlo: false
+          sobre_el_papel: true
+
+  - id: banco
+    titulo: "Cerrar el lazo de la fuente de baja tensión"
+    minutos: 14
+    resumen: "el regulador con BD139, BC547B y LED, medido; el lazo y su margen"
+    libro: ["apS#123", "apS#122"]
+    comprobacion: concepto-ganancia
+    tarjetas:
+      - id: seguridad-red
+        tipo: seguridad
+        titulo: "La red, sobre el papel; el banco, con la pila"
+        libro: ["apS#1", "cap50#36", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apS#1", "cap50#36", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi, brymen]
+      - id: banco-regulador
+        tipo: incertidumbre
+        titulo: "La salida de su regulador, con su incertidumbre"
+        texto: "El BD139 de paso: colector al positivo de la pila, base desde ella por 5,1 kΩ, salida en el emisor. El BC547B de error: colector a la base del BD139, emisor al ánodo del LED rojo (cátodo a masa), base al centro de dos de 10 kΩ sobre la salida. Sin límite de corriente: no cortocircuite la salida."
+        libro: ["apS#123"]
+        datos:
+          magnitud: { rotulo: "Salida en vacío", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el emisor del BD139, la salida, respecto a masa" }
+            alimentacion: "La pila: positivo al colector del BD139 y a la de 5,1 kΩ; el negativo es la masa."
+            lecturas: 5
+          referencias:
+            - { calculo: V_reg, rotulo: "Con las leyes de la tabla M.14" }
+        proyeccion:
+          titulo: "La salida del regulador, en directo"
+          guion: ["Ponga la carga de 330 Ω y mire cuánto baja: compárelo con el seguidor sin lazo."]
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Brymen · salida" }
+      - id: concepto-ganancia
+        tipo: concepto
+        titulo: "¿Qué recorta el margen de fase del lazo de una fuente?"
+        libro: ["apS#111", "cap50#192", "cap50#202"]
+        opciones:
+          - { texto: "Los polos del condensador de salida, del amplificador de error y de la carga", bien: true, porque: "La regulación mejora con 1 + A·β, pero la fuente tiene que ser estable con cualquier carga." }
+          - { texto: "Nada: más ganancia de lazo es siempre mejor", error: mas-ganancia }
+      - id: concepto-ldo
+        tipo: concepto
+        titulo: "¿Qué condición de estabilidad pone la hoja de un LDO antiguo a su condensador de salida?"
+        libro: ["apS#111", "cap50#198"]
+        opciones:
+          - { texto: "Una ESR mínima", bien: true, porque: "El condensador de salida es parte del lazo: sin esa ESR, el LDO puede oscilar." }
+          - { texto: "Ninguna: cualquier condensador sirve", error: condensador-cualquiera }
+    proyeccion:
+      titulo: "El escalón de carga"
+      revelar:
+        - { texto: "Un hueco seguido de sobreoscilación indica margen escaso; uno que vuelve suavemente, margen holgado." }
+        - { figura: "cap50#213" }
+
+  - id: cierre
+    titulo: "Cierre: el peor caso de una fuente de 0 a 20 V"
+    minutos: 10
+    resumen: "dos apartados del problema S.5 y la respuesta a la pregunta"
+    libro: ["apS#116", "apS#119", "apS#120"]
+    problema:
+      enunciado: "Una fuente lineal de laboratorio tiene 24 V tras su rectificador, da de 0 a 20 V y 1,5 A; su lazo tiene una ganancia de 500 y su salida, un condensador de 470 µF. La carga se conecta con dos cables de 40 mΩ. Datos del enunciado: la entrada de red no se lleva al banco."
+      libro: ["apS#116"]
+      partes:
+        - id: cierre-disipacion
+          enunciado: "La disipación del paso con 3,3 V de salida, a 1,5 A, y por qué es el caso peor."
+          libro: ["apS#119", "apS#120"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: P_33, unidad: W, tol: 0.02 }
+          rubrica:
+            - { id: caida, criterio: "Caída por corriente", puntos: 1, auto: true }
+            - { id: peor, criterio: "Dice que el caso peor es la salida baja", puntos: 1 }
+          solucion: "(24 − 3,3) × 1,5 = 31,1 W; con 20 V, (24 − 20) × 1,5 = 6 W: el caso peor es la salida baja."
+        - id: cierre-lazo
+          enunciado: "Lo que queda de una variación de 0,5 V en lazo abierto."
+          libro: ["apS#119", "apS#120"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: dV_c, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: lazo, criterio: "La variación entre 1 + A·β", puntos: 0.5 }
+            - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 0.5, auto: true }
+          solucion: "0,5 V/(1 + 500) = 1,0 mV (sección 51.6)."
+    resumen_final:
+      respuesta: "Con 5 V: (26 − 5) V × 2 A = {{P_5}}, para entregar 10 W, un rendimiento del {{eta_5}}; con 25 V, {{P_25}}. La disipación es la caída por la corriente, y el disipador decide la temperatura, no la potencia."
+      libro: ["apS#105"]
+      ideas:
+        - { titulo: "El peor caso es la salida baja.", texto: "Con la corriente más alta: como más se usa una fuente." }
+        - { titulo: "El lazo divide la variación por 1 + A·β.", texto: "Y más ganancia acerca la oscilación." }
+        - { titulo: "El lazo regula donde mide.", texto: "Los cables caen I·R: de ahí el sensado remoto." }
+        - { titulo: "En el laboratorio, limitación constante.", texto: "La replegada se engancha con cargas no lineales." }
+
+no_aplica:
+  escalera: "El libro da una sola predicción del regulador de baja tensión; su ganancia de lazo depende de una β del BD139 que el libro no da y que mide el proyecto."
+  hoja: "La hoja del LM317 la lee la clase del curso de potencia (N.5); el regulador de esta clase se hace con piezas sueltas del inventario."

@@ -9,6 +9,8 @@ import {
   eleccionInicial,
   eleccionValida,
   elegir,
+  bloqueoPermitidoEn,
+  permitirBloqueo,
   permitirTeclas,
   teclasPermitidasEn,
   unirEleccion,
@@ -96,5 +98,23 @@ export async function guardarTeclas(permitir: boolean): Promise<void> {
   const e = estadoEleccion();
   if (teclasPermitidasEn(e) === permitir && e.teclas) return;
   eleccionBanco.items[ID_ELECCION] = permitirTeclas(e, permitir, Math.max(Date.now(), e.t + 1));
+  await guardadoEleccion.escribir();
+}
+
+/**
+ * 4.1: whether the user lets the app lock the FNIRSI's keyboard while it measures (no by default; it only matters with
+ * an image that has the lock). No while the stored word has not been read.
+ */
+export function bloqueoPermitido(): boolean {
+  if (!eleccionBanco.listo || !eleccionBanco.leida) return false;
+  return bloqueoPermitidoEn(estadoEleccion());
+}
+
+/** 4.1: keeps the user's word on the keyboard's lock (the same synchronised item). */
+export async function guardarBloqueo(permitir: boolean): Promise<void> {
+  await cargarEleccion();
+  const e = estadoEleccion();
+  if (bloqueoPermitidoEn(e) === permitir && e.bloqueo) return;
+  eleccionBanco.items[ID_ELECCION] = permitirBloqueo(e, permitir, Math.max(Date.now(), e.t + 1));
   await guardadoEleccion.escribir();
 }

@@ -19,6 +19,13 @@
 // them): potentiometers by value and law (linear or logarithmic), ceramic capacitors by value (a capacitor with
 // `dielectrico: 'ceramico'`, used by the design search like any other capacitor), push-buttons and switches, and
 // integrated circuits by part number. Pure: runs in Node.
+//
+// 4.1 (ENCARGO_41 point 8; the owner's note of 11-dic-2026, §4): the parts that note names, without quantities, those
+// not already in the seed: the electrolytic of 2,2 µF (the bench's «HITANO, 50 V», sessions/2026-12-11_component). The
+// BC557B, BC517, BC516, 1N4148 and the resistors of 2 kΩ, 330 Ω, 5,1 kΩ and 10 kΩ were already there. And (point 5) an
+// optional field `medido`: what «¿Qué pieza es?» (lib/banco30/pieza.ts) measured of the learner's own part, kept with
+// the item (a new field: an older app ignores it and keeps it in the file). The owner's answer of 11-dic-2026 (late)
+// adds the NE555, the LM358 and the logic-level MOSFET IRLZ44N, without quantities.
 
 export const CLAVE_INVENTARIO = 'clases-inventario';
 
@@ -74,6 +81,16 @@ export function valoresSerie(serie: SerieE, desde: number, hasta: number): numbe
   return r.sort((a, b) => a - b);
 }
 
+/** 4.1: a part measured on the bench by «¿Qué pieza es?». */
+export interface MedidoPieza {
+  /** Ω or F, as measured (absent for a part named by its reference: a diode, a transistor). */
+  valor?: number;
+  /** What the tool said, one line («Una resistencia de 326 Ω…», «Un transistor NPN Darlington…»). */
+  texto: string;
+  /** When (ms). */
+  fecha: number;
+}
+
 export interface ItemInventario {
   id: string;
   tipo: TipoPieza;
@@ -99,6 +116,8 @@ export interface ItemInventario {
   quitado?: boolean;
   /** From the owner's list (the seed), possibly edited. */
   semilla?: boolean;
+  /** 4.1: what the bench measured of it («¿Qué pieza es?»): the value in SI (when it has one), what it said, and when. */
+  medido?: MedidoPieza;
   /** Last change (ms); 0 for the seed as it is. */
   t: number;
 }
@@ -120,6 +139,9 @@ export const SEMILLA: readonly ItemInventario[] = [
   { id: 'd-led-rojo', tipo: 'diodo', valor: null, referencia: 'LED rojo', tolerancia: null, cantidad: null, nota: 'Del apéndice M del libro: la ley de su unión, medida por el autor.', semilla: true, t: 0 },
   { id: 'p-puentes', tipo: 'puente', valor: null, referencia: 'Puentes rectificadores', tolerancia: null, cantidad: null, semilla: true, t: 0 },
   ...['BC547B', 'BC557B', 'BC337', 'BC327', 'BC517', 'BC516', 'BD139', 'BD140'].map((x) => ref('transistor', x)),
+  // (4.1: the owner's answer of 11-dic-2026, without quantities: the logic-level MOSFET and two ICs)
+  { ...ref('transistor', 'IRLZ44N'), nota: 'MOSFET de nivel lógico. Del dueño, 11-dic-2026.' },
+  ...['NE555', 'LM358'].map((x) => ({ ...ref('integrado', x), nota: 'Del dueño, 11-dic-2026.' })),
   {
     id: 'c-electroliticos',
     tipo: 'condensador',
@@ -131,6 +153,20 @@ export const SEMILLA: readonly ItemInventario[] = [
     tolerancia: null,
     cantidad: null,
     nota: 'De 1 µF a 1000 µF, a 25 V y a 50 V: los valores de en medio no están anotados.',
+    semilla: true,
+    t: 0,
+  },
+  {
+    // (4.1: the owner's note of 11-dic-2026; marked «2.2 uF 50 V», HITANO, the bench's sessions/2026-12-11_component)
+    id: 'c-electrolitico-2u2',
+    tipo: 'condensador',
+    valor: 2.2e-6,
+    dielectrico: 'electrolitico',
+    tensiones: [50],
+    tolerancia: null,
+    cantidad: null,
+    // (review, M6: both captures of the note, the first one unexplained)
+    nota: 'De la nota del dueño del 11-dic-2026: marcado 2,2 µF 50 V (HITANO); la herramienta de su enlace lo midió en su banco en 2,24 µF ese día, y en 2,09 µF en una primera captura con el generador a 1,68 V, sin explicar.',
     semilla: true,
     t: 0,
   },
@@ -174,9 +210,17 @@ export function itemValido(v: unknown): v is ItemInventario {
     (nulo(x.nota) || (typeof x.nota === 'string' && x.nota.length <= 400)) &&
     (nulo(x.quitado) || typeof x.quitado === 'boolean') &&
     (nulo(x.semilla) || typeof x.semilla === 'boolean') &&
+    (nulo(x.medido) || medidoValido(x.medido)) &&
     finito(x.t) &&
     x.t >= 0
   );
+}
+
+/** 4.1: a measurement kept with an item. */
+function medidoValido(v: unknown): v is MedidoPieza {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const m = v as Record<string, unknown>;
+  return (nulo(m.valor) || (finito(m.valor) && (m.valor as number) > 0)) && typeof m.texto === 'string' && m.texto.length <= 400 && finito(m.fecha) && (m.fecha as number) >= 0;
 }
 
 /** Two copies of one item: the newer; on equal times the same one on every device (the larger JSON text). */
@@ -223,6 +267,8 @@ export interface PiezaNueva {
   cantidad?: number | null;
   tensiones?: number[];
   nota?: string;
+  /** 4.1: what the bench measured of it. */
+  medido?: MedidoPieza;
 }
 
 /** A new item the learner adds (a resistor, potentiometer or capacitor by value, another part by reference). */
@@ -243,6 +289,7 @@ export function nuevoItem(o: PiezaNueva, t: number, sufijo: string): ItemInventa
     tolerancia: o.tolerancia ?? null,
     cantidad: o.cantidad ?? null,
     ...(o.nota?.trim() ? { nota: o.nota.trim() } : {}),
+    ...(o.medido ? { medido: o.medido } : {}),
     t,
   };
   return itemValido(it) ? it : null;
@@ -322,6 +369,8 @@ export function disponibles(items: readonly ItemInventario[], tipo: 'resistencia
     else {
       q.cantidad = q.cantidad === null || p.cantidad === null ? null : q.cantidad + p.cantidad;
       q.tolerancia = q.tolerancia === null ? p.tolerancia : p.tolerancia === null ? q.tolerancia : Math.min(q.tolerancia, p.tolerancia);
+      // (4.1: a value the learner listed beats the same value of a range he did not list: its item is the one named)
+      if (q.porConfirmar && !p.porConfirmar) q.item = p.item;
       q.porConfirmar = q.porConfirmar && p.porConfirmar;
     }
   }

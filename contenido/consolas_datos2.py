@@ -104,7 +104,7 @@ SMS_M4JR = [
                 'pasa el audio. Sus salidas van al modulador de RF.'},
     {'id': 'osc', 'nombre': 'Oscilador 53,2 MHz', 'pieza': '53.2034 · 7020D JPN · SCC 9212', 'esquema': ['OSC1', 'FB7'],
      'bloque': 'osc', 'cajas': [[1272, 1112, 1452, 1212]], 'confianza': 'marca', 'buses': ['clocks'],
-     'funcion': 'Oscilador PAL de 53,203424 MHz (12 × la subportadora de 4,43 MHz). El 315-5237 lo divide entre 5 (10,64 MHz '
+     'funcion': 'Oscilador PAL de 53,203425 MHz (12 × la subportadora de 4,43361875 MHz). El 315-5237 lo divide entre 5 (10,64 MHz '
                 'al VDP) y entre 12 (subportadora).'},
     {'id': 'cart', 'nombre': 'Ranura de cartucho', 'pieza': 'CN1 (50 contactos)', 'esquema': ['CN1'], 'bloque': 'cart',
      'cajas': [[690, 615, 1392, 702]], 'confianza': 'marca', 'buses': ['z80_address', 'z80_data', 'z80_control', 'chip_selects'],
@@ -536,7 +536,7 @@ FUENTES2 = {
                 'taladros); la de componentes, 171-5922ATop.jpg, es la cara superior y la foto en la que se midió la placa.'},
         {'titulo': 'SMS Power: documentación técnica (reloj, mapa de memoria, puertos, VDP)', 'autor': 'Comunidad SMS Power',
          'url': 'https://www.smspower.org/Development/Index', 'licencia': 'Solo consulta',
-         'uso': 'Cifras de la animación: 53,203424 MHz, 228 ciclos por línea, 313 líneas PAL, puertos $3E/$3F/$7E/$7F/$BE/$BF/$DC/$DD, paginador $FFFC–$FFFF.'},
+         'uso': 'Cifras de la animación: 53,203425 MHz, 228 ciclos por línea, 313 líneas PAL, puertos $3E/$3F/$7E/$7F/$BE/$BF/$DC/$DD, paginador $FFFC–$FFFF.'},
     ],
     'megadrive': [
         {'titulo': 'stonedDiscord/MegaDrive — recreación KiCad de la placa «IC BD M5 PAL» (VA5/VA6)', 'autor': 'stonedDiscord, a partir de los escaneos de ArcadeTV',
@@ -604,7 +604,7 @@ EXTRA = {
         'revisiones': [
             {'vista': 'Foto', 'revision': 'IC BD M4Jr. PAL (familia 171-5922A, 1992) y la 171-5922A sin componentes', 'fuente': 'ConsoleMods'},
             {'vista': 'Esquema', 'revision': 'Master System II PAL, 171-5922A: transcripción del manual de Sega (hojas 1–3)', 'fuente': 'Sega, abril de 1991'},
-            {'vista': 'Arquitectura', 'revision': 'SMS II PAL (315-5246 + 315-5237, 53,203424 MHz); los tiempos NTSC se indican aparte', 'fuente': 'SMS Power; manual de Sega'},
+            {'vista': 'Arquitectura', 'revision': 'SMS II PAL (315-5246 + 315-5237, 53,203425 MHz); los tiempos NTSC se indican aparte', 'fuente': 'SMS Power; manual de Sega'},
         ],
         'equivalencias_cabecera': ['Chip del SMS II (esquema)', 'SMS1 VA1 (KiCad de slowcoder)', 'Comprobación de pines', 'Qué cambia', 'Fuente'],
         'citas': 'Manual h.N: hoja N del esquema 171-5922A del manual de servicio del SMS II (abril de 1991). KiCad SMS1: el esquema de slowcoder, solo consultado.',

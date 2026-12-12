@@ -1,0 +1,86 @@
+# Simulacro de la clase del capítulo 33 (4.1): el problema S.2 del libro 4.7, «Un reductor de 12 a 3,3 V, sobre el
+# papel», con sus seis apartados y la rúbrica de la tabla S.5 (10 puntos).
+parte: cap33
+estado: final
+titulo: "Simulacro: un reductor de 12 a 3,3 V"
+minutos: 40
+libro:
+  "apS#44": "Un reductor da 3,3 V y 1,5 A a partir de 12 V"
+  "apS#47": "(a) D = 3,3/12 = 0,275"
+  "apS#48": "Rúbrica del problema S.2"
+modelo:
+  valores:
+    V_in: { sim: "V_{in}", unidad: V, valor: 12, libro: ["apS#44"] }
+    V_s: { sim: "V_{out}", unidad: V, valor: 3.3, libro: ["apS#44"] }
+    I_s: { sim: "I_{out}", unidad: A, valor: 1.5, libro: ["apS#44"] }
+    f_s: { sim: "f_{s}", unidad: Hz, valor: 500000, libro: ["apS#44"] }
+    L: { sim: "L", unidad: H, valor: 0.00001, libro: ["apS#44"] }
+    C: { sim: "C", unidad: F, valor: 0.000047, libro: ["apS#44"] }
+    ESR: { sim: "ESR", unidad: Ω, valor: 0.02, libro: ["apS#44"] }
+    R_on: { sim: "R_{on}", unidad: Ω, valor: 0.05, libro: ["apS#44"] }
+    V_f: { sim: "V_{f}", unidad: V, valor: 0.4, libro: ["apS#44"] }
+  calculos:
+    D: { expr: "V_s/V_in", sim: "D", unidad: "", cifras: 3 }
+    dI: { expr: "V_s*(1 - D)/(L*f_s)", sim: "ΔI", unidad: A }
+    I_pk: { expr: "I_s + dI/2", sim: "I_{pico}", unidad: A }
+    dV_E: { expr: "dI*ESR", sim: "ΔV", unidad: V }
+    P_sw: { expr: "I_s^2*R_on*D", sim: "P", unidad: W }
+    P_d: { expr: "V_f*I_s*(1 - D)", sim: "P", unidad: W }
+    eta: { expr: "100*V_s*I_s/(V_s*I_s + P_sw + P_d)", sim: "η", unidad: "%" }
+    I_dcm: { expr: "dI/2", sim: "I", unidad: A }
+enunciado: "Un reductor da 3,3 V y 1,5 A a partir de 12 V, conmutando a 500 kHz, con una bobina de 10 µH y un condensador de salida de 47 µF con 20 mΩ de ESR; el interruptor tiene 50 mΩ en conducción y el diodo cae 0,4 V. Datos del enunciado: el inventario no tiene bobinas, y el circuito se comprueba en el simulador."
+partes:
+  - id: examen-a
+    enunciado: "El ciclo de trabajo."
+    libro: ["apS#47", "apS#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: D, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: balance, criterio: "Del balance voltios-segundo", puntos: 0.5 }
+      - { id: numero, criterio: "D dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "D = 3,3/12 = 0,275, por el balance voltios-segundo, con el interruptor y el diodo ideales; contando los 0,4 V del diodo, D = (3,3 + 0,4)/(12 + 0,4) = 0,298, unos 0,30."
+  - id: examen-b
+    enunciado: "El rizado de corriente de la bobina, y si cumple el criterio del 20 al 40 %."
+    libro: ["apS#47", "apS#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: dI, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: formula, criterio: "La fórmula con (1 − D)", puntos: 1, auto: true }
+      - { id: criterio, criterio: "El porcentaje frente al 20–40 %", puntos: 1 }
+    solucion: "ΔI = V_{out}·(1 − D)/(L·f_{s}) = 3,3 × 0,725/(10 µH × 500 kHz) = 0,479 A: el 32 % de 1,5 A, dentro del criterio."
+  - id: examen-c
+    enunciado: "La corriente de pico de la bobina."
+    libro: ["apS#47", "apS#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: I_pk, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: pico, criterio: "I_{out} + ΔI/2 frente a la saturación", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "I_{out} + ΔI/2 = 1,5 + 0,239 = 1,74 A: es la que no debe saturar el núcleo."
+  - id: examen-d
+    enunciado: "Las dos partes del rizado de tensión de salida, y cuál manda. Dé la de la ESR."
+    libro: ["apS#47", "apS#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: dV_E, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: dos, criterio: "Las dos partes", puntos: 1, auto: true }
+      - { id: manda, criterio: "Manda la ESR", puntos: 1 }
+    solucion: "Por la capacidad, ΔI/(8·C·f_{s}) = 0,479/(8 × 47 µF × 500 kHz) = 2,5 mV; por la ESR, 0,479 A × 20 mΩ = 9,6 mV: manda la ESR (sección 33.2)."
+  - id: examen-e
+    enunciado: "Las pérdidas de conducción del interruptor y del diodo, el rendimiento contando solo esas dos, y el de un lineal. Dé el rendimiento del reductor."
+    libro: ["apS#47", "apS#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: eta, unidad: "%", tol: 0.01 }
+    rubrica:
+      - { id: perdidas, criterio: "Las dos de conducción, con D y 1 − D", puntos: 1 }
+      - { id: rendimiento, criterio: "El rendimiento frente al lineal", puntos: 1, auto: true }
+    solucion: "Interruptor: I²·R·D = 1,5² × 0,05 × 0,275 = 31 mW. Diodo: V_{f}·I·(1 − D) = 0,4 × 1,5 × 0,725 = 0,435 W, que domina. Con 4,95 W de salida, 4,95/(4,95 + 0,466) = 91,4 %; el lineal daría 3,3/12 = 27,5 %."
+  - id: examen-f
+    enunciado: "Por debajo de qué corriente de salida entra en modo discontinuo, y qué deja de valer entonces."
+    libro: ["apS#47", "apS#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_dcm, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: umbral, criterio: "El umbral ΔI/2", puntos: 1, auto: true }
+      - { id: deja, criterio: "V_{out} = D·V_{in} deja de valer", puntos: 1 }
+    solucion: "Cuando la corriente de salida baja de ΔI/2 = 0,239 A, la de la bobina llega a cero antes de acabar el ciclo; entonces V_{out} = D·V_{in} deja de valer y la salida depende de la carga."

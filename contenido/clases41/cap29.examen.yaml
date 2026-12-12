@@ -1,0 +1,84 @@
+# Mock exam of the chapter 29 class (printed 28) (4.1): problem R.2 of the book 4.7, «Un camino crítico, su
+# segmentación y su hold» (apR#42–apR#48), its six parts and the rubric of table R.5 (10 points; figures within 2 %,
+# percentages ±1 point).
+parte: cap29
+estado: final
+titulo: "Simulacro: un camino crítico, su segmentación y su hold"
+minutos: 40
+libro:
+  "apR#44": "clock-to-Q de 2 ns como mínimo y 6 ns como máximo, setup de 2 ns y hold de 3 ns"
+  "apR#45": "Se pide: (a) la frecuencia máxima sin contar el skew"
+  "apR#47": "T ≥ tpd + tlógica + tsu = 6 + 18 + 2 = 26 ns: 38,5 MHz"
+  "apR#48": "Rúbrica del problema R.2"
+modelo:
+  valores:
+    t_pd: { sim: "t_{pd}", nombre: "clock-to-Q máximo", unidad: s, valor: 6.0e-9, libro: ["apR#44"] }
+    t_pdm: { sim: "t_{pd(mín)}", nombre: "clock-to-Q mínimo", unidad: s, valor: 2.0e-9, libro: ["apR#44"] }
+    t_su: { sim: "t_{su}", nombre: "setup", unidad: s, valor: 2.0e-9, libro: ["apR#44"] }
+    t_h: { sim: "t_{h}", nombre: "hold", unidad: s, valor: 3.0e-9, libro: ["apR#44"] }
+    t_lg: { sim: "t_{lógica}", nombre: "lógica, camino largo", unidad: s, valor: 1.8e-8, libro: ["apR#44"] }
+    t_lgm: { sim: "t_{lógica(mín)}", nombre: "lógica, camino corto", unidad: s, valor: 5.0e-10, libro: ["apR#44"] }
+    t_sk: { sim: "t_{skew}", nombre: "el destino recibe el reloj más tarde", unidad: s, valor: 1.0e-9, libro: ["apR#44"] }
+  calculos:
+    T_min: { expr: "t_pd + t_lg + t_su", sim: "T", unidad: s, cifras: 3 }
+    f_max: { expr: "1/T_min", sim: "f_{máx}", unidad: Hz, cifras: 3 }
+    frac: { expr: "100*t_lg/T_min", sim: "lógica", nombre: "parte del periodo de la lógica", unidad: "%", cifras: 2 }
+    T2: { expr: "t_pd + t_lg/2 + t_su", sim: "T", unidad: s, cifras: 3 }
+    f_2: { expr: "1/T2", sim: "f_{máx}", unidad: Hz, cifras: 3 }
+    M_hsk: { expr: "t_pdm + t_lgm - t_h - t_sk", sim: "margen", nombre: "margen de hold con el skew", unidad: s, cifras: 2 }
+    t_add: { expr: "-(t_pdm + t_lgm - t_h - t_sk)", sim: "retardo", nombre: "retardo que hay que añadir", unidad: s, cifras: 2 }
+    f_sk: { expr: "1/(T_min - t_sk)", sim: "f_{máx}", nombre: "con el skew a favor del setup", unidad: Hz, cifras: 3 }
+enunciado: "Entre dos flip-flops con el mismo reloj, sus datos: clock-to-Q de 2 ns como mínimo y 6 ns como máximo, setup de 2 ns y hold de 3 ns; la lógica entre ellos tarda 18 ns por su camino más largo y 0,5 ns por el más corto. El reloj llega al flip-flop de destino 1 ns más tarde que al de origen (skew)."
+partes:
+  - id: examen-a
+    enunciado: "La frecuencia máxima sin contar el skew."
+    libro: ["apR#45", "apR#47", "apR#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_max, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: desigualdad, criterio: "Escribe la desigualdad de setup antes de sumar", puntos: 1 }
+      - { id: numero, criterio: "El periodo y la frecuencia", puntos: 1, auto: true }
+    solucion: "T ≥ t_{pd} + t_{lógica} + t_{su} = 6 + 18 + 2 = 26 ns: 38,5 MHz."
+  - id: examen-b
+    enunciado: "Qué parte del periodo se lleva la lógica, en tanto por ciento, y qué conviene optimizar."
+    libro: ["apR#45", "apR#47", "apR#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: frac, unidad: "%", tol: 0.015 }
+    rubrica:
+      - { id: critico, criterio: "La lógica domina y es lo que se optimiza", puntos: 1 }
+    solucion: "18/26 = 69 %: la lógica del camino crítico domina, y es lo único que conviene atacar; acelerar otro camino no sirve."
+  - id: examen-c
+    enunciado: "La frecuencia máxima si la lógica se parte en dos etapas de 9 ns con un registro entre ellas, cuánto se gana y qué latencia queda."
+    libro: ["apR#45", "apR#47", "apR#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_2, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: periodo, criterio: "Periodo y frecuencia con dos etapas", puntos: 1, auto: true }
+      - { id: latencia, criterio: "Latencia y por qué no se dobla", puntos: 1 }
+    solucion: "T ≥ 6 + 9 + 2 = 17 ns: 58,8 MHz, un 53 % más, no el doble, porque t_{pd} y t_{su} se pagan en cada etapa. La latencia pasa a dos ciclos: 34 ns frente a 26."
+  - id: examen-d
+    enunciado: "La condición de hold sin skew y con él. Escriba el margen con el skew (negativo si se viola)."
+    libro: ["apR#45", "apR#47", "apR#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: M_hsk, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: minimos, criterio: "Usa los retardos mínimos", puntos: 1 }
+      - { id: skew, criterio: "La violación con el skew", puntos: 1, auto: true }
+    solucion: "Con los retardos mínimos: 2 + 0,5 = 2,5 ns frente a t_{h} = 3 ns: falta 0,5 ns, el hold se viola. Con el destino 1 ns más tarde, hacen falta 3 + 1 = 4 ns y faltan 1,5 ns."
+  - id: examen-e
+    enunciado: "Cómo se arregla lo que sale en (d). Escriba el retardo mínimo que hay que añadir."
+    libro: ["apR#45", "apR#47", "apR#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: t_add, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: remedio, criterio: "Añade retardo en el camino del dato, no baja el reloj", puntos: 1 }
+    solucion: "Añadiendo retardo en el camino corto, al menos 1,5 ns; bajar el reloj no cambia nada, porque la condición no contiene el periodo."
+  - id: examen-f
+    enunciado: "Qué hace el skew de 1 ns con la condición de setup, y por qué no es simplemente bueno o malo. Escriba la nueva frecuencia máxima."
+    libro: ["apR#45", "apR#47", "apR#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_sk, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: setup, criterio: "El setup gana", puntos: 1, auto: true }
+      - { id: hold, criterio: "El hold pierde", puntos: 1 }
+    solucion: "Con el destino más tarde, el setup gana 1 ns: T ≥ 25 ns, 40 MHz; el hold pierde ese mismo nanosegundo, como en (d). Un skew favorable a una condición es desfavorable a la otra: se busca pequeño y controlado."

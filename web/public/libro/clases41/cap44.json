@@ -1,0 +1,2283 @@
+{
+ "version": 1,
+ "curso": "cap44",
+ "nombreCurso": "Capítulo 45 · Buses y Protocolos de Comunicación",
+ "tipo": "capitulo",
+ "parte": "cap44",
+ "cursos": [
+  "digital"
+ ],
+ "clase": {
+  "id": "uart-i2c",
+  "titulo": "La trama UART y la ventana del pull-up del I²C",
+  "minutos": 52,
+  "montaje": {
+   "texto": "El Arduino: la UART en D1 y el maestro I²C de la biblioteca Wire en A4 (SDA) y A5 (SCL), con pull-ups de 5,1 kΩ o de 2 kΩ a 5 V. Las pinzas de masa de las sondas y la punta negra del Brymen, al GND.",
+   "libro": [
+    "apR#170",
+    "apR#171",
+    "cap44#144"
+   ],
+   "figura": "cap44#144"
+  },
+  "material": "La placa Arduino alimentada por el USB, resistencias de 5,1 kΩ y 2 kΩ, el Brymen con su contador y los dos canales del FNIRSI.",
+  "en_el_libro": [
+   {
+    "texto": "Sección R.7 · la clase de este capítulo",
+    "parte": "apR",
+    "ancla": "sec-R.7"
+   },
+   {
+    "texto": "Sección 45.2 · la trama UART y su reloj",
+    "parte": "cap44",
+    "ancla": "sec-44.2"
+   },
+   {
+    "texto": "Sección 45.13 · los pull-ups del I²C, deducidos",
+    "parte": "cap44",
+    "ancla": "sec-44.11"
+   },
+   {
+    "texto": "Ejercicios del capítulo 45",
+    "parte": "cap44",
+    "ancla": "ej-44.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Un bus I²C de 5 V tiene 400 pF de capacidad y debe trabajar a 400 kHz, con pull-ups pasivos. ¿Qué valor les pone?",
+   "libro": [
+    "apR#151",
+    "apR#152"
+   ],
+   "respuesta": {
+    "tipo": "opciones",
+    "opciones": [
+     {
+      "texto": "4,7 kΩ"
+     },
+     {
+      "texto": "2,2 kΩ"
+     },
+     {
+      "texto": "1 kΩ"
+     },
+     {
+      "texto": "Ninguno cumple",
+      "bien": true
+     }
+    ]
+   },
+   "comparar_en": "i2c",
+   "comparar": [
+    {
+     "calculo": "R_mn",
+     "rotulo": "El mínimo, por los 3 mA del esclavo"
+    },
+    {
+     "calculo": "R_mx",
+     "rotulo": "El máximo, por la subida a 400 kHz"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "uart",
+    "titulo": "La trama UART: sin reloj, con dos relojes",
+    "minutos": 14,
+    "resumen": "el bit, los bytes por segundo y el error de reloj que admite",
+    "libro": [
+     "cap44#43",
+     "cap44#47"
+    ],
+    "tarjetas": [
+     {
+      "id": "trama",
+      "tipo": "explicacion",
+      "titulo": "Inicio, ocho datos y parada",
+      "libro": [
+       "cap44#39",
+       "cap44#43",
+       "cap44#47",
+       "cap44#71"
+      ],
+      "texto": "Cada extremo tiene su reloj y se sincroniza con el flanco del bit de inicio. Con 8N1 cada byte ocupa 10 bits: 115 200 baudios son unos 11 500 bytes por segundo. El error de reloj se acumula hasta el bit de parada: un 5 % en teoría; en la práctica, menos del 2 %.",
+      "figura": "cap44#71"
+     },
+     {
+      "id": "estimar-bytes",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: los bytes de una UART",
+      "libro": [
+       "apR#156",
+       "cap44#43"
+      ],
+      "texto": "Una UART 8N1 a 115 200 baudios: diez bits por byte. ¿De qué orden son los bytes por segundo?",
+      "objetivo": "Bps",
+      "unidad": "",
+      "decadas": [
+       2,
+       7
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 11 500, 11 520 exactos.",
+       "alto": "Se ha pasado en {{decadas}} décadas: los baudios entre diez.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: los baudios entre diez."
+      },
+      "antes_de": "ejemplo-uart"
+     },
+     {
+      "id": "ejemplo-uart",
+      "tipo": "ejemplo",
+      "titulo": "La trama de una UART 8N1",
+      "libro": [
+       "apR#164",
+       "apR#167",
+       "apR#156",
+       "cap44#44"
+      ],
+      "proyeccion": {
+       "guion": [
+        "En la fase 2, la «U» a 9 600 baudios es la etapa 2 del proyecto: pida la frecuencia que contará el Brymen."
+       ]
+      },
+      "enunciado": "Una UART 8N1 a {{bd}} baudios. Calcule lo que dura un bit, los bytes por segundo, el caudal útil y la frecuencia de una «U» enviada sin pausa.",
+      "pasos": [
+       {
+        "texto": "Un bit: el inverso de los baudios",
+        "resultado": "t_b",
+        "tol": 0.01
+       },
+       {
+        "texto": "Bytes por segundo: diez bits por byte",
+        "resultado": "Bps",
+        "tol": 0.01
+       },
+       {
+        "texto": "Caudal útil: sin inicio ni parada, en bit/s",
+        "resultado": "util",
+        "tol": 0.01
+       },
+       {
+        "texto": "La «U»: una cuadrada de periodo dos bits",
+        "resultado": "f_U",
+        "tol": 0.01
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "bd": 9600
+        },
+        "huecos": [
+         0,
+         1,
+         3
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "bd": 2400
+        }
+       }
+      ]
+     },
+     {
+      "id": "concepto-oscilador",
+      "tipo": "concepto",
+      "titulo": "¿Por qué el error de reloj de una UART se nota sobre todo en el bit de parada?",
+      "libro": [
+       "apR#159",
+       "cap44#47",
+       "cap44#48"
+      ],
+      "opciones": [
+       {
+        "texto": "Porque se acumula desde el inicio, y es el último que se muestrea",
+        "bien": true,
+        "porque": "Diez bits admiten un 5 % en teoría; en la práctica se pide menos del 2 %, y un oscilador RC con un 3 % no basta."
+       },
+       {
+        "texto": "No se nota: cualquier oscilador vale para una UART",
+        "error": "oscilador-cualquiera"
+       }
+      ]
+     },
+     {
+      "id": "concepto-rs232",
+      "tipo": "concepto",
+      "titulo": "¿Qué tensión tiene un 1 en la línea de un RS-232?",
+      "libro": [
+       "apR#159",
+       "cap44#51",
+       "cap44#53"
+      ],
+      "opciones": [
+       {
+        "texto": "La de la alimentación, como en TTL",
+        "error": "ttl-rs232"
+       },
+       {
+        "texto": "Una negativa, de −3 a −15 V",
+        "bien": true,
+        "porque": "RS-232 usa ±3 a ±15 V con lógica invertida: unir una salida TTL a un RS-232 es el error clásico, y su tensión puede destruir una entrada TTL."
+       }
+      ]
+     },
+     {
+      "id": "concepto-paridad",
+      "tipo": "concepto",
+      "titulo": "¿Qué añade un protocolo serio sobre UART para fiarse de un mensaje entero?",
+      "libro": [
+       "apR#159"
+      ],
+      "opciones": [
+       {
+        "texto": "Nada: con paridad, el byte llega bien",
+        "error": "paridad-basta"
+       },
+       {
+        "texto": "Su propio marco y un CRC",
+        "bien": true,
+        "porque": "La paridad solo ve un número impar de bits cambiados y no corrige nada; la UART no comprueba el mensaje entero."
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-uart"
+   },
+   {
+    "id": "i2c",
+    "titulo": "El I²C: dos límites para un pull-up",
+    "minutos": 15,
+    "resumen": "la subida pide un máximo, el esclavo pone un mínimo",
+    "libro": [
+     "cap44#407",
+     "cap44#411",
+     "cap44#414"
+    ],
+    "tarjetas": [
+     {
+      "id": "i2c-texto",
+      "tipo": "explicacion",
+      "titulo": "Drenador abierto: nadie puede forzar un uno",
+      "libro": [
+       "cap44#25",
+       "cap44#112",
+       "cap44#113",
+       "cap44#117",
+       "cap44#144"
+      ],
+      "texto": "SDA y SCL son de drenador abierto con pull-ups: cualquiera pone un cero y nadie fuerza un uno. El esclavo baja SDA en el noveno pulso para el ACK; si no, nadie contestó. El pull-up no puede ser grande, que carga el bus, ni pequeño, que el esclavo no bajaría la línea. Escribir un byte cuesta 27 ciclos.",
+      "figura": "cap44#144"
+     },
+     {
+      "id": "deduccion-pullup",
+      "tipo": "deduccion",
+      "titulo": "La ventana del pull-up, deducida",
+      "libro": [
+       "cap44#407",
+       "cap44#408",
+       "cap44#411",
+       "cap44#414",
+       "apR#152",
+       "apR#153",
+       "cap09#98"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Antes del último paso, vote: ¿4,7, 2,2 o 1 kΩ?"
+       ],
+       "si_algo_sale_raro": [
+        "Quien elige 1 kΩ cumple la subida y pide al esclavo 4,6 mA."
+       ],
+       "revelar": [
+        {
+         "texto": "Mínimo {{R_mn}}, máximo {{R_mx}}: ninguno cumple."
+        },
+        {
+         "figura": "cap44#144"
+        }
+       ]
+      },
+      "variables": {
+       "R": {
+        "unidad": "Ω",
+        "min": 100,
+        "max": 100000,
+        "sim": "R",
+        "nombre": "pull-up",
+        "escala": "log"
+       },
+       "C": {
+        "unidad": "F",
+        "min": 1e-11,
+        "max": 1e-09,
+        "sim": "C",
+        "nombre": "capacidad del bus",
+        "escala": "log"
+       },
+       "t_m": {
+        "unidad": "s",
+        "min": 1e-07,
+        "max": 1e-05,
+        "sim": "t_{r(máx)}",
+        "nombre": "subida que admite la norma",
+        "escala": "log",
+        "alias": [
+         "tm",
+         "t_max"
+        ]
+       },
+       "V_DD": {
+        "unidad": "V",
+        "min": 2,
+        "max": 6,
+        "sim": "V_{DD}",
+        "nombre": "alimentación",
+        "alias": [
+         "VDD"
+        ]
+       },
+       "V_OL": {
+        "unidad": "V",
+        "min": 0.1,
+        "max": 0.5,
+        "sim": "V_{OL}",
+        "nombre": "nivel bajo del esclavo",
+        "alias": [
+         "VOL"
+        ]
+       },
+       "I_OL": {
+        "unidad": "A",
+        "min": 0.001,
+        "max": 0.03,
+        "sim": "I_{OL}",
+        "nombre": "corriente que absorbe el esclavo",
+        "escala": "log",
+        "alias": [
+         "IOL"
+        ]
+       }
+      },
+      "supuestos": [
+       "El flanco de subida es la carga de la capacidad del bus por el pull-up",
+       "La norma mide la subida del 30 al 70 % de V_{DD}",
+       "El esclavo baja la línea a 0,4 V absorbiendo 3 mA como mucho"
+      ],
+      "pasos": [
+       {
+        "id": "paso-subida",
+        "titulo": "Escriba el tiempo de la subida del 30 al 70 % de una carga RC",
+        "texto": "v(t) = V_{DD}·(1 − e^{−t/RC}): llega al 30 % y al 70 % en dos instantes; reste. Use R y C; ln(x) es el logaritmo natural.",
+        "libro": [
+         "cap44#407",
+         "cap44#408"
+        ],
+        "pide": "t_r",
+        "unidad": "s",
+        "esperada": "R*C*ln(0.7/0.3)",
+        "equivalentes": [
+         "R*C*ln(7/3)"
+        ],
+        "errores": [
+         {
+          "expr": "2.2*R*C",
+          "explicacion": "2,2·R·C es la subida del 10 al 90 %; la norma del I²C la mide del 30 al 70 %: ln(0,7/0,3) = 0,8473.",
+          "titulo": "Ese es el del 10 al 90 %"
+         }
+        ],
+        "pistas": [
+         "t = −RC·ln(1 − v/V_{DD}) para cada nivel."
+        ],
+        "solucion": "t_{r} = R·C·ln(0,7/0,3) = 0,8473·R·C"
+       },
+       {
+        "id": "paso-rmax",
+        "titulo": "Despeje el pull-up máximo para una subida que no pase de t_{r(máx)}",
+        "texto": "Use t_m y C.",
+        "libro": [
+         "cap44#408",
+         "cap44#410"
+        ],
+        "pide": "R_max",
+        "unidad": "Ω",
+        "esperada": "t_m/(C*ln(0.7/0.3))",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "t_m/(2.2*C)",
+          "explicacion": "Para el I²C la subida va del 30 al 70 %: divida entre 0,8473·C, no entre 2,2·C.",
+          "titulo": "Con la subida del 10 al 90 %"
+         }
+        ],
+        "pistas": [
+         "R ≤ t_{r(máx)}/(0,8473·C)."
+        ],
+        "solucion": "R_{máx} = t_{r(máx)}/(0,8473·C)"
+       },
+       {
+        "id": "paso-rmin",
+        "titulo": "Y el mínimo: el esclavo baja la línea a V_{OL} absorbiendo I_{OL}",
+        "texto": "Con la línea en bajo, por el pull-up cae V_{DD} − V_{OL}. Use V_DD, V_OL e I_OL.",
+        "libro": [
+         "cap44#411"
+        ],
+        "pide": "R_min",
+        "unidad": "Ω",
+        "esperada": "(V_DD - V_OL)/I_OL",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "V_DD/I_OL",
+          "explicacion": "La línea no baja a cero sino a V_{OL}: en el pull-up caen V_{DD} − V_{OL}.",
+          "titulo": "Falta lo que deja el esclavo"
+         }
+        ],
+        "pistas": [
+         "Ley de Ohm en el pull-up con la línea en bajo."
+        ],
+        "solucion": "R_{mín} = (V_{DD} − 0,4 V)/3 mA"
+       },
+       {
+        "id": "paso-ventana",
+        "titulo": "La ventana puede quedarse vacía",
+        "texto": "Con 400 pF, 5 V y 400 kHz: R_{mín} = 1 533 Ω y R_{máx} = 885 Ω. La ventana está vacía: hay que quitar capacidad, bajar la velocidad o poner un acelerador activo del flanco.",
+        "libro": [
+         "cap44#414",
+         "apR#153"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "concepto-ventana",
+      "tipo": "concepto",
+      "titulo": "En un I²C con mucha capacidad, se baja el pull-up para que la línea suba a tiempo. ¿Qué lo limita?",
+      "libro": [
+       "apR#159",
+       "cap44#411"
+      ],
+      "opciones": [
+       {
+        "texto": "Nada: se baja lo que haga falta",
+        "error": "pullup-siempre"
+       },
+       {
+        "texto": "La corriente que puede absorber el esclavo",
+        "bien": true,
+        "porque": "La subida pone un máximo y los 3 mA del esclavo, un mínimo: con mucha capacidad y mucha velocidad, la ventana se vacía."
+       },
+       {
+        "texto": "Solo el consumo de la fuente",
+        "error": "pullup-siempre"
+       }
+      ]
+     },
+     {
+      "id": "concepto-ack",
+      "tipo": "concepto",
+      "titulo": "Un sensor I²C no contesta con ACK. ¿Qué dice eso exactamente?",
+      "libro": [
+       "apR#159",
+       "cap44#117"
+      ],
+      "opciones": [
+       {
+        "texto": "Que nadie respondió en esa dirección",
+        "bien": true,
+        "porque": "Casi siempre es una dirección equivocada, un dispositivo sin alimentar o pull-ups ausentes: el diagnóstico va de lo físico a lo lógico."
+       },
+       {
+        "texto": "Que el sensor está roto",
+        "error": "sin-ack-roto"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-pullup"
+   },
+   {
+    "id": "banco",
+    "titulo": "El bus del Arduino: en reposo, con su pull-up y su modo",
+    "minutos": 13,
+    "resumen": "la línea en reposo, el pull-up del inventario y el modo del SPI",
+    "libro": [
+     "cap44#313",
+     "cap44#410"
+    ],
+    "tarjetas": [
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de medir: el bus del Arduino, a 5 V y a su GND",
+      "libro": [
+       "apR#1",
+       "apR#149",
+       "apR#170",
+       "apD#7",
+       "cap47#455",
+       "cap47#458",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apR#1",
+        "apR#149",
+        "apR#170",
+        "apD#7",
+        "cap47#455",
+        "cap47#458",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apR#1",
+         "texto": "Valen las tres reglas de la introducción del apéndice N: las cifras medidas son del banco del autor y salen de su fichero de datos; las calculadas se dan como calculadas; y en el banco solo se trabaja a baja tensión. En este curso el banco tiene una pieza más, la placa Arduino UNO alimentada por el USB del ordenador: da los 5 V, hace de generador de señales lógicas y es el sistema que se programa. Su GND es la masa del USB, y el COM del FNIRSI está unido a la masa de su propio USB y a la pinza negra de su generador (sección 48.13): las pinzas de masa de las sondas van siempre al GND del Arduino, cada etapa con un canal del osciloscopio dice el orden de las piezas respecto de esa masa, y lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Ningún pin da más de los 20 mA recomendados (sección 16.4). El inventario es el de la introducción del apéndice N, con hasta tres piezas por posición del esquema; no tiene integrados lógicos, pulsadores, FPGA, transceptores de bus ni nada de 24 V: las puertas se hacen con transistores o en el programa, un contacto es un cable de puente que se lleva a masa, y lo que pide una pieza que no está (un traductor de niveles, un transceptor RS-485, una FPGA, las entradas de 24 V de un autómata) se estudia sobre el papel o en el simulador, y cada etapa lo dice. Las cifras del programa (tiempos de una instrucción, de una interrupción o de una función de la biblioteca de Arduino) que el libro no da, no se dan aquí: son tu medida.",
+         "ruta": "#/apR",
+         "donde": "apéndice R",
+         "tu": true
+        },
+        {
+         "clave": "apR#149",
+         "texto": "Clase del capítulo 45. Se apoya en las secciones 45.1 (cómo se clasifica un bus), 45.2 (la UART), 45.3 (SPI), 45.4 (I²C), 45.10 (elegir y diagnosticar) y 45.13 (los pull-ups del I²C, deducidos). El flanco de subida de una línea de drenador abierto ya se midió en la etapa 4 del proyecto de la sección R.1; aquí se usa para sacar la capacidad del bus. RS-485, CAN y Modbus se quedan sobre el papel: el inventario no tiene transceptores.",
+         "ruta": "#/apR/sec-R.7",
+         "donde": "sección R.7",
+         "tu": false
+        },
+        {
+         "clave": "apR#170",
+         "texto": "La UART del Arduino mirada en su pin de transmisión, D1, y el maestro I²C de la biblioteca Wire buscando un esclavo que no está, con pull-ups del inventario a 5 V (tabla R.21). Las pinzas de masa de las sondas y la punta negra del Brymen van al GND del Arduino; las dos líneas del I²C son A4 (SDA) y A5 (SCL) en la UNO. Si la biblioteca activa los pull-ups internos (de 20 a 50 kΩ, sección 16.4), quedan en paralelo con los externos y los bajan: los de 2 kΩ, de un 4 a un 9 %, y los de 5,1 kΩ, de un 9 a un 20 % (calculado). En la etapa 6, R es ese paralelo, y la capacidad que sale incluye la de las sondas.",
+         "ruta": "#/apR/prob-R.7",
+         "donde": "sección R.7",
+         "tu": false
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "banco-reposo",
+      "tipo": "incertidumbre",
+      "titulo": "La UART en reposo: D1 sin transmitir",
+      "libro": [
+       "cap44#313",
+       "apR#171"
+      ],
+      "texto": "Es el paso 2 del diagnóstico de la sección 45.10: una UART en reposo está en alto. Una línea baja en reposo dice pull-up ausente, bus bloqueado o cortocircuito.",
+      "proyeccion": {
+       "titulo": "La UART en reposo",
+       "lecturas": [
+        {
+         "fuente": "brymen",
+         "magnitud": "pantalla",
+         "rotulo": "Brymen · D1"
+        }
+       ]
+      },
+      "datos": {
+       "magnitud": {
+        "rotulo": "D1 en reposo",
+        "unidad": "V"
+       },
+       "medida": {
+        "tipo": "tension",
+        "funcion": "V DC",
+        "puntos": [
+         {
+          "rotulo": "el pin D1, sin transmitir (punta negra al GND)"
+         }
+        ],
+        "alimentacion": "El Arduino por el USB, con la UART iniciada y sin enviar nada.",
+        "lecturas": 5
+       },
+       "referencias": [
+        {
+         "calculo": "V_DD",
+         "rotulo": "Los 5 V de la alimentación",
+         "cifras": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "diseno-pullup",
+      "tipo": "diseno",
+      "titulo": "Un pull-up del inventario para el I²C de 3,3 V y 150 pF a 400 kHz",
+      "libro": [
+       "apR#164",
+       "apR#167",
+       "cap44#407",
+       "cap44#410",
+       "cap44#411",
+       "apN#19"
+      ],
+      "texto": "La subida del 30 al 70 % no puede pasar de 300 ns, y el esclavo no absorbe más de 3 mA. Con los 5,1 kΩ de partida sube demasiado despacio. Elija una sola pieza. El bus del problema se queda en el papel: el suyo se mide en la etapa 6 del proyecto.",
+      "datos": {
+       "especificaciones": [
+        {
+         "valor": "tr_PU",
+         "max": 3e-07,
+         "unidad": "s",
+         "rotulo": "Subida del 30 al 70 %"
+        },
+        {
+         "valor": "I_PU",
+         "max": 0.003,
+         "unidad": "A",
+         "rotulo": "Corriente en bajo"
+        }
+       ],
+       "posiciones": [
+        {
+         "valor": "R_PU",
+         "tipo": "resistencia",
+         "rotulo": "R_{PU}",
+         "donde": "de cada línea a los 3,3 V"
+        }
+       ],
+       "max_partes": 1,
+       "inicio": {
+        "R_PU": 5100
+       },
+       "variaciones": {
+        "resistencias": 0.05
+       },
+       "montecarlo": false,
+       "sobre_el_papel": true
+      }
+     },
+     {
+      "id": "estimar-pullup",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: el pull-up mínimo de un I²C de 5 V",
+      "libro": [
+       "apR#156",
+       "cap44#411"
+      ],
+      "texto": "(V_{DD} − 0,4 V)/3 mA, con 5 V. ¿De qué orden es, en ohmios?",
+      "objetivo": "R_mn",
+      "unidad": "Ω",
+      "decadas": [
+       1,
+       6
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 1,5 kΩ, 1 533 Ω.",
+       "alto": "Se ha pasado en {{decadas}} décadas: voltios entre miliamperios son kilohmios.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: voltios entre miliamperios son kilohmios."
+      }
+     },
+     {
+      "id": "concepto-spi",
+      "tipo": "concepto",
+      "titulo": "El maestro SPI trabaja en modo 0 y el esclavo en modo 3. ¿Qué llega?",
+      "libro": [
+       "apR#159",
+       "cap44#89",
+       "cap44#319"
+      ],
+      "opciones": [
+       {
+        "texto": "Los datos bien: los modos son compatibles",
+        "error": "modos-spi"
+       },
+       {
+        "texto": "Datos desplazados o basura",
+        "bien": true,
+        "porque": "Los modos combinan la polaridad del reloj y el flanco en que se toma el dato; con modos distintos, uno muestrea donde el otro cambia."
+       }
+      ]
+     }
+    ],
+    "comprobacion": "diseno-pullup"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: una UART y un I²C en la misma placa",
+    "minutos": 8,
+    "resumen": "el error de reloj del enlace y la subida con 2 kΩ",
+    "libro": [
+     "apR#153",
+     "apR#164",
+     "apR#167",
+     "apR#168"
+    ],
+    "problema": {
+     "enunciado": "Una placa lleva una UART a 115 200 baudios, 8N1, y un bus I²C de 3,3 V con 150 pF de capacidad. El reloj del emisor de la UART se aparta un 1 % y el del receptor un 1,5 %, en sentidos opuestos.",
+     "libro": [
+      "apR#164"
+     ],
+     "partes": [
+      {
+       "id": "cierre-reloj",
+       "enunciado": "El error de reloj total del enlace, en tanto por ciento, y si cumple el criterio práctico.",
+       "libro": [
+        "apR#165",
+        "apR#167",
+        "apR#168"
+       ],
+       "puntos": 2,
+       "solucion": "El de parada se muestrea a 9,5 bits del inicio y no puede moverse más de medio bit: 0,5/9,5 = 5,3 %. Aquí los errores se suman, 1 + 1,5 = 2,5 %: dentro de lo teórico y fuera del 2 % de la práctica. No cumple.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "e_tt",
+        "unidad": "%",
+        "tol": 0.08
+       },
+       "rubrica": [
+        {
+         "id": "margen",
+         "criterio": "El margen de medio bit en el bit de parada",
+         "puntos": 1
+        },
+        {
+         "id": "suma",
+         "criterio": "Suma los dos errores y concluye con el 2 %",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-subida",
+       "enunciado": "El tiempo de subida del bus con un pull-up de 2 kΩ.",
+       "libro": [
+        "apR#165",
+        "apR#167",
+        "apR#168"
+       ],
+       "puntos": 2,
+       "solucion": "R_{máx} = 300 ns/(0,8473 × 150 pF) = 2 360 Ω: 2 kΩ cumple, con una subida de 0,8473 × 2 kΩ × 150 pF = 254 ns, por debajo de 300 ns.",
+       "fijar": {
+        "R_PU": 2000
+       },
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "tr_PU",
+        "unidad": "s",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "rmax",
+         "criterio": "La nueva R_{máx} a 400 kHz",
+         "puntos": 1
+        },
+        {
+         "id": "subida",
+         "criterio": "El tiempo de subida con 2 kΩ",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "Ninguno: la subida pide como mucho {{R_mx}} y los 3 mA del esclavo, al menos {{R_mn}}. La ventana está vacía, también a 3,3 V: hay que quitar capacidad, bajar la velocidad o acelerar el flanco. Por eso los buses I²C largos fallan de forma intermitente.",
+     "ideas": [
+      {
+       "titulo": "Diez bits por byte.",
+       "texto": "Y el error de reloj se acumula hasta el bit de parada: menos del 2 % en la práctica."
+      },
+      {
+       "titulo": "La subida pone un máximo.",
+       "texto": "Del 30 al 70 %: 0,8473·R·C."
+      },
+      {
+       "titulo": "El esclavo pone un mínimo.",
+       "texto": "(V_{DD} − 0,4 V)/3 mA."
+      },
+      {
+       "titulo": "Sin ACK, nadie contestó.",
+       "texto": "Dirección, alimentación y pull-ups antes que el sensor."
+      }
+     ]
+    },
+    "proyeccion": {
+     "guion": [
+      "Vuelva a las predicciones: ¿quién eligió 1 kΩ? Cumple la subida y pide 4,6 mA."
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "escalera": "La ventana del pull-up son dos límites que se comparan, no modelos apilados de una misma magnitud; la capacidad real del bus se saca en la etapa 6 del proyecto con los cursores.",
+   "hoja": "El libro no lee la hoja de un dispositivo I²C ni la de un transceptor con fabricante, documento y página: los 3 mA y los tiempos son de la norma."
+  },
+  "modelo": {
+   "valores": {
+    "V_DD": {
+     "sim": "V_{DD}",
+     "nombre": "alimentación del bus",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    },
+    "C_b": {
+     "sim": "C",
+     "nombre": "capacidad del bus de la pregunta",
+     "unidad": "F",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4e-10,
+     "tipo": "numero"
+    },
+    "t_400": {
+     "sim": "t_{r(máx)}",
+     "nombre": "subida admisible a 400 kHz",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3e-07,
+     "tipo": "numero"
+    },
+    "t_100": {
+     "sim": "t_{r(máx)}",
+     "nombre": "subida admisible a 100 kHz",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-06,
+     "tipo": "numero"
+    },
+    "V_OL": {
+     "sim": "V_{OL}",
+     "nombre": "nivel bajo que garantiza el esclavo",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.4,
+     "tipo": "numero"
+    },
+    "I_OL": {
+     "sim": "I_{OL}",
+     "nombre": "corriente que absorbe el esclavo",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.003,
+     "tipo": "numero"
+    },
+    "k_r": {
+     "sim": "ln(7/3)",
+     "nombre": "del 30 al 70 % de una carga RC",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.8473,
+     "tipo": "numero"
+    },
+    "bd": {
+     "sim": "baudios",
+     "nombre": "velocidad de la UART",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 115200,
+     "tipo": "numero"
+    },
+    "n_tr": {
+     "sim": "n",
+     "nombre": "bits por byte en 8N1",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "V_33": {
+     "sim": "V_{DD}",
+     "nombre": "el bus del problema",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3.3,
+     "tipo": "numero"
+    },
+    "C_p": {
+     "sim": "C",
+     "nombre": "capacidad del bus del problema",
+     "unidad": "F",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1.5e-10,
+     "tipo": "numero"
+    },
+    "R_PU": {
+     "sim": "R_{PU}",
+     "nombre": "pull-up del bus del problema",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5100,
+     "tipo": "numero"
+    },
+    "R_2k": {
+     "sim": "R",
+     "nombre": "el pull-up de 2 kΩ",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2000,
+     "tipo": "numero"
+    },
+    "e_tx": {
+     "sim": "e_{tx}",
+     "nombre": "error del reloj del emisor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.01,
+     "tipo": "numero"
+    },
+    "e_rx": {
+     "sim": "e_{rx}",
+     "nombre": "error del reloj del receptor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.015,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "R_mx": {
+     "sim": "R_{máx}",
+     "nombre": "pull-up máximo por la subida",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "t_400/(k_r*C_b)"
+    },
+    "R_mn": {
+     "sim": "R_{mín}",
+     "nombre": "pull-up mínimo por los 3 mA",
+     "unidad": "Ω",
+     "cifras": 4,
+     "recortar": true,
+     "expr": "(V_DD - V_OL)/I_OL"
+    },
+    "R_mn33": {
+     "sim": "R_{mín}",
+     "nombre": "pull-up mínimo a 3,3 V",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "(V_33 - V_OL)/I_OL"
+    },
+    "t_b": {
+     "sim": "t_{bit}",
+     "nombre": "lo que dura un bit",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "1/bd"
+    },
+    "Bps": {
+     "sim": "bytes/s",
+     "nombre": "bytes por segundo",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "bd/n_tr"
+    },
+    "util": {
+     "sim": "bit/s",
+     "nombre": "caudal útil",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "bd*8/n_tr"
+    },
+    "f_U": {
+     "sim": "f",
+     "nombre": "la «U» sin pausa",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "bd/2"
+    },
+    "e_th": {
+     "sim": "e_{máx}",
+     "nombre": "error de reloj que admite la trama",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*0.5/9.5"
+    },
+    "e_tt": {
+     "sim": "e",
+     "nombre": "error total del enlace",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*(e_tx + e_rx)"
+    },
+    "tr_PU": {
+     "sim": "t_{r}",
+     "nombre": "subida del 30 al 70 % del bus del problema",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "k_r*R_PU*C_p"
+    },
+    "I_PU": {
+     "sim": "I",
+     "nombre": "corriente que absorbe el esclavo",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(V_33 - V_OL)/R_PU"
+    }
+   },
+   "orden": [
+    "R_mx",
+    "R_mn",
+    "R_mn33",
+    "t_b",
+    "Bps",
+    "util",
+    "f_U",
+    "e_th",
+    "e_tt",
+    "tr_PU",
+    "I_PU"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "ttl-rs232",
+    "nombre": "Cree que una salida TTL vale para RS-232",
+    "explicacion": "RS-232 usa ±3 a ±15 V con lógica invertida; TTL, 0 y la alimentación. Los niveles y la polaridad son distintos, y la tensión del RS-232 puede destruir una entrada TTL.",
+    "libro": [
+     "apR#159"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap44/concepto-rs232",
+      "texto": "La trama UART · bloque 1"
+     },
+     {
+      "donde": "leccion:cap44/sec-44.2",
+      "texto": "UART y las líneas serie clásicas"
+     },
+     {
+      "donde": "clase:cap09",
+      "texto": "La clase del capítulo 9: niveles entre familias"
+     }
+    ]
+   },
+   {
+    "id": "paridad-basta",
+    "nombre": "Cree que con paridad el byte llega bien",
+    "explicacion": "La paridad solo ve un número impar de bits cambiados y no corrige nada; la UART no comprueba el mensaje entero. Un protocolo serio sobre UART añade su propio marco y su CRC.",
+    "libro": [
+     "apR#159"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap44/concepto-paridad",
+      "texto": "La trama UART · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap44/etapa-paridad",
+      "texto": "Proyecto, etapa 4"
+     }
+    ]
+   },
+   {
+    "id": "oscilador-cualquiera",
+    "nombre": "Cree que cualquier oscilador vale para una UART",
+    "explicacion": "El receptor muestrea en el centro de cada bit con su propio reloj, y el error se acumula hasta el bit de parada; diez bits admiten un 5 % en teoría, y en la práctica se pide menos del 2 %.",
+    "libro": [
+     "apR#159"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap44/concepto-oscilador",
+      "texto": "La trama UART · bloque 1"
+     },
+     {
+      "donde": "examen:cap44/examen-c",
+      "texto": "Simulacro, apartado c"
+     },
+     {
+      "donde": "clase:cap38",
+      "texto": "La clase de los sistemas embebidos: el árbol de reloj"
+     }
+    ]
+   },
+   {
+    "id": "pullup-siempre",
+    "nombre": "Cree que siempre hay un pull-up que funciona",
+    "explicacion": "El tiempo de subida pone una resistencia máxima y la corriente que absorbe el esclavo, una mínima; con mucha capacidad y mucha velocidad, la ventana se vacía.",
+    "libro": [
+     "apR#159"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap44/concepto-ventana",
+      "texto": "El I²C · bloque 2"
+     },
+     {
+      "donde": "clase:cap44/deduccion-pullup",
+      "texto": "La ventana deducida · bloque 2"
+     },
+     {
+      "donde": "proyecto:cap44/etapa-final",
+      "texto": "Proyecto, etapa 6"
+     },
+     {
+      "donde": "clase:cap09/concepto-pullup",
+      "texto": "La clase del capítulo 9: el pull-up y el flanco"
+     }
+    ]
+   },
+   {
+    "id": "sin-ack-roto",
+    "nombre": "Toma la falta de ACK por avería",
+    "explicacion": "La falta de ACK dice que nadie respondió en esa dirección: casi siempre es una dirección equivocada, un dispositivo sin alimentar o pull-ups ausentes. El diagnóstico va de lo físico a lo lógico.",
+    "libro": [
+     "apR#159"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap44/concepto-ack",
+      "texto": "El I²C · bloque 2"
+     },
+     {
+      "donde": "proyecto:cap44/etapa-i2c",
+      "texto": "Proyecto, etapa 5"
+     },
+     {
+      "donde": "leccion:cap44/sec-44.8",
+      "texto": "Cómo elegir y diagnosticar"
+     }
+    ]
+   },
+   {
+    "id": "modos-spi",
+    "nombre": "Cree que los modos del SPI son compatibles",
+    "explicacion": "Los cuatro modos combinan la polaridad del reloj y el flanco en que se toma el dato; con modos distintos, uno muestrea donde el otro cambia. Es lo primero que se comprueba en un SPI.",
+    "libro": [
+     "apR#159"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap44/concepto-spi",
+      "texto": "El bus del Arduino · bloque 3"
+     },
+     {
+      "donde": "leccion:cap44/sec-44.3",
+      "texto": "SPI: rápido y sencillo"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: niveles, relojes, pull-ups y modos",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-rs232",
+    "tipo": "concepto",
+    "titulo": "Una salida TTL de 5 V se une a la entrada de un puerto RS-232. ¿Qué pasa?",
+    "libro": [
+     "apR#161"
+    ],
+    "opciones": [
+     {
+      "texto": "Funciona igual",
+      "error": "ttl-rs232"
+     },
+     {
+      "texto": "Funciona, pero invertida",
+      "error": "ttl-rs232"
+     },
+     {
+      "texto": "Niveles y polaridad no casan",
+      "bien": true,
+      "porque": "RS-232 usa tensiones positivas y negativas con lógica invertida."
+     }
+    ]
+   },
+   {
+    "id": "diag-paridad",
+    "tipo": "concepto",
+    "titulo": "Un byte con paridad par llega con dos bits cambiados. ¿Qué hace la UART?",
+    "libro": [
+     "apR#161"
+    ],
+    "opciones": [
+     {
+      "texto": "No lo detecta",
+      "bien": true,
+      "porque": "La paridad solo ve un número impar de bits cambiados."
+     },
+     {
+      "texto": "Lo detecta",
+      "error": "paridad-basta"
+     },
+     {
+      "texto": "Lo corrige",
+      "error": "paridad-basta"
+     }
+    ]
+   },
+   {
+    "id": "diag-reloj",
+    "tipo": "concepto",
+    "titulo": "¿Qué error total entre los relojes de los dos extremos se exige a una UART en la práctica?",
+    "libro": [
+     "apR#161"
+    ],
+    "opciones": [
+     {
+      "texto": "Menos del 10 %",
+      "error": "oscilador-cualquiera"
+     },
+     {
+      "texto": "Menos del 2 %",
+      "bien": true,
+      "porque": "El error se acumula hasta el bit de parada."
+     },
+     {
+      "texto": "Ninguno: se sincronizan solos",
+      "error": "oscilador-cualquiera"
+     }
+    ]
+   },
+   {
+    "id": "diag-pullup",
+    "tipo": "concepto",
+    "titulo": "En un I²C lento por su capacidad se baja el pull-up para que suba a tiempo. ¿Qué lo limita?",
+    "libro": [
+     "apR#161"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada: se baja lo que haga falta",
+      "error": "pullup-siempre"
+     },
+     {
+      "texto": "Solo el consumo de la fuente",
+      "error": "pullup-siempre"
+     },
+     {
+      "texto": "La corriente que puede absorber el esclavo",
+      "bien": true,
+      "porque": "Pone el pull-up mínimo; la subida pone el máximo."
+     }
+    ]
+   },
+   {
+    "id": "diag-ack",
+    "tipo": "concepto",
+    "titulo": "Un sensor I²C no contesta con ACK. ¿Qué se mira primero?",
+    "libro": [
+     "apR#161"
+    ],
+    "opciones": [
+     {
+      "texto": "La dirección, la alimentación y los pull-ups",
+      "bien": true,
+      "porque": "Nadie respondió en esa dirección: de lo físico a lo lógico."
+     },
+     {
+      "texto": "El sensor, que está roto",
+      "error": "sin-ack-roto"
+     },
+     {
+      "texto": "El programa del maestro",
+      "error": "sin-ack-roto"
+     }
+    ]
+   },
+   {
+    "id": "diag-spi",
+    "tipo": "concepto",
+    "titulo": "El maestro SPI trabaja en modo 0 y el esclavo en modo 3. ¿Qué llega?",
+    "libro": [
+     "apR#161"
+    ],
+    "opciones": [
+     {
+      "texto": "Los datos bien",
+      "error": "modos-spi"
+     },
+     {
+      "texto": "Datos desplazados o basura",
+      "bien": true,
+      "porque": "Uno muestrea donde el otro cambia."
+     },
+     {
+      "texto": "Nada: el bus se para",
+      "error": "modos-spi"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: una UART y un I²C en la misma placa",
+  "minutos": 40,
+  "enunciado": "Una placa lleva una UART a 115 200 baudios, 8N1, y un bus I²C de 3,3 V con 150 pF de capacidad. El reloj del emisor de la UART se aparta un 1 % y el del receptor un 1,5 %, en sentidos opuestos.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Lo que dura un bit, los bytes por segundo y el caudal útil de la UART. Escriba los bytes por segundo.",
+    "libro": [
+     "apR#165",
+     "apR#167",
+     "apR#168"
+    ],
+    "puntos": 2,
+    "solucion": "1/115 200 = 8,68 µs por bit; con diez bits por byte, 11 520 bytes/s; descontando el inicio y la parada, 92 160 bit/s de datos.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "Bps",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "bit",
+      "criterio": "Bit y bytes por segundo con diez bits por byte",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "util",
+      "criterio": "El caudal útil sin inicio ni parada",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "La frecuencia que se mide en la línea si se envía la «U» sin pausa.",
+    "libro": [
+     "apR#165",
+     "apR#167",
+     "apR#168"
+    ],
+    "puntos": 1,
+    "solucion": "La «U» es 0101 0101: con el bit de inicio (0) y el de parada (1) da una cuadrada de periodo dos bits, 57,6 kHz.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "f_U",
+     "unidad": "Hz",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "dos",
+      "criterio": "Periodo de dos bits",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "El error de reloj que admite la trama en teoría, y si este enlace cumple el criterio práctico. Escriba el error total del enlace.",
+    "libro": [
+     "apR#165",
+     "apR#167",
+     "apR#168"
+    ],
+    "puntos": 2,
+    "solucion": "El receptor muestrea en el centro de cada bit; el de parada se muestrea a 9,5 bits del flanco de inicio y no puede moverse más de medio bit: 0,5/9,5 = 5,3 %. Aquí los errores se suman, 1 + 1,5 = 2,5 %: dentro de lo teórico y fuera del 2 % que se exige en la práctica. No cumple.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "e_tt",
+     "unidad": "%",
+     "tol": 0.08
+    },
+    "rubrica": [
+     {
+      "id": "margen",
+      "criterio": "El margen de medio bit en el bit de parada",
+      "puntos": 1
+     },
+     {
+      "id": "suma",
+      "criterio": "Suma los dos errores y concluye con el 2 %",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "La ventana de pull-ups del I²C a 100 kHz y uno del inventario. Escriba el máximo.",
+    "libro": [
+     "apR#165",
+     "apR#167",
+     "apR#168"
+    ],
+    "puntos": 2,
+    "solucion": "R_{máx} = 1 000 ns/(0,8473 × 150 pF) = 7 868 Ω; R_{mín} = (3,3 − 0,4) V/3 mA = 967 Ω. La ventana va de 967 Ω a 7,87 kΩ: 5,1 kΩ cumple.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "R_mx1",
+     "unidad": "Ω",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "rmax",
+      "criterio": "R_{máx} con 0,8473·R·C",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "rmin",
+      "criterio": "R_{mín} con los 3 mA, y un valor del inventario",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "Lo mismo a 400 kHz, con el tiempo de subida que da el pull-up elegido. Escriba el tiempo de subida con 2 kΩ.",
+    "libro": [
+     "apR#165",
+     "apR#167",
+     "apR#168"
+    ],
+    "puntos": 2,
+    "solucion": "R_{máx} = 300 ns/(0,8473 × 150 pF) = 2 360 Ω: 2 kΩ cumple, con un tiempo de subida de 0,8473 × 2 kΩ × 150 pF = 254 ns, por debajo de 300 ns.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_r2k",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "rmax",
+      "criterio": "La nueva R_{máx}",
+      "puntos": 1
+     },
+     {
+      "id": "subida",
+      "criterio": "El tiempo de subida con 2 kΩ",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Cuántas escrituras de un byte en un registro caben por segundo a 400 kHz.",
+    "libro": [
+     "apR#165",
+     "apR#167",
+     "apR#168"
+    ],
+    "puntos": 1,
+    "solucion": "Escribir un byte en un registro cuesta 27 ciclos de reloj: 67,5 µs a 400 kHz, unas 14 800 escrituras por segundo, mucho menos de lo que la velocidad nominal sugiere.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "n_esc",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "ciclos",
+      "criterio": "Los 27 ciclos por escritura",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "bd": {
+     "sim": "baudios",
+     "nombre": "velocidad de la UART",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 115200,
+     "tipo": "numero"
+    },
+    "n_tr": {
+     "sim": "n",
+     "nombre": "bits por byte",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "e_tx": {
+     "sim": "e_{tx}",
+     "nombre": "error del emisor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.01,
+     "tipo": "numero"
+    },
+    "e_rx": {
+     "sim": "e_{rx}",
+     "nombre": "error del receptor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.015,
+     "tipo": "numero"
+    },
+    "V_33": {
+     "sim": "V_{DD}",
+     "nombre": "alimentación del I²C",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3.3,
+     "tipo": "numero"
+    },
+    "C_p": {
+     "sim": "C",
+     "nombre": "capacidad del bus",
+     "unidad": "F",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1.5e-10,
+     "tipo": "numero"
+    },
+    "V_OL": {
+     "sim": "V_{OL}",
+     "nombre": "nivel bajo del esclavo",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.4,
+     "tipo": "numero"
+    },
+    "I_OL": {
+     "sim": "I_{OL}",
+     "nombre": "corriente del esclavo",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.003,
+     "tipo": "numero"
+    },
+    "k_r": {
+     "sim": "ln(7/3)",
+     "nombre": "k_r",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.8473,
+     "tipo": "numero"
+    },
+    "t_100": {
+     "sim": "t_{r(máx)}",
+     "nombre": "subida a 100 kHz",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-06,
+     "tipo": "numero"
+    },
+    "t_400": {
+     "sim": "t_{r(máx)}",
+     "nombre": "subida a 400 kHz",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3e-07,
+     "tipo": "numero"
+    },
+    "R_2k": {
+     "sim": "R",
+     "nombre": "pull-up de 2 kΩ",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2000,
+     "tipo": "numero"
+    },
+    "f_400": {
+     "sim": "f_{SCL}",
+     "nombre": "reloj del I²C",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 400000,
+     "tipo": "numero"
+    },
+    "n_27": {
+     "sim": "ciclos",
+     "nombre": "ciclos por escritura de un byte",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 27,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "t_b": {
+     "sim": "t_{bit}",
+     "nombre": "t_b",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "1/bd"
+    },
+    "Bps": {
+     "sim": "bytes/s",
+     "nombre": "Bps",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "bd/n_tr"
+    },
+    "f_U": {
+     "sim": "f",
+     "nombre": "f_U",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "bd/2"
+    },
+    "e_tt": {
+     "sim": "e",
+     "nombre": "e_tt",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*(e_tx + e_rx)"
+    },
+    "R_mx1": {
+     "sim": "R_{máx}",
+     "nombre": "R_mx1",
+     "unidad": "Ω",
+     "cifras": 4,
+     "recortar": true,
+     "expr": "t_100/(k_r*C_p)"
+    },
+    "R_mn": {
+     "sim": "R_{mín}",
+     "nombre": "R_mn",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "(V_33 - V_OL)/I_OL"
+    },
+    "R_mx4": {
+     "sim": "R_{máx}",
+     "nombre": "R_mx4",
+     "unidad": "Ω",
+     "cifras": 4,
+     "recortar": true,
+     "expr": "t_400/(k_r*C_p)"
+    },
+    "t_r2k": {
+     "sim": "t_{r}",
+     "nombre": "t_r2k",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "k_r*R_2k*C_p"
+    },
+    "n_esc": {
+     "sim": "escrituras/s",
+     "nombre": "n_esc",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "f_400/n_27"
+    }
+   },
+   "orden": [
+    "t_b",
+    "Bps",
+    "f_U",
+    "e_tt",
+    "R_mx1",
+    "R_mn",
+    "R_mx4",
+    "t_r2k",
+    "n_esc"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "La UART y el I²C del Arduino, vistos y contados",
+  "texto": "La UART del Arduino mirada en su pin de transmisión, D1, y el maestro I²C de la biblioteca Wire buscando un esclavo que no está, con pull-ups del inventario. Las pinzas de masa de las sondas y la punta negra del Brymen, al GND del Arduino. Los pull-ups internos, si la biblioteca los activa, bajan los externos.",
+  "etapas": [
+   {
+    "id": "etapa-reposo",
+    "titulo": "La UART en reposo",
+    "texto": "El pin D1 sin transmitir: que está en alto, con el Brymen. Es el paso 2 del diagnóstico.",
+    "libro": [
+     "apR#171"
+    ],
+    "lecciones": [
+     "cap44/sec-44.8",
+     "cap44/sec-44.2"
+    ],
+    "clase": "banco",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "alto",
+      "texto": "D1 en alto en reposo"
+     }
+    ]
+   },
+   {
+    "id": "etapa-u",
+    "titulo": "La «U» sin pausa",
+    "texto": "A 9 600 baudios. Su frecuencia con el contador del Brymen, como en la etapa 1 del proyecto de la sección R.3: 4 800 Hz, y los baudios reales, el doble.",
+    "libro": [
+     "apR#171"
+    ],
+    "lecciones": [
+     "cap44/sec-44.2"
+    ],
+    "clase": "uart",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "frecuencia",
+      "texto": "La frecuencia de la «U» con el contador"
+     }
+    ]
+   },
+   {
+    "id": "etapa-a",
+    "titulo": "Una sola «A»",
+    "texto": "0x41 a 9 600 baudios; CH1 en D1, disparo Single en el flanco de bajada del bit de inicio. Los diez bits, con el menos significativo primero (0, 1, 0, 0, 0, 0, 0, 1, 0, 1), y la anchura de un bit con los cursores frente a 104,2 µs.",
+    "libro": [
+     "apR#171"
+    ],
+    "lecciones": [
+     "cap44/sec-44.2"
+    ],
+    "clase": "uart",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "bits",
+      "texto": "Los diez bits leídos"
+     },
+     {
+      "id": "anchura",
+      "texto": "La anchura de un bit con los cursores"
+     }
+    ]
+   },
+   {
+    "id": "etapa-paridad",
+    "titulo": "La misma «A» con paridad par",
+    "texto": "Configuración 8E1: el bit de paridad, un 0, porque 0x41 tiene dos unos; once bits por byte.",
+    "libro": [
+     "apR#171"
+    ],
+    "lecciones": [
+     "cap44/sec-44.2"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "paridad",
+      "texto": "El bit de paridad visto"
+     }
+    ]
+   },
+   {
+    "id": "etapa-i2c",
+    "titulo": "El I²C pide una dirección que nadie tiene",
+    "texto": "El maestro pide la dirección 0x3C, con pull-ups de 5,1 kΩ. CH1 en SCL (A5) y CH2 en SDA (A4); disparo en la bajada de SDA. La condición de inicio, los nueve pulsos de reloj y SDA en alto en el noveno: no hay ACK.",
+    "libro": [
+     "apR#171",
+     "apR#170"
+    ],
+    "lecciones": [
+     "cap44/sec-44.4"
+    ],
+    "clase": "i2c",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "inicio",
+      "texto": "La condición de inicio vista"
+     },
+     {
+      "id": "nack",
+      "texto": "SDA en alto en el noveno pulso"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: la capacidad de su bus",
+    "texto": "Los pull-ups de 5,1 kΩ y de 2 kΩ; el tiempo del 30 al 70 % de la subida de SCL con los cursores. La capacidad de su bus, C = t_{r}/(0,8473·R), con los dos, y su ventana a 100 y a 400 kHz. R es el paralelo con los internos; la capacidad incluye las sondas.",
+    "libro": [
+     "apR#171",
+     "apR#170"
+    ],
+    "lecciones": [
+     "cap44/sec-44.11",
+     "cap09/sec-9.6"
+    ],
+    "clase": "i2c",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "subidas",
+      "texto": "Las dos subidas medidas"
+     },
+     {
+      "id": "capacidad",
+      "texto": "La capacidad del bus calculada"
+     },
+     {
+      "id": "ventana",
+      "texto": "Su ventana a 100 y a 400 kHz"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apR#1": {
+   "cita": "en el banco solo se trabaja a baja tensión",
+   "parte": "apR",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice R"
+  },
+  "apR#149": {
+   "cita": "RS-485, CAN y Modbus se quedan sobre el papel",
+   "parte": "apR",
+   "bloque": 149,
+   "tipo": "p",
+   "ancla": "sec-R.7",
+   "donde": "sección R.7"
+  },
+  "apR#151": {
+   "cita": "Un bus I²C de 5 V tiene 400 pF de capacidad y debe trabajar a 400 kHz",
+   "parte": "apR",
+   "bloque": 151,
+   "tipo": "p",
+   "ancla": "sec-R.7",
+   "donde": "sección R.7"
+  },
+  "apR#152": {
+   "cita": "a) 4,7 kΩ; b) 2,2 kΩ; c) 1 kΩ; d) ninguno cumple",
+   "parte": "apR",
+   "bloque": 152,
+   "tipo": "p",
+   "ancla": "sec-R.7",
+   "donde": "sección R.7"
+  },
+  "apR#153": {
+   "cita": "La ventana va de 1 533 a 885 Ω: está vacía",
+   "parte": "apR",
+   "bloque": 153,
+   "tipo": "p",
+   "ancla": "sec-R.7",
+   "donde": "sección R.7"
+  },
+  "apR#156": {
+   "cita": "Estimaciones de la clase del capítulo 45",
+   "parte": "apR",
+   "bloque": 156,
+   "tipo": "tabla",
+   "ancla": "tab-R.19",
+   "donde": "tabla R.19"
+  },
+  "apR#159": {
+   "cita": "«Una salida TTL vale para un RS-232»",
+   "parte": "apR",
+   "bloque": 159,
+   "tipo": "lista",
+   "ancla": "tab-R.19",
+   "donde": "sección R.7"
+  },
+  "apR#164": {
+   "cita": "Una placa lleva una UART a 115 200 baudios, 8N1, y un bus I²C de 3,3 V con 150 pF de capacidad",
+   "parte": "apR",
+   "bloque": 164,
+   "tipo": "p",
+   "ancla": "prob-R.7",
+   "donde": "sección R.7"
+  },
+  "apR#165": {
+   "cita": "Se pide: (a) lo que dura un bit, los bytes por segundo y el caudal útil de la UART",
+   "parte": "apR",
+   "bloque": 165,
+   "tipo": "p",
+   "ancla": "prob-R.7",
+   "donde": "sección R.7"
+  },
+  "apR#167": {
+   "cita": "Rmáx = 1 000 ns/(0,8473 × 150 pF) = 7 868 Ω",
+   "parte": "apR",
+   "bloque": 167,
+   "tipo": "p",
+   "ancla": "prob-R.7",
+   "donde": "sección R.7"
+  },
+  "apR#168": {
+   "cita": "Rúbrica del problema R.7",
+   "parte": "apR",
+   "bloque": 168,
+   "tipo": "tabla",
+   "ancla": "tab-R.20",
+   "donde": "tabla R.20"
+  },
+  "apR#170": {
+   "cita": "Las pinzas de masa de las sondas y la punta negra del Brymen van al GND del Arduino",
+   "parte": "apR",
+   "bloque": 170,
+   "tipo": "p",
+   "ancla": "tab-R.20",
+   "donde": "sección R.7"
+  },
+  "apR#171": {
+   "cita": "El proyecto del capítulo 45, por etapas",
+   "parte": "apR",
+   "bloque": 171,
+   "tipo": "tabla",
+   "ancla": "tab-R.21",
+   "donde": "tabla R.21"
+  },
+  "apN#19": {
+   "cita": "Con la tolerancia de las resistencias (5 %, hipótesis)",
+   "parte": "apN",
+   "bloque": 19,
+   "tipo": "lista",
+   "ancla": "sec-N.1",
+   "donde": "sección N.1"
+  },
+  "cap44#25": {
+   "cita": "escribir un byte en un registro cuesta 27 ciclos de reloj",
+   "parte": "cap44",
+   "bloque": 25,
+   "tipo": "p",
+   "ancla": "sec-44.1",
+   "donde": "sección 45.1"
+  },
+  "cap44#39": {
+   "cita": "Bit de inicio (nivel bajo), que despierta al receptor",
+   "parte": "cap44",
+   "bloque": 39,
+   "tipo": "p",
+   "ancla": "sec-44.2",
+   "donde": "sección 45.2"
+  },
+  "cap44#43": {
+   "cita": "De ahí que 115 200 baudios sean unos 11 500 bytes por segundo",
+   "parte": "cap44",
+   "bloque": 43,
+   "tipo": "p",
+   "ancla": "sec-44.2",
+   "donde": "sección 45.2"
+  },
+  "cap44#44": {
+   "cita": "2 400 baudios son 9 600 bit/s",
+   "parte": "cap44",
+   "bloque": 44,
+   "tipo": "p",
+   "ancla": "sec-44.2",
+   "donde": "sección 45.2"
+  },
+  "cap44#47": {
+   "cita": "Con 10 bits, eso permite un error de hasta el 5 % entre ambos relojes",
+   "parte": "cap44",
+   "bloque": 47,
+   "tipo": "p",
+   "ancla": "sec-44.2",
+   "donde": "sección 45.2"
+  },
+  "cap44#48": {
+   "cita": "un oscilador RC interno con 3 % de error no basta para UART fiable",
+   "parte": "cap44",
+   "bloque": 48,
+   "tipo": "p",
+   "ancla": "sec-44.2",
+   "donde": "sección 45.2"
+  },
+  "cap44#51": {
+   "cita": "RS-232: ±3 a ±15 V, con lógica invertida",
+   "parte": "cap44",
+   "bloque": 51,
+   "tipo": "p",
+   "ancla": "sec-44.2",
+   "donde": "sección 45.2"
+  },
+  "cap44#53": {
+   "cita": "Conectar directamente una salida TTL a una entrada RS-232 es el error clásico",
+   "parte": "cap44",
+   "bloque": 53,
+   "tipo": "p",
+   "ancla": "sec-44.2",
+   "donde": "sección 45.2"
+  },
+  "cap44#71": {
+   "cita": "La trama UART 8N1 y la desviación admisible entre relojes",
+   "parte": "cap44",
+   "bloque": 71,
+   "tipo": "figura",
+   "ancla": "fig-44.3",
+   "donde": "figura 45.3",
+   "figura": {
+    "src": "fig/44.3.svg",
+    "num": "45.3",
+    "pie": "La trama UART 8N1 y la desviación admisible entre relojes.",
+    "label": "fig-44.3"
+   }
+  },
+  "cap44#89": {
+   "cita": "Flanco de subida",
+   "parte": "cap44",
+   "bloque": 89,
+   "tipo": "tabla",
+   "ancla": "sec-44.3",
+   "donde": "sección 45.3"
+  },
+  "cap44#112": {
+   "cita": "ambas en drenador abierto con resistencias de pull-up",
+   "parte": "cap44",
+   "bloque": 112,
+   "tipo": "p",
+   "ancla": "sec-44.4",
+   "donde": "sección 45.4"
+  },
+  "cap44#113": {
+   "cita": "nadie puede forzar un uno",
+   "parte": "cap44",
+   "bloque": 113,
+   "tipo": "p",
+   "ancla": "sec-44.4",
+   "donde": "sección 45.4"
+  },
+  "cap44#117": {
+   "cita": "Si no lo hace, no hay nadie en esa dirección",
+   "parte": "cap44",
+   "bloque": 117,
+   "tipo": "p",
+   "ancla": "sec-44.4",
+   "donde": "sección 45.4"
+  },
+  "cap44#144": {
+   "cita": "Flanco de subida de I²C según los pull-ups",
+   "parte": "cap44",
+   "bloque": 144,
+   "tipo": "figura",
+   "ancla": "fig-44.7",
+   "donde": "figura 45.7",
+   "figura": {
+    "src": "fig/44.7.svg",
+    "num": "45.7",
+    "pie": "Flanco de subida de I²C según los pull-ups, y los problemas característicos del bus.",
+    "label": "fig-44.7"
+   }
+  },
+  "cap44#313": {
+   "cita": "UART en alto",
+   "parte": "cap44",
+   "bloque": 313,
+   "tipo": "p",
+   "ancla": "sec-44.8",
+   "donde": "sección 45.10"
+  },
+  "cap44#319": {
+   "cita": "Modo de reloj equivocado, CS mal gobernado",
+   "parte": "cap44",
+   "bloque": 319,
+   "tipo": "tabla",
+   "ancla": "sec-44.8",
+   "donde": "sección 45.10"
+  },
+  "cap44#407": {
+   "cita": "La norma especifica el tiempo entre el 30 % y el 70 % de VDD",
+   "parte": "cap44",
+   "bloque": 407,
+   "tipo": "p",
+   "ancla": "sec-44.11",
+   "donde": "sección 45.13"
+  },
+  "cap44#408": {
+   "cita": "\"0,8473\" dot.op R dot.op C",
+   "parte": "cap44",
+   "bloque": 408,
+   "tipo": "ec",
+   "ancla": "sec-44.11",
+   "donde": "sección 45.13"
+  },
+  "cap44#410": {
+   "cita": "R máxima",
+   "parte": "cap44",
+   "bloque": 410,
+   "tipo": "tabla",
+   "ancla": "sec-44.11",
+   "donde": "sección 45.13"
+  },
+  "cap44#411": {
+   "cita": "la norma exige que sea capaz de absorber 3 mA",
+   "parte": "cap44",
+   "bloque": 411,
+   "tipo": "p",
+   "ancla": "sec-44.11",
+   "donde": "sección 45.13"
+  },
+  "cap44#414": {
+   "cita": "la ventana es de 1533 a 885 Ω, es decir, está vacía",
+   "parte": "cap44",
+   "bloque": 414,
+   "tipo": "p",
+   "ancla": "sec-44.11",
+   "donde": "sección 45.13"
+  },
+  "cap09#98": {
+   "cita": "tarda 2,2·R·C = 11 ns en subir del 10 al 90 %",
+   "parte": "cap09",
+   "bloque": 98,
+   "tipo": "p",
+   "ancla": "sec-9.7",
+   "donde": "sección 9.7"
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "apR#161": {
+   "cita": "Una salida TTL de 5 V se une a la entrada de un puerto RS-232",
+   "parte": "apR",
+   "bloque": 161,
+   "tipo": "lista",
+   "ancla": "tab-R.19",
+   "donde": "sección R.7"
+  }
+ }
+}

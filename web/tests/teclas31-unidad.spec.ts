@@ -68,7 +68,8 @@ import type * as ModOrdenes from '../src/lib/fnirsi-real/ordenes-tecla.ts';
 test.beforeEach(({}, info) => test.skip(info.project.name !== 'escritorio', 'no browser: once'));
 test.describe.configure({ timeout: 180_000 });
 
-const PERMITIDAS = [0, 4, 14, 15, 17, 18, 19];
+// (4.1: and 23, the blue key held, owner's note of 11-dic-2026)
+const PERMITIDAS = [0, 4, 14, 15, 17, 18, 19, 23];
 const deHex = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
 
 // ------------------------------------------------------------------ the rules, exhaustively
@@ -176,7 +177,7 @@ test('lo que decide cada objetivo, caso a caso', () => {
   expect(decidir({ tipo: 'tension', funcion: 1 }, { modo: 1, multimetro: null })).toEqual(manual('multimetro-desconocido'));
 });
 
-test('los filtros: 0x06 solo con los siete códigos, su firma y nada más; los mismos en Rust y en Kotlin', () => {
+test('los filtros: 0x06 solo con los ocho códigos (4.1: con el 23) o el bloqueo, su firma y nada más; los mismos en Rust y en Kotlin', () => {
   const tecla = (codigo: number, cambiar?: (r: Uint8Array) => void) => {
     const r = new Uint8Array(64);
     r.set([ORDEN_TECLA, 9, codigo, 0, 0x4b, 0x45, 0x59, 0x31]);
@@ -191,6 +192,9 @@ test('los filtros: 0x06 solo con los siete códigos, su firma y nada más; los m
   for (let n = 1; n < 8; n++) expect(permitidaEnLaAplicacion(tecla(0).subarray(0, n))).toBe(false);
   // [3], each byte of the signature, any byte after [7]
   for (let x = 1; x < 256; x++) expect(permitidaEnLaAplicacion(tecla(4, (r) => (r[3] = x)))).toBe(false);
+  // 4.1: [3] other than 0 only with no key ([2] 0): 0x4C and 0x55, the keyboard's lock; 0x42 (the boxes) never
+  for (let x = 1; x < 256; x++) expect(permitidaEnLaAplicacion(tecla(0, (r) => (r[3] = x))), `[3] = ${x}`).toBe(x === 0x4c || x === 0x55);
+  for (const c of [4, 14, 15, 17, 23]) for (const x of [0x4c, 0x55]) expect(permitidaEnLaAplicacion(tecla(c, (r) => (r[3] = x)))).toBe(false);
   for (let k = 4; k < 8; k++) expect(permitidaEnLaAplicacion(tecla(4, (r) => (r[k]! ^= 1)))).toBe(false);
   for (let k = 8; k < 64; k++) expect(permitidaEnLaAplicacion(tecla(15, (r) => (r[k] = 1)))).toBe(false);
   expect(teclaEnElFiltro(tecla(17))).toBe(true);
@@ -203,10 +207,14 @@ test('los filtros: 0x06 solo con los siete códigos, su firma y nada más; los m
   const raiz = fileURLToPath(new URL('../../src-tauri/plugins/fnirsi/', import.meta.url));
   const rs = readFileSync(`${raiz}src/lib.rs`, 'utf8');
   const kt = readFileSync(`${raiz}android/src/main/java/es/gonzalomejias/fnirsi/Peticiones.kt`, 'utf8');
-  expect(rs).toContain('pub const TECLAS_PERMITIDAS: [u8; 7] = [0, 4, 14, 15, 17, 18, 19];');
+  expect(rs).toContain('pub const TECLAS_PERMITIDAS: [u8; 8] = [0, 4, 14, 15, 17, 18, 19, 23];');
+  expect(rs).toContain('pub const BLOQUEO_TECLADO: [u8; 2] = [0x4C, 0x55];');
+  expect(rs).toContain('pub const DIR_MODO_PANTALLA: u32 = 0x2000_012C;');
   expect(rs).toContain('pub const FIRMA_TECLA: [u8; 4] = [0x4B, 0x45, 0x59, 0x31];');
   expect(rs).toContain('ORDEN_TECLA => tecla_permitida(bytes)');
-  expect(kt).toContain('val TECLAS_PERMITIDAS = intArrayOf(0, 4, 14, 15, 17, 18, 19)');
+  expect(kt).toContain('val TECLAS_PERMITIDAS = intArrayOf(0, 4, 14, 15, 17, 18, 19, 23)');
+  expect(kt).toContain('val BLOQUEO_TECLADO = intArrayOf(0x4C, 0x55)');
+  expect(kt).toContain('const val DIR_MODO_PANTALLA = 0x2000012CL');
   expect(kt).toContain('val FIRMA_TECLA = intArrayOf(0x4B, 0x45, 0x59, 0x31)');
   expect(kt).toContain('ORDEN_TECLA -> teclaPermitida(bytes)');
   // the three refusal sentences are the same
@@ -245,8 +253,12 @@ test('la respuesta, los resultados en palabras y lo que confirma cada tecla', ()
   // 4.0.1: a longer response (20 bytes with the AUTO gate, 46 with the image of 11-dic-2026) is the same answer
   for (const largo of [20, 46]) {
     const larga = Uint8Array.from(r, (x, k) => (k === 3 ? largo : k >= 24 && k < 8 + largo ? 7 : x));
-    expect(respuestaTecla(larga, 5)).toEqual(respuestaTecla(r, 5));
+    expect(respuestaTecla(larga, 5)).toMatchObject(respuestaTecla(r, 5) as object);
   }
+  // 4.1: with 46 bytes, the lock ([28]), the keys dropped ([29]) and the 24 counters ([30 + n])
+  const larga = Uint8Array.from(r, (x, k) => (k === 3 ? 46 : k === 28 ? 1 : k === 29 ? 4 : k >= 30 && k < 54 ? k - 30 : x));
+  expect(respuestaTecla(larga, 5)).toEqual({ ...(respuestaTecla(r, 5) as object), vigilancia: { bloqueo: true, descartadas: 4, contadores: Array.from({ length: 24 }, (_, n) => n) } });
+  expect(respuestaTecla(Uint8Array.from(r, (x, k) => (k === 3 ? 20 : x)), 5)).not.toHaveProperty('vigilancia');
   // every result in plain words, each its own
   const textos = Array.from({ length: 9 }, (_, k) => textoResultado(k));
   expect(new Set(textos).size).toBe(9);

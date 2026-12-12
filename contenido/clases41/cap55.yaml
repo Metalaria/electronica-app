@@ -1,0 +1,349 @@
+# Chapter class of the 4.1 syllabus: chapter 55 (printed 31), «Automatismos y autómatas programables».
+# Sources: section R.3 of the book 4.7 (apR#52–apR#75: the question, the estimates, E1–E6, problem R.3 and its rubric,
+# the project) and the chapter (sections 31.1, 31.3, 31.4, 31.5 and 31.7). Everything at 24 V and from the mains stays
+# on paper, as the appendix says: on the bench the Arduino plays the PLC at 5 V. Nothing measured is written here.
+parte: cap55
+id: ciclo-scan
+estado: final
+titulo: "El ciclo de scan y el pulso que se pierde"
+minutos: 50
+
+libro:
+  "apR#1": "en el banco solo se trabaja a baja tensión"
+  "apR#53": "Todo lo de 24 V y de la red se queda sobre el papel"
+  "apR#55": "Un autómata con un ciclo de scan de 10 ms cuenta piezas con un detector"
+  "apR#57": "Un 50 %: un pulso más corto que el ciclo puede caer entero entre dos lecturas"
+  "apR#60": "Estimaciones de la clase del capítulo 31"
+  "apR#63": "«El paro cerrado va con contacto cerrado»"
+  "apR#68": "Un autómata tiene un ciclo de scan de 8 ms, que se toma constante"
+  "apR#69": "Se pide: (a) el tiempo de respuesta mínimo, máximo y medio de KM2"
+  "apR#71": "La decisión pasa por una vuelta más, y cada vuelta encadenada suma un Tc"
+  "apR#72": "Rúbrica del problema R.3"
+  "apR#74": "El programa del Arduino escrito como un autómata"
+  "apR#75": "El proyecto del capítulo 31, por etapas"
+  "cap55#10": "el paro es cerrado a propósito"
+  "cap55#45": "se conecta a una entrada de tipo 1 que se comporta como 4,7 kΩ (5,11 mA a 24 V)"
+  "cap55#53": "Escribe las salidas: copia a los bornes la imagen de salidas que calculó la vuelta anterior"
+  "cap55#54": "el programa ve una fotografía coherente del proceso"
+  "cap55#56": "El tiempo de respuesta de un autómata cíclico"
+  "cap55#57": "Con Tc = 10 ms, un filtro de 3 ms y salida de transistor, la respuesta va de 13 a 23 ms"
+  "cap55#58": "El ciclo de scan. A la izquierda, sus pasos"
+  "cap55#59": "una cinta a 0,2 m/s que se para cuando una pieza llega a un detector"
+  "cap55#61": "se ven el 19 % de los de 2 ms, el 51 % de los de 5 ms"
+  "cap55#63": "el perro guardián del ciclo (sección 39.7) lleva el autómata a STOP"
+  "cap55#68": "Contacto abierto -| |-: conduce si la variable vale 1"
+  "cap55#69": "En LD, un «contacto abierto» no es un pulsador normalmente abierto"
+  "cap55#70": "si aparece en dos redes, gana la última"
+  "cap55#75": "La autorretención con arranque retardado 2 s, en diagrama de contactos"
+  "cap55#85": "Un TON solo se actualiza cuando se le llama"
+  "cap55#86": "T = 2 dot.op ⌈ (P T)/(T_(\"c\")) ⌉ dot.op T_(\"c\") + 2 dot.op T_(\"c\")"
+  "cap55#110": "Un autómata normal no es un equipo de seguridad"
+  "cap55#111": "Parada de emergencia de categoría 0 con un relé de seguridad"
+  "cap55#114": "Un paro, por bien cableado que esté, no es una parada de emergencia"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+
+modelo:
+  valores:
+    T_c: { sim: "T_{c}", nombre: "tiempo de ciclo", unidad: s, valor: 0.01, libro: ["apR#55"] }
+    t_p: { sim: "t_{p}", nombre: "duración del pulso", unidad: s, valor: 0.005, libro: ["apR#55"] }
+    t_e: { sim: "t_{e}", nombre: "filtro de la entrada", unidad: s, valor: 0.003, libro: ["cap55#57"] }
+    v_c: { sim: "v", nombre: "velocidad de la cinta", unidad: m/s, valor: 0.2, libro: ["cap55#59"] }
+    V_24: { sim: "V", nombre: "la alimentación de 24 V", unidad: V, valor: 24, libro: ["cap55#45"] }
+    R_in: { sim: "R_{ent}", nombre: "la entrada que se comporta como 4,7 kΩ", unidad: Ω, valor: 4700, libro: ["cap55#45"] }
+    I_res: { sim: "I_{res}", nombre: "corriente residual del detector", unidad: A, valor: 0.0015, libro: ["cap55#45"] }
+    P_T: { sim: "PT", nombre: "tiempo de cada TON", unidad: s, valor: 0.5, libro: ["apR#60"] }
+  calculos:
+    P_v: { expr: "100*t_p/T_c", sim: "P", nombre: "pulsos que se ven", unidad: "%", cifras: 2 }
+    t_mn: { expr: "t_e + T_c", sim: "t_{mín}", nombre: "respuesta mínima", unidad: s, cifras: 2 }
+    t_mx: { expr: "t_e + 2*T_c", sim: "t_{máx}", nombre: "respuesta máxima", unidad: s, cifras: 2 }
+    t_md: { expr: "t_e + 1.5*T_c", sim: "t_{media}", nombre: "respuesta media", unidad: s, cifras: 2 }
+    t_mk: { expr: "t_e + 3*T_c", sim: "t_{máx}", nombre: "respuesta máxima con una marca en una red posterior", unidad: s, cifras: 2 }
+    d_p: { expr: "v_c*T_c", sim: "Δx", nombre: "lo que varía dónde para la cinta", unidad: m, cifras: 2 }
+    I_in: { expr: "V_24/R_in", sim: "I", nombre: "corriente de la entrada de 24 V", unidad: A, cifras: 3 }
+    V_res: { expr: "I_res*R_in", sim: "V", nombre: "tensión de la corriente residual", unidad: V, cifras: 3 }
+    T_int: { expr: "2*ceil(P_T/T_c)*T_c + 2*T_c", sim: "T", nombre: "periodo del intermitente de dos TON", unidad: s, cifras: 4 }
+
+montaje:
+  texto: "Sobre el papel, un autómata con un ciclo de {{T_c}} y entradas con filtro de {{t_e}}. En el banco, el Arduino hace de autómata a 5 V: entradas con su pull-up interno y un cable de puente a GND, y la salida KM1 es el LED rojo con 330 Ω."
+  figura: "cap55#58"
+  libro: ["apR#74", "cap55#58"]
+material:
+  texto: "Para el proyecto: la placa Arduino alimentada por el USB, el LED rojo con 330 Ω, cables de puente, el inversor de transistor de la clase del curso, el generador del FNIRSI, sus dos canales y el contador del Brymen."
+  libro: ["apR#74"]
+en_el_libro:
+  - { texto: "Sección R.3 · la clase de este capítulo", ref: "apR#53" }
+  - { texto: "Sección 31.4 · el ciclo de scan y el tiempo de respuesta", ref: "cap55#56" }
+  - { texto: "Sección 31.5 · el contacto abierto de LD", ref: "cap55#69" }
+  - { texto: "Sección 31.7 · por qué no la gestiona el autómata", ref: "cap55#110" }
+  - { texto: "Ejercicios del capítulo 31", ref: "cap55#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un autómata con un ciclo de scan de 10 ms cuenta piezas con un detector que da, al pasar cada una, un pulso de 5 ms que llega sin relación con el ciclo. ¿Qué parte de las piezas cuenta, en tanto por ciento?"
+  libro: ["apR#55"]
+  respuesta: { tipo: numero, unidad: "%" }
+  comparar_en: ciclo
+  comparar:
+    - { calculo: P_v, rotulo: "t_{p}/T_{c}" }
+
+bloques:
+  - id: ciclo
+    titulo: "La imagen de proceso: lo que el programa ve y cuándo"
+    minutos: 15
+    resumen: "el ciclo de scan, el tiempo de respuesta y los pulsos cortos"
+    libro: ["cap55#54", "cap55#56"]
+    comprobacion: deduccion-respuesta
+    tarjetas:
+      - id: imagen
+        tipo: explicacion
+        titulo: "Escribir, leer, ejecutar: una y otra vez"
+        texto: "Cada vuelta, el autómata escribe en los bornes las salidas que calculó la anterior, copia las entradas a la imagen de proceso y ejecuta el programa entero sobre esa fotografía. Durante la vuelta las entradas no cambian aunque cambien los bornes. Es el registro de entrada de un circuito síncrono, con un reloj de periodo T_{c}."
+        figura: "cap55#58"
+        libro: ["cap55#53", "cap55#54", "cap55#58"]
+      - id: deduccion-respuesta
+        tipo: deduccion
+        titulo: "El tiempo de respuesta y el pulso que se pierde"
+        libro: ["cap55#56", "cap55#57", "cap55#61"]
+        figura: "cap55#58"
+        supuestos:
+          - "Los cambios llegan sin relación con el ciclo"
+          - "El programa decide en la misma red en que lee"
+          - "El retardo del módulo de salida se desprecia"
+        variables:
+          t_e: { sim: "t_{e}", nombre: "filtro de la entrada", unidad: s, min: 0.0005, max: 0.01, escala: log, alias: [te] }
+          T_c: { sim: "T_{c}", nombre: "tiempo de ciclo", unidad: s, min: 0.006, max: 0.05, escala: log, alias: [Tc] }
+          t_p: { sim: "t_{p}", nombre: "duración del pulso", unidad: s, min: 0.0005, max: 0.005, escala: log, alias: [tp] }
+        pasos:
+          - id: paso-minimo
+            titulo: "Escriba el tiempo de respuesta mínimo"
+            texto: "El cambio pasa el filtro justo antes de una lectura: el programa lo procesa en esa vuelta y la salida se escribe al empezar la siguiente. Use t_e y T_c."
+            libro: ["cap55#56"]
+            pide: t_min
+            unidad: s
+            esperada: "t_e + T_c"
+            errores:
+              - expr: "t_e"
+                titulo: "Falta la vuelta"
+                explicacion: "La salida no se escribe cuando el programa decide, sino al empezar la vuelta siguiente: un ciclo entero."
+            pistas:
+              - "Filtro, y luego una vuelta hasta que se escribe la salida."
+            solucion: "t_{mín} = t_{e} + T_{c}"
+          - id: paso-maximo
+            titulo: "Y el máximo"
+            texto: "Ahora el cambio llega justo después de una lectura: espera casi un ciclo a la siguiente, y luego otro."
+            libro: ["cap55#56"]
+            pide: t_max
+            unidad: s
+            esperada: "t_e + 2*T_c"
+            errores:
+              - expr: "t_e + T_c"
+                titulo: "Ese es el mejor caso"
+                explicacion: "Si el cambio llega justo después de una lectura, espera casi una vuelta entera a la siguiente y después otra hasta la escritura."
+            pistas:
+              - "Casi un ciclo esperando la lectura, más el de siempre."
+            solucion: "t_{máx} = t_{e} + 2·T_{c}; la media, t_{e} + 1,5·T_{c}"
+          - id: paso-pulso
+            titulo: "¿Qué fracción de los pulsos de duración t_{p} < T_{c} ve el programa?"
+            texto: "Un pulso más corto que el ciclo se ve si una lectura le cae encima, y las lecturas están separadas T_{c}. Use t_p y T_c."
+            libro: ["cap55#61"]
+            pide: P
+            unidad: ""
+            esperada: "t_p/T_c"
+            errores:
+              - expr: "1"
+                titulo: "Todos, no"
+                explicacion: "El programa no mira la entrada todo el tiempo: mira la imagen que copió al empezar la vuelta. Un pulso corto puede caer entero entre dos lecturas."
+                error: ve-todos-pulsos
+            pistas:
+              - "De cada T_{c}, ¿cuánto tiempo hay en que una lectura cae dentro del pulso?"
+            solucion: "P = t_{p}/T_{c}: con 5 ms y 10 ms, la mitad"
+          - id: paso-marca
+            titulo: "Una marca calculada en una red posterior suma una vuelta"
+            texto: "Si la decisión pasa por una memoria que se calcula después de donde se usa, llega con una vuelta de retraso: cada vuelta encadenada suma un T_{c}."
+            libro: ["cap55#56", "apR#71"]
+        proyeccion:
+          guion: ["Antes del paso del pulso, pida a mano alzada: ¿todos, la mitad o ninguno?"]
+          si_algo_sale_raro: ["Quien dice «ninguno» cree que un pulso corto no se ve nunca: se ve cuando le cae encima una lectura."]
+          revelar:
+            - { texto: "Con 5 ms y 10 ms, {{P_v}}; el simulador del capítulo ve el 51 %." }
+            - { figura: "cap55#58" }
+      - id: ejemplo-respuesta
+        tipo: ejemplo
+        titulo: "La respuesta de un autómata cíclico"
+        libro: ["cap55#57", "cap55#59", "apR#68", "cap55#85"]
+        enunciado: "Un autómata con T_{c} = {{T_c}}, filtro de {{t_e}} en la entrada y salida de transistor. Calcule la respuesta mínima, la máxima y la media, y lo que varía dónde para una cinta de {{v_c}}."
+        pasos:
+          - { texto: "Mínima: t_{e} + T_{c}", resultado: t_mn, tol: 0.01 }
+          - { texto: "Máxima: t_{e} + 2·T_{c}", resultado: t_mx, tol: 0.01 }
+          - { texto: "Media: t_{e} + 1,5·T_{c}", resultado: t_md, tol: 0.01 }
+          - { texto: "La dispersión de la parada: v·T_{c}", resultado: d_p, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 1, 3], fijar: { T_c: 0.008 } }
+          - { modo: solo, fijar: { T_c: 0.007 } }
+      - id: concepto-pulsos
+        tipo: concepto
+        titulo: "Con un ciclo de 10 ms, ¿qué parte de los pulsos de 7,5 ms ve el programa?"
+        libro: ["apR#63", "cap55#61"]
+        opciones:
+          - { texto: "Todos: el autómata ve todos los pulsos", error: ve-todos-pulsos }
+          - { texto: "El 75 %: t_{p}/T_{c}", bien: true, porque: "El programa lee la imagen copiada al empezar la vuelta: un pulso más corto que el ciclo se ve con probabilidad t_{p}/T_{c}. Para contar todos están los contadores rápidos y las interrupciones." }
+          - { texto: "Ninguno: es más corto que el ciclo", error: ve-todos-pulsos }
+      - id: escalera-respuesta
+        tipo: escalera
+        titulo: "El tiempo de respuesta, vuelta a vuelta"
+        texto: "Con T_{c} = 10 ms y un filtro de 3 ms: lo que tarda el filtro, el mejor caso, el peor y el peor con una marca calculada en una red posterior."
+        libro: ["cap55#57", "apR#71"]
+        datos:
+          magnitud: { rotulo: "Tiempo de respuesta", unidad: s, cifras: 2 }
+          escalones:
+            - { id: filtro, titulo: "1 · Solo el filtro", detalle: "como si el programa leyera los bornes", calculo: t_e }
+            - { id: mejor, titulo: "2 · Mejor caso", detalle: "t_{e} + T_{c}", calculo: t_mn }
+            - { id: peor, titulo: "3 · Peor caso", detalle: "t_{e} + 2·T_{c}", calculo: t_mx }
+            - { id: marca, titulo: "4 · Con una marca", detalle: "cada vuelta encadenada suma un T_{c}", calculo: t_mk, libro: ["apR#71"] }
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Contaba con el filtro, pero la salida se escribe al empezar la vuelta siguiente." }
+
+  - id: lenguajes
+    titulo: "Del esquema al programa: el contacto abierto, la bobina y el TON"
+    minutos: 14
+    resumen: "qué quiere decir «abierto» en LD y el TON que no da su tiempo"
+    libro: ["cap55#68", "cap55#69", "cap55#85"]
+    comprobacion: concepto-ton
+    tarjetas:
+      - id: ld
+        tipo: explicacion
+        titulo: "En LD, «abierto» quiere decir «vale 1»"
+        texto: "Un contacto abierto -| |- conduce si la variable vale 1. El paro S0 se cablea cerrado, así que vale 1 mientras no se pulsa, y se programa con un contacto abierto. Una salida va en una sola bobina: en dos redes, gana la última. Y un TON solo se actualiza cuando se le llama, una vez por vuelta."
+        figura: "cap55#75"
+        libro: ["cap55#68", "cap55#69", "cap55#70", "cap55#75", "cap55#85"]
+      - id: concepto-paro
+        tipo: concepto
+        titulo: "En LD, el paro S0, cableado cerrado, se programa con un contacto cerrado. ¿Cuándo arranca la máquina?"
+        libro: ["apR#63", "cap55#69"]
+        opciones:
+          - { texto: "Al pulsar la marcha, como siempre", error: paro-contacto-cerrado }
+          - { texto: "Solo con el paro pulsado", bien: true, porque: "En LD un contacto abierto quiere decir «la entrada vale 1»: S0 cableado cerrado vale 1 mientras no se pulsa, y va con un contacto abierto." }
+      - id: concepto-bobina
+        tipo: concepto
+        titulo: "La bobina KM1 aparece en dos redes. ¿Cuál manda?"
+        libro: ["apR#63", "cap55#70"]
+        opciones:
+          - { texto: "La última que se ejecuta", bien: true, porque: "El programa se ejecuta red a red y la imagen de salidas se copia a los bornes al final: la última escritura pisa a las anteriores." }
+          - { texto: "Las dos: la salida es la O de las dos redes", error: bobina-varias-redes }
+      - id: estimar-ton
+        tipo: estimar
+        titulo: "Antes de calcular: un intermitente de dos TON"
+        texto: "Dos TON de 500 ms que se encienden uno a otro, con T_{c} = 10 ms. Cada TON tarda un múltiplo del ciclo y cada reinicio pierde una vuelta. ¿Qué periodo da, en segundos?"
+        libro: ["apR#60", "cap55#85", "cap55#86"]
+        objetivo: T_int
+        unidad: s
+        decadas: [-1, 1]
+        tolerancia: 0.1
+        comentarios:
+          bien: "Eso es: algo más de 1 s, {{T_int}}. Un 2 % no importa en una lámpara y sí en algo que mide tiempo."
+          alto: "Se ha pasado en {{decadas}} décadas: son dos TON de medio segundo y dos vueltas perdidas."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: son dos TON de medio segundo y dos vueltas perdidas."
+      - id: concepto-ton
+        tipo: concepto
+        titulo: "¿Cada cuánto se actualiza un TON programado en la tarea cíclica?"
+        libro: ["apR#63", "cap55#85"]
+        opciones:
+          - { texto: "Continuamente: es un reloj aparte", error: temporizador-exacto }
+          - { texto: "Una vez por vuelta, cuando se le llama", bien: true, porque: "Su retardo es un múltiplo del ciclo; encadenado, cada reinicio pierde además una vuelta. Para medir tiempo están el reloj del sistema y las tareas periódicas." }
+
+  - id: seguridad
+    titulo: "Cableado cerrado, la seta y por qué no la gestiona el autómata"
+    minutos: 12
+    resumen: "los paros cerrados, la parada de emergencia y las entradas de 24 V"
+    libro: ["cap55#10", "cap55#110"]
+    comprobacion: concepto-emergencia
+    tarjetas:
+      - id: cerrado
+        tipo: explicacion
+        titulo: "Lo que se rompe tiene que parar la máquina"
+        texto: "Un paro cerrado cuyo cable se rompe para la máquina, y el fallo se ve; uno abierto que se rompe calla. La emergencia no la gestiona el autómata: una CPU bloqueada con las salidas a 1 la anularía; corta un relé de seguridad. Y una vuelta demasiado larga la corta el perro guardián del ciclo: STOP."
+        figura: "cap55#111"
+        libro: ["cap55#10", "cap55#63", "cap55#110", "cap55#111"]
+      - id: concepto-paro-abierto
+        tipo: concepto
+        titulo: "Se afloja el borne de un paro cableado abierto. ¿Qué se nota?"
+        libro: ["apR#63", "cap55#10"]
+        opciones:
+          - { texto: "Nada: la máquina se queda sin paro y nadie lo sabe", bien: true, porque: "Un contacto cerrado que se suelta para la máquina, y el fallo se ve; los paros y las protecciones se cablean cerrados." }
+          - { texto: "La máquina se para, como con cualquier paro", error: paro-abierto }
+      - id: concepto-emergencia
+        tipo: concepto
+        titulo: "Una CPU bloqueada con las salidas a 1: ¿para la máquina una seta leída por una entrada?"
+        libro: ["apR#63", "cap55#110"]
+        opciones:
+          - { texto: "Sí: la entrada de la seta tiene prioridad", error: emergencia-automata }
+          - { texto: "No: por eso corta por hardware un relé de seguridad", bien: true, porque: "Una CPU bloqueada, un transistor de salida en cortocircuito o un error de programa dejarían la emergencia sin efecto." }
+      - id: estimar-entrada
+        tipo: estimar
+        titulo: "Sobre el papel: la corriente de una entrada de 24 V"
+        texto: "Una entrada de 24 V que se comporta como 4,7 kΩ. ¿De qué orden es la corriente que toma, en amperios?"
+        libro: ["apR#60", "cap55#45"]
+        objetivo: I_in
+        unidad: A
+        decadas: [-5, -1]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: V entre kΩ son mA, unos 5 mA."
+          alto: "Se ha pasado en {{decadas}} décadas: voltios entre kilohmios son miliamperios."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: voltios entre kilohmios son miliamperios."
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "En el banco, un autómata de 5 V: nada de 24 V ni de la red"
+        libro: ["apR#1", "apR#53", "apR#75", "cap55#114", "apD#7", "cap47#455", "cap47#458"]
+        datos:
+          referencias: ["apR#1", "apR#53", "cap55#114", "apD#7", "cap47#455", "cap47#458"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi]
+
+  - id: cierre
+    titulo: "Cierre: una marca vista por el ciclo"
+    minutos: 8
+    resumen: "dos apartados del problema R.3 y la respuesta a la pregunta"
+    libro: ["apR#68", "apR#71", "apR#72"]
+    problema:
+      enunciado: "Un autómata tiene un ciclo de scan de 8 ms, que se toma constante; sus entradas filtran 3 ms y el retardo de su salida de transistor se desprecia. Una salida KM2 depende de una entrada a través de una marca M1 que se calcula en una red posterior a la que la usa."
+      libro: ["apR#68"]
+      fijar: { T_c: 0.008 }
+      partes:
+        - id: cierre-marca
+          enunciado: "El tiempo de respuesta máximo de KM2."
+          libro: ["apR#69", "apR#71", "apR#72"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_mk, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: vuelta, criterio: "Cada vuelta encadenada suma un T_{c}", puntos: 1 }
+            - { id: numero, criterio: "El máximo dentro del 2 %", puntos: 1, auto: true }
+          solucion: "De t_{e} + 2·T_{c} = 3 + 16 = 19 ms a t_{e} + 3·T_{c} = 27 ms, con una media de 23 ms. En la misma red, de 11 a 19 ms: ordenar las redes quita esa vuelta."
+        - id: cierre-misma-red
+          enunciado: "Y el de una salida que dependa de la entrada en la misma red."
+          libro: ["apR#69", "apR#71", "apR#72"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_mx, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: red, criterio: "Sin la marca, una vuelta menos", puntos: 1 }
+            - { id: numero, criterio: "El máximo dentro del 2 %", puntos: 1, auto: true }
+          solucion: "De 11 a 19 ms: t_{e} + T_{c} a t_{e} + 2·T_{c}."
+    resumen_final:
+      respuesta: "{{P_v}}: un pulso más corto que el ciclo puede caer entero entre dos lecturas, y se ve con probabilidad t_{p}/T_{c}. El simulador del capítulo ve el 51 %. Por eso existen los contadores rápidos y las entradas de interrupción."
+      libro: ["apR#57"]
+      ideas:
+        - { titulo: "El programa ve una fotografía.", texto: "La imagen de entradas se copia al empezar la vuelta." }
+        - { titulo: "La respuesta va de t_{e} + T_{c} a t_{e} + 2·T_{c}.", texto: "Y cada vuelta encadenada suma un T_{c}." }
+        - { titulo: "Abierto en LD es «vale 1».", texto: "El paro cerrado se programa con un contacto abierto." }
+        - { titulo: "La emergencia corta por hardware.", texto: "El autómata solo se entera." }
+    proyeccion:
+      guion: ["Vuelva a las predicciones: ¿quién dijo que todas? Es pensar que el programa mira las entradas todo el tiempo."]
+
+no_aplica:
+  diseno: "El inventario no tiene autómata ni nada de 24 V: la resistencia en paralelo de un detector de dos hilos se calcula sobre el papel, no se monta."
+  incertidumbre: "Lo que mide el proyecto es una frecuencia con el contador del Brymen, retardos en capturas Single y cuentas del programa; la receta del banco mide tensiones y ganancias con el seno del generador."
+  hoja: "El libro no lee la hoja de un autómata ni la de un contactor con fabricante, documento y página: sus cifras son de la norma y de los ejemplos."

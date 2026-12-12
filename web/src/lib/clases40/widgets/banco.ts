@@ -4,7 +4,9 @@
 // «Del esquema a la medida» (lib/medida30/receta.ts):
 //   - the only things the app writes in the FNIRSI are the generator's table (a sine, order 0x04) and its frequency
 //     (order 0x05, 1..50 000 Hz); its amplitude and the learner's own DC supply are manual steps; the generator's
-//     output is left on before the FNIRSI goes to its multimeter or oscilloscope (owner, 3-dic-2026);
+//     output is left on before the FNIRSI goes to its multimeter or oscilloscope (owner, 3-dic-2026); 4.1: with the
+//     user's leave for the keys, the executor turns it on itself (the blue key held) when it finds it off;
+//   - 4.1: a point the executor marked `tocado` (keys of the FNIRSI pressed during its readings) is not used;
 //   - every point is taken against ground: whether the FNIRSI multimeter's input is isolated from its USB ground (and
 //     its COM from the generator's ground) has NOT been checked (owner's note, ENCARGO_40 point 13), so the app never
 //     asks for a floating measurement with the generator or the USB connected;
@@ -26,11 +28,14 @@ import { MUESTRAS_POR_DIVISION, MUESTRAS_REGISTRO, segundosPorDivision } from '.
 export interface MedidaBanco {
   /**
    * «tension»: one voltage of a point against ground; «diferencia»: a − b of two points (each against ground);
-   * «ganancia»: the ratio salida/entrada of two AC voltages (with `signo` for an inverting stage).
+   * «ganancia»: the ratio salida/entrada of two AC voltages (with `signo` for an inverting stage); 4.1 (app41-motor4)
+   * «corriente»: the current through a branch, with the Brymen in series between the two ends where the learner opens
+   * the circuit (`puntos`: where the current comes in, where it goes out). Only the Brymen: the FNIRSI multimeter's COM
+   * is tied to the USB's ground and to the generator's (measured by the author), so it is never put in series.
    */
-  tipo: 'tension' | 'diferencia' | 'ganancia';
-  /** DC or AC volts (tension, diferencia); a ratio is always AC. */
-  funcion?: 'V DC' | 'V AC';
+  tipo: 'tension' | 'diferencia' | 'ganancia' | 'corriente';
+  /** DC or AC volts (tension, diferencia); a ratio is always AC; a current, DC or AC amperes (4.1). */
+  funcion?: 'V DC' | 'V AC' | 'A DC' | 'A AC';
   /**
    * For a ratio: the FNIRSI's oscilloscope (CH1 the input, CH2 the output) or a multimeter (one point after the other).
    * For a voltage (app40f): «osciloscopio» takes the PEAK TO PEAK of one point on CH1 (a ripple: apN#186, «tu medida, con
@@ -74,6 +79,8 @@ export interface RecetaMedida {
 }
 
 const lista = (v: string[]) => v.join('\n');
+/** «a la base», «al colector» (a + el is «al» in Spanish). */
+const aRotulo = (r: string) => (/^el\s/.test(r) ? `al ${r.slice(3)}` : `a ${r}`);
 const hz = (v: number) => `${String(v).replace('.', ',')} Hz`;
 
 /** The probes of a multimeter on a point against ground, one line each. */
@@ -93,15 +100,34 @@ export function recetaMedida(m: MedidaBanco, valores: Readonly<Record<string, nu
   const porOsciloscopio = m.tipo === 'ganancia' && m.metodo === 'osciloscopio';
   // (app40f: one voltage's peak to peak on CH1, a ripple)
   const ppOsciloscopio = m.tipo === 'tension' && m.metodo === 'osciloscopio';
-  const instrumento: Instrumento = porOsciloscopio || ppOsciloscopio ? 'fnirsi' : eleccion.brymen ? 'brymen' : 'fnirsi';
+  const corriente = m.tipo === 'corriente';
+  const instrumento: Instrumento = porOsciloscopio || ppOsciloscopio ? 'fnirsi' : corriente || eleccion.brymen ? 'brymen' : 'fnirsi';
   const vacio = (motivo: string): RecetaMedida => ({ figura: { receta: null, requiere: { fnirsi: false, brymen: false }, sin_receta: motivo }, instrumento, frecuencia: null, avisos });
   if (!eleccion.fnirsi && !eleccion.brymen) return vacio('Su banco no tiene ningún aparato elegido: elija el FNIRSI, el Brymen o los dos en «Banco».');
+  // (4.1, app41-motor4: a current, only with the Brymen in series — it floats; the FNIRSI's COM does not)
+  if (corriente && !eleccion.brymen)
+    return vacio('Esta corriente se mide con el Brymen en serie, y su banco no usa el Brymen. El multímetro del FNIRSI no se pone en serie: su COM está unido a la masa del USB y a la del generador.');
   if (porOsciloscopio && !eleccion.fnirsi) return vacio('Esta medida usa los dos canales del osciloscopio del FNIRSI, y su banco no usa el FNIRSI.');
   if (ppOsciloscopio && !eleccion.fnirsi) return vacio('Esta medida usa el osciloscopio del FNIRSI, y su banco no usa el FNIRSI.');
-  const ac = m.tipo === 'ganancia' || m.funcion === 'V AC' || ppOsciloscopio;
+  const ac = m.tipo === 'ganancia' || m.funcion === 'V AC' || m.funcion === 'A AC' || ppOsciloscopio;
   const pasos: Paso[] = [];
   const preparar = (): Paso => (instrumento === 'brymen' ? { accion: 'brymen', funcion: ac ? 'V AC' : 'V DC' } : { accion: 'modo', instrumento: 'fnirsi', modo: 'multimetro' });
   let frecuencia: number | null = null;
+  if (corriente) {
+    // (the Brymen goes in series BEFORE the supply is switched on: the circuit is opened with everything off)
+    const [ent, sal] = m.puntos;
+    pasos.push({ accion: 'brymen', funcion: ac ? 'A AC' : 'A DC' });
+    pasos.push({
+      accion: 'manual',
+      texto: lista([
+        `Con la alimentación apagada${ac ? ' y el generador desconectado' : ''}, abra el circuito entre ${ent!.rotulo} y ${sal!.rotulo}.`,
+        `Punta roja del Brymen, en el borne µA·mA, ${aRotulo(ent!.rotulo)} (por donde entra la corriente).`,
+        `Punta negra del Brymen (COM) ${aRotulo(sal!.rotulo)}.`,
+        'Selector del Brymen en µA o en A mA: el Brymen queda en serie, sin tocar masa.',
+        'Pulse «Hecho».',
+      ]),
+    });
+  }
   if (m.alimentacion) pasos.push({ accion: 'manual', texto: lista(['La aplicación no puede poner su fuente de alimentación: póngala usted.', m.alimentacion, 'Encienda la fuente y pulse «Hecho».']) });
   if (ac) {
     const g = m.generador;
@@ -117,7 +143,7 @@ export function recetaMedida(m: MedidaBanco, valores: Readonly<Record<string, nu
         `Pinza roja ${gen} a ${g.entrada}.`,
         `Pinza negra ${gen} a masa.`,
         eleccion.fnirsi
-          ? `${g.amplitud} La aplicación no puede cambiar la amplitud por USB. Arranque la salida y déjela encendida: con ella detenida, cambiar la frecuencia por USB solo guarda el número. Pulse «Hecho».`
+          ? `${g.amplitud} La aplicación no puede cambiar la amplitud por USB. Arranque la salida y déjela encendida: con ella detenida, cambiar la frecuencia por USB solo guarda el número (si usted deja que la aplicación pulse teclas del FNIRSI y su imagen lo admite, la arranca ella cuando la encuentra apagada). Pulse «Hecho».`
           : `${g.amplitud} Una onda senoidal de ${hz(frecuencia)}. Pulse «Hecho».`,
       ]),
     });
@@ -126,7 +152,9 @@ export function recetaMedida(m: MedidaBanco, valores: Readonly<Record<string, nu
       pasos.push({ accion: 'generador', frecuencia_hz: frecuencia });
     } else avisos.push('Su banco no usa el FNIRSI: la frecuencia la pone usted en su generador.');
   }
-  if (porOsciloscopio) {
+  if (corriente) {
+    pasos.push({ accion: 'medir', instrumento: 'brymen', magnitud: ac ? 'A AC' : 'A DC', a: SERIES.a, lecturas });
+  } else if (porOsciloscopio) {
     const [e, s] = m.puntos;
     pasos.push({ accion: 'modo', instrumento: 'fnirsi', modo: 'osciloscopio' });
     pasos.push({
@@ -170,7 +198,8 @@ export function recetaMedida(m: MedidaBanco, valores: Readonly<Record<string, nu
   }
   if (m.tipo === 'ganancia' && !porOsciloscopio) avisos.push('La entrada y la salida se miden una después de la otra con el mismo multímetro: el generador no debe cambiar entre las dos.');
   // (app40g, I4: a voltage by oscilloscope needs the FNIRSI as much as a ratio does: its multimeter cannot stand in)
-  return { figura: { receta: pasos, requiere: { fnirsi: porOsciloscopio || ppOsciloscopio, brymen: false } }, instrumento, frecuencia, avisos };
+  if (corriente) avisos.push(AVISO_CAIDA_BRYMEN);
+  return { figura: { receta: pasos, requiere: { fnirsi: porOsciloscopio || ppOsciloscopio, brymen: corriente } }, instrumento, frecuencia, avisos };
 }
 
 /**
@@ -178,6 +207,14 @@ export function recetaMedida(m: MedidaBanco, valores: Readonly<Record<string, nu
  * FNIRSI's vertical gain is not tabulated in the book (the appendix M's figures are the ratio between the channels,
  * not each channel's gain), and the noise on the trace widens its peak to peak, so the reading leans high.
  */
+/**
+ * 4.1 (app41-motor4): the Brymen in series adds its own drop (its shunt: about 3,3 mV per mA in the A·mA position and
+ * 0,15 mV per µA in the µA one, componentes/instrumentos/motor/dmm.ts BM_BORNES, from its manual), which lowers the
+ * current of a low-voltage circuit; this U does not hold it.
+ */
+export const AVISO_CAIDA_BRYMEN =
+  'El Brymen en serie añade su propia caída (su resistencia interna: unos 3,3 mV por mA en la posición A mA y 0,15 mV por µA en la µA, según su manual): en un circuito de pocos voltios baja algo la corriente, y esta U no lo cuenta.';
+
 export const AVISOS_PICO_A_PICO = [
   'La exactitud de la ganancia vertical del osciloscopio del FNIRSI no está tabulada en el libro: no entra en esta U.',
   'El pico a pico de una traza con ruido sale sesgado hacia arriba: el ruido se suma a los picos de la señal.',
@@ -217,7 +254,8 @@ export interface ResultadoMedida {
 }
 
 function primerPunto(s: SerieResultado | undefined) {
-  const p = s?.puntos.find((x) => x.mediana !== null);
+  // (4.1: a point taken while someone pressed the FNIRSI's keys is not taken as good: lib/fnirsi-real/vigilancia.ts)
+  const p = s?.puntos.find((x) => x.mediana !== null && !x.tocado);
   return p && p.mediana !== null ? p : null;
 }
 
@@ -235,10 +273,18 @@ export function resultadoMedida(m: MedidaBanco, r: ResultadoReceta, instrumento:
   if (r.identidad.simulado) avisos.push('Es el banco simulado de las pruebas: nada de esto es una medida.');
   const porOsciloscopio = m.tipo === 'ganancia' && m.metodo === 'osciloscopio';
   const ppOsciloscopio = m.tipo === 'tension' && m.metodo === 'osciloscopio';
-  const ac = m.tipo === 'ganancia' || m.funcion === 'V AC' || ppOsciloscopio;
-  const funcion = ac ? 'V AC' : 'V DC';
+  const corriente = m.tipo === 'corriente';
+  const ac = m.tipo === 'ganancia' || m.funcion === 'V AC' || m.funcion === 'A AC' || ppOsciloscopio;
+  const funcion = corriente ? (ac ? 'A AC' : 'A DC') : ac ? 'V AC' : 'V DC';
   const lectura = (p: NonNullable<typeof a>, id: string, nombre: string): Entrada =>
     lecturaMultimetro(id, nombre, { aparato: instrumento, funcion, valor: p.mediana!, lecturas: p.lecturas, escala: p.escala ?? null, frecuencia: ac ? real : null }, perfil, ref);
+  if (corriente) {
+    // (4.1, app41-motor4: the Brymen in series; its drop, which the U does not hold, said in the balance)
+    if (!a) return null;
+    const e0 = lectura(a, 'i', `la corriente entre ${m.puntos[0]?.rotulo ?? 'a'} y ${m.puntos[1]?.rotulo ?? 'b'}`);
+    const e = { ...e0, avisos: [...(e0.avisos ?? []), AVISO_CAIDA_BRYMEN] };
+    return { balance: propagar((x) => x.i!, [e], 'A'), entradas: [e], frecuencia: ac ? real : null, manual, avisos };
+  }
   if (m.tipo === 'tension') {
     if (!a) return null;
     if (ppOsciloscopio) {

@@ -1,0 +1,91 @@
+# Simulacro de la clase del capítulo 40 impreso (fichero cap39, 4.1): el problema S.4 del libro 4.7, «Un nodo a pilas,
+# de la tabla de consumos al condensador de reserva», con sus seis apartados y la rúbrica de la tabla S.11 (10
+# puntos). Todos los datos son del enunciado.
+parte: cap39
+estado: final
+titulo: "Simulacro: un nodo a pilas"
+minutos: 40
+libro:
+  "apS#92": "Un nodo duerme con 8 µA; cada 5 minutos se despierta"
+  "apS#93": "si allí hubiera 9 V y el regulador necesitara 3,5 V"
+  "apS#95": "En total 17,64 mC cada 300 s: 58,8 µA de media"
+  "apS#96": "Rúbrica del problema S.4"
+modelo:
+  valores:
+    I_s: { sim: "I_{dormido}", unidad: A, valor: 0.000008, libro: ["apS#92"] }
+    I_m: { sim: "I_{medir}", unidad: A, valor: 0.006, libro: ["apS#92"] }
+    t_m: { sim: "t_{medir}", unidad: s, valor: 0.04, libro: ["apS#92"] }
+    I_tx: { sim: "I_{tx}", unidad: A, valor: 0.1, libro: ["apS#92"] }
+    t_tx: { sim: "t_{tx}", unidad: s, valor: 0.15, libro: ["apS#92"] }
+    T: { sim: "T", unidad: s, valor: 300, libro: ["apS#95"] }
+    Q: { sim: "Q", unidad: Ah, valor: 2, libro: ["apS#92"] }
+    V_3: { sim: "V", unidad: V, valor: 3.3, libro: ["apS#92"] }
+    R_d: { sim: "R", unidad: Ω, valor: 100000, origen: inventario }
+    k_f: { sim: "k", nombre: "capacidad útil en frío", unidad: "", valor: 0.7, libro: ["apS#92"] }
+    I_r: { sim: "I", unidad: A, valor: 0.02, libro: ["apS#92"] }
+    t_r: { sim: "Δt", unidad: s, valor: 0.01, libro: ["apS#92"] }
+    V_min: { sim: "V_{mín}", unidad: V, valor: 2.7, libro: ["apS#92"] }
+  calculos:
+    t_s: { expr: "T - t_m - t_tx", sim: "t", unidad: s }
+    I_med: { expr: "(I_s*t_s + I_m*t_m + I_tx*t_tx)/T", sim: "I_{media}", unidad: A }
+    frac: { expr: "100*I_tx*t_tx/(I_s*t_s + I_m*t_m + I_tx*t_tx)", sim: "parte", unidad: "%" }
+    anos: { expr: "Q*3600/I_med/(3600*24*365)", sim: "autonomía", unidad: "años" }
+    anos_d: { expr: "Q*3600/(I_med + V_3/R_d)/(3600*24*365)", sim: "autonomía", unidad: "años" }
+    anos_f: { expr: "k_f*anos_d", sim: "autonomía", unidad: "años" }
+    C_min: { expr: "I_r*t_r/(V_3 - V_min)", sim: "C", unidad: F }
+enunciado: "Un nodo duerme con 8 µA; cada 300 s se despierta, mide (6 mA durante 40 ms) y transmite (100 mA durante 150 ms). Se alimenta de dos pilas alcalinas a través de un elevador a 3,3 V; la capacidad que puede usar, referida a la salida de 3,3 V y con el rendimiento del elevador ya descontado, es de 2 Ah. Lleva además un divisor de 100 kΩ desde 3,3 V que el diseño olvidó. Para guardar su estado al perder la alimentación necesita 20 mA durante 10 ms sin bajar de 2,7 V."
+partes:
+  - id: examen-a
+    enunciado: "La carga de cada fase en un ciclo y la corriente media. Dé la corriente media."
+    libro: ["apS#95", "apS#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_med, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: fases, criterio: "Corriente por duración en cada fase", puntos: 1 }
+      - { id: media, criterio: "La media del ciclo", puntos: 1, auto: true }
+    solucion: "Sueño, 8 µA × 299,81 s = 2,40 mC; medida, 6 mA × 0,04 s = 0,24 mC; transmisión, 100 mA × 0,15 s = 15 mC. En total 17,64 mC cada 300 s: 58,8 µA de media."
+  - id: examen-b
+    enunciado: "La parte que se lleva la transmisión, en tanto por ciento."
+    libro: ["apS#95", "apS#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: frac, unidad: "%", tol: 0.02 }
+    rubrica:
+      - { id: domina, criterio: "La transmisión domina", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro de ±1 punto", puntos: 0.5, auto: true }
+    solucion: "15/17,64 = 85 %."
+  - id: examen-c
+    enunciado: "La autonomía, sin el divisor, en años."
+    libro: ["apS#95", "apS#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: anos, unidad: "años", tol: 0.03 }
+    rubrica:
+      - { id: capacidad, criterio: "Capacidad entre la media", puntos: 1 }
+      - { id: anos, criterio: "En años", puntos: 1, auto: true }
+    solucion: "2 000 mAh/0,0588 mA = 34 000 h, unos 3,9 años teóricos."
+  - id: examen-d
+    enunciado: "La autonomía con el divisor, y cuánto la recorta. Dé la autonomía en años."
+    libro: ["apS#95", "apS#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: anos_d, unidad: "años", tol: 0.04 }
+    rubrica:
+      - { id: divisor, criterio: "Los 33 µA del divisor", puntos: 1 }
+      - { id: recorta, criterio: "Cuánto recorta", puntos: 1, auto: true }
+    solucion: "El divisor suma 3,3 V/100 kΩ = 33 µA: 91,8 µA de media y 2,5 años. Un consumo de reposo olvidado recorta un 36 % la autonomía (sección 40.1)."
+  - id: examen-e
+    enunciado: "En frío, la capacidad útil baja al 70 %. La autonomía en frío, con el divisor."
+    libro: ["apS#92", "apS#95", "apS#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: anos_f, unidad: "años", tol: 0.04 }
+    rubrica:
+      - { id: frio, criterio: "El 70 % de la capacidad, con el divisor", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 4 %", puntos: 0.5, auto: true }
+    solucion: "Con el 70 % de la capacidad: 1,7 años."
+  - id: examen-f
+    enunciado: "El condensador de reserva en los 3,3 V, y el que haría falta delante de un regulador lineal, si allí hubiera 9 V y el regulador necesitara 3,5 V. Dé el mínimo en los 3,3 V."
+    libro: ["apS#93", "apS#95", "apS#96"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: C_min, unidad: F, tol: 0.02 }
+    rubrica:
+      - { id: reserva, criterio: "C con I·Δt/ΔV en los 3,3 V", puntos: 1, auto: true }
+      - { id: regulador, criterio: "Delante del regulador, y por qué", puntos: 1 }
+    solucion: "A corriente constante, C ≥ I·Δt/ΔV = 20 mA × 10 ms/(3,3 − 2,7) V = 333 µF: uno de 470 µF. Delante del regulador lineal, que deja pasar la misma corriente, con 9 V y un mínimo de 3,5 V: 20 mA × 10 ms/5,5 V = 36 µF. Por eso conviene vigilar el corte en el lado de tensión alta (sección 40.7)."

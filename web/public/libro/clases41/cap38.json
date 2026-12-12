@@ -1,0 +1,2000 @@
+{
+ "version": 1,
+ "curso": "cap38",
+ "nombreCurso": "Capítulo 39 · Sistemas Embebidos en Profundidad",
+ "tipo": "capitulo",
+ "parte": "cap38",
+ "cursos": [
+  "digital"
+ ],
+ "clase": {
+  "id": "interrupcion-pin",
+  "titulo": "La interrupción, contada en ciclos y medida con un pin",
+  "minutos": 50,
+  "montaje": {
+   "texto": "INT0 en D2, con los flancos del generador del FNIRSI a través del inversor de la clase del curso; la rutina pone D8 en alto al entrar y en bajo al salir. CH1 en D2 y CH2 en D8.",
+   "libro": [
+    "apR#146",
+    "cap38#495"
+   ],
+   "figura": "cap38#495"
+  },
+  "material": "La placa Arduino alimentada por el USB, el inversor de transistor de la clase del curso, el generador del FNIRSI y sus dos canales.",
+  "en_el_libro": [
+   {
+    "texto": "Sección R.6 · la clase de este capítulo",
+    "parte": "apR",
+    "ancla": "sec-R.6"
+   },
+   {
+    "texto": "Sección 39.4 · interrupciones y sus errores",
+    "parte": "cap38",
+    "ancla": "sec-38.4"
+   },
+   {
+    "texto": "Sección 39.16 · una interrupción contada en ciclos",
+    "parte": "cap38",
+    "ancla": "tab-new-38-modos"
+   },
+   {
+    "texto": "Ejercicios del capítulo 39",
+    "parte": "cap38",
+    "ancla": "ej-38.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "La rutina de interrupción del encoder de la sección 39.16, escrita en C, lee un puerto, compara dos bits y suma o resta uno a un contador de 16 bits. En un ATmega328P a 16 MHz, ¿cuánto dura desde que llega el flanco hasta que termina su reti, en segundos?",
+   "libro": [
+    "apR#127"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": "s"
+   },
+   "comparar_en": "latencia",
+   "comparar": [
+    {
+     "calculo": "t_Cmn",
+     "rotulo": "En C, el caso más corto"
+    },
+    {
+     "calculo": "t_Cmx",
+     "rotulo": "En C, el más largo"
+    },
+    {
+     "calculo": "t_Amx",
+     "rotulo": "Escrita a mano"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "latencia",
+    "titulo": "Lo que cuesta una interrupción: duración, carga y latencia",
+    "minutos": 15,
+    "resumen": "de ciclos a microsegundos, a fracción del procesador y a latencia",
+    "libro": [
+     "cap38#103",
+     "cap38#110"
+    ],
+    "tarjetas": [
+     {
+      "id": "isr",
+      "tipo": "explicacion",
+      "titulo": "La interrupción captura; el bucle procesa",
+      "libro": [
+       "cap38#103",
+       "cap38#110",
+       "cap38#114",
+       "cap38#134"
+      ],
+      "texto": "Un evento suspende lo que hace el núcleo, ejecuta la rutina y vuelve. La latencia es terminar la instrucción en curso, guardar el contexto, saltar al vector y, sobre todo, esperar a que acabe cualquier sección crítica u otra rutina: cada instrucción de una rutina es latencia para las demás. Dentro, captura y bandera.",
+      "figura": "cap38#134"
+     },
+     {
+      "id": "deduccion-isr",
+      "tipo": "deduccion",
+      "titulo": "De los ciclos de una rutina a lo que le cuesta al sistema",
+      "libro": [
+       "apR#143",
+       "cap38#110",
+       "cap38#494"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Antes de deducir, pida la predicción: ¿décimas de microsegundo o microsegundos?"
+       ],
+       "si_algo_sale_raro": [
+        "Quien da décimas cuenta solo las líneas de C y olvida la entrada, el prólogo y la salida."
+       ],
+       "revelar": [
+        {
+         "texto": "En C, de {{t_Cmn}} a {{t_Cmx}}; a mano, {{t_Amx}}: un 23 % menos, no diez veces menos."
+        },
+        {
+         "figura": "cap38#495"
+        }
+       ]
+      },
+      "variables": {
+       "n": {
+        "unidad": "",
+        "min": 10,
+        "max": 1000,
+        "sim": "n",
+        "nombre": "ciclos de la rutina, del flanco al reti",
+        "escala": "log"
+       },
+       "f": {
+        "unidad": "Hz",
+        "min": 1000000.0,
+        "max": 100000000.0,
+        "sim": "f_{CPU}",
+        "nombre": "reloj del procesador",
+        "escala": "log",
+        "alias": [
+         "f_cpu",
+         "fcpu"
+        ]
+       },
+       "f_e": {
+        "unidad": "Hz",
+        "min": 10,
+        "max": 100000,
+        "sim": "f_{flancos}",
+        "nombre": "ritmo de los flancos",
+        "escala": "log",
+        "alias": [
+         "fe"
+        ]
+       },
+       "t_sc": {
+        "unidad": "s",
+        "min": 1e-07,
+        "max": 0.0001,
+        "sim": "t_{sc}",
+        "nombre": "sección crítica más larga",
+        "escala": "log",
+        "alias": [
+         "tsc"
+        ]
+       },
+       "n_x": {
+        "unidad": "",
+        "min": 4,
+        "max": 20,
+        "sim": "n_{entrada}",
+        "nombre": "ciclos de entrada en el peor caso"
+       }
+      },
+      "supuestos": [
+       "Un ciclo de reloj por ciclo de instrucción, a frecuencia fija",
+       "Los flancos llegan a ritmo constante y no hay otras interrupciones"
+      ],
+      "pasos": [
+       {
+        "id": "paso-duracion",
+        "titulo": "Escriba lo que dura la rutina, en segundos",
+        "texto": "Use n y f.",
+        "libro": [
+         "apR#143"
+        ],
+        "pide": "t",
+        "unidad": "s",
+        "esperada": "n/f",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "1/(n*f)",
+          "explicacion": "Un ciclo dura 1/f, y n ciclos duran n veces eso: n/f. A 16 MHz, 62,5 ns cada uno.",
+          "titulo": "Divide por n"
+         }
+        ],
+        "pistas": [
+         "Un ciclo a 16 MHz son 62,5 ns."
+        ],
+        "solucion": "t = n/f_{CPU}"
+       },
+       {
+        "id": "paso-carga",
+        "titulo": "Escriba la fracción del procesador que se lleva la rutina",
+        "texto": "Cada flanco la dispara una vez. Use n, f y f_e.",
+        "libro": [
+         "apR#143"
+        ],
+        "pide": "u",
+        "unidad": "",
+        "esperada": "f_e*n/f",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "f/(f_e*n)",
+          "explicacion": "Fracción = ritmo × duración: cuantos más flancos por segundo, más tiempo se va en la rutina.",
+          "titulo": "Al revés"
+         }
+        ],
+        "pistas": [
+         "Ritmo de flancos por lo que dura cada rutina."
+        ],
+        "solucion": "u = f_{flancos}·n/f_{CPU}"
+       },
+       {
+        "id": "paso-latencia",
+        "titulo": "Escriba la latencia máxima, con una sección crítica en curso",
+        "texto": "Si el flanco llega justo al empezar la sección crítica, la rutina espera a que termine, y después paga su entrada del peor caso. Use t_sc, n_x y f.",
+        "libro": [
+         "cap38#110",
+         "apR#143"
+        ],
+        "pide": "t_lat",
+        "unidad": "s",
+        "esperada": "t_sc + n_x/f",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "n_x/f",
+          "explicacion": "Con las interrupciones deshabilitadas, el flanco espera: la sección crítica es latencia para todas las interrupciones.",
+          "titulo": "Falta la sección crítica"
+         }
+        ],
+        "pistas": [
+         "Lo que se espera, más lo que cuesta entrar."
+        ],
+        "solucion": "t_{lat} = t_{sc} + n_{entrada}/f_{CPU}; con 1 µs y diez ciclos, 1,63 µs"
+       }
+      ]
+     },
+     {
+      "id": "estimar-entrada",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: la entrada a una interrupción",
+      "libro": [
+       "apR#132",
+       "apR#143"
+      ],
+      "texto": "En el ATmega328P a 16 MHz, la entrada a una interrupción cuesta como mínimo siete ciclos de 62,5 ns. ¿De qué orden es, en segundos?",
+      "objetivo": "t_en",
+      "unidad": "s",
+      "decadas": [
+       -9,
+       -4
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: medio microsegundo, 0,44 µs, antes de que se ejecute nada de la rutina.",
+       "alto": "Se ha pasado en {{decadas}} décadas: siete ciclos de 62,5 ns.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: siete ciclos de 62,5 ns."
+      }
+     },
+     {
+      "id": "concepto-larga",
+      "tipo": "concepto",
+      "titulo": "¿Se puede imprimir por el puerto serie dentro de una rutina de interrupción?",
+      "libro": [
+       "apR#135",
+       "cap38#115"
+      ],
+      "opciones": [
+       {
+        "texto": "Sí: en la rutina cabe cualquier cosa",
+        "error": "isr-cualquier-cosa"
+       },
+       {
+        "texto": "No: se captura el dato, se pone una bandera y el bucle imprime",
+        "bien": true,
+        "porque": "Cada instrucción dentro de una rutina es latencia para todas las demás, y una rutina larga hace perder eventos."
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-isr"
+   },
+   {
+    "id": "ciclos",
+    "titulo": "La rutina del encoder, en ciclos y en el pin",
+    "minutos": 14,
+    "resumen": "C frente a ensamblador, y el pulso del pin de depuración",
+    "libro": [
+     "cap38#492",
+     "cap38#494",
+     "cap38#501"
+    ],
+    "tarjetas": [
+     {
+      "id": "encoder",
+      "tipo": "explicacion",
+      "titulo": "Entrada, prólogo, cuerpo, epílogo y reti",
+      "libro": [
+       "cap38#132",
+       "cap38#492",
+       "cap38#494",
+       "cap38#495",
+       "cap38#501",
+       "apR#129"
+      ],
+      "texto": "Entrar cuesta siete ciclos y lo que quede de la instrucción en curso; el compilador pone un prólogo de 12 ciclos y un epílogo de 11; el reti, cuatro. En C, de 54 a 57 ciclos; a mano, de 42 a 43. En el banco: sbi al entrar, cbi al salir; el pulso es la duración.",
+      "figura": "cap38#495"
+     },
+     {
+      "id": "ejemplo-isr",
+      "tipo": "ejemplo",
+      "titulo": "La rutina del encoder, a 40 kHz",
+      "libro": [
+       "apR#140",
+       "apR#143",
+       "apR#147"
+      ],
+      "proyeccion": {
+       "guion": [
+        "En la fase 2, la rutina escrita a mano: ¿cuánto gana en carga?"
+       ]
+      },
+      "enunciado": "Un ATmega328P a {{f_cpu}} atiende flancos a {{f_ev}} con una rutina de {{n_Cmx}} ciclos, del flanco al reti, en el peor caso. Calcule lo que dura, la fracción del procesador que se lleva y el ritmo máximo al que daría abasto.",
+      "pasos": [
+       {
+        "texto": "Un ciclo: 1/f_{CPU}",
+        "resultado": "T_cy",
+        "tol": 0.01
+       },
+       {
+        "texto": "La rutina: n ciclos",
+        "resultado": "t_Cmx",
+        "tol": 0.01
+       },
+       {
+        "texto": "La fracción del procesador, en %",
+        "resultado": "u_C",
+        "tol": 0.02
+       },
+       {
+        "texto": "El ritmo máximo teórico: 1/t",
+        "resultado": "f_lim",
+        "tol": 0.02
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "n_Cmx": 43
+        },
+        "huecos": [
+         1,
+         2,
+         3
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "f_ev": 5000
+        }
+       }
+      ]
+     },
+     {
+      "id": "escalera-isr",
+      "tipo": "escalera",
+      "titulo": "Del flanco al final del reti, cada vez más real",
+      "libro": [
+       "apR#129",
+       "cap38#494"
+      ],
+      "texto": "La misma rutina vista con más detalle: solo la entrada, escrita a mano guardando lo necesario, y la que escribe el compilador.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Del flanco al reti",
+        "unidad": "s",
+        "cifras": 3
+       },
+       "escalones": [
+        {
+         "id": "entrada",
+         "titulo": "1 · Solo la entrada",
+         "detalle": "siete ciclos",
+         "calculo": "t_en"
+        },
+        {
+         "id": "mano",
+         "titulo": "2 · Escrita a mano",
+         "detalle": "guardando solo lo necesario",
+         "calculo": "t_Amx",
+         "libro": [
+          "cap38#494"
+         ]
+        },
+        {
+         "id": "c",
+         "titulo": "3 · En C",
+         "detalle": "prólogo de 12 y epílogo de 11 ciclos",
+         "calculo": "t_Cmx",
+         "libro": [
+          "cap38#492"
+         ]
+        }
+       ],
+       "salto": 1,
+       "comentarios": [
+        {
+         "entre": [
+          0,
+          1
+         ],
+         "texto": "Contaba con las líneas de la rutina, pero guardar y recuperar el contexto cuesta más que ellas."
+        }
+       ]
+      }
+     },
+     {
+      "id": "concepto-volatile",
+      "tipo": "concepto",
+      "titulo": "Un programa funciona sin optimizar y falla al compilarlo optimizado. ¿Qué le falta a la variable que cambia su interrupción?",
+      "libro": [
+       "apR#135",
+       "cap38#118"
+      ],
+      "opciones": [
+       {
+        "texto": "Nada: una variable compartida no necesita más",
+        "error": "sin-volatile"
+       },
+       {
+        "texto": "volatile",
+        "bien": true,
+        "porque": "Sin volatile, el compilador puede leerla una sola vez y guardarla en un registro: el bucle no ve nunca lo que escribe la interrupción."
+       }
+      ]
+     },
+     {
+      "id": "concepto-atomica",
+      "tipo": "concepto",
+      "titulo": "En un núcleo de 8 bits, ¿puede leerse de un contador de 16 bits un valor que nunca tuvo?",
+      "libro": [
+       "apR#135",
+       "cap38#119"
+      ],
+      "opciones": [
+       {
+        "texto": "No: leer una variable es atómico",
+        "error": "lectura-atomica"
+       },
+       {
+        "texto": "Sí: son dos instrucciones, y la interrupción puede caer entre ellas",
+        "bien": true,
+        "porque": "Se lee una mitad vieja y otra nueva: de 0x00FF a 0x0100, 0x01FF. Se lee en una sección crítica, lo más breve posible."
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-isr"
+   },
+   {
+    "id": "trampas",
+    "titulo": "Las trampas de siempre, y dormir entre eventos",
+    "minutos": 12,
+    "resumen": "la bandera, la espera, el divisor del reloj y el consumo medio",
+    "libro": [
+     "cap38#129",
+     "cap38#130",
+     "cap38#172"
+    ],
+    "tarjetas": [
+     {
+      "id": "concepto-bandera",
+      "tipo": "concepto",
+      "titulo": "Una interrupción vuelve a dispararse nada más salir, una y otra vez. ¿Qué se sospecha?",
+      "libro": [
+       "apR#135",
+       "cap38#129"
+      ],
+      "opciones": [
+       {
+        "texto": "Una bandera del periférico sin borrar",
+        "bien": true,
+        "porque": "Si el periférico mantiene su petición, la interrupción se vuelve a atender al salir. Qué hay que borrar lo dice la hoja de cada periférico."
+       },
+       {
+        "texto": "Nada: la petición desaparece sola",
+        "error": "bandera-sola"
+       }
+      ]
+     },
+     {
+      "id": "concepto-espera",
+      "tipo": "concepto",
+      "titulo": "Una rutina de interrupción espera a que el bucle principal cambie una variable. ¿Cuándo sale?",
+      "libro": [
+       "apR#135",
+       "cap38#130"
+      ],
+      "opciones": [
+       {
+        "texto": "En cuanto el bucle la cambie",
+        "error": "esperar-isr"
+       },
+       {
+        "texto": "Nunca: el bucle no avanza mientras ella se ejecuta",
+        "bien": true,
+        "porque": "Lo que espera solo puede ocurrir fuera: el bloqueo está garantizado."
+       }
+      ]
+     },
+     {
+      "id": "concepto-divisor",
+      "tipo": "concepto",
+      "titulo": "Una UART sale exactamente al doble de la velocidad pedida. ¿Qué se mira primero?",
+      "libro": [
+       "apR#135",
+       "cap38#210"
+      ],
+      "opciones": [
+       {
+        "texto": "Los divisores del reloj",
+        "bien": true,
+        "porque": "Un factor exacto delata un divisor del árbol de reloj mal configurado; se comprueba midiendo una salida de temporizador frente a la calculada."
+       },
+       {
+        "texto": "El programa de la UART",
+        "error": "velocidad-programa"
+       }
+      ]
+     },
+     {
+      "id": "estimar-consumo",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: el consumo medio de un nodo que duerme",
+      "libro": [
+       "apR#132",
+       "cap38#171",
+       "cap38#172"
+      ],
+      "texto": "8 mA durante 5 ms cada segundo y 3 µA el resto. Corriente activa por fracción de tiempo, más el reposo. ¿De qué orden es la media, en amperios?",
+      "objetivo": "I_med",
+      "unidad": "A",
+      "decadas": [
+       -7,
+       -2
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 43 µA. La media la domina el tiempo despierto.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 8 mA solo una de cada doscientas partes del tiempo.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: los 5 ms despierto pesan más que el reposo."
+      }
+     },
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de medir: el generador, el inversor y el Arduino a la misma masa",
+      "libro": [
+       "apR#1",
+       "apR#146",
+       "apD#7",
+       "cap47#455",
+       "cap47#458"
+      ],
+      "datos": {
+       "referencias": [
+        "apR#1",
+        "apR#146",
+        "apD#7",
+        "cap47#455",
+        "cap47#458"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi"
+       ],
+       "textos": [
+        {
+         "clave": "apR#1",
+         "texto": "Valen las tres reglas de la introducción del apéndice N: las cifras medidas son del banco del autor y salen de su fichero de datos; las calculadas se dan como calculadas; y en el banco solo se trabaja a baja tensión. En este curso el banco tiene una pieza más, la placa Arduino UNO alimentada por el USB del ordenador: da los 5 V, hace de generador de señales lógicas y es el sistema que se programa. Su GND es la masa del USB, y el COM del FNIRSI está unido a la masa de su propio USB y a la pinza negra de su generador (sección 48.13): las pinzas de masa de las sondas van siempre al GND del Arduino, cada etapa con un canal del osciloscopio dice el orden de las piezas respecto de esa masa, y lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Ningún pin da más de los 20 mA recomendados (sección 16.4). El inventario es el de la introducción del apéndice N, con hasta tres piezas por posición del esquema; no tiene integrados lógicos, pulsadores, FPGA, transceptores de bus ni nada de 24 V: las puertas se hacen con transistores o en el programa, un contacto es un cable de puente que se lleva a masa, y lo que pide una pieza que no está (un traductor de niveles, un transceptor RS-485, una FPGA, las entradas de 24 V de un autómata) se estudia sobre el papel o en el simulador, y cada etapa lo dice. Las cifras del programa (tiempos de una instrucción, de una interrupción o de una función de la biblioteca de Arduino) que el libro no da, no se dan aquí: son tu medida.",
+         "ruta": "#/apR",
+         "donde": "apéndice R",
+         "tu": true
+        },
+        {
+         "clave": "apR#146",
+         "texto": "Una interrupción externa del Arduino, INT0 en el pin D2, medida con el pin de depuración (sección 39.10): la rutina pone D8 en alto al entrar y en bajo al salir, y el osciloscopio da su duración y su retardo respecto al flanco (tabla R.18). La rutina se escribe con ISR(INT0_vect), no con attachInterrupt(), que pasa por un envoltorio de la biblioteca de Arduino que el libro no cuenta y alarga todo. Los flancos los da el generador del FNIRSI en cuadrada, a través del inversor de la sección N.4, que la lleva a niveles de 0 a 5 V. La pinza negra del generador, el emisor del inversor y las pinzas de masa de las dos sondas van al GND del Arduino; CH1 en D2 y CH2 en D8, salvo donde se dice otra cosa. En la etapa 2, INT0 va en el flanco de subida: un flanco cada 100 µs con la cuadrada de 10 kHz. En la etapa 6 el bucle imprime cada segundo solo cuántas marcas sacó y cuántas se perdieron, no cada marca: a 115 200 baudios salen unos 11 500 bytes/s y una marca son unos 10 bytes, así que 1 kHz ya va al límite y las marcas se perderían en el puerto serie, no en la rutina. En la etapa 5, lo que consuma la placa entera es otra cosa: la sección 39.6 avisa de que la placa suele dominar.",
+         "ruta": "#/apR/prob-R.6",
+         "donde": "sección R.6",
+         "tu": false
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "concepto-espera"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: la interrupción del encoder del problema R.6",
+    "minutos": 8,
+    "resumen": "la carga del procesador y la latencia con la sección crítica",
+    "libro": [
+     "apR#140",
+     "apR#143",
+     "apR#144"
+    ],
+    "problema": {
+     "enunciado": "Un ATmega328P a 16 MHz cuenta los flancos de un encoder con la rutina de la sección 39.16: de 54 a 57 ciclos en C, desde el evento hasta el final del reti, y de 42 a 43 escrita a mano. El bucle lee la cuenta cada milisegundo en una sección crítica de 1 µs. Los flancos llegan a 40 kHz.",
+     "libro": [
+      "apR#140"
+     ],
+     "partes": [
+      {
+       "id": "cierre-carga",
+       "enunciado": "La fracción del procesador que se lleva la versión en C a 40 kHz, en el peor caso.",
+       "libro": [
+        "apR#141",
+        "apR#143",
+        "apR#144"
+       ],
+       "puntos": 2,
+       "solucion": "40 kHz × 3,56 µs = 14,3 % en C; a mano, 40 kHz × 2,69 µs = 10,8 %.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "u_C",
+        "unidad": "%",
+        "tol": 0.035
+       },
+       "rubrica": [
+        {
+         "id": "ritmo",
+         "criterio": "Ritmo por duración",
+         "puntos": 1
+        },
+        {
+         "id": "numero",
+         "criterio": "La fracción, ±0,5 puntos",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-latencia",
+       "enunciado": "El retardo máximo desde el flanco hasta la primera instrucción de la rutina, con esa sección crítica.",
+       "libro": [
+        "apR#141",
+        "apR#143",
+        "apR#144"
+       ],
+       "puntos": 2,
+       "solucion": "Mínimo, siete ciclos: 0,44 µs. Máximo, la sección crítica entera más diez ciclos: 1 µs + 0,63 µs = 1,63 µs.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "lat_mx",
+        "unidad": "s",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "entrada",
+         "criterio": "Siete a diez ciclos de entrada",
+         "puntos": 1
+        },
+        {
+         "id": "suma",
+         "criterio": "Suma la sección crítica",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "De {{t_Cmn}} a {{t_Cmx}}: de 54 a 57 ciclos. La entrada, el prólogo, el epílogo y el reti son más de la mitad; escrita a mano baja a {{t_Amx}}, un 23 % menos, no diez veces menos.",
+     "ideas": [
+      {
+       "titulo": "Cada ciclo cuenta, y cada instrucción es latencia.",
+       "texto": "La rutina, corta: captura y bandera."
+      },
+      {
+       "titulo": "Carga = ritmo × duración.",
+       "texto": "A 40 kHz, la rutina en C se lleva {{u_C}} del procesador."
+      },
+      {
+       "titulo": "volatile y la sección crítica.",
+       "texto": "Lo que comparte una interrupción, se declara volatile y se lee de una vez."
+      },
+      {
+       "titulo": "Se mide con un pin.",
+       "texto": "sbi al entrar y cbi al salir: el pulso y su retardo, medidos y no supuestos."
+      }
+     ]
+    },
+    "proyeccion": {
+     "guion": [
+      "Compare las predicciones: ¿quién contó solo las líneas de C?"
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "diseno": "El problema no pide elegir piezas: la rutina se cuenta en ciclos y se mide con el pin.",
+   "incertidumbre": "Lo que mide el proyecto son anchuras y retardos de pulsos con el osciloscopio y cuentas del programa; la receta del banco mide tensiones y ganancias con el seno del generador.",
+   "hoja": "El libro cita la hoja de datos del ATmega328P (los ciclos de entrada) sin documento, revisión ni página que enlazar."
+  },
+  "modelo": {
+   "valores": {
+    "f_cpu": {
+     "sim": "f_{CPU}",
+     "nombre": "reloj del ATmega328P",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 16000000.0,
+     "tipo": "numero"
+    },
+    "n_Cmn": {
+     "sim": "n_{C}",
+     "nombre": "ciclos de la rutina en C, mínimo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 54,
+     "tipo": "numero"
+    },
+    "n_Cmx": {
+     "sim": "n_{C}",
+     "nombre": "ciclos de la rutina en C, máximo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 57,
+     "tipo": "numero"
+    },
+    "n_Amx": {
+     "sim": "n_{asm}",
+     "nombre": "ciclos de la rutina a mano, máximo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 43,
+     "tipo": "numero"
+    },
+    "f_ev": {
+     "sim": "f_{flancos}",
+     "nombre": "ritmo de los flancos",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 40000,
+     "tipo": "numero"
+    },
+    "t_sc": {
+     "sim": "t_{sc}",
+     "nombre": "sección crítica de la lectura",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-06,
+     "tipo": "numero"
+    },
+    "n_en": {
+     "sim": "n_{entrada}",
+     "nombre": "ciclos de entrada, mínimo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 7,
+     "tipo": "numero"
+    },
+    "n_enx": {
+     "sim": "n_{entrada}",
+     "nombre": "ciclos de entrada, máximo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "n_pin": {
+     "sim": "n_{pin}",
+     "nombre": "ciclos de sbi y cbi",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "I_ac": {
+     "sim": "I_{activo}",
+     "nombre": "consumo despierto",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.008,
+     "tipo": "numero"
+    },
+    "t_ac": {
+     "sim": "t_{activo}",
+     "nombre": "tiempo despierto cada segundo",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.005,
+     "tipo": "numero"
+    },
+    "I_re": {
+     "sim": "I_{reposo}",
+     "nombre": "consumo dormido",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3e-06,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "T_cy": {
+     "sim": "T_{ciclo}",
+     "nombre": "un ciclo",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "1/f_cpu"
+    },
+    "t_Cmn": {
+     "sim": "t_{C}",
+     "nombre": "rutina en C, mínimo",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_Cmn/f_cpu"
+    },
+    "t_Cmx": {
+     "sim": "t_{C}",
+     "nombre": "rutina en C, del flanco al reti",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_Cmx/f_cpu"
+    },
+    "t_Amx": {
+     "sim": "t_{asm}",
+     "nombre": "rutina a mano, del flanco al reti",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_Amx/f_cpu"
+    },
+    "t_en": {
+     "sim": "t_{entrada}",
+     "nombre": "solo la entrada",
+     "unidad": "s",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "n_en/f_cpu"
+    },
+    "u_C": {
+     "sim": "carga",
+     "nombre": "procesador que se lleva la rutina en C",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*f_ev*t_Cmx"
+    },
+    "u_A": {
+     "sim": "carga",
+     "nombre": "procesador que se lleva la rutina a mano",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*f_ev*t_Amx"
+    },
+    "f_lim": {
+     "sim": "f_{máx}",
+     "nombre": "ritmo máximo teórico en C",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "1/t_Cmx"
+    },
+    "lat_mx": {
+     "sim": "latencia",
+     "nombre": "latencia máxima con la sección crítica",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "t_sc + n_enx/f_cpu"
+    },
+    "t_pin": {
+     "sim": "t_{pin}",
+     "nombre": "lo que se descuenta del pulso del pin",
+     "unidad": "s",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "n_pin/f_cpu"
+    },
+    "I_med": {
+     "sim": "I_{media}",
+     "nombre": "consumo medio del nodo",
+     "unidad": "A",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "I_ac*t_ac + I_re*(1 - t_ac)"
+    }
+   },
+   "orden": [
+    "T_cy",
+    "t_Cmn",
+    "t_Cmx",
+    "t_Amx",
+    "t_en",
+    "lat_mx",
+    "t_pin",
+    "I_med",
+    "u_C",
+    "u_A",
+    "f_lim"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "isr-cualquier-cosa",
+    "nombre": "Cree que en la rutina cabe cualquier cosa",
+    "explicacion": "Cada instrucción dentro de una rutina es latencia para todas las demás, y una rutina larga hace perder eventos. Dentro se captura el dato y se pone una bandera; el bucle principal procesa.",
+    "libro": [
+     "apR#135"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap38/concepto-larga",
+      "texto": "Lo que cuesta una interrupción · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap38/etapa-larga",
+      "texto": "Proyecto, etapa 2"
+     },
+     {
+      "donde": "leccion:cap38/sec-38.4",
+      "texto": "Interrupciones"
+     }
+    ]
+   },
+   {
+    "id": "sin-volatile",
+    "nombre": "Cree que la variable compartida no necesita volatile",
+    "explicacion": "Sin volatile, el compilador ve que el bucle no la modifica, puede leerla una sola vez y guardarla en un registro: el bucle no ve nunca lo que escribe la interrupción.",
+    "libro": [
+     "apR#135"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap38/concepto-volatile",
+      "texto": "La rutina en ciclos · bloque 2"
+     },
+     {
+      "donde": "proyecto:cap38/etapa-volatile",
+      "texto": "Proyecto, etapa 3"
+     },
+     {
+      "donde": "leccion:apK/sec-K.3",
+      "texto": "volatile, const y el modelo de memoria"
+     }
+    ]
+   },
+   {
+    "id": "lectura-atomica",
+    "nombre": "Cree que leer 16 bits es atómico",
+    "explicacion": "En un núcleo de 8 bits la lectura son dos instrucciones, y la interrupción puede caer entre ellas: se lee una mitad vieja y otra nueva. Se lee en una sección crítica, lo más breve posible.",
+    "libro": [
+     "apR#135"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap38/concepto-atomica",
+      "texto": "La rutina en ciclos · bloque 2"
+     },
+     {
+      "donde": "examen:cap38/examen-d",
+      "texto": "Simulacro, apartado d"
+     },
+     {
+      "donde": "clase:apK",
+      "texto": "La clase del apéndice K: la etapa 4 de su proyecto"
+     }
+    ]
+   },
+   {
+    "id": "bandera-sola",
+    "nombre": "Cree que la petición desaparece sola",
+    "explicacion": "Si el periférico mantiene su petición, la interrupción se vuelve a atender al salir y el sistema queda atrapado. Qué hay que borrar, y cómo, lo dice la hoja de cada periférico.",
+    "libro": [
+     "apR#135"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap38/concepto-bandera",
+      "texto": "Las trampas · bloque 3"
+     },
+     {
+      "donde": "leccion:cap38/sec-38.4",
+      "texto": "Interrupciones"
+     }
+    ]
+   },
+   {
+    "id": "esperar-isr",
+    "nombre": "Cree que se puede esperar en una interrupción",
+    "explicacion": "Mientras la rutina se ejecuta, el bucle principal no avanza: lo que espera solo puede ocurrir fuera, y el bloqueo está garantizado.",
+    "libro": [
+     "apR#135"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap38/concepto-espera",
+      "texto": "Las trampas · bloque 3"
+     },
+     {
+      "donde": "leccion:cap38/sec-38.14",
+      "texto": "Un RTOS en la práctica"
+     }
+    ]
+   },
+   {
+    "id": "velocidad-programa",
+    "nombre": "Culpa al programa de una velocidad equivocada",
+    "explicacion": "Un factor exacto delata un divisor del árbol de reloj mal configurado; se comprueba midiendo la frecuencia de una salida de temporizador frente a la calculada.",
+    "libro": [
+     "apR#135"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap38/concepto-divisor",
+      "texto": "Las trampas · bloque 3"
+     },
+     {
+      "donde": "leccion:cap38/sec-38.7",
+      "texto": "El reloj del sistema"
+     },
+     {
+      "donde": "clase:cap44",
+      "texto": "La clase de los buses: la trama UART"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: rutinas, variables compartidas y relojes",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-rutina",
+    "tipo": "concepto",
+    "titulo": "¿Qué hace una buena rutina de interrupción de un byte recibido?",
+    "libro": [
+     "apR#137"
+    ],
+    "opciones": [
+     {
+      "texto": "Lo procesa entero",
+      "error": "isr-cualquier-cosa"
+     },
+     {
+      "texto": "Lo guarda en un buffer y sale",
+      "bien": true,
+      "porque": "La interrupción captura; el bucle procesa."
+     },
+     {
+      "texto": "Lo imprime por el puerto serie",
+      "error": "isr-cualquier-cosa"
+     }
+    ]
+   },
+   {
+    "id": "diag-volatile",
+    "tipo": "concepto",
+    "titulo": "¿Qué lleva la declaración de una variable que cambia una interrupción y lee el bucle?",
+    "libro": [
+     "apR#137"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada especial",
+      "error": "sin-volatile"
+     },
+     {
+      "texto": "const",
+      "error": "sin-volatile"
+     },
+     {
+      "texto": "volatile",
+      "bien": true,
+      "porque": "Obliga a leerla de memoria cada vez."
+     }
+    ]
+   },
+   {
+    "id": "diag-atomica",
+    "tipo": "concepto",
+    "titulo": "En el ATmega328P, una variable de 32 bits que cambia una interrupción se lee en el bucle…",
+    "libro": [
+     "apR#137"
+    ],
+    "opciones": [
+     {
+      "texto": "En una sección crítica",
+      "bien": true,
+      "porque": "Son varias instrucciones, y la interrupción puede caer entre ellas."
+     },
+     {
+      "texto": "Directamente, sin más",
+      "error": "lectura-atomica"
+     },
+     {
+      "texto": "Con volatile, sin más",
+      "error": "lectura-atomica"
+     }
+    ]
+   },
+   {
+    "id": "diag-bandera",
+    "tipo": "concepto",
+    "titulo": "Una interrupción se repite sin parar nada más salir. ¿Qué se sospecha?",
+    "libro": [
+     "apR#137"
+    ],
+    "opciones": [
+     {
+      "texto": "Un pin roto",
+      "error": "bandera-sola"
+     },
+     {
+      "texto": "Una bandera sin borrar",
+      "bien": true,
+      "porque": "El periférico mantiene su petición."
+     },
+     {
+      "texto": "El compilador",
+      "error": "bandera-sola"
+     }
+    ]
+   },
+   {
+    "id": "diag-espera",
+    "tipo": "concepto",
+    "titulo": "Una rutina de interrupción espera en un bucle a que loop() cambie una variable. ¿Qué pasa?",
+    "libro": [
+     "apR#137"
+    ],
+    "opciones": [
+     {
+      "texto": "Espera un poco más",
+      "error": "esperar-isr"
+     },
+     {
+      "texto": "Funciona si es volatile",
+      "error": "esperar-isr"
+     },
+     {
+      "texto": "El sistema se bloquea",
+      "bien": true,
+      "porque": "loop() no avanza mientras la rutina se ejecuta."
+     }
+    ]
+   },
+   {
+    "id": "diag-reloj",
+    "tipo": "concepto",
+    "titulo": "Un temporizador da justo la mitad de la frecuencia calculada. ¿Qué se mira?",
+    "libro": [
+     "apR#137"
+    ],
+    "opciones": [
+     {
+      "texto": "Los divisores del reloj",
+      "bien": true,
+      "porque": "Un factor exacto delata un divisor mal configurado."
+     },
+     {
+      "texto": "El cristal",
+      "error": "velocidad-programa"
+     },
+     {
+      "texto": "El bucle principal",
+      "error": "velocidad-programa"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: la interrupción de un encoder, en ciclos y en microsegundos",
+  "minutos": 40,
+  "enunciado": "Un ATmega328P a 16 MHz cuenta los flancos de un encoder con la rutina de la sección 39.16: de 54 a 57 ciclos en C, desde el evento hasta el final del reti, y de 42 a 43 escrita a mano. El bucle principal lee la cuenta, de 16 bits, cada milisegundo, en una sección crítica que deja las interrupciones deshabilitadas 1 µs. Los flancos llegan a 40 kHz.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Lo que dura cada versión de la rutina, en el peor caso. Escriba la de C.",
+    "libro": [
+     "apR#141",
+     "apR#143",
+     "apR#144"
+    ],
+    "puntos": 2,
+    "solucion": "Un ciclo a 16 MHz son 62,5 ns: 54 a 57 ciclos son 3,38 a 3,56 µs en C; 42 a 43 ciclos, 2,63 a 2,69 µs a mano.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_Cmx",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "ciclo",
+      "criterio": "62,5 ns por ciclo",
+      "puntos": 1
+     },
+     {
+      "id": "versiones",
+      "criterio": "Las dos versiones",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "La fracción del procesador que se lleva cada una a 40 kHz, en el peor caso. Escriba la de la versión a mano.",
+    "libro": [
+     "apR#141",
+     "apR#143",
+     "apR#144"
+    ],
+    "puntos": 2,
+    "solucion": "Fracción = ritmo × duración: 40 kHz × 3,56 µs = 14,3 % en C y 40 kHz × 2,69 µs = 10,8 % a mano.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "u_A",
+     "unidad": "%",
+     "tol": 0.045
+    },
+    "rubrica": [
+     {
+      "id": "ritmo",
+      "criterio": "Ritmo por duración",
+      "puntos": 1
+     },
+     {
+      "id": "compara",
+      "criterio": "Compara las dos versiones",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "A qué ritmo de flancos, como mucho, daría abasto la versión en C si no hubiera nada más.",
+    "libro": [
+     "apR#141",
+     "apR#143",
+     "apR#144"
+    ],
+    "puntos": 1,
+    "solucion": "1/3,56 µs = 281 kHz como techo teórico, algo menos en la práctica, porque tras cada reti se ejecuta una instrucción del programa interrumpido; y entonces el bucle principal no haría nada.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "f_lim",
+     "unidad": "Hz",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "inverso",
+      "criterio": "Inverso de la duración, y la instrucción tras el reti",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Por qué la lectura de la cuenta necesita la sección crítica, con un ejemplo de valor imposible.",
+    "libro": [
+     "apR#141",
+     "apR#143",
+     "apR#144"
+    ],
+    "puntos": 2,
+    "solucion": "En un núcleo de 8 bits la lectura de 16 bits son dos instrucciones, y la interrupción puede caer entre ellas: si la cuenta pasa de 0x00FF a 0x0100 entre la lectura del byte bajo y la del alto, se lee 0x01FF (511), un valor que nunca tuvo.",
+    "rubrica": [
+     {
+      "id": "dos",
+      "criterio": "Dos instrucciones en un núcleo de 8 bits",
+      "puntos": 1
+     },
+     {
+      "id": "ejemplo",
+      "criterio": "Un valor imposible bien construido",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "El retardo mínimo y el máximo desde el flanco hasta la primera instrucción de la rutina, con esa sección crítica. Escriba el máximo.",
+    "libro": [
+     "apR#141",
+     "apR#143",
+     "apR#144"
+    ],
+    "puntos": 2,
+    "solucion": "Mínimo, siete ciclos: 0,44 µs. Máximo, la sección crítica entera más diez ciclos (siete de entrada y tres de la instrucción en curso): 1 µs + 0,63 µs = 1,63 µs. La sección crítica es latencia para todas las interrupciones.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "lat_mx",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "entrada",
+      "criterio": "Siete a diez ciclos de entrada",
+      "puntos": 1
+     },
+     {
+      "id": "suma",
+      "criterio": "Suma la sección crítica",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Qué se descuenta del pulso del pin de depuración si se pone con sbi al entrar y se quita con cbi al salir.",
+    "libro": [
+     "apR#141",
+     "apR#143",
+     "apR#144"
+    ],
+    "puntos": 1,
+    "solucion": "Cada sbi o cbi cuesta dos ciclos: el pulso empieza dos ciclos tarde y acaba con dos de más; se descuentan 4 ciclos, 0,25 µs.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_pin",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "pin",
+      "criterio": "Descuenta los cuatro ciclos de sbi y cbi",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "f_cpu": {
+     "sim": "f_{CPU}",
+     "nombre": "reloj",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 16000000.0,
+     "tipo": "numero"
+    },
+    "n_Cmn": {
+     "sim": "n_{C}",
+     "nombre": "rutina en C, mínimo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 54,
+     "tipo": "numero"
+    },
+    "n_Amn": {
+     "sim": "n_{asm}",
+     "nombre": "rutina a mano, mínimo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 42,
+     "tipo": "numero"
+    },
+    "n_Cmx": {
+     "sim": "n_{C}",
+     "nombre": "rutina en C, máximo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 57,
+     "tipo": "numero"
+    },
+    "n_Amx": {
+     "sim": "n_{asm}",
+     "nombre": "rutina a mano, máximo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 43,
+     "tipo": "numero"
+    },
+    "f_ev": {
+     "sim": "f_{flancos}",
+     "nombre": "ritmo de los flancos",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 40000,
+     "tipo": "numero"
+    },
+    "t_sc": {
+     "sim": "t_{sc}",
+     "nombre": "sección crítica",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-06,
+     "tipo": "numero"
+    },
+    "n_enx": {
+     "sim": "n_{entrada}",
+     "nombre": "entrada en el peor caso",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "n_pin": {
+     "sim": "n_{pin}",
+     "nombre": "ciclos de sbi y cbi",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "t_Cmx": {
+     "sim": "t_{C}",
+     "nombre": "t_Cmx",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_Cmx/f_cpu"
+    },
+    "t_Amx": {
+     "sim": "t_{asm}",
+     "nombre": "t_Amx",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_Amx/f_cpu"
+    },
+    "u_A": {
+     "sim": "carga",
+     "nombre": "a mano",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*f_ev*t_Amx"
+    },
+    "f_lim": {
+     "sim": "f_{máx}",
+     "nombre": "f_lim",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "1/t_Cmx"
+    },
+    "lat_mx": {
+     "sim": "latencia",
+     "nombre": "lat_mx",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "t_sc + n_enx/f_cpu"
+    },
+    "t_pin": {
+     "sim": "t_{pin}",
+     "nombre": "t_pin",
+     "unidad": "s",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "n_pin/f_cpu"
+    }
+   },
+   "orden": [
+    "t_Cmx",
+    "t_Amx",
+    "lat_mx",
+    "t_pin",
+    "u_A",
+    "f_lim"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Una interrupción, medida y no supuesta",
+  "texto": "Una interrupción externa del Arduino, INT0 en D2, medida con el pin de depuración: la rutina pone D8 en alto al entrar y en bajo al salir. Se escribe con ISR(INT0_vect), no con attachInterrupt(). La pinza negra del generador, el emisor del inversor y las pinzas de masa de las sondas van al GND del Arduino.",
+  "etapas": [
+   {
+    "id": "etapa-minima",
+    "titulo": "La rutina mínima",
+    "texto": "Sube D8, cuenta, baja D8. Cuadrada de 1 kHz; 1 µs/div. Retardo y anchura de D8 frente a su listado: de 7 a 10 ciclos de entrada, el prólogo y los 2 del sbi.",
+    "libro": [
+     "apR#147",
+     "apR#146"
+    ],
+    "lecciones": [
+     "cap38/sec-38.4",
+     "cap38/sec-38.10"
+    ],
+    "clase": "ciclos",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "retardo",
+      "texto": "El retardo de D8 medido"
+     },
+     {
+      "id": "anchura",
+      "texto": "La anchura de D8 medida"
+     }
+    ]
+   },
+   {
+    "id": "etapa-larga",
+    "titulo": "Una rutina demasiado larga",
+    "texto": "Una rutina con un retardo de 150 µs dentro, y una cuadrada de 10 kHz, con INT0 en el flanco de subida. Los flancos contados en un segundo: menos de 1 s/150 µs ≈ 6 667 de los 10 000, calculado. El error E1, medido.",
+    "libro": [
+     "apR#147",
+     "apR#146"
+    ],
+    "lecciones": [
+     "cap38/sec-38.4"
+    ],
+    "clase": "latencia",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "cuenta",
+      "texto": "Los flancos contados en un segundo"
+     }
+    ]
+   },
+   {
+    "id": "etapa-volatile",
+    "titulo": "La bandera sin volatile",
+    "texto": "El bucle espera a que la rutina ponga la bandera y entonces cambia D7; CH2 en D7. Si D7 cambia o no, con y sin volatile, compilado como lo compila el entorno de Arduino.",
+    "libro": [
+     "apR#147"
+    ],
+    "lecciones": [
+     "cap38/sec-38.4",
+     "apK/sec-K.3"
+    ],
+    "clase": "ciclos",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "sin",
+      "texto": "Sin volatile"
+     },
+     {
+      "id": "con",
+      "texto": "Con volatile"
+     }
+    ]
+   },
+   {
+    "id": "etapa-pwm",
+    "titulo": "PWM por hardware y por software",
+    "texto": "PWM por hardware en D5 (analogWrite) y por software en D7, cambiándolo en el bucle, mientras llegan los flancos de 1 kHz; CH1 en D5 y CH2 en D7. El temblor de los flancos de D7 cada vez que entra la rutina, frente a D5, que no se inmuta.",
+    "libro": [
+     "apR#147"
+    ],
+    "lecciones": [
+     "cap38/sec-38.5"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "temblor",
+      "texto": "El temblor de D7 frente a D5"
+     }
+    ]
+   },
+   {
+    "id": "etapa-dormir",
+    "titulo": "Dormir entre flancos",
+    "texto": "El bucle duerme (modo idle) y despierta con cada flanco; D8 en alto mientras está despierto. El ciclo de trabajo de D8, la fracción de tiempo activo, y la media de la sección 39.6 con él. Lo que consuma la placa entera es otra cosa: la sección 39.6 avisa de que la placa suele dominar.",
+    "libro": [
+     "apR#147",
+     "apR#146"
+    ],
+    "lecciones": [
+     "cap38/sec-38.6"
+    ],
+    "clase": "trampas",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "ciclo",
+      "texto": "El ciclo de trabajo de D8"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: marcas de tiempo en un buffer circular",
+    "texto": "La rutina guarda cada marca de tiempo en un buffer circular, y el bucle las saca e imprime cada segundo solo cuántas sacó y cuántas se perdieron. La anchura de la rutina con el pin, y las marcas perdidas a 1 kHz y a 5 kHz.",
+    "libro": [
+     "apR#147",
+     "apR#146"
+    ],
+    "lecciones": [
+     "cap38/sec-38.4",
+     "apK/sec-K.4"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "anchura",
+      "texto": "La anchura de la rutina"
+     },
+     {
+      "id": "perdidas",
+      "texto": "Las marcas perdidas a 1 kHz y a 5 kHz"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apR#1": {
+   "cita": "en el banco solo se trabaja a baja tensión",
+   "parte": "apR",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice R"
+  },
+  "apR#125": {
+   "cita": "se mide cuánto tarda la interrupción en empezar y en acabar",
+   "parte": "apR",
+   "bloque": 125,
+   "tipo": "p",
+   "ancla": "sec-R.6",
+   "donde": "sección R.6"
+  },
+  "apR#127": {
+   "cita": "La rutina de interrupción del encoder de la sección 39.16, escrita en C",
+   "parte": "apR",
+   "bloque": 127,
+   "tipo": "p",
+   "ancla": "sec-R.6",
+   "donde": "sección R.6"
+  },
+  "apR#129": {
+   "cita": "De 3,4 a 3,6 µs: de 54 a 57 ciclos",
+   "parte": "apR",
+   "bloque": 129,
+   "tipo": "p",
+   "ancla": "sec-R.6",
+   "donde": "sección R.6"
+  },
+  "apR#132": {
+   "cita": "Estimaciones de la clase del capítulo 39",
+   "parte": "apR",
+   "bloque": 132,
+   "tipo": "tabla",
+   "ancla": "tab-R.16",
+   "donde": "tabla R.16"
+  },
+  "apR#135": {
+   "cita": "«En la rutina de interrupción cabe cualquier cosa»",
+   "parte": "apR",
+   "bloque": 135,
+   "tipo": "lista",
+   "ancla": "tab-R.16",
+   "donde": "sección R.6"
+  },
+  "apR#140": {
+   "cita": "de 54 a 57 ciclos en C, desde el evento hasta el final del reti, y de 42 a 43 escrita a mano",
+   "parte": "apR",
+   "bloque": 140,
+   "tipo": "p",
+   "ancla": "prob-R.6",
+   "donde": "sección R.6"
+  },
+  "apR#141": {
+   "cita": "Se pide: (a) lo que dura cada versión de la rutina, en microsegundos",
+   "parte": "apR",
+   "bloque": 141,
+   "tipo": "p",
+   "ancla": "prob-R.6",
+   "donde": "sección R.6"
+  },
+  "apR#143": {
+   "cita": "Un ciclo a 16 MHz son 62,5 ns",
+   "parte": "apR",
+   "bloque": 143,
+   "tipo": "p",
+   "ancla": "prob-R.6",
+   "donde": "sección R.6"
+  },
+  "apR#144": {
+   "cita": "Rúbrica del problema R.6",
+   "parte": "apR",
+   "bloque": 144,
+   "tipo": "tabla",
+   "ancla": "tab-R.17",
+   "donde": "tabla R.17"
+  },
+  "apR#146": {
+   "cita": "La rutina se escribe con ISR(INT0_vect), no con attachInterrupt()",
+   "parte": "apR",
+   "bloque": 146,
+   "tipo": "p",
+   "ancla": "tab-R.17",
+   "donde": "sección R.6"
+  },
+  "apR#147": {
+   "cita": "El proyecto del capítulo 39, por etapas",
+   "parte": "apR",
+   "bloque": 147,
+   "tipo": "tabla",
+   "ancla": "tab-R.18",
+   "donde": "tabla R.18"
+  },
+  "cap38#103": {
+   "cita": "Una interrupción permite que un evento externo",
+   "parte": "cap38",
+   "bloque": 103,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#110": {
+   "cita": "cada instrucción dentro de una rutina de interrupción es latencia para todas las demás",
+   "parte": "cap38",
+   "bloque": 110,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#114": {
+   "cita": "la interrupción captura, el bucle procesa",
+   "parte": "cap38",
+   "bloque": 114,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#115": {
+   "cita": "imprimir por el puerto serie",
+   "parte": "cap38",
+   "bloque": 115,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#118": {
+   "cita": "La solución es declararla volatile",
+   "parte": "cap38",
+   "bloque": 118,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#119": {
+   "cita": "se lee la mitad antigua y la mitad nueva, dando un valor que nunca existió",
+   "parte": "cap38",
+   "bloque": 119,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#129": {
+   "cita": "No borrar la bandera del periférico",
+   "parte": "cap38",
+   "bloque": 129,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#130": {
+   "cita": "Bloquear dentro de la rutina, esperando algo que solo puede ocurrir fuera",
+   "parte": "cap38",
+   "bloque": 130,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#132": {
+   "cita": "la anchura del pulso es la duración de la rutina y el retardo respecto al evento es la latencia",
+   "parte": "cap38",
+   "bloque": 132,
+   "tipo": "p",
+   "ancla": "sec-38.4",
+   "donde": "sección 39.4"
+  },
+  "cap38#134": {
+   "cita": "Atención a una interrupción: un evento desvía el flujo del programa principal",
+   "parte": "cap38",
+   "bloque": 134,
+   "tipo": "figura",
+   "ancla": "fig-38.5",
+   "donde": "figura 39.5",
+   "figura": {
+    "src": "fig/38.5.svg",
+    "num": "39.5",
+    "pie": "Atención a una interrupción: un evento desvía el flujo del programa principal a la rutina de servicio (ISR), que debe ser breve, y luego devuelve el control al punto interrumpido.",
+    "label": "fig-38.5"
+   }
+  },
+  "cap38#171": {
+   "cita": "Con un nodo que consume 8 mA activo durante 5 ms cada segundo y 3 µA el resto",
+   "parte": "cap38",
+   "bloque": 171,
+   "tipo": "p",
+   "ancla": "sec-38.6",
+   "donde": "sección 39.6"
+  },
+  "cap38#172": {
+   "cita": "media = 8 × 0,005 + 0,003 × 0,995 = 0,043 mA",
+   "parte": "cap38",
+   "bloque": 172,
+   "tipo": "ec",
+   "ancla": "sec-38.6",
+   "donde": "sección 39.6"
+  },
+  "cap38#210": {
+   "cita": "El síntoma es una velocidad de comunicación equivocada por un factor exacto",
+   "parte": "cap38",
+   "bloque": 210,
+   "tipo": "p",
+   "ancla": "sec-38.7",
+   "donde": "sección 39.7"
+  },
+  "cap38#492": {
+   "cita": "12 ciclos de prólogo, 11 de epílogo",
+   "parte": "cap38",
+   "bloque": 492,
+   "tipo": "p",
+   "ancla": "tab-new-38-modos",
+   "donde": "sección 39.16"
+  },
+  "cap38#494": {
+   "cita": "de 54–57 ciclos (3,4 a 3,6 µs a 16 MHz) se pasa a 42–43 (2,6 a 2,7 µs): un 23 % menos",
+   "parte": "cap38",
+   "bloque": 494,
+   "tipo": "p",
+   "ancla": "tab-new-38-modos",
+   "donde": "sección 39.16"
+  },
+  "cap38#495": {
+   "cita": "Ciclos de la interrupción del encoder cuando cuenta hacia arriba, escrita en C y a mano",
+   "parte": "cap38",
+   "bloque": 495,
+   "tipo": "figura",
+   "ancla": "fig-new-38-asm",
+   "donde": "figura 39.19",
+   "figura": {
+    "src": "fig/asm-memoria-ciclos.svg",
+    "num": "39.19",
+    "pie": "(a) Los dos espacios de memoria del ATmega328P: el de datos, con los registros y la E/S antes de la SRAM, y el de programa, con la tabla de vectores al principio y el cargador de arranque al final. (b) Ciclos de la interrupción del encoder cuando cuenta hacia arriba, escrita en C y a mano, desde el evento hasta el final del reti; medidos en el simulador simavr, más los siete de entrada que da la hoja de datos.",
+    "label": "fig-new-38-asm"
+   }
+  },
+  "cap38#501": {
+   "cita": "sbi de un pin libre en la primera instrucción y cbi en la última",
+   "parte": "cap38",
+   "bloque": 501,
+   "tipo": "p",
+   "ancla": "fig-new-38-asm",
+   "donde": "sección 39.16"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "apR#137": {
+   "cita": "¿Qué hace una buena rutina de interrupción de un byte recibido?",
+   "parte": "apR",
+   "bloque": 137,
+   "tipo": "lista",
+   "ancla": "tab-R.16",
+   "donde": "sección R.6"
+  }
+ }
+}

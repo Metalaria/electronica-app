@@ -22,8 +22,8 @@ export const DIBUJOS: Record<string, Esquema> = {
   p3_xy: construir(
     [
       { id: 'VG', rol: 'VSIN', etiqueta: 'DDS', de: [0, 0], a: [0, 3], nodos: ['0', 'g'] },
-      { id: 'D1', rol: 'D', etiqueta: '1N4148', de: [0, 3], a: [3.5, 3], nodos: ['g', 'k'] },
-      { id: 'R1', rol: 'R', etiqueta: '1 kΩ', de: [3.5, 3], a: [3.5, 0], nodos: ['k', '0'] },
+      { id: 'R1', rol: 'R', etiqueta: '1 kΩ', de: [0, 3], a: [3.5, 3], nodos: ['g', 'a'] },
+      { id: 'D1', rol: 'D', etiqueta: '1N4148', de: [3.5, 3], a: [3.5, 0], nodos: ['a', '0'] },
     ],
     [masa(0, 3.5)],
     [[1.75, 0]],

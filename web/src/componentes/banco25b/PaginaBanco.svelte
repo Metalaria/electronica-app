@@ -154,6 +154,15 @@
               <a class="boton" href="#/instrumentos/cuaderno" data-ir-cuaderno>Abrir el cuaderno</a>
             </section>
 
+            <!-- 4.1 (app41, point 5): «¿Qué pieza es?», what a part is from two channels of the FNIRSI -->
+            <section class="seccion21" aria-labelledby="bn-pieza" data-banco-pieza>
+              <h2 class="etiqueta21" id="bn-pieza">¿Qué pieza es?</h2>
+              <details class="plegable-inventario">
+                <summary>Identificar una pieza con el generador y los dos canales del FNIRSI</summary>
+                {#await import('../banco30/QuePieza.svelte') then Q}<Q.default />{/await}
+              </details>
+            </section>
+
             <!-- 4.0 (app40b): the learner's component inventory, which the design cards of the classes choose from -->
             <section class="seccion21" aria-labelledby="bn-inventario" data-banco-inventario>
               <h2 class="etiqueta21" id="bn-inventario">Su inventario de componentes</h2>

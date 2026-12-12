@@ -4,6 +4,13 @@
     python3 contenido/clases40.py --comprobar        check every course; write nothing
     python3 contenido/clases40.py --solo analogica   check every course; write only that one (and the index)
     python3 contenido/clases40.py                    every course (contenido/generar.py calls it at the end)
+    python3 contenido/clases40.py --solo cap01       (4.1) check everything; write only that chapter class (and its index)
+
+4.1 (complete syllabus): besides the course class of 4.0, one class per chapter of each course (contenido/clases41/
+<parte>.yaml and its .errores/.diagnostico/.examen/.proyecto, the same five files and the same checks, with `parte:`
+where a course file says `curso:`) → web/public/libro/clases41/<parte>.json and clases41/indice.json. The parts and
+their courses are contenido/clases41_temario.py (the twin of web/src/lib/aprendizaje/cursos.ts): a part in two
+courses is one class. GUIA.md §11.
 
 Per course, five YAML files (the class, its misconception catalogue, the diagnostic test, the exam simulation and the
 course project) → web/public/libro/clases40/<curso>.json, plus web/public/libro/clases40/indice.json. It reads only
@@ -33,11 +40,15 @@ sys.path.insert(0, HERE)
 import formulas_expr as fx  # noqa: E402
 import clases40_expr as sx  # noqa: E402
 import clases40_inventario as inv  # noqa: E402
+import clases41_temario as tem  # noqa: E402
 
 RAIZ = os.path.dirname(HERE)
 FUENTES = os.path.join(HERE, 'clases40')
 LIBRO = os.path.join(RAIZ, 'web', 'public', 'libro')
 SALIDA = os.path.join(LIBRO, 'clases40')
+# 4.1: the chapter classes of the complete syllabus
+FUENTES41 = os.path.join(HERE, 'clases41')
+SALIDA41 = os.path.join(LIBRO, 'clases41')
 
 CURSOS = {
     'fundamentos': 'Fundamentos', 'analisis': 'Análisis de circuitos', 'analogica': 'Electrónica analógica',
@@ -49,9 +60,12 @@ FICHEROS = ('clase', 'errores', 'diagnostico', 'examen', 'proyecto')
 SUFIJO = {'clase': '', 'errores': '.errores', 'diagnostico': '.diagnostico', 'examen': '.examen', 'proyecto': '.proyecto'}
 ID = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 NOMBRE_MODELO = re.compile(r'^[A-Za-z][A-Za-z0-9_]*$')
-RESERVADOS = {'pregunta', 'diagnostico', 'examen', 'proyecto', 'errores', 'proyeccion', 'aula'}
+# (4.1: «temario» is the course page of the classes, #/clases/<curso>/temario)
+RESERVADOS = {'pregunta', 'diagnostico', 'examen', 'proyecto', 'errores', 'proyeccion', 'aula', 'temario'}
 TIPOS_PROPIOS = ('explicacion', 'deduccion', 'ejemplo', 'estimar', 'concepto')
-TIPOS_APP40B = ('escalera', 'diseno', 'incertidumbre', 'hoja', 'seguridad')
+# (4.1, app41 point 5: 'pieza', «¿Qué pieza es?» on the learner's bench; optional, so not in FUNCIONES_DONDE_TEMA: a
+# class without one says nothing about it)
+TIPOS_APP40B = ('escalera', 'diseno', 'incertidumbre', 'hoja', 'seguridad', 'pieza')
 FUNCIONES_DONDE_TEMA = ('escalera', 'diseno', 'incertidumbre', 'hoja', 'seguridad', 'proyeccion')
 COMUNES = {'id', 'tipo', 'titulo', 'texto', 'libro', 'fijar', 'comprobar', 'proyeccion', 'fase'}
 FUENTES_LECTURA = {'fnirsi-ch1': ('pp', 'frecuencia'), 'fnirsi-ch2': ('pp', 'frecuencia'), 'fnirsi-multimetro': ('pantalla',), 'brymen': ('pantalla',)}
@@ -125,12 +139,36 @@ def parte(p):
     return _partes[p]
 
 
+SUPERINDICES = dict(zip('0123456789+-−=()nierTN', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ⁿⁱᵉʳᵀᴺ'))
+
+
+def superindice(s):
+    """A superscript of the book as the reader sees it in a plain text (4.1, app41-motor3): «10<sup>5</sup>» is
+    «10⁵» with the Unicode characters when every character has one (digits, signs, brackets, n, i, e, r, T, N), and the lessons'
+    markup «^{…}» otherwise («e^{−t/τ}»), never the bare digits («105») that read as another number."""
+    s = s.strip()
+    if s and all(c in SUPERINDICES for c in s):
+        return ''.join(SUPERINDICES[c] for c in s)
+    return '^{' + s + '}'
+
+
 def plano(h):
-    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', h or ''))).strip()
+    h = re.sub(r'<sup>(.*?)</sup>', lambda m: superindice(html.unescape(re.sub(r'<[^>]+>', '', m.group(1)))), h or '',
+               flags=re.S)
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', h))).strip()
 
 
-def texto_bloque(b, sep=' '):
-    """The plain text of a block and everything inside it (lists, tables cell by cell, boxes, exercises)."""
+# (4.1, app41-motor5) what joins the cells of a table in a block's plain text: not a space, which is also the
+# thousands separator («2» and «127» in two cells were read as 2127), and not «·», «×» or a dash, which the number
+# reader takes as a product or a range; a cell's own «2 127» still reads 2127
+CELDA = ' | '
+
+
+def texto_bloque(b, sep=' ', celda=CELDA):
+    """The plain text of a block and everything inside it (lists, tables cell by cell, boxes, exercises). The cells of
+    a table are joined by CELDA, and the table is closed by it on both sides, so that two numbers of different cells
+    never read as one and a cell's number never takes the unit of the next cell («2» | «127», «5» | «V»). With
+    `celda=' '`, the text as it was before 4.1 (a citation may still run across cells: contiene_cita)."""
     if b is None:
         return ''
     out = []
@@ -143,7 +181,15 @@ def texto_bloque(b, sep=' '):
                 rec(y)
         elif isinstance(x, dict):
             for k in ('html', 'pie', 'titulo', 'items', 'filas', 'bloques', 'solucion', 'enunciado', 'texto', 'fuente'):
-                if k in x:
+                if k not in x:
+                    continue
+                if k == 'filas' and isinstance(x[k], list):
+                    celdas = [texto_bloque(c, sep, celda) if isinstance(c, dict) else plano(c) if isinstance(c, str) else ''
+                              for f in x[k] for c in (f if isinstance(f, list) else [f])]
+                    celdas = [c for c in celdas if c]
+                    if celdas:
+                        out.append(celda.join(celdas) if not celda.strip() else celda.lstrip() + celda.join(celdas) + celda.rstrip())
+                else:
                     rec(x[k])
     rec(b)
     return sep.join(s for s in out if s)
@@ -173,21 +219,184 @@ def ancla_de(clave):
     return ''
 
 
+def donde_impreso(clave):
+    """4.1 (app41-motor4): where a cited block is in the printed book, as the reader numbers it — what the printed
+    notes say in «En el libro» (lib/clases41/impresos.ts dondeEnLibro), as the safety card's quotes say it
+    (clases40_widgets.py donde_lector): «figura 48.6» or «tabla 48.1» for a numbered figure or table itself; «los
+    ejercicios del capítulo 48» for the exercises; else «sección 48.13», the numbered section (h2) it is under; else
+    «apéndice O» or «capítulo 48» (a block before the part's first section, as apO#1). Never a label («new-47-cat»):
+    the numbers are the generated book's, so the output is regenerated with it. '' for a part without a number."""
+    m = re.match(r'^([A-Za-z0-9-]+)#(\d+)$', clave or '')
+    d = parte(m.group(1)) if m else None
+    if not d:
+        return ''
+    bl = d.get('bloques') or []
+    n = int(m.group(2))
+    if not 0 <= n < len(bl):
+        return ''
+    b = bl[n]
+    nombre = ('apéndice %s' if d.get('tipo') == 'apendice' else 'capítulo %s') % d['num'] if d.get('num') else ''
+    if b.get('t') in ('figura', 'tabla') and b.get('num'):
+        return '%s %s' % ('figura' if b['t'] == 'figura' else 'tabla', b['num'])
+    if b.get('t') == 'ejercicios':
+        return ('los ejercicios del ' + nombre) if nombre else ''
+    for k in range(n, -1, -1):
+        if bl[k].get('t') == 'h2' and bl[k].get('num'):
+            return 'sección %s' % bl[k]['num']
+    return nombre
+
+
 def normal_cita(s):
     return re.sub(r'\s+', ' ', s.replace(' ', ' ').replace(' ', ' ').replace(' ', ' ')).strip()
 
 
+def contiene_cita(b, cita):
+    """Whether a block holds a literal citation: as the plain text reads it, or (4.1, app41-motor5) with the cells of
+    a table joined by a space, as the reader sees a row («β IB IC VE VCE 50 23,7 µA»), so a citation may run across
+    cells as before the cells were joined by CELDA."""
+    c = normal_cita(cita)
+    return c in normal_cita(texto_bloque(b)) or c in normal_cita(texto_bloque(b, celda=' '))
+
+
 # ------------------------------------------------------------------ numbers (lib/leccion11/texto.ts numerosDe)
 
-ESPACIOS = '[\\s\u00a0\u202f\u2009]*'
+ESPACIOS = '[\\s   ]*'
 PREFIJOS_SI = {'p': 1e-12, 'n': 1e-9, 'µ': 1e-6, 'μ': 1e-6, 'u': 1e-6, 'm': 1e-3, 'k': 1e3, 'M': 1e6, 'G': 1e9}
-# a unit written after a number (what makes a small integer a quantity: «7 V», «2 mA», «5 %»)
+# a unit written after a number (what makes a small integer a quantity: «7 V», «2 mA», «5 %»): the simple ones of
+# 4.0, kept as the first check (UNIDAD_TRAS); unidad_en_texto reads the compound ones too («V/ns», «ppm/°C»)
 UNIDAD_TRAS = re.compile('^' + ESPACIOS + r'(?:[pnµμumkMG]?(?:Hz|Ω|Ω|V|A|F|H|s|W|S|K)|%|°C)(?![A-Za-zÀ-ÿ])')
+
+# (4.1, app41-motor3) the units the book writes after a number, alone or in a compound unit («V/ns», «ppm/°C»,
+# «µs/div», «nV/√Hz», «mA·h», «mm²»): symbol → (the unit it is counted in, factor, takes an SI prefix, stands alone).
+# «ppm», «ppb» and «%» are fractions of a dimensionless value; a division and a decade are counts («1 ms/div» is a
+# time); an hour, a minute and a day are seconds; «g» is a thousandth of «kg». A symbol that does not stand alone
+# (one letter that the book also uses as a name, «C», «T», «h»…, or a word, «min», «año») is a unit only inside a
+# compound unit or with an exponent («m/s», «N·m», «8 760 h» is not a unit, «mm²» is): as in 4.0, «8 760 h» or
+# «−169 C·(1 + |A|)» leave the number bare.
+ATOMOS_UNIDAD = {
+    'Hz': ('Hz', 1, True, True), 'Ω': ('Ω', 1, True, True), 'Ω': ('Ω', 1, True, True), 'V': ('V', 1, True, True),
+    'A': ('A', 1, True, True), 'F': ('F', 1, True, True), 'H': ('H', 1, True, True), 's': ('s', 1, True, True),
+    'W': ('W', 1, True, True), 'S': ('S', 1, True, True), 'K': ('K', 1, False, True), '°C': ('°C', 1, False, True),
+    '%': ('', 0.01, False, True), 'ppm': ('', 1e-6, False, True), 'ppb': ('', 1e-9, False, True),
+    'C': ('C', 1, True, False), 'J': ('J', 1, True, False), 'N': ('N', 1, True, False), 'Pa': ('Pa', 1, True, False),
+    'Wb': ('Wb', 1, True, False), 'T': ('T', 1, False, False), 'm': ('m', 1, True, False),
+    'g': ('kg', 1e-3, True, False), 'rad': ('rad', 1, True, False), 'bit': ('bit', 1, True, False),
+    'Wh': ('J', 3600, True, False), 'Ah': ('C', 3600, True, False), 'h': ('s', 3600, False, False),
+    'min': ('s', 60, False, False), 'día': ('s', 86400, False, False), 'dB': ('dB', 1, False, False),
+    'dBm': ('dBm', 1, False, False), 'dBc': ('dBc', 1, False, False), 'dBµV': ('dBµV', 1, False, False),
+    'div': ('', 1, False, False), 'década': ('', 1, False, False), 'dec': ('', 1, False, False),
+    '√Hz': ('√Hz', 1, False, False), '°': ('°', 1, False, False), 'mes': ('mes', 1, False, False),
+    'año': ('año', 1, False, False), 'lm': ('lm', 1, False, False), 'cd': ('cd', 1, False, False),
+    'sr': ('sr', 1, False, False), 'B': ('B', 1, True, False), 'bytes': ('B', 1, False, False),
+}
+PREFIJOS_UNIDAD = dict(PREFIJOS_SI, c=1e-2)
+_ATOMO = re.compile(r'(?:([pnµμukMGc]|m(?!(?:in|es)(?![A-Za-zÀ-ÿ])))?(%s)|(%s))(?![A-Za-zÀ-ÿ])' % (
+    '|'.join(re.escape(a) for a in sorted((a for a, x in ATOMOS_UNIDAD.items() if x[2]), key=len, reverse=True)),
+    '|'.join(re.escape(a) for a in sorted((a for a, x in ATOMOS_UNIDAD.items() if not x[2]), key=len, reverse=True))))
+_EXPONENTE = re.compile('([⁻]?[¹²³])')
+_SUP = str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺', '0123456789-+')
+
+
+def _termino(s, i):
+    """One symbol of a unit at s[i] with its prefix and its exponent: (end, {unit: power}, factor, stands alone) or
+    None. A prefix goes only with a symbol that takes one, and «c» only with «m» («cm»)."""
+    m = _ATOMO.match(s, i)
+    if not m:
+        return None
+    if m.group(2):
+        if m.group(1) == 'c' and m.group(2) != 'm':
+            return None
+        base, f, _, solo = ATOMOS_UNIDAD[m.group(2)]
+        f *= PREFIJOS_UNIDAD[m.group(1)] if m.group(1) else 1
+    else:
+        base, f, _, solo = ATOMOS_UNIDAD[m.group(3)]
+    j = m.end()
+    e = 1
+    x = _EXPONENTE.match(s, j)
+    if x:
+        e = int(x.group(1).translate(_SUP))
+        j = x.end()
+        solo = True
+    return j, ({base: e} if base else {}), f ** e, solo
+
+
+def _canonica(potencias):
+    """«V/s», «°C/W», «kg·m2»: a unit as a text that two ways of writing it share (prefixes and order apart)."""
+    arriba = sorted((u, e) for u, e in potencias.items() if e > 0)
+    abajo = sorted((u, -e) for u, e in potencias.items() if e < 0)
+
+    def lado(xs):
+        return '·'.join(u + ('' if e == 1 else str(e)) for u, e in xs)
+    return lado(arriba) + ('/' + lado(abajo) if abajo else '')
+
+
+def unidad_en_texto(resto, entera=False):
+    """The unit written at the start of `resto` (after a number): (as written, its unit without prefixes, factor to
+    that unit), or None. «V/ns» is ('V/ns', 'V/s', 1e9); «ppm/°C» is ('ppm/°C', '/°C', 1e-6); «mA·h» is ('mA·h', 'A·s',
+    3.6); «ms/div» is ('ms/div', 's', 1e-3); «%» is ('%', '', 0.01). It stops where the next character is not a unit
+    («4,5 V/2» is «V»). With `entera`, the whole text must be the unit (a model's `unidad`), and any symbol of the
+    table stands alone."""
+    m = re.match(ESPACIOS, resto)
+    i0 = i = m.end()
+    signo = 1
+    # (a model's unit may start with its denominator: «/°C», «1/K»)
+    d = re.match(r'1?/', resto[i:]) if entera else None
+    if d:
+        i += d.end()
+        signo = -1
+    t = _termino(resto, i)
+    if t is None:
+        return None
+    potencias = {}
+    factor = 1.0
+    fin = None
+    n = 0
+    solo = False
+    while t is not None:
+        i, pot, f, solo1 = t
+        n += 1
+        solo = solo1
+        for u, e in pot.items():
+            potencias[u] = potencias.get(u, 0) + signo * e
+        factor *= f ** signo
+        fin = i
+        # (a second «/» divides again: «°/s/√Hz»)
+        if i < len(resto) and resto[i] in '·/':
+            if resto[i] == '/':
+                signo = -1
+            t = _termino(resto, i + 1)
+            continue
+        break
+    if re.match(r'[A-Za-zÀ-ÿ]', resto[fin:fin + 1]):
+        return None
+    if entera:
+        if resto[fin:].strip():
+            return None
+    elif n == 1 and not solo:
+        return None
+    potencias = {u: e for u, e in potencias.items() if e}
+    return resto[i0:fin], _canonica(potencias), factor, _dimension(potencias)
+
+
+def _dimension(potencias):
+    """The dimension of a unit, so that «C» and «A·s», «J» and «W·s» are one: the SI units in kg, m, s, A and K
+    (clases40_expr.UNIDADES), any other symbol (°C, rad, bit, dB, √Hz…) as a dimension of its own."""
+    d = {}
+    for u, e in potencias.items():
+        si = sx.UNIDADES.get(u) if u not in ('', '%', '°', 'rad', 'dB', '1') else None
+        if u == 'kg':
+            si = sx.UNIDADES['kg']
+        if si is None:
+            d[u] = d.get(u, 0) + e
+            continue
+        for b, x in zip(('kg', 'm', 's', 'A', 'K'), si):
+            d[b] = d.get(b, 0) + x * e
+    return tuple(sorted((u, round(e, 9)) for u, e in d.items() if abs(e) > 1e-9))
 
 
 def con_unidad(resto):
-    """Whether the text right after a number is a unit (with its SI prefix)."""
-    return bool(UNIDAD_TRAS.match(resto))
+    """Whether the text right after a number is a unit (with its SI prefix, simple or compound: «V/ns», «ppm»)."""
+    return bool(UNIDAD_TRAS.match(resto)) or unidad_en_texto(resto) is not None
 
 
 # (second review of 4.0) what else makes a small integer a quantity: a unit written in words («7 voltios», «3
@@ -197,11 +406,26 @@ _UNIDAD_PALABRA = (r'(?:voltios?|amperios?|amperes?|ohmios?|ohms?|faradios?|herc
                    r'kelvin|julios?|culombios?|grados?|decibelios?)')
 CANTIDAD_TRAS = re.compile('^' + ESPACIOS + r'(?:' + _PREFIJO_PALABRA + _UNIDAD_PALABRA + r'|veces|por' + ESPACIOS + r'ciento|dB)(?![A-Za-zÀ-ÿ])', re.I)
 
+# (4.1, app41-motor3) a number standing alone at the start of a range or a list of values whose last one carries the
+# unit: «63,5 a 63,7 nF», «2 o 3 mA», «0,55–0,70 V» — the unit of the range is its unit
+_NUMERO = r'[-−]?\d+(?:[.,]\d+)?'
+RANGO_TRAS = re.compile('^((?:' + ESPACIOS + r'(?:a|y|o|hasta|–|‐|-)' + ESPACIOS + _NUMERO + ')+)(?=' + ESPACIOS + r'\S)')
+
+
+def unidad_del_rango(resto):
+    """The unit of the range a bare number starts (`resto` is the text right after it), as unidad_en_texto gives it,
+    or None when the number does not start a range that ends in a unit."""
+    m = RANGO_TRAS.match(resto)
+    if not m:
+        return None
+    return unidad_en_texto(resto[m.end():])
+
 
 def es_cantidad(resto):
     """Whether a number followed by this text is a quantity (a unit, in symbols or in words, a ratio «veces», a
-    percentage): a small integer written so is checked like any other number."""
-    return con_unidad(resto) or bool(CANTIDAD_TRAS.match(resto))
+    percentage, or the unit at the end of the range it starts: «2 a 3 mA»): a small integer written so is checked
+    like any other number."""
+    return con_unidad(resto) or bool(CANTIDAD_TRAS.match(resto)) or unidad_del_rango(resto) is not None
 
 
 def _unidad_re(unidad):
@@ -209,39 +433,119 @@ def _unidad_re(unidad):
     return re.compile('^' + ESPACIOS + r'([pnµμumkMG]?)' + u + r'(?![A-Za-zÀ-ÿ])')
 
 
+# (4.1, app41-motor3) powers of ten: «10⁵», «2 × 10⁵», «1,602 × 10⁻¹⁹» (the book's superscripts, clases40.plano) and the
+# classes' markup «10^{5}», «2·10^{5}»; read as one number, 1e5, 2e5, 1.602e-19
+_POTENCIA = r'10(?:([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|\^\{([-−+]?\d+)\})(?![⁰¹²³⁴⁵⁶⁷⁸⁹\d])'
+POTENCIA = re.compile(_POTENCIA)
+POR_POTENCIA = re.compile(ESPACIOS + r'[×·x]' + ESPACIOS + _POTENCIA)
+NUMERO = re.compile(r'(?<![\w.,])([-−]?)(\d+(?:[.,]\d+)?)(?!\d)')
+
+
+def _exponente(m):
+    return int((m.group(1) or '').translate(_SUP)) if m.group(1) else int(m.group(2).replace('−', '-'))
+
+
+def escanear_numeros(t):
+    """The numbers of a text in order: (start, end, sign, digits as written, value, decimals, mantissa). A power of
+    ten is one number: «2 × 10⁵» is 2e5 with −5 decimals (its last digit is worth 10⁵) and the mantissa (2, 0); a
+    plain number has no mantissa (None)."""
+    i = 0
+    while True:
+        m = NUMERO.search(t, i)
+        if not m:
+            return
+        num = m.group(2)
+        dec = len(re.split(r'[.,]', num)[1]) if re.search(r'[.,]', num) else 0
+        v = float(num.replace(',', '.'))
+        fin = m.end()
+        escrito = num
+        mantisa = None
+        p = POTENCIA.match(t, m.start(2)) if num == '10' else None
+        if p:
+            n = _exponente(p)
+            v, dec, fin, escrito = 10.0 ** n, -n, p.end(), t[m.start(2):p.end()]
+        else:
+            p = POR_POTENCIA.match(t, m.end())
+            if p:
+                n = _exponente(p)
+                mantisa = (v, dec)
+                v, dec, fin, escrito = v * 10.0 ** n, dec - n, p.end(), t[m.start(2):p.end()]
+        if m.group(1):
+            v = -v
+        yield m.start(), fin, m.group(1), escrito, v, dec, mantisa
+        i = fin
+
+
 def escrito_en_texto(valor, unidad, texto):
     """How a book text writes this value with its digits and its unit, or None: «25,85 mV» for 0.02585 V, «5,1 kΩ»
     for 5100 Ω, «150» for a dimensionless 150 (no prefix for a dimensionless value; «5 %» for 0.05). A number the book
-    writes bare («V_B = V_E + 0,7», or the first of a range, «0,55 a 0,70 V») matches only digit for digit, with no
-    prefix, and is given back with the unit unprefixed («0,55 V»); one followed by another unit never matches. «± 2 %»
-    writes −2 % and 2 %."""
-    t = re.sub(r'(\d)[\u00a0\u202f\u2009 ](?=\d{3}(?!\d))', r'\1', texto)
+    writes bare («V_B = V_E + 0,7») matches only digit for digit, with no prefix, and is given back with the unit
+    unprefixed; one followed by another unit never matches. «± 2 %» writes −2 % and 2 %.
+    4.1 (app41-motor3): compound units with their prefixes («1,65 V/ns» is 1.65e9 V/s, and not 1.65 V; «1 ms/div» is
+    1e-3 s; «10 ppm/°C» is 10 for a value in ppm/°C and 1e-5 for one in /°C; «20 ppm» is 2e-5 for a dimensionless
+    value, as «%» is — and also 20, and «10 ppm/°C» 10, as the classes written before 4.1 count them); powers of ten
+    («2 × 10⁵» is 2e5; its mantissa, 2, still matches bare); and a bare number at the start of a range takes the
+    range's unit when it does not match bare («63,5 a 63,7 nF» writes 6.35e-8 F)."""
+    t = re.sub(r'(\d)[    ](?=\d{3}(?!\d))', r'\1', texto)
     ure = _unidad_re(unidad) if unidad else None
-    for m in re.finditer(r'(?<![\w.,])([-−]?)(\d+(?:[.,]\d+)?)(?!\d)', t):
-        x = float(m.group(2).replace(',', '.')) * (-1 if m.group(1) else 1)
+    um = unidad_en_texto(unidad, entera=True) if unidad else None
+
+    def igual(x):
+        return abs(x - valor) <= 1e-9 * max(abs(x), abs(valor))
+
+    def limpia(u):
+        u = u.strip().replace('μ', 'µ').replace('Ω', 'Ω')
+        return re.sub(r'^u(?=[A-Za-zΩ])', 'µ', u)
+
+    for ini, fin, signo, escrito0, x, _, mantisa in escanear_numeros(t):
         # («± 2 %» writes both ends, −2 % and +2 %)
-        if not m.group(1) and re.search('±' + ESPACIOS + '$', t[:m.start()]) and valor < 0:
+        if not signo and re.search('±' + ESPACIOS + '$', t[:ini]) and valor < 0:
             x = -x
-        escrito = ('−' if x < 0 else '') + m.group(2)
-        resto = t[m.end():]
+        escrito = ('−' if x < 0 else '') + escrito0
+        resto = t[fin:]
+        if mantisa is not None:
+            # (the mantissa of «1,38 × 10⁻²³», bare, as it was read before 4.1)
+            xm = -mantisa[0] if signo else mantisa[0]
+            if igual(xm):
+                e = ('−' if signo else '') + re.split(ESPACIOS + '[×·x]', escrito0)[0]
+                return e + (' ' + unidad if unidad else '')
+        ut = unidad_en_texto(resto)
+        rango = None if ut is not None or UNIDAD_TRAS.match(resto) else unidad_del_rango(resto)
         if ure is None:
-            if re.match('^' + ESPACIOS + '%', resto):
-                x /= 100
-                escrito += '\u202f%'
-            elif con_unidad(resto):
+            if ut is not None:
+                u = limpia(ut[0])
+                # a fraction: «5 %», «20 ppm» (and the count of ppm, as before 4.1: «20 ppm», «10 ppm/°C»)
+                if ut[1] == '' and igual(x * ut[2]):
+                    return escrito + ' ' + u
+                if re.match('pp[mb](?![A-Za-z])', u) and igual(x):
+                    return escrito + ' ' + u
                 continue
-            if abs(x - valor) <= 1e-9 * max(abs(x), abs(valor)):
+            if con_unidad(resto):
+                continue
+            if igual(x):
                 return escrito
+            if rango is not None and rango[1] == '' and igual(x * rango[2]):
+                return escrito + ' ' + limpia(rango[0])
+            continue
+        if ut is not None and um is not None:
+            # the unit of the text and the model's, read alike: compared in the model's unit
+            if ut[3] == um[3] and igual(x * ut[2] / um[2]):
+                return '%s %s' % (escrito, limpia(ut[0]))
             continue
         u = ure.match(resto)
         if not u and con_unidad(resto):
             continue
+        # (the first number of a range of the model's unit, «63,5 a 63,7 nF»: the range's unit, and only it — 63.5 F
+        # is not written there)
+        if not u and rango is not None and um is not None and rango[3] == um[3]:
+            if igual(x * rango[2] / um[2]):
+                return '%s %s' % (escrito, limpia(rango[0]))
+            continue
         # (written with its unit and prefix, or bare — «V_B = V_E + 0,7» — with no prefix at all)
         p = u.group(1) if u else ''
-        x *= PREFIJOS_SI.get(p, 1) if p else 1
-        if abs(x - valor) <= 1e-9 * max(abs(x), abs(valor)):
+        if igual(x * (PREFIJOS_SI.get(p, 1) if p else 1)):
             # (a narrow no-break space, as the app writes a quantity: calculadoras/unidades.ts ESPACIO)
-            return '%s\u202f%s%s' % (escrito, 'µ' if p in ('μ', 'u') else p, unidad)
+            return '%s %s%s' % (escrito, 'µ' if p in ('μ', 'u') else p, unidad)
     return None
 
 
@@ -251,52 +555,64 @@ def valor_en_texto(valor, unidad, texto):
 
 
 @functools.lru_cache(maxsize=4096)
-def _numeros_de(s):
-    return tuple(_numeros_de_sin_cache(s))
+def _numeros_de(s, libro=False):
+    return tuple(_numeros_de_sin_cache(s, libro))
 
 
-def numeros_de(s):
+def numeros_con_fraccion(s, libro=False):
+    """numeros_de with a fourth item (4.1, app41-motor5): the factor of the fraction the number is written in, 0.01
+    for «1,5 %», 1e-6 for «20 ppm», 1e-9 for «ppb», else None. The number rule (§2.4) lets «1,5 %» be 1.5 and also the
+    fraction 0.015, as a model value's `libro` reads it (escrito_en_texto: «5 %» is 0.05)."""
+    return list(_numeros_de(s, libro))
+
+
+def numeros_de(s, libro=False):
     """The numbers of a text that the number rule checks (§2.4), as (written, value, decimals). Cached: the cited
-    blocks of the book are read again for every text of every element (app40e: a check of the 11 courses took 30 s)."""
-    return list(_numeros_de(s))
+    blocks of the book are read again for every text of every element (app40e: a check of the 11 courses took 30 s).
+    A power of ten is one number («2 × 10⁵», 2e5); with `libro` (a book text) its mantissa is one more («2»), as it
+    was before 4.1, when «10<sup>5</sup>» was read as «105»."""
+    return [x[:3] for x in _numeros_de(s, libro)]
 
 
-def _numeros_de_sin_cache(s):
+def _numeros_de_sin_cache(s, libro=False):
     s = re.sub(r'\{\{[^}]*\}\}', ' ', s)
     s = re.sub(r'_\{[^}]*\}', ' ', s)
     s = re.sub(r'(\d)[    ](?=\d{3}(?!\d))', r'\1', s)
     out = []
-    for m in re.finditer(r'(?<![\w.,])([-−]?)(\d+(?:[.,]\d+)?)(?!\d)', s):
-        ini = m.start()
-        resto = s[m.end():]
-        if re.match(r'^[A-Z]{1,2}\d', resto):
+    for ini, fin, signo, num, v, dec, mantisa in escanear_numeros(s):
+        resto = s[fin:]
+        # (a part's reference is a name, not a quantity: «1N4148», «74HC595», «74HCT04» — the digits glued to capitals
+        # and more digits — and, 4.1 (app41-motor4), a package or a standard joined by a hyphen to letters, «TO-220»,
+        # «SOT-23», «RS-485»; «BC547B», «LM317», «ATmega328P» are already names, their digits glued to letters before)
+        if re.match(r'^[A-Z]{1,4}\d', resto):
+            continue
+        if not signo and re.search(r'[A-Za-zÀ-ÿ][-‑]$', s[:ini]):
             continue
         # (only the text right before the number matters: the word that makes it a reference, «sección 26.3 y»)
         antes = s[max(0, ini - 120):ini]
         if re.search(REFERENCIAS + r'\s*$', antes, re.I) or re.search(REFERENCIAS + r'\s+\d+(?:[.,]\d+)?\s*(?:y|a|,|–|-)\s*$', antes, re.I):
             continue
-        num = m.group(2)
-        dec = len(re.split(r'[.,]', num)[1]) if re.search(r'[.,]', num) else 0
-        v = float(num.replace(',', '.')) * (-1 if m.group(1) else 1)
+        if libro and mantisa is not None:
+            out.append((('−' if signo else '') + re.split(ESPACIOS + '[×·x]', num)[0], -mantisa[0] if signo else mantisa[0], mantisa[1], None))
         if dec == 0 and 0 <= abs(v) <= 10 and not es_cantidad(resto):
             continue
-        out.append((('−' if m.group(1) else '') + num, v, dec))
+        # (a fraction of a dimensionless value: «%», «ppm», «ppb», alone — «ppm/°C» is not one)
+        ut = unidad_en_texto(resto)
+        fr = ut[2] if ut is not None and ut[1] == '' and ut[2] != 1 else None
+        out.append((('−' if signo else '') + num, v, dec, fr))
     return out
 
 
 def numeros_de_todos(s):
-    """Every number of a book text (small integers too), as (value, decimals)."""
-    s = re.sub(r'(\d)[\u00a0\u202f\u2009 ](?=\d{3}(?!\d))', r'\1', s)
-    out = []
-    for m in re.finditer(r'(?<![\w.,])([-−]?)(\d+(?:[.,]\d+)?)(?!\d)', s):
-        num = m.group(2)
-        dec = len(re.split(r'[.,]', num)[1]) if re.search(r'[.,]', num) else 0
-        out.append((float(num.replace(',', '.')) * (-1 if m.group(1) else 1), dec))
-    return out
+    """Every number of a book text (small integers too), as (value, decimals); a power of ten is one number."""
+    s = re.sub(r'(\d)[    ](?=\d{3}(?!\d))', r'\1', s)
+    return [(v, dec) for _, _, _, _, v, dec, _ in escanear_numeros(s)]
 
 
-def coincide(v_escrito, dec, valor):
-    for k in range(-5, 6):
+def coincide(v_escrito, dec, valor, prefijos=True):
+    """Whether a number written with `dec` decimals is the value, rounded so; with `prefijos`, also with an SI prefix
+    («5,1 kΩ» is 5100); without, only as it is (a fraction, «1,5 %» is 0.015 and never 15)."""
+    for k in (range(-5, 6) if prefijos else (0,)):
         x = valor * 10 ** (3 * k)
         media = 0.5 * 10 ** -dec
         if abs(abs(v_escrito) - abs(x)) <= media * (1 + 1e-9) + 1e-12 * abs(x):
@@ -521,11 +837,11 @@ class Fichero:
             if not isinstance(cita, str) or len(cita.strip()) < 3:
                 self.error('libro.' + clave, 'la cita literal debe ser un texto')
                 continue
-            if normal_cita(cita) not in normal_cita(texto_bloque(b)):
+            if not contiene_cita(b, cita):
                 self.error('libro.' + clave, 'el bloque no contiene «%s»' % cita)
                 continue
             self.citas[clave] = {'cita': cita, 'parte': clave.split('#')[0], 'bloque': int(clave.split('#')[1]),
-                                 'tipo': b.get('t'), 'ancla': ancla_de(clave), 'texto': texto_bloque(b)}
+                                 'tipo': b.get('t'), 'ancla': ancla_de(clave), 'donde': donde_impreso(clave), 'texto': texto_bloque(b)}
 
     def citar(self, ruta, lista):
         if lista is None:
@@ -576,19 +892,41 @@ class Fichero:
         self.numeros(ruta, s, ctx)
         return s
 
+    def texto_citado(self, ruta, v, ctx, limite=None, obligatorio=False):
+        """4.1 (app41-motor4): a file-level text that may cite the book as any element does — the class's `material`,
+        the exam's `enunciado`, the project's `texto` —: a string (only the model's numbers, as before) or
+        `{ texto: "…", libro: ["capNN#n", …] }`, whose cited blocks also give it numbers (§2.4). Published as the
+        string."""
+        if isinstance(v, dict):
+            if not self.claves(ruta, v, {'texto', 'libro'}, ('texto',)):
+                return None
+            c = self.contexto(ruta, v, ctx)
+            return self.texto(ruta + '.texto', v.get('texto'), c, limite, obligatorio=True)
+        return self.texto(ruta, v, ctx, limite, obligatorio)
+
     def numeros(self, ruta, s, ctx):
         libro = []
         for k in ctx.get('libro', ()):
             if k in self.citas:
-                libro.extend(v for _, v, _ in numeros_de(self.citas[k]['texto']))
+                libro.extend(v for _, v, _ in numeros_de(self.citas[k]['texto'], libro=True))
         permitidos = list(ctx.get('valores', ()))
-        for s_, v, dec in numeros_de(s):
+        permitidos = [c for c in permitidos if isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c)]
+        for s_, v, dec, fr in numeros_con_fraccion(s):
             if any(abs(b - v) <= 1e-9 * max(1, abs(v)) or abs(b + v) <= 1e-12 for b in libro):
                 continue
             if any(abs(abs(b) - abs(v)) <= 1e-9 * max(1, abs(v)) for b in libro):
                 continue
-            if any(coincide(v, dec, c) for c in permitidos if isinstance(c, (int, float)) and math.isfinite(c)):
+            if any(coincide(v, dec, c) for c in permitidos):
                 continue
+            # (4.1, app41-motor5: «1,5 %» is 1.5 — a value in %, above — and also the fraction 0.015 of the model or of
+            # the book, as a model value's `libro` reads it, escrito_en_texto; the fraction takes no SI prefix. The
+            # number as written still matches with a prefix, as before 4.1: «5 %» passes by a 5000 of the model)
+            if fr is not None:
+                d = dec + round(-math.log10(fr))
+                if any(abs(abs(b) - abs(v * fr)) <= 1e-9 * max(1e-12, abs(v * fr)) for b in libro):
+                    continue
+                if any(coincide(v * fr, d, c, prefijos=False) for c in permitidos):
+                    continue
             self.error(ruta, 'el número %s no está en los bloques del libro citados ni lo da el modelo (añada un «comprobar» o cite el bloque)' % s_)
 
     def contexto(self, ruta, obj, padre):
@@ -1222,7 +1560,7 @@ class Compilador:
                 if 'esquema' in m:
                     f.aviso('montaje.esquema', 'el esquema vivo en el mapa llega en otra versión: use figura')
         if 'material' in d:
-            out['material'] = f.texto('material', d['material'], ctx0, PALABRAS['texto'])
+            out['material'] = f.texto_citado('material', d['material'], ctx0, PALABRAS['texto'])
         out['en_el_libro'] = self.enlaces_libro(f, 'en_el_libro', d.get('en_el_libro'), ctx0)
         # the question
         p = d.get('pregunta_inicial') or {}
@@ -1429,7 +1767,7 @@ class Compilador:
         if not isinstance(d.get('minutos'), (int, float)) or not 15 <= d['minutos'] <= 180:
             f.error('minutos', 'de 15 a 180 minutos')
         out = {'titulo': f.texto('titulo', d.get('titulo'), ctx0, PALABRAS['titulo']), 'minutos': d.get('minutos'),
-               'enunciado': f.texto('enunciado', d.get('enunciado'), ctx0, 150), 'partes': self.partes_examen(f, 'partes', d.get('partes'), ctx0)}
+               'enunciado': f.texto_citado('enunciado', d.get('enunciado'), ctx0, 150), 'partes': self.partes_examen(f, 'partes', d.get('partes'), ctx0)}
         if not 3 <= len(out['partes']) <= 8:
             f.error('partes', 'de 3 a 8 partes')
         if 'figura' in d:
@@ -1539,14 +1877,18 @@ class Compilador:
             es.append(y)
         if not es or not es[-1].get('final'):
             f.error('etapas', 'la última etapa lleva final: true (todo funcionando)')
-        return {'titulo': f.texto('titulo', d.get('titulo'), ctx0, PALABRAS['titulo']), 'texto': f.texto('texto', d.get('texto'), ctx0, PALABRAS['texto']), 'etapas': es}
+        return {'titulo': f.texto('titulo', d.get('titulo'), ctx0, PALABRAS['titulo']), 'texto': f.texto_citado('texto', d.get('texto'), ctx0, PALABRAS['texto']), 'etapas': es}
 
     # ---- a course
 
-    def curso(self, curso):
+    def curso(self, curso, carpeta=None, temario=False):
+        """A course's class (4.0), or (4.1, `temario`) a chapter's class: `curso` is then the book part («cap01»,
+        «apK», «consola-nes», «brymen»), the files are contenido/clases41/<parte>*.yaml and say `parte:` instead of
+        `curso:`. Everything else — the five files, their checks, the ids, the stores — is the same: the part is the
+        class's key, as the course id is a course class's."""
         datos = {}
         for cual in FICHEROS:
-            ruta = os.path.join(FUENTES, '%s%s.yaml' % (curso, SUFIJO[cual]))
+            ruta = os.path.join(carpeta or FUENTES, '%s%s.yaml' % (curso, SUFIJO[cual]))
             if not os.path.exists(ruta):
                 continue
             try:
@@ -1557,12 +1899,26 @@ class Compilador:
         if not datos:
             return None
         if 'clase' not in datos:
-            self.inf.error('%s.yaml' % curso, '', 'falta la clase del curso')
+            self.inf.error('%s.yaml' % curso, '', 'falta la clase %s' % ('del capítulo' if temario else 'del curso'))
             return None
         faltan = [c for c in FICHEROS if c not in datos]
         if faltan:
-            self.inf.aviso('%s.yaml' % curso, '', 'faltan ficheros del curso: %s' % ', '.join(faltan))
-        out = {'version': 1, 'curso': curso, 'nombreCurso': CURSOS[curso]}
+            self.inf.aviso('%s.yaml' % curso, '', 'faltan ficheros %s: %s' % ('de la clase' if temario else 'del curso', ', '.join(faltan)))
+        if temario:
+            # (4.1: a chapter file names its part; inside, it is read as a course file whose «curso» is the part)
+            for cual, d in list(datos.items()):
+                nombre = '%s%s.yaml' % (curso, SUFIJO[cual])
+                if not isinstance(d, dict):
+                    continue
+                if 'curso' in d:
+                    self.inf.error(nombre, 'curso', 'un fichero del temario dice «parte: %s», no «curso» (sus cursos salen de cursos.ts)' % curso)
+                if d.get('parte') != curso:
+                    self.inf.error(nombre, 'parte', 'debe ser «%s» (el nombre del fichero)' % curso)
+                datos[cual] = {('curso' if k == 'parte' else k): v for k, v in d.items() if k != 'curso'}
+                datos[cual]['curso'] = curso
+            out = {'version': 1, 'curso': curso, 'nombreCurso': nombre_parte(curso), 'tipo': 'capitulo', 'parte': curso, 'cursos': tem.cursos_de_parte(curso)}
+        else:
+            out = {'version': 1, 'curso': curso, 'nombreCurso': CURSOS[curso]}
         ficheros = {}
         estados = []
         for cual, d in datos.items():
@@ -1571,7 +1927,7 @@ class Compilador:
             if not isinstance(d, dict):
                 f.error('', 'el fichero debe ser un objeto')
                 continue
-            if d.get('curso') != curso:
+            if d.get('curso') != curso and not temario:
                 f.error('curso', 'debe ser «%s» (el nombre del fichero)' % curso)
             if d.get('estado') not in ('borrador', 'final'):
                 f.error('estado', 'borrador o final')
@@ -1585,7 +1941,7 @@ class Compilador:
         libro = {}
         for cual, f in ficheros.items():
             for k, v in f.citas.items():
-                libro[k] = {x: v[x] for x in ('cita', 'parte', 'bloque', 'tipo', 'ancla')}
+                libro[k] = {x: v[x] for x in ('cita', 'parte', 'bloque', 'tipo', 'ancla', 'donde')}
                 if k not in f.citas_usadas:
                     f.aviso('libro.' + k, 'ningún elemento cita este bloque')
                 b = bloque(k)
@@ -1628,11 +1984,14 @@ class Compilador:
         tipo, _, resto = donde.partition(':')
         if tipo == 'clase':
             curso, _, dentro = resto.partition('/')
-            if curso not in CURSOS:
-                f.error(ruta, 'curso «%s» desconocido' % curso)
+            # (4.1: a chapter class of the syllabus, «clase:cap01/…», is a destination too)
+            if curso not in CURSOS and curso not in TODAS_LAS_PARTES:
+                f.error(ruta, 'curso o parte del temario «%s» desconocido' % curso)
                 return
             if curso not in self.cursos:
-                f.aviso(ruta, 'el curso «%s» aún no tiene clase' % curso)
+                # (4.1, app41-motor4: said apart — a class of the syllabus still to be written, or a course without its
+                # class —, so the test that asks for 0 warnings can tell the user which classes are pending)
+                f.aviso(ruta, '«%s» aún no tiene clase (%s)' % (curso, 'clase del temario por escribir' if curso in TODAS_LAS_PARTES else 'curso sin clase'))
                 return
             if dentro:
                 ids = self.ids.get(curso, {})
@@ -1646,12 +2005,50 @@ class Compilador:
                 f.error(ruta, 'el bloque «%s» no existe' % resto)
         elif tipo in ('examen', 'diagnostico', 'proyecto'):
             curso, _, dentro = resto.partition('/')
-            if curso not in CURSOS:
-                f.error(ruta, 'curso «%s» desconocido' % curso)
+            if curso not in CURSOS and curso not in TODAS_LAS_PARTES:
+                f.error(ruta, 'curso o parte del temario «%s» desconocido' % curso)
             elif curso in self.cursos and dentro and dentro not in self.ids.get(curso, {}):
                 f.error(ruta, '«%s» no está en %s de %s' % (dentro, tipo, curso))
         else:
             f.error(ruta, 'donde: clase:, leccion:, libro:, examen:, diagnostico: o proyecto:')
+
+
+TODAS_LAS_PARTES = set(tem.partes())
+
+
+@functools.lru_cache(maxsize=None)
+def _partes_extra():
+    try:
+        with open(os.path.join(LIBRO, 'lecciones11', 'partes.json'), encoding='utf-8') as fh:
+            return json.load(fh).get('partes') or {}
+    except OSError:
+        return {}
+
+
+@functools.lru_cache(maxsize=None)
+def _indice_libro():
+    try:
+        with open(os.path.join(LIBRO, 'indice.json'), encoding='utf-8') as fh:
+            return json.load(fh).get('partes') or {}
+    except OSError:
+        return {}
+
+
+def nombre_parte(p):
+    """«Capítulo 1 · Fundamentos de Electricidad y Teoría de Circuitos», «Apéndice K · …», «Consola · NES»,
+    «Instrumento · Aprenda a usar el Brymen BM869s» (the names the app gives the parts: lib/datos.ts rotuloParte)."""
+    i = _indice_libro().get(p) or _partes_extra().get(p) or {}
+    titulo = (i.get('titulo') or p).split(' — ')[0]
+    tipo = i.get('tipo')
+    if tipo == 'capitulo' and i.get('num') is not None:
+        return 'Capítulo %s · %s' % (i['num'], titulo)
+    if tipo == 'apendice' and i.get('num') is not None:
+        return 'Apéndice %s · %s' % (i['num'], titulo)
+    if tipo == 'consola':
+        return 'Consola · %s' % titulo
+    if tipo == 'instrumento':
+        return 'Instrumento · %s' % titulo
+    return titulo
 
 
 class ContextoWidget:
@@ -1738,14 +2135,22 @@ def main(argv=None):
     ap.add_argument('--solo', help='escribir solo este curso (y el índice)')
     ap.add_argument('--fuentes', help='carpeta de los YAML (por defecto contenido/clases40)')
     ap.add_argument('--salida', help='carpeta de salida (por defecto web/public/libro/clases40)')
+    ap.add_argument('--fuentes41', help='(4.1) carpeta de los YAML del temario (por defecto contenido/clases41)')
+    ap.add_argument('--salida41', help='(4.1) carpeta de salida del temario (por defecto web/public/libro/clases41; con --salida y sin esta, el temario no se escribe)')
     a = ap.parse_args(argv)
-    global FUENTES, SALIDA
+    global FUENTES, SALIDA, FUENTES41, SALIDA41
     if a.fuentes:
         FUENTES = os.path.abspath(a.fuentes)
     if a.salida:
         SALIDA = os.path.abspath(a.salida)
-    if a.solo and a.solo not in CURSOS:
-        print('clases40: curso «%s» desconocido (%s)' % (a.solo, ', '.join(CURSOS)))
+    if a.fuentes41:
+        FUENTES41 = os.path.abspath(a.fuentes41)
+    if a.salida41:
+        SALIDA41 = os.path.abspath(a.salida41)
+    # (4.1: with another output for the courses and none for the syllabus, the syllabus is checked, not written)
+    escribir41 = not (a.salida and not a.salida41)
+    if a.solo and a.solo not in CURSOS and a.solo not in TODAS_LAS_PARTES:
+        print('clases40: «%s» no es un curso (%s) ni una parte del temario' % (a.solo, ', '.join(CURSOS)))
         return 1
     c = Compilador()
     if not os.path.isdir(FUENTES):
@@ -1753,6 +2158,18 @@ def main(argv=None):
         return 0
     for curso in CURSOS:
         c.curso(curso)
+    # 4.1: the chapter classes (a file whose name is not a part of the syllabus is an error, not a silent skip)
+    temario = []
+    if os.path.isdir(FUENTES41):
+        for n in sorted(os.listdir(FUENTES41)):
+            if not n.endswith('.yaml'):
+                continue
+            base = n[:-5].split('.')[0]
+            if base not in TODAS_LAS_PARTES:
+                c.inf.error(n, '', '«%s» no es una parte del temario (web/src/lib/aprendizaje/cursos.ts; contenido/clases41_temario.py)' % base)
+        for p in tem.partes():
+            if c.curso(p, FUENTES41, temario=True):
+                temario.append(p)
     c.destinos_ok()
     for x in c.inf.avisos:
         print('aviso: ' + x)
@@ -1762,11 +2179,13 @@ def main(argv=None):
         print('clases40: %d error(es); no se escribe nada' % len(c.inf.errores))
         return 1
     if a.comprobar:
-        print('clases40: %d curso(s) correctos (sin escribir)' % len(c.cursos))
+        print('clases40: %d curso(s) correctos y %d clase(s) del temario (sin escribir)' % (len(c.cursos) - len(temario), len(temario)))
         return 0
     cambios = 0
     indice = {'version': 1, 'cursos': {}}
     for curso, (out, _) in c.cursos.items():
+        if curso not in CURSOS:
+            continue
         cl = out.get('clase') or {}
         indice['cursos'][curso] = {
             'id': cl.get('id'), 'titulo': cl.get('titulo'), 'minutos': cl.get('minutos'), 'estado': out['estado'],
@@ -1775,7 +2194,33 @@ def main(argv=None):
         if not a.solo or a.solo == curso:
             cambios += escribir(os.path.join(SALIDA, curso + '.json'), out)
     cambios += escribir(os.path.join(SALIDA, 'indice.json'), indice)
-    print('clases40: %d curso(s), %s' % (len(c.cursos), '%d fichero(s) escritos' % cambios if cambios else 'sin cambios'))
+    # 4.1: the syllabus — each chapter class, and an index with the classes and, per course, its classes in order
+    if escribir41:
+        ind41 = {'version': 1, 'clases': {}, 'cursos': {}}
+        for p in temario:
+            out = c.cursos[p][0]
+            cl = out.get('clase') or {}
+            ind41['clases'][p] = {
+                'id': cl.get('id'), 'titulo': cl.get('titulo'), 'minutos': cl.get('minutos'), 'estado': out['estado'],
+                'bloques': len(cl.get('bloques', [])), 'tiene': [k for k in FICHEROS if k in out], 'nombre': out['nombreCurso'],
+                'cursos': out['cursos'],
+            }
+            if not a.solo or a.solo == p:
+                cambios += escribir(os.path.join(SALIDA41, p + '.json'), out)
+        for curso, ps in tem.TEMARIO.items():
+            ind41['cursos'][curso] = [p for p in ps if p in ind41['clases']]
+        cambios += escribir(os.path.join(SALIDA41, 'indice.json'), ind41)
+        # (a part whose YAML was removed leaves no JSON behind: it would still open by its route. Only the files named
+        # after a part of the syllabus are removed — never anything else in the folder)
+        for p in sorted(TODAS_LAS_PARTES):
+            viejo = os.path.join(SALIDA41, p + '.json')
+            if p not in temario and os.path.isfile(viejo):
+                os.remove(viejo)
+                print('clases40: borrado %s (la parte ya no tiene clase en %s)' % (os.path.basename(viejo), FUENTES41))
+                cambios += 1
+    elif temario:
+        print('clases40: el temario se ha comprobado pero no se escribe (--salida sin --salida41)')
+    print('clases40: %d curso(s) y %d clase(s) del temario, %s' % (len(c.cursos) - len(temario), len(temario), '%d fichero(s) escritos' % cambios if cambios else 'sin cambios'))
     return 0
 
 

@@ -1,0 +1,87 @@
+# Mock exam of the chapter 54 class (4.1): problem X.4 of the book 4.7, «Una trama sin documentar»
+# (apX#90–apX#96), its six parts and the rubric of table X.11 (10 points; figures within 2 %). The hexadecimal parts
+# are marked by hand: the model language does not write hexadecimal.
+parte: cap54
+estado: final
+titulo: "Simulacro: una trama sin documentar"
+minutos: 40
+libro:
+  "apX#84": "Estimaciones de la clase del capítulo 56"
+  "apX#92": "Un aparato envía por una línea tramas de cinco bytes cada segundo"
+  "apX#93": "(a) la velocidad de la línea; (b) lo que dura una trama y cuántas cabrían en un segundo"
+  "apX#95": "(a) El pulso más estrecho es un bit: 1/52,1 µs = 19 194, es decir, 19 200 baudios"
+  "apX#96": "Rúbrica del problema X.4"
+modelo:
+  valores:
+    t_b: { sim: "t_{bit}", nombre: "pulso más estrecho", unidad: s, valor: 52.1e-6, libro: ["apX#92"] }
+    B: { sim: "B", nombre: "baudios", unidad: Hz, valor: 19200, libro: ["apX#95"] }
+    R_s: { sim: "R_{s}", nombre: "resistencia en serie del generador", unidad: Ω, valor: 10000, origen: inventario }
+    f_spi: { sim: "f_{SPI}", nombre: "reloj del SPI", unidad: Hz, valor: 2000000, libro: ["apX#84"] }
+    V_f: { sim: "V", nombre: "pin forzado", unidad: V, valor: 5, libro: ["apX#84"] }
+    R_f: { sim: "R", nombre: "resistencia del pin forzado", unidad: Ω, valor: 1000, origen: inventario }
+  calculos:
+    B_m: { expr: "1/t_b", sim: "B", nombre: "velocidad medida", unidad: Hz }
+    t_tr: { expr: "5*10/B", sim: "t_{trama}", nombre: "duración de una trama", unidad: s }
+    N_s: { expr: "B/(5*10)", sim: "N", nombre: "tramas que cabrían en un segundo", unidad: 1/s }
+    t_by: { expr: "10/B", sim: "t_{byte}", nombre: "un byte", unidad: s }
+    t_50: { expr: "50/B", sim: "t_{trama}", nombre: "una trama", unidad: s }
+    T_f: { expr: "1", sim: "T", nombre: "entre trama y trama", unidad: s }
+    p_med: { expr: "100/8", sim: "p", nombre: "veces que cambia el byte alto, de media", unidad: "%", cifras: 3 }
+    p_alto: { expr: "100/2", sim: "p", nombre: "veces que cambia, si es el bit más alto", unidad: "%", cifras: 2 }
+    p_8: { expr: "100/256", sim: "p", nombre: "trama dañada que pasa 8 bits", unidad: "%", cifras: 2 }
+    f_m: { expr: "5*f_spi", sim: "f_{m}", nombre: "muestreo del analizador", unidad: Hz }
+    I_f: { expr: "V_f/R_f", sim: "I", nombre: "corriente del pin forzado", unidad: A }
+    k_s: { expr: "1/R_s", sim: "ΔI/ΔV", nombre: "corriente de más por voltio", unidad: S }
+
+enunciado: { texto: "Un aparato envía por una línea tramas de cinco bytes cada segundo. Con el osciloscopio, el pulso más estrecho de la línea dura 52,1 µs. Dos tramas seguidas, en hexadecimal, son A5 07 01 F4 A1 y A5 08 01 F5 A3, y entre ellas el aparato ha medido algo un poco mayor. El formato es de 8 bits sin paridad y un bit de parada.", libro: ["apX#92"] }
+partes:
+  - id: examen-a
+    enunciado: "La velocidad de la línea."
+    libro: ["apX#93", "apX#95", "apX#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: B_m, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: bit, criterio: "El pulso más estrecho es un bit", puntos: 0.5 }
+      - { id: baudios, criterio: "La velocidad", puntos: 0.5, auto: true }
+    solucion: "El pulso más estrecho es un bit: 1/52,1 µs = 19 194, es decir, 19 200 baudios."
+  - id: examen-b
+    enunciado: "Lo que dura una trama y cuántas cabrían en un segundo. Dé las que cabrían."
+    libro: ["apX#93", "apX#95", "apX#96"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: N_s, unidad: 1/s, tol: 0.02 }
+    rubrica:
+      - { id: diez, criterio: "Diez bits por byte", puntos: 0.5 }
+      - { id: tramas, criterio: "Las tramas por segundo", puntos: 0.5, auto: true }
+    solucion: "Diez bits por byte: 50 bits, 2,60 ms por trama; cabrían 384 por segundo, y llega una: la línea está casi siempre en reposo."
+  - id: examen-c
+    enunciado: "Qué es cada uno de los cuatro primeros bytes."
+    libro: ["apX#93", "apX#95", "apX#96"]
+    puntos: 2
+    rubrica:
+      - { id: cabecera, criterio: "Cabecera y contador", puntos: 1 }
+      - { id: dato, criterio: "El dato de 16 bits con su orden", puntos: 1 }
+    solucion: "A5 no cambia: la cabecera. 07 y 08 suben de uno en uno: un contador. 01 F4 y 01 F5 son un dato de 16 bits con el byte alto primero: 500 y 501, lo que el aparato mide."
+  - id: examen-d
+    enunciado: "Qué comprobación lleva el último, probando las candidatas habituales."
+    libro: ["apX#93", "apX#95", "apX#96"]
+    puntos: 3
+    rubrica:
+      - { id: xor, criterio: "Descarta el XOR", puntos: 1 }
+      - { id: prueba, criterio: "Prueba la suma módulo 256", puntos: 1 }
+      - { id: concluye, criterio: "Concluye que es la suma", puntos: 1 }
+    solucion: "El XOR de los cuatro da 57 y 59: no. La suma módulo 256 da A1 y A3: es la suma. Es lo que cambia solo al final, y se prueban primero la suma, el XOR y los CRC estándar."
+  - id: examen-e
+    enunciado: "Qué último byte tendría la trama siguiente si el contador vale 09 y el dato 512."
+    libro: ["apX#93", "apX#95", "apX#96"]
+    puntos: 1
+    rubrica:
+      - { id: suma, criterio: "Su suma", puntos: 1 }
+    solucion: "A5 + 09 + 02 + 00 = B0 en módulo 256: la trama sería A5 09 02 00 B0."
+  - id: examen-f
+    enunciado: "Qué probaría antes que un CRC si la suma de los cuatro bytes no hubiera encajado, y qué da aquí."
+    libro: ["apX#93", "apX#95", "apX#96"]
+    puntos: 2
+    rubrica:
+      - { id: rango, criterio: "El rango es la otra incógnita", puntos: 1 }
+      - { id: descarta, criterio: "Prueba sin la cabecera y la descarta", puntos: 1 }
+    solucion: "El rango que cubre: la suma sin la cabecera, porque el rango cubierto es la otra incógnita. Aquí, 07 + 01 + F4 = FC, que no es A1; con la cabecera, A5 + FC = 1A1, A1 en módulo 256: la cabecera entra en la suma."

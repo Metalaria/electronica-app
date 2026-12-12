@@ -1,0 +1,1586 @@
+{
+ "version": 1,
+ "curso": "consola-nes",
+ "nombreCurso": "Consola · NES",
+ "tipo": "capitulo",
+ "parte": "consola-nes",
+ "cursos": [
+  "consolas"
+ ],
+ "clase": {
+  "id": "mapa-mapeadores",
+  "titulo": "El mapa que se repite y el cartucho que añade hardware",
+  "minutos": 52,
+  "montaje": {
+   "texto": "Ninguno: la NES no se abre. El mapa de la CPU, con sus {{M_r}} kB de RAM repetidos en {{Z_r}} kB, y un cartucho de {{P_k}} kB de programa en bancos de {{B_p}} kB.",
+   "libro": [
+    "apY#9",
+    "apY#21",
+    "cap37#432"
+   ],
+   "figura": "cap37#432"
+  },
+  "material": "Papel y la app: esta clase no tiene banco. El proyecto recrea el mapa y dos mapeadores en el Arduino, por el USB, y los comprueba con el Brymen.",
+  "en_el_libro": [
+   {
+    "texto": "Sección Y.1 · la clase de la NES",
+    "parte": "apY",
+    "ancla": "sec-Y.1"
+   },
+   {
+    "texto": "Sección 38.11 · el cartucho y sus mapeadores",
+    "parte": "cap37",
+    "ancla": "sec-37.11"
+   },
+   {
+    "texto": "Figura 38.16 · la placa de la NES",
+    "parte": "cap37",
+    "ancla": "fig-37.16"
+   },
+   {
+    "texto": "Ejercicios del apéndice Y",
+    "parte": "apY",
+    "ancla": "ej-Y.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Los 2 kB de RAM interna ocupan de $0000 a $07FF, y de $0800 a $1FFF hay «espejo de la anterior, tres veces». ¿En cuántas direcciones distintas responde cada byte de esa RAM?",
+   "libro": [
+    "apY#7",
+    "apY#9"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": ""
+   },
+   "comparar_en": "mapa",
+   "comparar": [
+    {
+     "calculo": "copias",
+     "rotulo": "Las copias de la zona"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "mapa",
+    "titulo": "El mapa que se repite",
+    "minutos": 15,
+    "resumen": "espejos, líneas ignoradas y quién responde en cada dirección",
+    "libro": [
+     "apY#5",
+     "apY#9"
+    ],
+    "tarjetas": [
+     {
+      "id": "espejo",
+      "tipo": "explicacion",
+      "titulo": "Un espejo es una decodificación incompleta",
+      "libro": [
+       "apY#9",
+       "apY#12"
+      ],
+      "texto": "De $0000 a $1FFF son 8 kB, cuatro veces los 2 kB de la RAM: la decodificación ignora las dos líneas que distinguen las copias, y cada byte responde en su dirección y en tres espejos. Con los ocho registros de la PPU pasa lo mismo, de $2000 a $3FFF."
+     },
+     {
+      "id": "deduccion-espejos",
+      "tipo": "deduccion",
+      "titulo": "Las copias de una zona y las líneas que se ignoran",
+      "libro": [
+       "apY#9",
+       "apY#24"
+      ],
+      "variables": {
+       "Z": {
+        "unidad": "",
+        "min": 1,
+        "max": 65536,
+        "sim": "Z",
+        "nombre": "tamaño de la zona",
+        "escala": "log"
+       },
+       "M": {
+        "unidad": "",
+        "min": 1,
+        "max": 65536,
+        "sim": "M",
+        "nombre": "tamaño de lo decodificado",
+        "escala": "log"
+       }
+      },
+      "supuestos": [
+       "La zona y lo que se decodifica son potencias de dos",
+       "Las líneas bajas eligen el byte; las altas que sobran no se miran"
+      ],
+      "pasos": [
+       {
+        "id": "paso-copias",
+        "titulo": "Escriba en cuántas direcciones responde cada byte",
+        "texto": "La zona se llena con copias enteras de lo decodificado. Use Z y M.",
+        "libro": [
+         "apY#9"
+        ],
+        "pide": "n",
+        "unidad": "",
+        "esperada": "Z/M",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "Z/M - 1",
+          "explicacion": "Z/M − 1 son los espejos: cada byte responde además en su propia dirección.",
+          "titulo": "La dirección original también cuenta"
+         }
+        ],
+        "pistas": [
+         "¿Cuántas veces cabe M en Z?"
+        ],
+        "solucion": "n = Z/M; con 8 kB y 2 kB, cuatro"
+       },
+       {
+        "id": "paso-lineas",
+        "titulo": "Escriba cuántas líneas de dirección ignora la decodificación",
+        "texto": "Cada línea ignorada dobla las copias. Use ln.",
+        "libro": [
+         "apY#9",
+         "apY#24"
+        ],
+        "pide": "k",
+        "unidad": "",
+        "esperada": "ln(Z/M)/ln(2)",
+        "equivalentes": [
+         "(ln(Z) - ln(M))/ln(2)"
+        ],
+        "errores": [
+         {
+          "expr": "Z/M/2",
+          "explicacion": "Con k líneas ignoradas hay 2^{k} copias: k es el logaritmo en base 2 de las copias.",
+          "titulo": "Es un logaritmo, no una mitad"
+         }
+        ],
+        "pistas": [
+         "2^{k} = Z/M."
+        ],
+        "solucion": "k = log₂(Z/M); dos para la RAM: cuentan las once bajas"
+       },
+       {
+        "id": "paso-byte",
+        "titulo": "El byte real: la dirección sin las líneas ignoradas",
+        "texto": "$1234 cae en los espejos de la RAM: cuentan las once líneas bajas y responde el byte $0234. Los bancos del cartucho se cuentan igual: un registro de k bits elige entre 2^{k} bancos.",
+        "libro": [
+         "apY#24"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "estimar-registros",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: las copias de los registros de la PPU",
+      "libro": [
+       "apY#12"
+      ],
+      "texto": "Ocho registros repetidos de $2000 a $3FFF. ¿De qué orden es el número de copias?",
+      "objetivo": "copias_ppu",
+      "unidad": "",
+      "decadas": [
+       0,
+       5
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unas mil, 1 024.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 8 kB de zona entre ocho registros.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 8 kB de zona entre ocho registros."
+      }
+     },
+     {
+      "id": "concepto-cartucho",
+      "tipo": "concepto",
+      "titulo": "¿Qué parte de las 65 536 direcciones de la CPU corresponde al cartucho?",
+      "libro": [
+       "apY#15"
+      ],
+      "opciones": [
+       {
+        "texto": "Casi tres cuartas partes, de $4020 a $FFFF",
+        "bien": true,
+        "porque": "Son 49 120: la consola se queda con la RAM, los registros, el sonido, los mandos y sus espejos."
+       },
+       {
+        "texto": "Una parte pequeña",
+        "error": "mapa-de-la-consola"
+       },
+       {
+        "texto": "La mitad justa",
+        "error": "mapa-de-la-consola"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-espejos",
+    "proyeccion": {
+     "guion": [
+      "Pida las predicciones antes del paso 1: ¿una, tres o cuatro direcciones?"
+     ],
+     "revelar": [
+      {
+       "texto": "{{Z_r}} kB de zona para {{M_r}} kB de RAM: {{copias}} direcciones por byte, y {{ignoradas}} líneas de dirección que la decodificación no mira."
+      }
+     ]
+    }
+   },
+   {
+    "id": "cartucho",
+    "titulo": "El cartucho que añade hardware",
+    "minutos": 15,
+    "resumen": "bancos, registros que los eligen y el mapeador serie",
+    "libro": [
+     "apY#21",
+     "cap37#384"
+    ],
+    "tarjetas": [
+     {
+      "id": "mapeadores",
+      "tipo": "explicacion",
+      "titulo": "La lógica del cartucho es parte de la máquina",
+      "libro": [
+       "apY#15",
+       "cap37#384",
+       "cap37#390"
+      ],
+      "texto": "El mapa deja 32 kB para el programa y el bus de la PPU 8 kB para los patrones, y los juegos fueron mucho mayores. La solución fue poner lógica dentro del cartucho, que conmuta bancos bajo el control del programa: los mapeadores. Cada cartucho añade hardware al sistema."
+     },
+     {
+      "id": "estimar-ventana",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: la ventana de programa",
+      "libro": [
+       "apY#12"
+      ],
+      "texto": "De $8000 a $FFFF, la mitad del espacio de 16 bits. ¿Cuántos bytes ve la CPU de programa a la vez?",
+      "objetivo": "ventana",
+      "unidad": "",
+      "decadas": [
+       2,
+       7
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: 32 kB, 32 768 bytes.",
+       "alto": "Se ha pasado en {{decadas}} décadas: la mitad del espacio de 16 bits.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: la mitad del espacio de 16 bits."
+      }
+     },
+     {
+      "id": "ejemplo-bancos",
+      "tipo": "ejemplo",
+      "titulo": "Los bancos de un cartucho grande",
+      "libro": [
+       "apY#21",
+       "apY#24",
+       "apY#12"
+      ],
+      "enunciado": "Un cartucho lleva {{P_k}} kB de programa en bancos de {{B_p}} kB y {{G_k}} kB de gráficos en bancos de {{B_g}} kB. Calcule los bancos de cada uno y los bits del registro que los elige.",
+      "pasos": [
+       {
+        "texto": "Bancos de programa: P/B_{P}",
+        "resultado": "bancos_p",
+        "tol": 0.001
+       },
+       {
+        "texto": "Bits del registro de programa",
+        "resultado": "bits_p",
+        "tol": 0.001
+       },
+       {
+        "texto": "Bancos de gráficos: G/B_{G}",
+        "resultado": "bancos_g",
+        "tol": 0.001
+       },
+       {
+        "texto": "Bits del registro de gráficos",
+        "resultado": "bits_g",
+        "tol": 0.001
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "P_k": 256
+        },
+        "huecos": [
+         0,
+         1
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "P_k": 64,
+         "G_k": 128
+        }
+       }
+      ]
+     },
+     {
+      "id": "concepto-grande",
+      "tipo": "concepto",
+      "titulo": "Un juego pesa más que la ventana de 32 kB. ¿Cómo lo ve entero la CPU?",
+      "libro": [
+       "apY#15"
+      ],
+      "opciones": [
+       {
+        "texto": "Por partes: el programa conmuta bancos con lógica del cartucho",
+        "bien": true,
+        "porque": "El cartucho lleva memoria y algo de lógica: la conmutación de bancos es parte de la máquina."
+       },
+       {
+        "texto": "No puede: el cartucho solo guarda el programa",
+        "error": "cartucho-solo-programa"
+       },
+       {
+        "texto": "La consola copia el juego a su RAM",
+        "error": "cartucho-solo-programa"
+       }
+      ]
+     },
+     {
+      "id": "concepto-serie",
+      "tipo": "concepto",
+      "titulo": "¿Cómo carga el programa un valor de 5 bits en un mapeador serie?",
+      "libro": [
+       "apY#15",
+       "cap37#387"
+      ],
+      "opciones": [
+       {
+        "texto": "Con una escritura",
+        "error": "mapeador-de-una-vez"
+       },
+       {
+        "texto": "Con cinco escrituras consecutivas de un bit",
+        "bien": true,
+        "porque": "El chip tenía pocos pines; una escritura con el bit alto puesto reinicia la secuencia."
+       },
+       {
+        "texto": "Con dos escrituras",
+        "error": "mapeador-de-una-vez"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-bancos"
+   },
+   {
+    "id": "core",
+    "titulo": "Recrear el cartucho: la línea A12 y el core",
+    "minutos": 14,
+    "resumen": "el contador de líneas, su guarda y por qué no arranca un juego",
+    "libro": [
+     "apY#15",
+     "cap37#388"
+    ],
+    "tarjetas": [
+     {
+      "id": "a12",
+      "tipo": "explicacion",
+      "titulo": "Un periférico que mide el tiempo espiando el bus de vídeo",
+      "libro": [
+       "apY#15",
+       "cap37#388"
+      ],
+      "texto": "El mapeador con interrupción por línea lleva un contador que se decrementa con la línea A12 de la PPU, que conmuta de forma predecible una vez por línea al dibujar objetos. Nadie le dice la línea. El original filtra las transiciones espurias con un tiempo de guarda."
+     },
+     {
+      "id": "concepto-a12",
+      "tipo": "concepto",
+      "titulo": "¿De dónde saca ese mapeador el momento de cada línea?",
+      "libro": [
+       "apY#15",
+       "cap37#388"
+      ],
+      "opciones": [
+       {
+        "texto": "De la A12 del bus de la PPU",
+        "bien": true,
+        "porque": "Conmuta una vez por línea al dibujar objetos: el mapeador la espía."
+       },
+       {
+        "texto": "De una orden del programa en cada línea",
+        "error": "cartucho-sin-linea"
+       },
+       {
+        "texto": "De un reloj propio del cartucho",
+        "error": "cartucho-sin-linea"
+       }
+      ]
+     },
+     {
+      "id": "concepto-guarda",
+      "tipo": "concepto",
+      "titulo": "Su contador de líneas recreado genera la interrupción antes de tiempo. ¿Qué le falta?",
+      "libro": [
+       "apY#15",
+       "cap37#388"
+      ],
+      "opciones": [
+       {
+        "texto": "Más bits en el contador",
+        "error": "a12-cada-cambio"
+       },
+       {
+        "texto": "El tiempo de guarda que filtra las transiciones espurias",
+        "bien": true,
+        "porque": "Contar cada cambio de A12 cuenta de más: el original los filtra."
+       },
+       {
+        "texto": "Contar también los flancos de bajada",
+        "error": "a12-cada-cambio"
+       }
+      ]
+     },
+     {
+      "id": "concepto-arranca",
+      "tipo": "concepto",
+      "titulo": "En un core cuya CPU pasa sus pruebas, algunos juegos no arrancan. ¿Por qué?",
+      "libro": [
+       "apY#15",
+       "cap37#422"
+      ],
+      "opciones": [
+       {
+        "texto": "Falta su mapeador, o su escritura serie está mal",
+        "bien": true,
+        "porque": "Sin el suyo, el juego no encuentra su programa donde lo espera."
+       },
+       {
+        "texto": "La unidad aritmética de la CPU falla en esos juegos",
+        "error": "no-arranca-cpu"
+       },
+       {
+        "texto": "El reloj de la CPU va algo lento",
+        "error": "no-arranca-cpu"
+       }
+      ]
+     },
+     {
+      "id": "seguridad-proyecto",
+      "tipo": "seguridad",
+      "titulo": "Antes del proyecto: ninguna consola, el Arduino por el USB",
+      "libro": [
+       "apY#2",
+       "apY#27",
+       "cap47#451",
+       "cap47#458"
+      ],
+      "texto": "La clase no mide; el proyecto recrea el mapa en el Arduino y mira sus pines con el Brymen, con el COM en el GND.",
+      "datos": {
+       "referencias": [
+        "apY#2",
+        "apY#27",
+        "cap47#451",
+        "cap47#458"
+       ],
+       "por_instrumento": {
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        }
+       ],
+       "instrumentos": [
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apY#2",
+         "texto": "No hay ninguna consola en el inventario, y ninguna clase propone abrir una, alimentarla, sondearla ni soldar en ella: algunas fuentes avisan de tensiones que matan una consola en sus conectores (los +12 V de la salida digital de la GameCube, sección Y.10), y la placa de una consola no es un circuito del banco. Los proyectos son de cálculo, de programa o de recreación con el Arduino, el NE555, el Brymen y el FNIRSI a 5 V, como el de la N.11. Valen las reglas de la introducción del apéndice N: el Arduino va por el USB y su GND es la masa, a la que van las pinzas de masa de las sondas y el COM del Brymen; las salidas que se unen a entradas lo hacen por 1 kΩ o más, para que un pin mal configurado no pase de 5 mA.",
+         "ruta": "#/apY",
+         "donde": "apéndice Y",
+         "tu": false
+        },
+        {
+         "clave": "apY#27",
+         "texto": "El mapa de memoria de la CPU y dos mapeadores, recreados en el Arduino con programas y comprobados con lo que imprime por el puerto serie y con el Brymen en sus pines (tabla Y.3). No hay consola ni cartucho. El Arduino va por el USB y su GND es la masa: el COM del Brymen va ahí, y su punta, a cada pin. En la etapa 4, la salida que hace de A12 va a la entrada por 1 kΩ.",
+         "ruta": "#/apY/prob-Y.1",
+         "donde": "sección Y.1",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "concepto-guarda"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: el cartucho grande del problema Y.1",
+    "minutos": 8,
+    "resumen": "los bits del registro de programa y el mapeador serie",
+    "libro": [
+     "apY#21",
+     "apY#24",
+     "apY#25"
+    ],
+    "problema": {
+     "enunciado": "La CPU de la NES, con el mapa de la sección 38.11. Un cartucho lleva 128 kB de programa en bancos de 16 kB y 64 kB de gráficos en bancos de 8 kB.",
+     "libro": [
+      "apY#21"
+     ],
+     "partes": [
+      {
+       "id": "cierre-programa",
+       "enunciado": "Los bancos de programa y los bits del registro que los elige. Escriba los bits.",
+       "libro": [
+        "apY#22",
+        "apY#24",
+        "apY#25"
+       ],
+       "puntos": 2,
+       "solucion": "128/16 = 8 bancos de programa: un registro de 3 bits, que el programa escribe para conmutar la ventana.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "bits_p",
+        "unidad": "",
+        "tol": 0.001
+       },
+       "rubrica": [
+        {
+         "id": "bancos",
+         "criterio": "Los bancos: el programa entre el tamaño del banco",
+         "puntos": 1
+        },
+        {
+         "id": "bits",
+         "criterio": "Los bits del registro",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-serie",
+       "enunciado": "Cuántas escrituras carga un registro de 5 bits en un mapeador serie, y qué hace una con el bit alto.",
+       "libro": [
+        "apY#22",
+        "apY#24",
+        "apY#25"
+       ],
+       "puntos": 2,
+       "solucion": "Cinco escrituras consecutivas de un bit, en un registro de desplazamiento; una escritura con el bit alto puesto reinicia la secuencia (sección 38.11).",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "escrituras",
+        "unidad": "",
+        "tol": 0.001
+       },
+       "rubrica": [
+        {
+         "id": "cinco",
+         "criterio": "Cinco escrituras consecutivas",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "reinicio",
+         "criterio": "El bit alto reinicia la secuencia",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "En {{copias}}: de $0000 a $1FFF son {{Z_r}} kB, cuatro veces los {{M_r}} kB. La decodificación ignora dos líneas de dirección, y cada byte aparece en su dirección y en tres espejos.",
+     "ideas": [
+      {
+       "titulo": "Un espejo es una decodificación incompleta.",
+       "texto": "Las copias son la zona entre lo decodificado; las líneas ignoradas, su logaritmo en base 2."
+      },
+      {
+       "titulo": "El cartucho es parte de la máquina.",
+       "texto": "Casi tres cuartas partes del mapa son suyas, y su lógica conmuta los bancos."
+      },
+      {
+       "titulo": "Un mapeador serie se carga bit a bit.",
+       "texto": "Cinco escrituras consecutivas, y el bit alto reinicia."
+      },
+      {
+       "titulo": "A12 marca las líneas, con guarda.",
+       "texto": "El contador del cartucho espía el bus de vídeo y filtra lo espurio."
+      }
+     ]
+    },
+    "proyeccion": {
+     "guion": [
+      "Vuelva a las predicciones: ¿quién contó solo los espejos de la tabla?"
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "escalera": "Las cuentas de esta clase son cocientes exactos de potencias de dos: no hay modelos cada vez más finos que apilar.",
+   "diseno": "No hay piezas que elegir del inventario: el mapa y los bancos se calculan, y el proyecto los recrea con programas.",
+   "incertidumbre": "Esta clase no tiene banco: la NES no se abre ni se alimenta. El proyecto mira los pines del Arduino con el Brymen.",
+   "hoja": "El libro no lee para esta clase ninguna hoja de datos: el mapa es el del caso de estudio de la sección 38.11."
+  },
+  "modelo": {
+   "valores": {
+    "Z_r": {
+     "sim": "Z",
+     "nombre": "zona de la RAM y sus espejos, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    },
+    "M_r": {
+     "sim": "M",
+     "nombre": "RAM interna, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2,
+     "tipo": "numero"
+    },
+    "P_k": {
+     "sim": "P",
+     "nombre": "programa del cartucho, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 128,
+     "tipo": "numero"
+    },
+    "B_p": {
+     "sim": "B_{P}",
+     "nombre": "banco de programa, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 16,
+     "tipo": "numero"
+    },
+    "G_k": {
+     "sim": "G",
+     "nombre": "gráficos del cartucho, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 64,
+     "tipo": "numero"
+    },
+    "B_g": {
+     "sim": "B_{G}",
+     "nombre": "banco de gráficos, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    },
+    "w_5": {
+     "sim": "bits",
+     "nombre": "bits del registro del mapeador serie",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "copias": {
+     "sim": "copias",
+     "nombre": "direcciones de cada byte de la RAM",
+     "unidad": "",
+     "cifras": 1,
+     "recortar": false,
+     "expr": "Z_r/M_r"
+    },
+    "ignoradas": {
+     "sim": "líneas",
+     "nombre": "líneas que ignora la decodificación",
+     "unidad": "",
+     "cifras": 1,
+     "recortar": false,
+     "expr": "ln(Z_r/M_r)/ln(2)"
+    },
+    "copias_ppu": {
+     "sim": "copias",
+     "nombre": "copias de los registros de la PPU",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "Z_r*1024/8"
+    },
+    "ventana": {
+     "sim": "bytes",
+     "nombre": "ventana de programa",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "65536/2"
+    },
+    "bancos_p": {
+     "sim": "bancos",
+     "nombre": "bancos de programa",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "P_k/B_p"
+    },
+    "bits_p": {
+     "sim": "bits",
+     "nombre": "bits del registro de programa",
+     "unidad": "",
+     "cifras": 1,
+     "recortar": false,
+     "expr": "ceil(ln(P_k/B_p)/ln(2))"
+    },
+    "bancos_g": {
+     "sim": "bancos",
+     "nombre": "bancos de gráficos",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "G_k/B_g"
+    },
+    "bits_g": {
+     "sim": "bits",
+     "nombre": "bits del registro de gráficos",
+     "unidad": "",
+     "cifras": 1,
+     "recortar": false,
+     "expr": "ceil(ln(G_k/B_g)/ln(2))"
+    },
+    "escrituras": {
+     "sim": "escrituras",
+     "nombre": "escrituras del mapeador serie",
+     "unidad": "",
+     "cifras": 1,
+     "recortar": false,
+     "expr": "w_5"
+    }
+   },
+   "orden": [
+    "copias",
+    "ignoradas",
+    "copias_ppu",
+    "ventana",
+    "bancos_p",
+    "bits_p",
+    "bancos_g",
+    "bits_g",
+    "escrituras"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "no-arranca-cpu",
+    "nombre": "Culpa a la CPU si no arranca",
+    "explicacion": "Cada cartucho añade hardware al sistema, y un core completo lleva una colección de mapeadores. Sin el suyo, o con su escritura serie mal, el juego no encuentra su programa donde lo espera.",
+    "libro": [
+     "apY#15"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-nes/concepto-arranca",
+      "texto": "Recrear el cartucho · bloque 3"
+     },
+     {
+      "donde": "proyecto:consola-nes/etapa-todo",
+      "texto": "Proyecto, etapa 5"
+     },
+     {
+      "donde": "libro:cap37#422",
+      "texto": "Sección 38.11, los errores de una recreación"
+     }
+    ]
+   },
+   {
+    "id": "cartucho-solo-programa",
+    "nombre": "Cree que el cartucho solo guarda el programa",
+    "explicacion": "El mapa deja 32 kB para el programa y el bus de la PPU 8 kB para los patrones, y los juegos fueron mucho mayores. La lógica del cartucho, que conmuta bancos, es parte de la máquina.",
+    "libro": [
+     "apY#15"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-nes/concepto-grande",
+      "texto": "El cartucho que añade hardware · bloque 2"
+     },
+     {
+      "donde": "examen:consola-nes/examen-c",
+      "texto": "Simulacro, apartado c"
+     },
+     {
+      "donde": "proyecto:consola-nes/etapa-simple",
+      "texto": "Proyecto, etapa 2"
+     }
+    ]
+   },
+   {
+    "id": "mapa-de-la-consola",
+    "nombre": "Cree que el mapa es de la consola",
+    "explicacion": "La consola se queda con la RAM, los registros de la PPU, el sonido y los mandos, y sus espejos; el resto, de $4020 a $FFFF, es del cartucho: casi tres cuartas partes.",
+    "libro": [
+     "apY#15"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-nes/concepto-cartucho",
+      "texto": "El mapa que se repite · bloque 1"
+     },
+     {
+      "donde": "examen:consola-nes/examen-a",
+      "texto": "Simulacro, apartado a"
+     },
+     {
+      "donde": "leccion:consola-nes/nes-buses",
+      "texto": "Explorador «Consolas» · los buses de la NES"
+     }
+    ]
+   },
+   {
+    "id": "mapeador-de-una-vez",
+    "nombre": "Carga el mapeador serie de una vez",
+    "explicacion": "El chip tenía pocos pines: se escribe bit a bit, en cinco escrituras consecutivas, y una con el bit alto puesto reinicia la secuencia. Recrearlo pide un registro de desplazamiento y detectar escrituras consecutivas.",
+    "libro": [
+     "apY#15"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-nes/concepto-serie",
+      "texto": "El cartucho que añade hardware · bloque 2"
+     },
+     {
+      "donde": "examen:consola-nes/examen-e",
+      "texto": "Simulacro, apartado e"
+     },
+     {
+      "donde": "proyecto:consola-nes/etapa-serie",
+      "texto": "Proyecto, etapa 3"
+     }
+    ]
+   },
+   {
+    "id": "cartucho-sin-linea",
+    "nombre": "Cree que el cartucho no ve las líneas",
+    "explicacion": "El mapeador con interrupción por línea lleva un contador que se decrementa con la línea A12 del bus de la PPU, que conmuta una vez por línea al dibujar objetos: mide el tiempo espiando el bus de vídeo.",
+    "libro": [
+     "apY#15"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-nes/concepto-a12",
+      "texto": "Recrear el cartucho · bloque 3"
+     },
+     {
+      "donde": "proyecto:consola-nes/etapa-lineas",
+      "texto": "Proyecto, etapa 4"
+     }
+    ]
+   },
+   {
+    "id": "a12-cada-cambio",
+    "nombre": "Cuenta cada cambio de A12 como una línea",
+    "explicacion": "La línea no solo cambia una vez por línea: el original filtra las transiciones espurias con un tiempo de guarda, y una recreación que cuenta cada cambio genera la interrupción antes de tiempo.",
+    "libro": [
+     "apY#15"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-nes/concepto-guarda",
+      "texto": "Recrear el cartucho · bloque 3"
+     },
+     {
+      "donde": "proyecto:consola-nes/etapa-lineas",
+      "texto": "Proyecto, etapa 4"
+     },
+     {
+      "donde": "leccion:cap29/sec-29.3",
+      "texto": "Sección 28.3"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: el mapa y el cartucho",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-arranca",
+    "tipo": "concepto",
+    "titulo": "Su core pasa las pruebas de la CPU y un juego no arranca. ¿Qué mira primero?",
+    "libro": [
+     "apY#18"
+    ],
+    "opciones": [
+     {
+      "texto": "La unidad aritmética de la CPU",
+      "error": "no-arranca-cpu"
+     },
+     {
+      "texto": "El reloj de la CPU",
+      "error": "no-arranca-cpu"
+     },
+     {
+      "texto": "El mapeador de ese juego",
+      "bien": true,
+      "porque": "Cada cartucho añade hardware: sin el suyo, el juego no encuentra su programa."
+     }
+    ]
+   },
+   {
+    "id": "diag-dentro",
+    "tipo": "concepto",
+    "titulo": "Abre un cartucho grande. ¿Qué espera encontrar dentro?",
+    "libro": [
+     "apY#18"
+    ],
+    "opciones": [
+     {
+      "texto": "Memoria y algo de lógica",
+      "bien": true,
+      "porque": "La lógica conmuta los bancos: es parte de la máquina."
+     },
+     {
+      "texto": "Solo la memoria del programa",
+      "error": "cartucho-solo-programa"
+     },
+     {
+      "texto": "Solo memorias, de programa y de dibujos",
+      "error": "cartucho-solo-programa"
+     }
+    ]
+   },
+   {
+    "id": "diag-9000",
+    "tipo": "concepto",
+    "titulo": "¿Quién responde a una lectura en $9000?",
+    "libro": [
+     "apY#18",
+     "apY#15"
+    ],
+    "opciones": [
+     {
+      "texto": "La RAM interna",
+      "error": "mapa-de-la-consola"
+     },
+     {
+      "texto": "El cartucho",
+      "bien": true,
+      "porque": "De $4020 en adelante, el mapa es del cartucho."
+     },
+     {
+      "texto": "Un registro de la PPU",
+      "error": "mapa-de-la-consola"
+     }
+    ]
+   },
+   {
+    "id": "diag-serie",
+    "tipo": "concepto",
+    "titulo": "¿Cómo carga el programa un valor de 5 bits en un mapeador serie?",
+    "libro": [
+     "apY#18"
+    ],
+    "opciones": [
+     {
+      "texto": "Con una escritura",
+      "error": "mapeador-de-una-vez"
+     },
+     {
+      "texto": "Con dos escrituras",
+      "error": "mapeador-de-una-vez"
+     },
+     {
+      "texto": "Con cinco escrituras de un bit",
+      "bien": true,
+      "porque": "Bit a bit, porque el chip tenía pocos pines."
+     }
+    ]
+   },
+   {
+    "id": "diag-a12",
+    "tipo": "concepto",
+    "titulo": "¿Qué señal usa el mapeador para contar líneas?",
+    "libro": [
+     "apY#18"
+    ],
+    "opciones": [
+     {
+      "texto": "La A12 del bus de la PPU",
+      "bien": true,
+      "porque": "Conmuta de forma predecible una vez por línea al dibujar objetos."
+     },
+     {
+      "texto": "Una orden del programa en cada línea",
+      "error": "cartucho-sin-linea"
+     },
+     {
+      "texto": "Un reloj propio del cartucho",
+      "error": "cartucho-sin-linea"
+     }
+    ]
+   },
+   {
+    "id": "diag-guarda",
+    "tipo": "concepto",
+    "titulo": "Su contador de líneas del cartucho cuenta de más. ¿Qué le falta?",
+    "libro": [
+     "apY#18"
+    ],
+    "opciones": [
+     {
+      "texto": "Más bits",
+      "error": "a12-cada-cambio"
+     },
+     {
+      "texto": "El tiempo de guarda",
+      "bien": true,
+      "porque": "Filtra las transiciones espurias de A12."
+     },
+     {
+      "texto": "Contar también los flancos de bajada",
+      "error": "a12-cada-cambio"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: el mapa y un cartucho grande",
+  "minutos": 40,
+  "enunciado": "La CPU de la NES, con el mapa de la sección 38.11. Un cartucho lleva 128 kB de programa en bancos de 16 kB y 64 kB de gráficos en bancos de 8 kB.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Quién responde a una lectura en $1234 y a qué byte real.",
+    "libro": [
+     "apY#22",
+     "apY#24",
+     "apY#25"
+    ],
+    "puntos": 2,
+    "solucion": "$1234 cae en los espejos de la RAM: la decodificación ignora las dos líneas que distinguen las copias, cuentan las once bajas, y responde el byte $0234.",
+    "rubrica": [
+     {
+      "id": "espejo",
+      "criterio": "Reconoce el espejo de la RAM",
+      "puntos": 1
+     },
+     {
+      "id": "byte",
+      "criterio": "El byte real con las once líneas bajas",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "Quién responde en $3456 y a qué registro.",
+    "libro": [
+     "apY#22",
+     "apY#24",
+     "apY#25"
+    ],
+    "puntos": 2,
+    "solucion": "$3456 cae en los espejos de los registros de la PPU: cuentan las tres líneas bajas, 6, y responde el registro $2006.",
+    "rubrica": [
+     {
+      "id": "espejo",
+      "criterio": "Reconoce el espejo de la PPU",
+      "puntos": 1
+     },
+     {
+      "id": "registro",
+      "criterio": "El registro con las tres líneas bajas",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Los bancos de programa y de gráficos, y los bits de cada registro. Escriba los bits del registro de programa.",
+    "libro": [
+     "apY#22",
+     "apY#24",
+     "apY#25"
+    ],
+    "puntos": 2,
+    "solucion": "128/16 = 8 bancos de programa: un registro de 3 bits, que el programa escribe para conmutar la ventana. 64/8 = 8 bancos de gráficos para la ventana de 8 kB del bus de la PPU: otros 3 bits.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "bits_p",
+     "unidad": "",
+     "tol": 0.001
+    },
+    "rubrica": [
+     {
+      "id": "programa",
+      "criterio": "Los bancos de programa y los bits del registro",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "graficos",
+      "criterio": "Los bancos de gráficos de 8 kB y sus bits",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "Cuántas escrituras carga un registro de 5 bits en un mapeador serie, y qué hace una con el bit alto.",
+    "libro": [
+     "apY#22",
+     "apY#24",
+     "apY#25"
+    ],
+    "puntos": 2,
+    "solucion": "Cinco escrituras consecutivas de un bit, en un registro de desplazamiento; una escritura con el bit alto puesto reinicia la secuencia (sección 38.11).",
+    "rubrica": [
+     {
+      "id": "cinco",
+      "criterio": "Cinco escrituras consecutivas",
+      "puntos": 1
+     },
+     {
+      "id": "reinicio",
+      "criterio": "El bit alto reinicia",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Los LUT del core completo, con el intervalo de cada bloque.",
+    "libro": [
+     "apY#22",
+     "apY#24",
+     "apY#25"
+    ],
+    "puntos": 2,
+    "solucion": "CPU, de 1 500 a 2 500; PPU, de 2 000 a 3 000; audio, de 1 000 a 1 500; mapeadores, de 500 a 2 000: de 5 000 a 9 000 LUT, del orden de 8 000, y unos 10 kB de bloques de RAM. Cabe en cualquier FPGA de gama de entrada.",
+    "rubrica": [
+     {
+      "id": "suma",
+      "criterio": "Suma los intervalos de los bloques",
+      "puntos": 1
+     },
+     {
+      "id": "cabe",
+      "criterio": "Dice que cabe en una FPGA de gama de entrada",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "P_k": {
+     "sim": "P",
+     "nombre": "programa, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 128,
+     "tipo": "numero"
+    },
+    "B_p": {
+     "sim": "B_{P}",
+     "nombre": "banco de programa, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 16,
+     "tipo": "numero"
+    },
+    "G_k": {
+     "sim": "G",
+     "nombre": "gráficos, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 64,
+     "tipo": "numero"
+    },
+    "B_g": {
+     "sim": "B_{G}",
+     "nombre": "banco de gráficos, en kB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "bits_p": {
+     "sim": "bits",
+     "nombre": "bits_p",
+     "unidad": "",
+     "cifras": 1,
+     "recortar": false,
+     "expr": "ceil(ln(P_k/B_p)/ln(2))"
+    }
+   },
+   "orden": [
+    "bits_p"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "El mapa y dos mapeadores, recreados",
+  "texto": "El mapa de la CPU y dos mapeadores, recreados en el Arduino y comprobados por el puerto serie y con el Brymen. No hay consola ni cartucho. El Arduino va por el USB; el COM del Brymen, a su GND. En la etapa 4, la salida que hace de A12 va a la entrada por 1 kΩ.",
+  "etapas": [
+   {
+    "id": "etapa-decodificador",
+    "titulo": "El decodificador",
+    "texto": "Una función que da, para cada dirección, la zona y el byte o el registro real. Se prueba con $0000, $0800, $1234, $2002, $3456, $4016 y $9000, y lo que imprime se compara con la tabla de la sección 38.11 y con el problema Y.1.",
+    "libro": [
+     "apY#28"
+    ],
+    "lecciones": [
+     "cap37/sec-37.11",
+     "consola-nes/nes-buses"
+    ],
+    "clase": "mapa",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "imprime",
+      "texto": "Las siete direcciones, impresas"
+     },
+     {
+      "id": "tabla",
+      "texto": "Comparadas con la tabla y el problema Y.1"
+     }
+    ]
+   },
+   {
+    "id": "etapa-simple",
+    "titulo": "El mapeador simple",
+    "texto": "Cuatro biestables que el programa escribe y que salen por D4 a D7. Con el Brymen, COM al GND y la punta en cada pin, a 0 o a 5 V: el banco leído, frente al escrito.",
+    "libro": [
+     "apY#28"
+    ],
+    "lecciones": [
+     "cap37/sec-37.11"
+    ],
+    "clase": "cartucho",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "pines",
+      "texto": "D4 a D7 medidos con el Brymen"
+     },
+     {
+      "id": "banco",
+      "texto": "El banco leído coincide con el escrito"
+     }
+    ]
+   },
+   {
+    "id": "etapa-serie",
+    "titulo": "El mapeador serie",
+    "texto": "Cinco escrituras de un bit, y una con el bit alto en mitad de la secuencia. El registro tras cada escritura, frente a la secuencia pedida y a su reinicio.",
+    "libro": [
+     "apY#28"
+    ],
+    "lecciones": [
+     "cap37/sec-37.11",
+     "cap29/sec-29.7"
+    ],
+    "clase": "cartucho",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "cinco",
+      "texto": "El registro cargado en cinco escrituras"
+     },
+     {
+      "id": "reinicio",
+      "texto": "La escritura con el bit alto lo reinicia"
+     }
+    ]
+   },
+   {
+    "id": "etapa-lineas",
+    "titulo": "El contador de líneas",
+    "texto": "D6 da un pulso por «línea» y, de vez en cuando, uno espurio muy corto; va a D2 por 1 kΩ, y D2 cuenta con y sin tiempo de guarda. Las líneas contadas en cada caso, frente a los pulsos de línea dados.",
+    "libro": [
+     "apY#27",
+     "apY#28"
+    ],
+    "lecciones": [
+     "cap37/sec-37.11"
+    ],
+    "clase": "core",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "sin-guarda",
+      "texto": "Contadas sin guarda: de más"
+     },
+     {
+      "id": "con-guarda",
+      "texto": "Contadas con guarda: las dadas"
+     }
+    ]
+   },
+   {
+    "id": "etapa-todo",
+    "titulo": "Todo junto: el mapa con los dos mapeadores",
+    "texto": "Los dos mapeadores, elegidos por un byte de cabecera, como un core con su colección. Que cada dirección de la etapa 1 y cada banco responden como antes con los dos.",
+    "libro": [
+     "apY#28"
+    ],
+    "lecciones": [
+     "cap37/sec-37.11",
+     "consola-nes/nes-buses"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "direcciones",
+      "texto": "Las direcciones de la etapa 1, con los dos"
+     },
+     {
+      "id": "bancos",
+      "texto": "Los bancos, con los dos"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apY#2": {
+   "cita": "No hay ninguna consola en el inventario",
+   "parte": "apY",
+   "bloque": 2,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice Y"
+  },
+  "apY#5": {
+   "cita": "Clase de la NES. Se apoya en la sección 38.11",
+   "parte": "apY",
+   "bloque": 5,
+   "tipo": "p",
+   "ancla": "sec-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#7": {
+   "cita": "¿En cuántas direcciones distintas responde cada byte de esa RAM?",
+   "parte": "apY",
+   "bloque": 7,
+   "tipo": "p",
+   "ancla": "sec-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#9": {
+   "cita": "De $0000 a $1FFF son 8 kB, cuatro veces los 2 kB",
+   "parte": "apY",
+   "bloque": 9,
+   "tipo": "p",
+   "ancla": "sec-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#12": {
+   "cita": "Estimaciones de la clase de la NES",
+   "parte": "apY",
+   "bloque": 12,
+   "tipo": "tabla",
+   "ancla": "tab-Y.1",
+   "donde": "tabla Y.1"
+  },
+  "apY#15": {
+   "cita": "Lo destapa: ¿cuántas de las 65 536 direcciones de la CPU corresponden al cartucho?",
+   "parte": "apY",
+   "bloque": 15,
+   "tipo": "lista",
+   "ancla": "tab-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#21": {
+   "cita": "Un cartucho lleva 128 kB de programa en bancos de 16 kB",
+   "parte": "apY",
+   "bloque": 21,
+   "tipo": "p",
+   "ancla": "prob-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#22": {
+   "cita": "Se pide: (a) quién responde a una lectura en $1234",
+   "parte": "apY",
+   "bloque": 22,
+   "tipo": "p",
+   "ancla": "prob-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#24": {
+   "cita": "y responde el byte $0234",
+   "parte": "apY",
+   "bloque": 24,
+   "tipo": "p",
+   "ancla": "prob-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#25": {
+   "cita": "Rúbrica del problema Y.1",
+   "parte": "apY",
+   "bloque": 25,
+   "tipo": "tabla",
+   "ancla": "tab-Y.2",
+   "donde": "tabla Y.2"
+  },
+  "apY#27": {
+   "cita": "En la etapa 4, la salida que hace de A12 va a la entrada por 1 kΩ",
+   "parte": "apY",
+   "bloque": 27,
+   "tipo": "p",
+   "ancla": "tab-Y.2",
+   "donde": "sección Y.1"
+  },
+  "cap37#384": {
+   "cita": "Se los conoce como mapeadores",
+   "parte": "cap37",
+   "bloque": 384,
+   "tipo": "p",
+   "ancla": "sec-37.11",
+   "donde": "sección 38.11"
+  },
+  "cap37#387": {
+   "cita": "Un mapeador serie: se escribe bit a bit, cinco escrituras consecutivas",
+   "parte": "cap37",
+   "bloque": 387,
+   "tipo": "p",
+   "ancla": "sec-37.11",
+   "donde": "sección 38.11"
+  },
+  "cap37#388": {
+   "cita": "El mapeador con interrupción por línea",
+   "parte": "cap37",
+   "bloque": 388,
+   "tipo": "p",
+   "ancla": "sec-37.11",
+   "donde": "sección 38.11"
+  },
+  "cap37#390": {
+   "cita": "cada cartucho añade hardware al sistema",
+   "parte": "cap37",
+   "bloque": 390,
+   "tipo": "p",
+   "ancla": "sec-37.11",
+   "donde": "sección 38.11"
+  },
+  "cap37#422": {
+   "cita": "Algunos juegos no arrancan",
+   "parte": "cap37",
+   "bloque": 422,
+   "tipo": "p",
+   "ancla": "sec-37.11",
+   "donde": "sección 38.11"
+  },
+  "cap37#432": {
+   "cita": "Placa base de la NES original",
+   "parte": "cap37",
+   "bloque": 432,
+   "tipo": "figura",
+   "ancla": "fig-37.16",
+   "donde": "figura 38.16",
+   "figura": {
+    "src": "img/foto_nes.jpg",
+    "num": "38.16",
+    "pie": "Placa base de la NES original (NES-CPU-07, 1987) vista desde arriba: a la izquierda, la CPU RP2A03G; en el centro, la PPU RP2C02G-0; debajo, las dos SRAM MB8416A de 2 KB (memoria de trabajo y de vídeo) y, a su derecha, el chip de bloqueo CIC 3193A. Abajo, el conector de cartuchos de 72 contactos; a la derecha, el módulo de RF y vídeo.",
+    "label": "fig-37.16"
+   }
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apY#18": {
+   "cita": "Tu core pasa las pruebas de la CPU y un juego no arranca",
+   "parte": "apY",
+   "bloque": 18,
+   "tipo": "lista",
+   "ancla": "tab-Y.1",
+   "donde": "sección Y.1"
+  },
+  "apY#28": {
+   "cita": "El proyecto de la clase de la NES, por etapas",
+   "parte": "apY",
+   "bloque": 28,
+   "tipo": "tabla",
+   "ancla": "tab-Y.3",
+   "donde": "tabla Y.3"
+  }
+ }
+}

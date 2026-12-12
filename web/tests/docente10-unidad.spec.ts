@@ -35,18 +35,23 @@ const ctx: ContextoExamen = L.libro;
 // (tests/ejnuevos11-unidad.spec.ts). 1.2: book 4.0/4.1 took in those 30 and the ten expansions, so every item is the
 // book's (no `nuevo`, no `ampliacion`, no ampliaciones.json: tests/sync41-ampliaciones-unidad.spec.ts)
 const banco = bancoDe(L.banco).filter((e) => !e.nuevo);
+// 4.1: los de los apéndices O–Y (edición 4.7) are all curated (Y, the consoles, the last): the whole bank
+const curados = banco;
 const SALIDA = process.env.EPA_PDF_SALIDA;
 const O = { titulo: 'Examen de prueba', notas: 'Conteste en el espacio reservado.', fecha: '6 de noviembre de 2026', espacio: 'corto' as const, creado: Date.UTC(2026, 10, 6) };
 
 // ------------------------------------------------------------------ bank
 
-test('banco: los 678 ejercicios y problemas y las 1124 preguntas, en el orden del libro, con su concepto', () => {
+test('banco: los 966 ejercicios y problemas curados y las 1124 preguntas, en el orden del libro, con su concepto', () => {
   // (486 and 1028 in 1.0 and 1.1; book 4.1: 637 as in tests/ejercicios10-contenido.spec.ts; 2.3, book 4.2: + the eight
   // exercises of appendix L and the six questions of its self-assessment)
   // 4.0: the 33 of appendix N (edición 4.6): 22 exercises and 11 problems
-  expect(banco.filter((e) => e.k === 'ejercicio')).toHaveLength(678);
+  // 4.1: los de los apéndices O–S (edición 4.7): 96 exercises and 32 problems more (806 and 162); those of T–X: 87
+  // exercises and 29 problems more (922 and 191); those of Y, 33 exercises and 11 problems more (966 and 202)
+  expect(curados.filter((e) => e.k === 'ejercicio')).toHaveLength(966);
+  expect(banco.filter((e) => e.k === 'ejercicio' && /^(ej|prob)-Y\./.test(e.ref))).toHaveLength(44);
   expect(bancoDe(L.banco).filter((e) => e.nuevo)).toHaveLength(0);
-  expect(banco.filter((e) => e.tipo === 'problema')).toHaveLength(130);
+  expect(curados.filter((e) => e.tipo === 'problema')).toHaveLength(202);
   expect(banco.filter((e) => e.k === 'pregunta')).toHaveLength(1124);
   expect(new Set(banco.map((e) => `${e.k}:${e.ref}`)).size).toBe(banco.length);
   expect([...banco].sort((a, b) => a.orden - b.orden).map((e) => e.ref)).toEqual(banco.map((e) => e.ref));
@@ -59,8 +64,10 @@ test('banco: los 678 ejercicios y problemas y las 1124 preguntas, en el orden de
   // (175 + 173 and 125 + 8 of 486); 1.2, book 4.1: 632 of 637 checked by the app, 475 entirely and 157 in part;
   // 2.3, book 4.2: appendix L's eight, seven entirely and L.8 in part (482 and 158)
   // 4.0: the 33 of appendix N (edición 4.6), all entirely (515 and 158)
-  expect(banco.filter((e) => e.k === 'ejercicio' && e.auto)).toHaveLength(515);
-  expect(banco.filter((e) => e.k === 'ejercicio' && e.mixto)).toHaveLength(158);
+  // 4.1: los de los apéndices O–S (edición 4.7), the 128 entirely (643 and 158); those of T–X, the 116 entirely (759
+  // and 158); those of Y, the 44 entirely (803 and 158)
+  expect(curados.filter((e) => e.k === 'ejercicio' && e.auto)).toHaveLength(803);
+  expect(curados.filter((e) => e.k === 'ejercicio' && e.mixto)).toHaveLength(158);
 });
 
 test('filtros: capítulo, concepto, tipo y «solo lo que se corrige solo»', () => {
@@ -72,8 +79,10 @@ test('filtros: capítulo, concepto, tipo y «solo lo que se corrige solo»', () 
   expect(porConcepto.length).toBeGreaterThan(0);
   expect(porConcepto.every((e) => e.concepto === conc)).toBe(true);
   // 4.0: the 33 of appendix N (edición 4.6): 11 more problems, and all 33 checked entirely by the app
-  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['problema'] })).toHaveLength(130);
-  expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['ejercicio', 'problema'], soloAuto: true })).toHaveLength(515);
+  // 4.1: los de los apéndices O–S (edición 4.7): 32 more problems, and all 128 checked entirely by the app; those of
+  // T–X: 29 more problems, and all 116 checked entirely; those of Y: 11 more problems, and all 44 checked entirely
+  expect(filtrar(curados, { ...FILTROS_VACIOS, tipos: ['problema'] })).toHaveLength(202);
+  expect(filtrar(curados, { ...FILTROS_VACIOS, tipos: ['ejercicio', 'problema'], soloAuto: true })).toHaveLength(803);
   expect(filtrar(banco, { ...FILTROS_VACIOS, tipos: ['pregunta'], partes: ['cap05', 'cap09'] }).every((e) => e.k === 'pregunta')).toBe(true);
 });
 
@@ -367,7 +376,7 @@ test('PDF del índice de un curso', async () => {
   expect(l.titulo).toBe('Diodos');
 });
 
-test('SVG del libro: las 1108 ecuaciones y las 974 figuras se convierten a vectores (las de tramas o máscaras se rasterizan en la aplicación)', () => {
+test('SVG del libro: las 1113 ecuaciones y las 974 figuras se convierten a vectores (las de tramas o máscaras se rasterizan en la aplicación)', () => {
   const aproximadas: string[] = [];
   let n = 0;
   for (const dir of ['ec', 'fig']) {
@@ -384,7 +393,9 @@ test('SVG del libro: las 1108 ecuaciones y las 974 figuras se convierten a vecto
   // (2.3, book 4.2: the three display equations of appendix L)
   // (4.0, book 4.6: this test is not in the quick set and had fallen behind, at 1091 + 974 in 3.1; edition 4.6 adds
   // 17 display equations and no figure)
-  expect(n).toBe(1108 + 974);
+  // (4.1, book 4.7: five inline equations, the dotted derivatives of sections 31.12, 57.2 and 57.8 now written as
+  // formulas, with their unique forms θ̇, θ̈, θ̇₂, θ̇₃ and ω̇)
+  expect(n).toBe(1113 + 974);
   // only figures (never an equation) use patterns or a mask
   expect(aproximadas.every((x) => x.startsWith('fig/'))).toBe(true);
   // (19 of the book's in 1.1; 23 with the four of the 1.1 expansions: inversor-spwm, inversor-trifasico, modbus-trama,

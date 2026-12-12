@@ -1,0 +1,310 @@
+# Chapter class of the 4.1 syllabus: chapter 8, «Circuitos integrados analógicos».
+# Sources: section Q.2 of the book 4.7 (apQ#28–apQ#51: the question, the estimates, E1–E6, problem Q.2 and its
+# rubric, the project) and the chapter (sections 8.3, 8.5, 8.6, 8.7 and 8.9). The reference sets the accuracy; the
+# Schmitt trigger and its window; the NE555 astable of problem Q.2 with the author's «104» (63,5 to 63,7 nF, section
+# M.10). The NE555 is in the inventory (the owner's answer of 11-dic-2026). Nothing measured is written here.
+parte: cap08
+id: comparador-555-referencia
+estado: final
+titulo: "Integrados analógicos: el comparador, el NE555 y la referencia"
+minutos: 53
+
+libro:
+  "apQ#1": "El generador no se carga con menos de 1 kΩ"
+  "apQ#29": "El 555 de la práctica de la sección 21.7 se monta aquí con el «104» medido"
+  "apQ#31": "Un convertidor de 16 bits usa una referencia de tensión con un 1 % de error"
+  "apQ#33": "6,6 bits, menos de 7"
+  "apQ#36": "Estimaciones de la clase del capítulo 8"
+  "apQ#39": "«Hay un operacional mejor para todo»"
+  "apQ#44": "que el autor midió en 63,5 a 63,7 nF"
+  "apQ#41": "Una señal lenta lleva 0,2 V de ruido de pico a pico"
+  "apQ#47": "talto = ln 2·(Ra + Rb)·C = 7,62 ms"
+  "apQ#48": "Rúbrica del problema Q.2"
+  "apQ#50": "El 555 se alimenta de la pila de 9 V o de los 5 V del Arduino"
+  "cap08#54": "Con R₁ = 10 kΩ, R₂ = 100 kΩ y salida de ±12 V, los umbrales están en +1,09 V y −1,09 V"
+  "cap08#55": "Por qué es realimentación positiva y no negativa"
+  "cap08#58": "Comparador simple frente a disparador de Schmitt"
+  "cap08#93": "Formas de onda del NE555 en modo astable"
+  "cap08#99": "Tres resistencias iguales en serie forman un divisor"
+  "cap08#101": "Por qué el ciclo de trabajo siempre supera el 50 %"
+  "cap08#105": "Los umbrales de ⅓ y ⅔ son los que hacen que VCC desaparezca"
+  "cap08#146": "La resolución la da el convertidor; la exactitud, la referencia"
+  "cap08#151": "la extrapolación a cero kelvin de la anchura de la banda prohibida del silicio"
+  "cap08#158": "Con 10 ppm/°C sobre 5 V y 50 °C de excursión, 2,5 mV"
+  "cap08#168": "El principio del bandgap"
+  "cap08#182": "Es lento saliendo de saturación"
+  "cap08#188": "sin resistencia de pull-up su salida no sube nunca"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    e_ref: { sim: "e", nombre: "error de la referencia", unidad: "", valor: 0.01, libro: ["apQ#31"] }
+    R_1: { sim: "R₁", nombre: "de la entrada + a masa", unidad: Ω, valor: 10000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "realimentación positiva", unidad: Ω, valor: 100000, origen: inventario }
+    V_sat: { sim: "V_{sat}", nombre: "salida saturada", unidad: V, valor: 12, libro: ["cap08#54"] }
+    tc: { sim: "TC", nombre: "coeficiente de temperatura, en ppm/°C", unidad: "", valor: 10, libro: ["cap08#158"] }
+    V_r: { sim: "V", nombre: "tensión de la referencia", unidad: V, valor: 5, libro: ["cap08#158"] }
+    dT: { sim: "ΔT", nombre: "excursión de temperatura", unidad: "°C", valor: 50, libro: ["cap08#158"] }
+    R_a: { sim: "R_{a}", nombre: "del 555 a la alimentación", unidad: Ω, valor: 10000, origen: inventario }
+    R_b: { sim: "R_{b}", nombre: "entre descarga y umbral", unidad: Ω, valor: 100000, origen: inventario }
+    C: { sim: "C", nombre: "el cerámico «104»", unidad: F, valor: 0.0000001, origen: inventario, pieza: ceramico }
+    C_m: { sim: "C", nombre: "el «104» del autor, medido", unidad: F, valor: 0.0000000637, libro: ["apQ#44"] }
+    V_cc: { sim: "V_{CC}", nombre: "pila", unidad: V, valor: 9, libro: ["apQ#50"] }
+    R_m: { sim: "R", nombre: "resistencia del monoestable", unidad: Ω, valor: 100000, origen: inventario }
+    C_mo: { sim: "C", nombre: "condensador del monoestable", unidad: F, valor: 0.00001, origen: inventario }
+  calculos:
+    partes: { expr: "1/e_ref", sim: "1/e", nombre: "una parte en", unidad: "", cifras: 4 }
+    bits: { expr: "ln(1/e_ref)/ln(2)", sim: "bits", nombre: "bits de exactitud absoluta", unidad: "", cifras: 2 }
+    V_th: { expr: "V_sat*R_1/(R_1 + R_2)", sim: "V_{umbral}", nombre: "umbral del Schmitt", unidad: V, cifras: 3 }
+    ventana: { expr: "2*V_th", sim: "ventana", nombre: "ventana de histéresis", unidad: V, cifras: 3 }
+    deriva: { expr: "tc*0.000001*V_r*dT", sim: "ΔV", nombre: "deriva de la referencia", unidad: V }
+    t_alto: { expr: "ln(2)*(R_a + R_b)*C", sim: "t_{alto}", nombre: "tiempo en alto", unidad: s, cifras: 3 }
+    t_bajo: { expr: "ln(2)*R_b*C", sim: "t_{bajo}", nombre: "tiempo en bajo", unidad: s, cifras: 3 }
+    f_555: { expr: "1/(t_alto + t_bajo)", sim: "f", nombre: "frecuencia del astable", unidad: Hz, cifras: 3 }
+    ciclo: { expr: "100*t_alto/(t_alto + t_bajo)", sim: "ciclo", nombre: "ciclo de trabajo", unidad: "%", cifras: 3 }
+    f_m: { expr: "1/(ln(2)*(R_a + 2*R_b)*C_m)", sim: "f", nombre: "con el «104» del autor", unidad: Hz, cifras: 3 }
+    t_ad: { expr: "ln(2)*R_a*C", sim: "t_{alto}", nombre: "en alto con un diodo ideal en paralelo con R_b", unidad: s }
+    ciclo_d: { expr: "100*t_ad/(t_ad + t_bajo)", sim: "ciclo", nombre: "ciclo de trabajo con el diodo", unidad: "%", cifras: 2 }
+    f_d: { expr: "1/(t_ad + t_bajo)", sim: "f", nombre: "frecuencia con el diodo", unidad: Hz, cifras: 3 }
+    V_hi: { expr: "2*V_cc/3", sim: "⅔·V_{CC}", nombre: "umbral superior", unidad: V }
+    V_lo: { expr: "V_cc/3", sim: "⅓·V_{CC}", nombre: "umbral inferior", unidad: V }
+    T_mono: { expr: "1.1*R_m*C_mo", sim: "T", nombre: "pulso del monoestable", unidad: s, cifras: 3 }
+
+montaje:
+  texto: "El NE555 del problema Q.2 en astable desde la pila de {{V_cc}}: R_{a} = {{R_a}}, R_{b} = {{R_b}} y el cerámico «104»; CH1 en la salida y CH2 en el condensador."
+  figura: "cap08#93"
+  libro: ["apQ#44", "apQ#50", "cap08#93"]
+material: "El NE555 del inventario, resistencias de 10 kΩ y 100 kΩ, el cerámico de 100 nF, la pila de 9 V y los dos canales del FNIRSI. El Schmitt, en el simulador."
+en_el_libro:
+  - { texto: "Sección Q.2 · la clase de este capítulo", ref: "apQ#29" }
+  - { texto: "Sección 8.7 · la referencia fija la exactitud", ref: "cap08#146" }
+  - { texto: "Sección 8.5 · el NE555 por dentro", ref: "cap08#99" }
+  - { texto: "Ejercicios del capítulo 8", ref: "cap08#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un convertidor de 16 bits usa una referencia de tensión con un 1 % de error. ¿Cuántos bits de exactitud absoluta tiene la medida?"
+  libro: ["apQ#31"]
+  respuesta: { tipo: numero, unidad: "" }
+  comparar_en: referencia
+  comparar:
+    - { calculo: bits, rotulo: "Un 1 % es una parte en cien" }
+
+bloques:
+  - id: referencia
+    titulo: "La referencia fija la exactitud"
+    minutos: 13
+    resumen: "resolución frente a exactitud, el bandgap y la deriva que no se calibra"
+    libro: ["cap08#146", "cap08#158"]
+    comprobacion: ejemplo-bits
+    tarjetas:
+      - id: resolucion-exactitud
+        tipo: explicacion
+        titulo: "La resolución la da el convertidor; la exactitud, la referencia"
+        texto: "Todo convertidor compara con su referencia. El bandgap suma dos derivas de signo contrario y queda cerca de la banda prohibida del silicio extrapolada a cero kelvin. La exactitud inicial se calibra; el coeficiente de temperatura, no: con 10 ppm/°C sobre 5 V y 50 °C, 2,5 mV."
+        figura: "cap08#168"
+        libro: ["cap08#146", "cap08#151", "cap08#158", "cap08#168"]
+      - id: estimar-deriva
+        tipo: estimar
+        titulo: "La deriva que no se calibra"
+        texto: "10 ppm/°C sobre 5 V en 50 °C de excursión: ¿de qué orden es la deriva, en voltios?"
+        libro: ["apQ#36", "cap08#158"]
+        objetivo: deriva
+        unidad: V
+        decadas: [-6, 0]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos milivoltios, {{deriva}}. Sobre 5 V ya limita a un convertidor de 12 bits."
+          alto: "Se ha pasado en {{decadas}} décadas: diez partes por millón por grado son poco."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 50 °C de excursión multiplican la deriva."
+      - id: ejemplo-bits
+        tipo: ejemplo
+        titulo: "Cuántos bits valen detrás de una referencia"
+        libro: ["apQ#33", "apQ#39"]
+        enunciado: "Una referencia con un error de {{e_ref}} (en fracción). ¿Cuántos bits de exactitud absoluta tiene la medida?"
+        pasos:
+          - { texto: "Una parte en: 1/e", resultado: partes, tol: 0.01 }
+          - { texto: "Bits = log₂(1/e)", resultado: bits, tol: 0.02 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1], fijar: { e_ref: 0.001 } }
+          - { modo: solo, fijar: { e_ref: 0.00093 } }
+      - id: concepto-bits
+        tipo: concepto
+        titulo: "¿Cuántos bits tienen sentido detrás de una referencia del 0,1 %?"
+        libro: ["apQ#39", "cap08#146"]
+        opciones:
+          - { texto: "Unos 10", bien: true, porque: "El convertidor da la resolución; la exactitud la fija la referencia, y con su deriva térmica la escala se mueve." }
+          - { texto: "Los que tenga el convertidor: más bits, más exactitud", error: mas-bits-mas-exactitud }
+
+  - id: comparador
+    titulo: "El comparador y la ventana de histéresis"
+    minutos: 13
+    resumen: "la realimentación positiva, la ventana justa y lo que falla en el montaje"
+    libro: ["cap08#54", "cap08#188"]
+    comprobacion: concepto-histeresis
+    tarjetas:
+      - id: schmitt
+        tipo: explicacion
+        titulo: "La realimentación positiva abre una ventana"
+        texto: "Sin histéresis, una señal lenta con ruido cruza el umbral muchas veces. Con realimentación positiva por R₂ y R₁ a masa, el umbral depende del estado de la salida: ±V_{sat}·R₁/(R₁ + R₂). La salida refuerza la entrada que la produjo: es biestable."
+        figura: "cap08#58"
+        libro: ["cap08#54", "cap08#55", "cap08#58"]
+      - id: estimar-umbrales
+        tipo: estimar
+        titulo: "Los umbrales del Schmitt del capítulo"
+        texto: "Con 10 kΩ, 100 kΩ y ±12 V, el umbral es ±V_{sat}·R₁/(R₁ + R₂). ¿De qué orden es, en voltios?"
+        libro: ["apQ#36", "cap08#54"]
+        objetivo: V_th
+        unidad: V
+        decadas: [-2, 2]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: un voltio a cada lado, ±{{V_th}}. La ventana es de {{ventana}}."
+          alto: "Se ha pasado en {{decadas}} décadas: R₁ es la undécima parte del divisor."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 12 V entre once son algo más de un voltio."
+      - id: concepto-histeresis
+        tipo: concepto
+        titulo: "¿Qué cuesta cada voltio de histéresis en un detector de nivel?"
+        libro: ["apQ#39", "apQ#41", "cap08#54"]
+        opciones:
+          - { texto: "Un voltio de retraso en la detección", bien: true, porque: "La señal tiene que recorrer toda la ventana para que el detector cambie: se diseña algo mayor que el ruido de pico a pico, y no más." }
+          - { texto: "Nada: cuanta más histéresis, mejor", error: mas-histeresis }
+        proyeccion:
+          guion: ["Antes de revelar, pregunte qué histéresis pondrían para 0,2 V de ruido de pico a pico."]
+          revelar:
+            - { texto: "Algo más de 0,2 V: la señal tiene que recorrer toda la ventana." }
+      - id: concepto-comparador-ao
+        tipo: concepto
+        titulo: "¿Cuánto tarda un operacional en salir de saturación, frente a un comparador?"
+        libro: ["apQ#39", "cap08#182"]
+        opciones:
+          - { texto: "Microsegundos frente a nanosegundos", bien: true, porque: "Funciona, pero mal: su compensación lo hace lento, su salida no es compatible con lógica y sus entradas pueden no admitir tensión diferencial grande." }
+          - { texto: "Lo mismo: un operacional sin realimentación es un comparador", error: ao-comparador }
+      - id: concepto-pullup
+        tipo: concepto
+        titulo: "Monta un LM393 y su salida no pasa de 0 V. ¿Qué le falta?"
+        libro: ["apQ#39", "cap08#188"]
+        opciones:
+          - { texto: "La resistencia de pull-up", bien: true, porque: "Es de colector abierto: la salida solo baja, y sin una resistencia a la tensión lógica no sube nunca." }
+          - { texto: "Nada: la salida del comparador sube sola", error: salida-sube-sola }
+
+  - id: astable
+    titulo: "El NE555: dos comparadores, un biestable y su condensador"
+    minutos: 14
+    resumen: "de dónde sale ln 2, y el «104» medido"
+    libro: ["cap08#99", "cap08#105", "apQ#44"]
+    comprobacion: deduccion-555
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar el 555: pila, masa y sondas"
+        libro: ["apQ#1", "apQ#50", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apQ#1", "apQ#50", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: deduccion-555
+        tipo: deduccion
+        titulo: "¿De dónde sale la frecuencia del astable?"
+        libro: ["cap08#105", "cap08#99", "apQ#47"]
+        figura: "cap08#93"
+        supuestos:
+          - "Umbrales ideales a ⅓ y ⅔ de V_{CC}"
+          - "El transistor de descarga, un cortocircuito ideal en el nudo de R_{a} y R_{b}"
+        variables:
+          R_a: { sim: "R_{a}", nombre: "resistencia de la alimentación al nudo", unidad: Ω, min: 1000, max: 1000000, escala: log, alias: [Ra] }
+          R_b: { sim: "R_{b}", nombre: "resistencia del nudo al condensador", unidad: Ω, min: 1000, max: 1000000, escala: log, alias: [Rb] }
+          C: { sim: "C", nombre: "condensador", unidad: F, min: 0.000000001, max: 0.0001, escala: log }
+        pasos:
+          - id: paso-ln2
+            titulo: "Cargar de ⅓ a ⅔ hacia V_{CC} cuesta R·C·ln 2"
+            texto: "Con v(t) = V_{f} − (V_{f} − V_{0})·e^{−t/τ}, de ⅓ a ⅔ hacia V_{CC}: e^{−t/τ} = ½. V_{CC} desaparece de la cuenta."
+            libro: ["cap08#105"]
+          - id: paso-alto
+            titulo: "Escriba usted el tiempo en alto"
+            texto: "Mientras la salida está en alto, el condensador se carga a través de R_{a} y R_{b} en serie. Use R_a, R_b y C; ln(2) se escribe así."
+            libro: ["cap08#105"]
+            pide: t_alto
+            unidad: s
+            esperada: "ln(2)*(R_a + R_b)*C"
+            errores:
+              - expr: "ln(2)*R_b*C"
+                titulo: "Ese es el tiempo en bajo"
+                explicacion: "La descarga va solo por R_{b}; la carga pasa por las dos resistencias."
+              - expr: "1.1*(R_a + R_b)*C"
+                titulo: "El 1,1 es del monoestable"
+                explicacion: "1,1 es ln 3, de cargar desde cero hasta ⅔. En el astable el condensador va de ⅓ a ⅔: ln 2."
+            pistas:
+              - "La carga pasa por R_{a} + R_{b}."
+              - "t = (R_{a} + R_{b})·C·ln 2."
+            solucion: "t_{alto} = (R_{a} + R_{b})·C·ln 2"
+          - id: paso-f
+            titulo: "Escriba la frecuencia, con la descarga por R_{b} sola"
+            libro: ["cap08#101", "cap08#105"]
+            pide: f
+            unidad: Hz
+            esperada: "1/(ln(2)*(R_a + 2*R_b)*C)"
+            equivalentes: ["1/(ln(2)*(R_a + R_b)*C + ln(2)*R_b*C)"]
+            errores:
+              - expr: "1/(ln(2)*(R_a + R_b)*C)"
+                titulo: "Falta el tiempo en bajo"
+                explicacion: "El periodo es la carga más la descarga: la descarga, por R_{b}, añade otro R_{b}·C·ln 2."
+            pistas:
+              - "T = t_{alto} + t_{bajo}, con t_{bajo} = R_{b}·C·ln 2."
+            solucion: "f = 1/(ln 2·(R_{a} + 2R_{b})·C) = 1,4427/((R_{a} + 2R_{b})·C): el 1,44 de la fórmula es 1/ln 2."
+      - id: escalera-104
+        tipo: escalera
+        titulo: "La frecuencia del astable del problema, con su condensador"
+        texto: "R_{a} = {{R_a}} y R_{b} = {{R_b}}: la fórmula no cambia; cambia el condensador que de verdad hay."
+        libro: ["apQ#44", "apQ#47"]
+        datos:
+          magnitud: { rotulo: "Frecuencia del astable", unidad: Hz, cifras: 3 }
+          escalones:
+            - { id: nominal, titulo: "1 · Con 100 nF", detalle: "el «104» tomado por lo que marca", calculo: f_555 }
+            - { id: medido, titulo: "2 · El «104» del autor", detalle: "63,5 a 63,7 nF: un 57 % más de frecuencia", calculo: f_m, libro: ["apQ#47"] }
+          comentarios:
+            - { entre: [0, 1], texto: "El 555 es tan exacto como su condensador, y un cerámico marcado 104 puede estar lejos de sus 100 nF." }
+
+  - id: cierre
+    titulo: "Cierre: el ciclo de trabajo y la ventana del 555"
+    minutos: 8
+    resumen: "dos apartados del problema Q.2 y la respuesta a la pregunta"
+    libro: ["apQ#47", "apQ#48"]
+    problema:
+      enunciado: "El NE555 del problema Q.2 en astable desde la pila de 9 V, con R_{a} = 10 kΩ, R_{b} = 100 kΩ y el «104» tomado como 100 nF."
+      libro: ["apQ#44", "apQ#48"]
+      partes:
+        - id: cierre-ciclo
+          enunciado: "Calcule los tiempos en alto y en bajo, la frecuencia y el ciclo de trabajo."
+          libro: ["apQ#47", "apQ#48"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: f_555, unidad: Hz, tol: 0.02 }
+          rubrica:
+            - { id: tiempos, criterio: "Los tiempos con ln 2", puntos: 1 }
+            - { id: ciclo, criterio: "La frecuencia y el ciclo de trabajo, mayor del 50 %", puntos: 1 }
+          solucion: "t_{alto} = 7,62 ms; t_{bajo} = 6,93 ms; f = 68,7 Hz; ciclo de trabajo, 52,4 %: la carga pasa por dos resistencias y la descarga por una."
+        - id: cierre-alimentacion
+          enunciado: "¿Entre qué tensiones oscila el condensador con 9 V y con la pila gastada a 7,5 V, y por qué no cambia la frecuencia?"
+          libro: ["apQ#47", "apQ#48"]
+          puntos: 2
+          rubrica:
+            - { id: umbrales, criterio: "Los umbrales a ⅓ y ⅔", puntos: 1 }
+            - { id: vcc, criterio: "Explica por qué la frecuencia no depende de la alimentación", puntos: 1 }
+          solucion: "De 3 a 6 V con 9 V y de 2,5 a 5 V con 7,5 V. Los umbrales escalan con V_{CC}, que desaparece de la cuenta del tiempo."
+    resumen_final:
+      respuesta: "{{bits}} bits, menos de 7: un 1 % es una parte en cien, y 2 elevado a 6,6 es 100. Los otros nueve bits del convertidor son resolución sobre una escala que no es exacta."
+      libro: ["apQ#33"]
+      ideas:
+        - { titulo: "La exactitud la fija la referencia.", texto: "La deriva térmica no se calibra: limita antes que la exactitud inicial." }
+        - { titulo: "La histéresis justa.", texto: "Algo mayor que el ruido de pico a pico: cada voltio de ventana es retraso." }
+        - { titulo: "Un comparador no es un operacional.", texto: "Sale rápido de saturación y, si es de colector abierto, pide su pull-up." }
+        - { titulo: "El 555 es tan exacto como su condensador.", texto: "Los umbrales de ⅓ y ⅔ quitan la alimentación de la cuenta; el condensador no." }
+
+no_aplica:
+  diseno: "El apéndice no plantea aquí un diseño con especificaciones: el astable del problema tiene sus piezas fijadas por el enunciado, y se mide en el proyecto."
+  incertidumbre: "Lo que mide esta clase es la frecuencia de un NE555, que la receta del banco no mide: el proyecto la mide con el FNIRSI a mano."
+  hoja: "El libro no lee aquí la hoja del NE555 ni la de un comparador con fabricante, documento y página."

@@ -11,7 +11,11 @@
 //!     decision of 2026-12-03, link patch 7) the generator's frequency (0x05: 1 to 50000 Hz); since 3.1 (the owner's
 //!     decision of 2026-12-04, link patch 9) the key order 0x06 with one of seven codes only (0 ask, 4 MOVE, 14 right,
 //!     15 blue key, 17/18/19 to multimeter/oscilloscope/generator), [3] 0, [4..8] «KEY1» and every later byte 0; when
-//!     the app may use each code is decided in web/src/lib/fnirsi-real/teclas.ts. Anything else is refused;
+//!     the app may use each code is decided in web/src/lib/fnirsi-real/teclas.ts. Since 4.1 (the owner's decisions of
+//!     2026-12-11, the image with `--key-watch` and `--generator-off-at-start`): code 23 too (the blue key held, the
+//!     generator's output), a KEY request for no key ([2] 0) with 0x4C or 0x55 in [3] (the keyboard's lock, on and
+//!     off), and a read of exactly one byte at 0x2000012C (the oscilloscope's display mode, Y-T or X-Y). Anything else
+//!     is refused;
 //!   - `leer { espera, maximo }`: the reports received since the last call, one after another (64 bytes each, at
 //!     most `maximo` of them), waiting at most `espera` ms for the first one; `perdidos` counts the reports dropped
 //!     because the page did not ask in time;
@@ -45,17 +49,23 @@ pub const INFORME: usize = 64;
 pub const ESPERA_MAXIMA: u32 = 2000;
 pub const MAXIMO_INFORMES: u32 = 512;
 /// Requests the page may send: identification and subscription; the custom wave and the read of its table (2.1); the
-/// generator's frequency (2.5).
+/// generator's frequency (2.5); the key order (3.1, widened in 4.1).
 pub const ORDEN_INFO: u8 = 0x01;
 pub const ORDEN_LEER: u8 = 0x02;
 pub const ORDEN_SUSCRIBIR: u8 = 0x03;
 pub const ORDEN_ONDA: u8 = 0x04;
 pub const ORDEN_FRECUENCIA: u8 = 0x05;
 /// 3.1: the key order (link patch 9 with `--key-orders`), its [4..8] («KEY1», 0x3159454B little-endian) and the only
-/// key codes that may go in its [2].
+/// key codes that may go in its [2] (with [3] 0). 4.1: 23, the blue key held (the generator's output, owner's note of
+/// 2026-12-11).
 pub const ORDEN_TECLA: u8 = 0x06;
 pub const FIRMA_TECLA: [u8; 4] = [0x4B, 0x45, 0x59, 0x31];
-pub const TECLAS_PERMITIDAS: [u8; 7] = [0, 4, 14, 15, 17, 18, 19];
+pub const TECLAS_PERMITIDAS: [u8; 8] = [0, 4, 14, 15, 17, 18, 19, 23];
+/// 4.1: the only values [3] may take besides 0, and only in a request for no key ([2] 0): the keyboard's lock taken
+/// or renewed (0x4C) and ended (0x55) (`--key-watch`, owner's note of 2026-12-11).
+pub const BLOQUEO_TECLADO: [u8; 2] = [0x4C, 0x55];
+/// 4.1: the one byte outside the wave table the page may read: the oscilloscope's display mode (0 Y-T, 1 X-Y).
+pub const DIR_MODO_PANTALLA: u32 = 0x2000_012C;
 /// The frequencies the generator takes, in whole hertz (the link refuses any other with status 2).
 pub const FRECUENCIA_MINIMA: u32 = 1;
 pub const FRECUENCIA_MAXIMA: u32 = 50_000;
@@ -69,7 +79,7 @@ pub const LARGO_TABLA_ONDA: u32 = 200;
 /// 3.0: `pantalla` outside Android (the page uses the Screen Wake Lock API there).
 pub const PANTALLA_SOLO_ANDROID: &str = "Solo la aplicación de Android mantiene la pantalla encendida con su propia orden.";
 /// What the page is told when a request is refused.
-pub const RECHAZO: &str = "La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, la lectura de su tabla, y las órdenes de tecla de cambio de modo, de tensión del multímetro y de quitar HOLD.";
+pub const RECHAZO: &str = "La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, la lectura de su tabla y del modo de pantalla del osciloscopio, las órdenes de tecla de cambio de modo, de tensión del multímetro, de quitar HOLD y de arrancar la salida del generador, y el bloqueo de su teclado.";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Dispositivo {
@@ -111,9 +121,11 @@ fn u32_en(bytes: &[u8]) -> Option<u32> {
 ///   - 0x01 identification and 0x03 subscription;
 ///   - 0x04 custom wave: [2] samples from 1 to 28, position + samples ≤ 100;
 ///   - 0x02 read, only of the wave table: [2] bytes from 1 to 56, address ≥ 0x20000F5A, address + bytes ≤ 0x20000F5A
-///     + 200;
+///     + 200; and (4.1) one byte, [2] = 1, at 0x2000012C exactly; (4.1, review of the filters, M9) with [3] 0 and
+///     every byte after [7] zero, as the protocol has it;
 ///   - 0x05 the generator's frequency (2.5): [4..8] the hertz, 1 to 50000;
-///   - 0x06 a key order (3.1): [2] one of TECLAS_PERMITIDAS, [3] 0, [4..8] «KEY1», every byte after [7] zero.
+///   - 0x06 a key order (3.1): [2] one of TECLAS_PERMITIDAS with [3] 0, or (4.1) [2] 0 with [3] 0x4C or 0x55;
+///     [4..8] «KEY1», every byte after [7] zero.
 /// Checked arithmetic: an address near 2³² cannot wrap into the window.
 pub fn permitida(bytes: &[u8]) -> bool {
     let Some(&orden) = bytes.first() else { return false };
@@ -133,9 +145,14 @@ pub fn permitida(bytes: &[u8]) -> bool {
                 None => return false,
             };
             let Some(dir) = u32_en(bytes) else { return false };
-            (1..=LARGO_LECTURA).contains(&n)
+            // (4.1, M9: [3] 0 and nothing after the address)
+            if bytes[3] != 0 || bytes[8..].iter().any(|&b| b != 0) {
+                return false;
+            }
+            let en_tabla = (1..=LARGO_LECTURA).contains(&n)
                 && dir >= DIR_TABLA_ONDA
-                && dir.checked_add(n).is_some_and(|fin| fin <= DIR_TABLA_ONDA + LARGO_TABLA_ONDA)
+                && dir.checked_add(n).is_some_and(|fin| fin <= DIR_TABLA_ONDA + LARGO_TABLA_ONDA);
+            en_tabla || (n == 1 && dir == DIR_MODO_PANTALLA)
         }
         ORDEN_FRECUENCIA => {
             let Some(hz) = u32_en(bytes) else { return false };
@@ -146,12 +163,15 @@ pub fn permitida(bytes: &[u8]) -> bool {
     }
 }
 
-/// 3.1: a key order the page may send (see `permitida`). The sequence ([1]) is free; nothing else is.
+/// 3.1: a key order the page may send (see `permitida`). The sequence ([1]) is free; nothing else is. 4.1: [3] other
+/// than 0 only as the keyboard's lock, in a request for no key.
 fn tecla_permitida(bytes: &[u8]) -> bool {
     if bytes.len() < 8 {
         return false;
     }
-    TECLAS_PERMITIDAS.contains(&bytes[2]) && bytes[3] == 0 && bytes[4..8] == FIRMA_TECLA && bytes[8..].iter().all(|&b| b == 0)
+    let tecla = TECLAS_PERMITIDAS.contains(&bytes[2]) && bytes[3] == 0;
+    let bloqueo = bytes[2] == 0 && BLOQUEO_TECLADO.contains(&bytes[3]);
+    (tecla || bloqueo) && bytes[4..8] == FIRMA_TECLA && bytes[8..].iter().all(|&b| b == 0)
 }
 
 /// «2C53T stock-link» and nothing else (the ids alone are the shared test ids).
@@ -342,6 +362,7 @@ mod pruebas {
         assert!(informe_de(&peticion(ORDEN_LEER, 1, fin)).is_err());
         // what the link reads elsewhere (the oscilloscope's state, the generator's settings) stays out
         assert!(informe_de(&peticion(ORDEN_LEER, 16, 0x2000_0208)).is_err());
+        assert!(informe_de(&peticion(ORDEN_LEER, 56, 0x2000_00F8)).is_err());
         assert!(informe_de(&peticion(ORDEN_LEER, 10, 0x2000_0F50)).is_err());
         assert!(informe_de(&[0x02, 1, 16, 0, 0, 0x60, 0, 0x08]).is_err());
         // an address that would wrap around 2^32 does not
@@ -385,8 +406,79 @@ mod pruebas {
     }
 
     #[test]
-    fn la_tecla_pasa_solo_con_los_siete_codigos() {
-        // the seven codes, with any sequence, keep their bytes as sent
+    fn la_lectura_del_modo_de_pantalla_pasa_solo_con_un_byte_en_su_direccion() {
+        // 4.1: one byte at 0x2000012C, and nothing else outside the wave table
+        let v = peticion(ORDEN_LEER, 1, DIR_MODO_PANTALLA);
+        assert_eq!(&informe_de(&v).unwrap()[..8], &v[..]);
+        for n in [0u8, 2, 4, 56, 57, 255] {
+            assert!(informe_de(&peticion(ORDEN_LEER, n, DIR_MODO_PANTALLA)).is_err(), "{n} bytes");
+        }
+        for dir in [DIR_MODO_PANTALLA - 1, DIR_MODO_PANTALLA + 1, DIR_MODO_PANTALLA - 0x34, 0x2000_1060, 0x0800_0000, 0x1FFF_F7E0] {
+            assert!(informe_de(&peticion(ORDEN_LEER, 1, dir)).is_err(), "{dir:#010x}");
+        }
+        // a read that would start before it and end on it does not pass either
+        assert!(informe_de(&peticion(ORDEN_LEER, 2, DIR_MODO_PANTALLA - 1)).is_err());
+        // too short to carry the address
+        assert!(informe_de(&[ORDEN_LEER, 1, 1, 0, 0x2C, 0x01, 0x00]).is_err());
+    }
+
+    #[test]
+    fn la_lectura_pasa_solo_con_el_byte_3_a_cero_y_nada_despues_de_la_direccion() {
+        // 4.1 (review of the filters, M9): [3] 0 and every byte after [7] zero, for both reads the page may send
+        for (n, dir) in [(1u8, DIR_MODO_PANTALLA), (56, DIR_TABLA_ONDA)] {
+            let mut v = peticion(ORDEN_LEER, n, dir);
+            v.resize(INFORME, 0);
+            assert!(informe_de(&v).is_ok());
+            for x in 1u8..=255 {
+                let mut w = v.clone();
+                w[3] = x;
+                assert!(informe_de(&w).is_err(), "[3] = {x:#04x}");
+            }
+            for k in 8..INFORME {
+                let mut w = v.clone();
+                w[k] = 0x80;
+                assert!(informe_de(&w).is_err(), "byte {k}");
+            }
+        }
+    }
+
+    #[test]
+    fn el_bloqueo_pasa_solo_sin_tecla_con_4c_o_55() {
+        // 4.1: [2] 0 with [3] 0x4C (take or renew the lock) or 0x55 (end it), the signature and nothing after [7]
+        for x in BLOQUEO_TECLADO {
+            let mut v = tecla(9, 0);
+            v[3] = x;
+            assert_eq!(&informe_de(&v).unwrap()[..], &v[..], "[3] = {x:#04x}");
+            // with a key it does not pass
+            for codigo in 1u8..=255 {
+                let mut w = v.clone();
+                w[2] = codigo;
+                assert!(informe_de(&w).is_err(), "código {codigo} con [3] = {x:#04x}");
+            }
+            // with a byte after [7], or another signature, neither
+            for k in 8..INFORME {
+                let mut w = v.clone();
+                w[k] = 1;
+                assert!(informe_de(&w).is_err());
+            }
+            let mut w = v.clone();
+            w[5] ^= 1;
+            assert!(informe_de(&w).is_err());
+        }
+        // any other [3] with no key: 0x42 (the boxes emptied) included
+        for x in 1u8..=255 {
+            if BLOQUEO_TECLADO.contains(&x) {
+                continue;
+            }
+            let mut v = tecla(1, 0);
+            v[3] = x;
+            assert!(informe_de(&v).is_err(), "[3] = {x:#04x}");
+        }
+    }
+
+    #[test]
+    fn la_tecla_pasa_solo_con_los_ocho_codigos() {
+        // the eight codes, with any sequence, keep their bytes as sent
         for codigo in TECLAS_PERMITIDAS {
             for secuencia in [0u8, 1, 0x7f, 0xff] {
                 let v = tecla(secuencia, codigo);
@@ -395,7 +487,7 @@ mod pruebas {
                 assert!(informe_de(&v[..8]).is_ok(), "código {codigo} en 8 bytes");
             }
         }
-        // every other code is refused (13 left, 2 AUTO, 7 and 20 PRM, 9 and 21 SAVE, 16 AUTO held, 22 MENU held, 23 blue held…)
+        // every other code is refused (13 left, 2 AUTO, 7 and 20 PRM, 9 and 21 SAVE, 10 MENU, 16 AUTO held, 22 MENU held…)
         for codigo in 0u8..=255 {
             if TECLAS_PERMITIDAS.contains(&codigo) {
                 continue;

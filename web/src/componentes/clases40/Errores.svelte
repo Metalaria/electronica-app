@@ -16,7 +16,7 @@
 </script>
 
 <div class="pagina21 errores40" data-errores40={d.curso}>
-  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · Clase magistral</a></p>
+  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · {d.tipo === 'capitulo' ? 'Clase del temario' : 'Clase magistral'}</a></p>
   <h1 class="titulo21">Errores que vigilar</h1>
   <p class="subtitulo21">{mostrados.length ? `Ha mostrado ${mostrados.length} de los ${lista.length} del curso.` : 'Todavía no ha mostrado ninguno de los errores del curso.'}</p>
   <ul class="lista40e">

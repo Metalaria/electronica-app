@@ -82,6 +82,18 @@
     {/if}
   {/if}
 
+  {#if !det.proyeccion?.lecturas?.length && e.banco && e.lecturas.length}
+    <!-- 4.1 (app41, point 6): the live readings of the bench card being projected, with the labels the presenter sent -->
+    <div class="lecturas40a" data-aula-lecturas data-aula-banco={e.banco}>
+      {#each e.lecturas as x, k (k)}
+        <div class="lectura40a">
+          <p class="rot40a"><Texto40 s={x.rotulo} {valor} /></p>
+          <p class="val40a" class:sin={!x.vivo} data-lectura={k}>{x.texto}</p>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
   {#if det.proyeccion?.lecturas?.length}
     <div class="lecturas40a" data-aula-lecturas>
       {#each det.proyeccion.lecturas as l, k (k)}
@@ -102,7 +114,7 @@
     </div>
   {/if}
 
-  {#if det.proyeccion?.trazas}
+  {#if det.proyeccion?.trazas || e.banco === 'trazas'}
     {#if e.trazas}
       <svg class="trazas40a" role="img" aria-label="Las dos trazas del osciloscopio: CH1 en azul y CH2 en naranja" viewBox={`0 0 520 ${alto}`} preserveAspectRatio="none" data-aula-trazas>
         <path d={`M0 ${alto / 2}h520`} class="eje40a" />

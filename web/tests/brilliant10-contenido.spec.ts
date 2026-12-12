@@ -390,7 +390,9 @@ test.describe('por qué no (sin navegador)', () => {
     // 1.2 (book 4.1): the 46 new proposals reviewed, 6 approved (2 with the sentence before) and 40 rejected with an
     // own explanation of the misconception («propio»)
     // 2.3 (book 4.2): one more proposal, for appendix L (apL-01), rejected with its own explanation
-    expect(aprobadas).toBe(135);
+    // 4.1 (book 4.7): cap53-04 rewritten (the FNIRSI is not an isolated instrument): its sentence, rejected before,
+    // now approved
+    expect(aprobadas).toBe(136);
     expect(Object.keys(curado.pares).length).toBe(432);
   });
 

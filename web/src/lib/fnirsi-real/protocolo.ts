@@ -58,6 +58,23 @@
 // screens (the generator shows the frequency that plays; the V~ screen marks the frequency it does not have or the
 // one above 1 kHz) and change nothing of the protocol: they are only shown. What the app sends with it, and the
 // rules it keeps, are in teclas.ts (the only place that builds a KEY request).
+//
+// 4.1 (owner's note of 11-dic-2026, NOTA_FNIRSI_11DIC.md; the image flashed that day, sha256 8d89bf63…6b73, built with
+// `--key-watch` and `--generator-off-at-start`; the link's README, «Protocol»). Everything optional to read; the
+// protocol is still 1 and the responses only grow at the end:
+//   - INFO is 48 bytes of payload where it was 44. [52]: bit 0 the keyboard's keys are counted and can be locked, bit 1
+//     the generator's output starts off at power-on. [47] (it was already there): bit 2 the second list of keys
+//     (`--key-panels`: the blue key held in the generator among others), bit 3 the third. [48…51] (the address of the
+//     names of the added waveforms) is never read; [54…55] (the flash size) is not used.
+//   - KEY answers 46 bytes (16, 20 with the AUTO gate): [28] 1 while a lock stands, [29] keys dropped under one, [30 + n]
+//     how many times the key of code n was found on the keyboard (1 power, 2–15 short presses, 16–23 held; up to 255;
+//     a key ordered by USB is not counted). A KEY request for no key ([2] 0) with 0x4C in [3] takes the lock or renews
+//     it for 3000 ticks; with 0x55 it ends it. teclas.ts reads and builds them.
+//   - The oscilloscope's display mode is the byte 0x2000012C (0 Y-T, 1 X-Y; [52] of a record's 56 settings bytes): in
+//     X-Y the factory firmware hands no record over, so the app reads that one byte, and only it, when no capture
+//     arrives in the oscilloscope (peticionModoPantalla).
+// The three filters let through, besides what they did, exactly: code 23 (the blue key held), [2] 0 with [3] 0x4C or
+// 0x55, and a read of one byte at 0x2000012C.
 
 export const VID_ENLACE = 0x1209;
 export const PID_ENLACE = 0x0001;
@@ -90,9 +107,19 @@ export const FIRMA_TECLA = 0x3159454b;
 /**
  * 3.1 (owner, 4-dic-2026): the only key codes the app may ever put in a KEY request — 0 (ask the state of the last
  * order), 4 MOVE (DC/AC inside the voltage entry), 14 right (Auto → voltage), 15 the blue key (HOLD off), 17, 18 and
- * 19 (to the multimeter, the oscilloscope, the generator). The three filters let nothing else through.
+ * 19 (to the multimeter, the oscilloscope, the generator); 4.1 (owner, 11-dic-2026): 23, the blue key held (the
+ * generator's output on). The three filters let nothing else through.
  */
-export const TECLAS_PERMITIDAS: readonly number[] = [0, 4, 14, 15, 17, 18, 19];
+export const TECLAS_PERMITIDAS: readonly number[] = [0, 4, 14, 15, 17, 18, 19, 23];
+/** 4.1: [3] of a KEY request for no key that takes (or renews) the keyboard's lock, and that ends it. */
+export const BLOQUEO_PONER = 0x4c;
+export const BLOQUEO_QUITAR = 0x55;
+export const BLOQUEO_TECLADO: readonly number[] = [BLOQUEO_PONER, BLOQUEO_QUITAR];
+/** 4.1: the oscilloscope's display mode (0 Y-T, 1 X-Y): the one byte outside the wave table the app reads. */
+export const DIR_MODO_PANTALLA = 0x2000012c;
+/** The generator's wave table (100 samples of 16 bits): what the app reads back after sending a waveform. */
+export const DIR_TABLA = 0x20000f5a;
+export const LARGO_TABLA = 200;
 /** 3.1: the capabilities bits of the identification's byte 44. */
 export const CAPACIDAD_ORDENES_TECLA = 0x80;
 export const CAPACIDAD_PANTALLA_BIT5 = 0x20;
@@ -183,6 +210,15 @@ export interface InfoEnlace {
   ordenesTecla: boolean;
   /** 3.1: bits 5 and 6 of the capabilities: the image changes two screens (shown only; nothing depends on them). */
   pantallasImagen: [boolean, boolean];
+  /**
+   * 4.1: byte 47 as it is (0 in an image without those options, and in an identification under 44 bytes): bit 2 the
+   * second list of keys (`--key-panels`, which has the blue key held in the generator), bit 3 the third.
+   */
+  opcionesTeclas: number;
+  segundaLista: boolean;
+  /** 4.1: byte 52, in an identification of 48 bytes or more: bit 0 the keys counted and the lock, bit 1 the generator's output off at power-on. */
+  vigilanciaTeclas: boolean;
+  generadorApagadoAlArrancar: boolean;
 }
 
 export function u32(p: ArrayLike<number>, i: number): number {
@@ -298,6 +334,11 @@ export function leerInfo(informe: ArrayLike<number>): InfoEnlace | null {
     capacidades: largo >= 37 ? (informe[44] ?? 0) : 0,
     ordenesTecla: largo >= 37 && ((informe[44] ?? 0) & CAPACIDAD_ORDENES_TECLA) !== 0,
     pantallasImagen: [largo >= 37 && ((informe[44] ?? 0) & CAPACIDAD_PANTALLA_BIT5) !== 0, largo >= 37 && ((informe[44] ?? 0) & CAPACIDAD_PANTALLA_BIT6) !== 0],
+    // (4.1: [47] and [52]; [48…51], the address of the added waveforms' names, is never read)
+    opcionesTeclas: largo >= 44 ? (informe[47] ?? 0) : 0,
+    segundaLista: largo >= 44 && ((informe[47] ?? 0) & 0x04) !== 0,
+    vigilanciaTeclas: largo >= 48 && ((informe[52] ?? 0) & 0x01) !== 0,
+    generadorApagadoAlArrancar: largo >= 48 && ((informe[52] ?? 0) & 0x02) !== 0,
   };
 }
 
@@ -365,16 +406,18 @@ export function hex(p: ArrayLike<number>): string {
 
 /** The sentence the installed app's plugin refuses any other request with (src-tauri/plugins/fnirsi, the same text). */
 export const RECHAZO_NATIVO =
-  'La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, la lectura de su tabla, y las órdenes de tecla de cambio de modo, de tensión del multímetro y de quitar HOLD.';
+  'La aplicación solo envía al FNIRSI las órdenes de identificación y de suscripción, la onda a medida y la frecuencia del generador, la lectura de su tabla y del modo de pantalla del osciloscopio, las órdenes de tecla de cambio de modo, de tensión del multímetro, de quitar HOLD y de arrancar la salida del generador, y el bloqueo de su teclado.';
 
 /**
- * 3.1: whether `informe` is a KEY request the three filters let through: [0] 0x06, [2] one of TECLAS_PERMITIDAS, [3]
- * 0, [4…7] the bytes 4B 45 59 31, and every byte after [7] zero ([1], the sequence, is free). Nothing else of order
- * 0x06 passes.
+ * 3.1: whether `informe` is a KEY request the three filters let through: [0] 0x06, [2] one of TECLAS_PERMITIDAS with
+ * [3] 0 — or (4.1) [2] 0 with [3] 0x4C or 0x55, the keyboard's lock —, [4…7] the bytes 4B 45 59 31, and every byte
+ * after [7] zero ([1], the sequence, is free). Nothing else of order 0x06 passes.
  */
 export function teclaEnElFiltro(informe: ArrayLike<number>): boolean {
   if (informe[0] !== ORDEN_TECLA || informe.length < 8) return false;
-  if (!TECLAS_PERMITIDAS.includes(informe[2] ?? -1) || informe[3] !== 0) return false;
+  const tecla = TECLAS_PERMITIDAS.includes(informe[2] ?? -1) && informe[3] === 0;
+  const bloqueo = informe[2] === 0 && BLOQUEO_TECLADO.includes(informe[3] ?? -1);
+  if (!tecla && !bloqueo) return false;
   if (informe[4] !== 0x4b || informe[5] !== 0x45 || informe[6] !== 0x59 || informe[7] !== 0x31) return false;
   for (let k = 8; k < informe.length; k++) if (informe[k] !== 0) return false;
   return true;
@@ -384,10 +427,14 @@ export function teclaEnElFiltro(informe: ArrayLike<number>): boolean {
  * The filter of the installed app's USB plugin (src-tauri/plugins/fnirsi/src/lib.rs `permitida`, and the same in
  * its Android class), mirrored for the fake link of the tests: identification and subscription; the custom wave
  * (1 to 28 samples, position + samples ≤ 100); a read only inside the wave table (1 to 56 bytes, from 0x20000F5A to
- * 0x20000F5A + 200); 2.5 (owner, 3-dic): the generator's frequency, order 0x05 with 1 to 50000 Hz at [4…7]; 3.1
- * (owner, 4-dic): the key order 0x06 only as teclaEnElFiltro says.
+ * 0x20000F5A + 200) and (4.1, owner, 11-dic) of one byte at 0x2000012C; 2.5 (owner, 3-dic): the generator's
+ * frequency, order 0x05 with 1 to 50000 Hz at [4…7]; 3.1 (owner, 4-dic): the key order 0x06 only as teclaEnElFiltro
+ * says. 4.1 (review of the filters): nothing longer than one report (64 bytes), and a read with [3] 0 and every byte
+ * after [7] zero, in the three filters alike.
  */
 export function permitidaEnLaAplicacion(informe: ArrayLike<number>): boolean {
+  // (4.1, review of the filters, I10: never more than one report, as the plugin's informe_de)
+  if (informe.length < 1 || informe.length > INFORME) return false;
   const orden = informe[0];
   if (orden === ORDEN_INFO || orden === ORDEN_SUSCRIBIR) return true;
   if (informe.length < 8) return false;
@@ -395,7 +442,39 @@ export function permitidaEnLaAplicacion(informe: ArrayLike<number>): boolean {
   const n = informe[2] ?? 0;
   const x = u32(informe, 4);
   if (orden === ORDEN_ONDA) return n >= 1 && n <= 28 && x + n <= 100;
-  if (orden === ORDEN_LEER) return n >= 1 && n <= CARGA_MAXIMA && x >= 0x20000f5a && x + n <= 0x20000f5a + 200;
+  if (orden === ORDEN_LEER) {
+    // (4.1, M9: [3] 0 and nothing after the address, as the protocol has it)
+    if (informe[3] !== 0) return false;
+    for (let k = 8; k < informe.length; k++) if (informe[k] !== 0) return false;
+    return (n >= 1 && n <= CARGA_MAXIMA && x >= DIR_TABLA && x + n <= DIR_TABLA + LARGO_TABLA) || (n === 1 && x === DIR_MODO_PANTALLA);
+  }
   if (orden === ORDEN_FRECUENCIA) return x >= FRECUENCIA_MINIMA && x <= FRECUENCIA_MAXIMA;
   return false;
 }
+
+// ------------------------------------------------------------------ 4.1: the oscilloscope's display mode
+
+/** 4.1: the read of the oscilloscope's display mode: one byte at 0x2000012C. */
+export function peticionModoPantalla(secuencia: number): Uint8Array {
+  return peticionLeer(secuencia, DIR_MODO_PANTALLA, 1);
+}
+
+/**
+ * 4.1: what the response to peticionModoPantalla says: 'yt' (0), 'xy' (1), 'desconocido' (another value), 'rechazada',
+ * or null when `informe` is another report.
+ */
+export function respuestaModoPantalla(informe: ArrayLike<number>, secuencia: number): 'yt' | 'xy' | 'desconocido' | 'rechazada' | null {
+  const b = respuestaLeer(informe, secuencia, DIR_MODO_PANTALLA, 1);
+  if (b === null || b === 'rechazada') return b;
+  return b[0] === 0 ? 'yt' : b[0] === 1 ? 'xy' : 'desconocido';
+}
+
+/**
+ * 4.1: how to take the oscilloscope's screen back from X-Y to Y-T by hand (owner's note of 11-dic-2026, §2.3: five keys
+ * from the oscilloscope's screen, which worked both ways on his unit). The app never sends MENU: the user does it.
+ */
+export const VOLVER_DE_XY =
+  'Para volverlo a Y-T, desde la pantalla del osciloscopio pulse usted, una tras otra: MENU, la tecla azul, la tecla azul, MENU y MENU. La aplicación no pulsa MENU.';
+
+/** 4.1: what the reader is told when the oscilloscope is in X-Y (the connection's message, a recipe's wait). */
+export const TEXTO_XY = `El osciloscopio del FNIRSI está en X-Y: así no entrega capturas. ${VOLVER_DE_XY}`;

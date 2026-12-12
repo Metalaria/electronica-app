@@ -1,0 +1,85 @@
+# Simulacro de la clase del capítulo 5 (4.1): el problema O.6 del libro 4.7, «El LED del inventario, desde la pila»,
+# con sus seis apartados y la rúbrica de la tabla O.17 (10 puntos). La ley medida del LED es la de la tabla M.14.
+parte: cap05
+estado: final
+titulo: "Simulacro: el LED del inventario, desde la pila"
+minutos: 40
+libro:
+  "apO#140": "Se quiere encender el LED rojo del inventario a unos 5 mA desde la pila de 9 V"
+  "apO#141": "la corriente con 1,8 V si la pila, gastada, baja a 7,5 V"
+  "apO#143": "(9 − 1,8)/5 mA = 1,44 kΩ"
+  "apO#144": "Rúbrica del problema O.6"
+modelo:
+  valores:
+    V_p: { sim: "V", unidad: V, valor: 9, libro: ["apO#140"] }
+    V_F1: { sim: "V_{F}", unidad: V, valor: 1.8, libro: ["apO#140"] }
+    V_F2: { sim: "V_{F}", unidad: V, valor: 2.2, libro: ["apO#140"] }
+    I_led: { sim: "I", unidad: A, valor: 0.005, libro: ["apO#140"] }
+    R_k: { sim: "R", unidad: Ω, valor: 1000, origen: inventario }
+    R_330: { sim: "R", unidad: Ω, valor: 330, origen: inventario }
+    R_220: { sim: "R", unidad: Ω, valor: 220, origen: inventario }
+    V_5: { sim: "V", nombre: "los 5 V del Arduino", unidad: V, valor: 5, libro: ["apO#141"] }
+    V_g: { sim: "V", nombre: "la pila gastada", unidad: V, valor: 7.5, libro: ["apO#141"] }
+  calculos:
+    R_obj: { expr: "(V_p - V_F1)/I_led", sim: "R", unidad: Ω }
+    I_1: { expr: "(V_p - V_F1)/(R_k + R_330)", sim: "I", unidad: A }
+    I_2: { expr: "(V_p - V_F2)/(R_k + R_330)", sim: "I", unidad: A }
+    cae: { expr: "100*(I_1 - I_2)/I_1", sim: "ΔI", unidad: "%" }
+    P_R: { expr: "I_1^2*(R_k + R_330)", sim: "P", unidad: W }
+    I_51: { expr: "(V_5 - V_F1)/(R_330 + R_220)", sim: "I", unidad: A }
+    I_g: { expr: "(V_g - V_F1)/(R_k + R_330)", sim: "I", unidad: A }
+enunciado: "Se quiere encender el LED rojo del inventario a unos 5 mA desde la pila de 9 V. La tensión directa de un LED rojo va de 1,8 a 2,2 V (sección 5.3)."
+partes:
+  - id: examen-a
+    enunciado: "La resistencia para 5 mA con 1,8 V, y una combinación del inventario. Dé la resistencia calculada."
+    libro: ["apO#143", "apO#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: R_obj, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: caida, criterio: "La caída sobre ella entre la corriente", puntos: 1, auto: true }
+      - { id: combinacion, criterio: "Una combinación permitida", puntos: 1 }
+    solucion: "La caída sobre la resistencia entre la corriente: (9 − 1,8)/5 mA = 1,44 kΩ; con 1 kΩ más 330 Ω, 1,33 kΩ: 5,41 mA."
+  - id: examen-b
+    enunciado: "La corriente con 1,8 y con 2,2 V, y cuánto cambia, en tanto por ciento."
+    libro: ["apO#143", "apO#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: cae, unidad: "%", tol: 0.04 }
+    rubrica:
+      - { id: corrientes, criterio: "Las dos corrientes", puntos: 1 }
+      - { id: porcentaje, criterio: "El porcentaje", puntos: 1, auto: true }
+    solucion: "7,2 V/1,33 kΩ = 5,41 mA y 6,8 V/1,33 kΩ = 5,11 mA: un 5,6 % menos."
+  - id: examen-c
+    enunciado: "La potencia en la resistencia y en el LED. Dé la de la resistencia."
+    libro: ["apO#143", "apO#144"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: P_R, unidad: W, tol: 0.03 }
+    rubrica:
+      - { id: led, criterio: "En el LED con P = V·I, no con V²/R", puntos: 0.5 }
+      - { id: numero, criterio: "La de la resistencia dentro del 3 %", puntos: 0.5, auto: true }
+    solucion: "(5,41 mA)² × 1,33 kΩ = 39 mW en la resistencia; en el LED, P = V·I = 1,8 V × 5,41 mA = 9,7 mW (no V²/R: el LED no es óhmico)."
+  - id: examen-d
+    enunciado: "Lo mismo que en (b) con los 5 V de un Arduino y 330 Ω más 220 Ω. Dé la corriente con 1,8 V."
+    libro: ["apO#141", "apO#143", "apO#144"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_51, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: corrientes, criterio: "Las corrientes", puntos: 1, auto: true }
+      - { id: porque, criterio: "Explica por qué depende más", puntos: 1 }
+    solucion: "(5 − 1,8) V/550 Ω = 5,82 mA y (5 − 2,2) V/550 Ω = 5,09 mA: un 12,5 % menos. Con menos tensión sobre la resistencia, la corriente depende más de la del LED (sección 5.3)."
+  - id: examen-e
+    enunciado: "La corriente con 1,8 V si la pila, gastada, baja a 7,5 V (dato del enunciado)."
+    libro: ["apO#141", "apO#143", "apO#144"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: I_g, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: recalcula, criterio: "Recalcula con la tensión que queda sobre la resistencia", puntos: 0.5 }
+      - { id: numero, criterio: "La cifra dentro del 2 %", puntos: 0.5, auto: true }
+    solucion: "(7,5 − 1,8)/1,33 kΩ = 4,29 mA, un 21 % menos: la corriente sigue a la tensión que queda sobre la resistencia."
+  - id: examen-f
+    enunciado: "Con la ley medida del LED del autor (1,8290 V a 1 mA, 90,1 mV por década y 6,4 Ω, tabla M.14), la tensión y la corriente con su resistencia, y por qué esa cifra es una extrapolación."
+    libro: ["apO#141", "apO#143", "apO#144"]
+    puntos: 2
+    rubrica:
+      - { id: ecuaciones, criterio: "Plantea las dos ecuaciones y las resuelve", puntos: 1 }
+      - { id: extrapolacion, criterio: "Dice que es una extrapolación", puntos: 1 }
+    solucion: "Planteando las dos ecuaciones, V = 1,8290 V + 90,1 mV·log₁₀(I/1 mA) + 6,4 Ω·(I − 1 mA) e I = (9 − V)/1 330 Ω, y resolviéndolas a la vez: 1,922 V y 5,32 mA (calculado). Es una extrapolación: la ley está medida hasta donde acaba el barrido del autor (acaba en 1,11 mA), y a 5 mA no está medida."

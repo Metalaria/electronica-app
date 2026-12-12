@@ -13,12 +13,13 @@
   import type { Transitorio } from '../../../lib/clases40/widgets/sim';
   import { cifrasES } from '../../../lib/clases40/widgets/incertidumbre';
   import { formatoValor } from '../../calculadoras/unidades';
+  import { referenciasEscalera, rotuloLegible } from '../../../lib/clases41/referencias';
   import TextoClase from './partes/TextoClase.svelte';
   import Cabecera from './partes/Cabecera.svelte';
   import MedidaBanco from './partes/MedidaBanco.svelte';
   import Curva from './partes/Curva.svelte';
 
-  let { tarjeta, clase, valores, estado, guardar, completar, prediccion, proyectando, revelado, anotarError }: PropsWidget40 = $props();
+  let { tarjeta, clase, valores, estado, guardar, completar, prediccion, proyectando, revelado, anotarError, anotarMedida }: PropsWidget40 = $props();
 
   const datos = $derived(tarjeta.datos as Partial<DatosEscalera> | null);
   const completa = $derived(!!datos && Array.isArray(datos.escalones) && !!datos.magnitud);
@@ -33,13 +34,14 @@
   // ---------------------------------------------------------------- the simulation row
   let sim = $state<{ estado: 'nada' | 'simulando' | 'hecha' | 'error'; valor: number | null; error: string }>({ estado: 'nada', valor: null, error: '' });
 
-  type Herramientas = { simular: (texto: string) => Promise<import('../../../simulador/motor/simular').Simulacion>; esquemaDe: (n: string) => import('../../../lib/leccion11/esquemas/tipos').DefinicionEsquema | undefined; transitorio: typeof import('../../../lib/clases40/widgets/sim').simularTransitorio };
+  type Herramientas = { simular: (texto: string) => Promise<import('../../../simulador/motor/simular').Simulacion>; esquemaDe: (n: string) => import('../../../lib/leccion11/esquemas/tipos').DefinicionEsquema | undefined; transitorio: typeof import('../../../lib/clases40/widgets/sim').simularTransitorio; medidaTransitoria: typeof import('../../../lib/clases40/widgets/sim').simularMedidaTransitoria };
   let herramientas: Promise<Herramientas> | null = null;
   function cargarHerramientas(): Promise<Herramientas> {
     herramientas ??= Promise.all([import('../../../simulador/cliente.svelte'), import('../../../lib/leccion11/esquemas/registro'), import('../../../lib/leccion11/esquemas/definiciones'), import('../../../lib/clases40/widgets/sim')]).then(([c, r, , s]) => ({
       simular: (t: string) => c.simularTexto(t),
       esquemaDe: r.esquemaDe,
       transitorio: s.simularTransitorio,
+      medidaTransitoria: s.simularMedidaTransitoria,
     }));
     return herramientas;
   }
@@ -53,9 +55,25 @@
     return { t: r.resultado, error: r.error ?? '' };
   }
 
+  // (4.1, app41-motor4: a transient from t = 0 — an RC, an RL, a step —: one value of one curve, and the curve drawn)
+  let curvaTransitorio = $state<{ t: number[]; v: number[] } | null>(null);
+  async function simularTransitorioFila(): Promise<void> {
+    const tr = d.simulacion!.transitorio!;
+    const h = await cargarHerramientas();
+    const def = h.esquemaDe(d.simulacion!.esquema.nombre);
+    if (!def) {
+      sim = { estado: 'error', valor: null, error: `La aplicación no tiene el esquema «${d.simulacion!.esquema.nombre}».` };
+      return;
+    }
+    const r = await h.medidaTransitoria(h.simular, def, d.simulacion!.esquema, valores, tr);
+    curvaTransitorio = r.curva ?? null;
+    sim = r.valor !== null ? { estado: 'hecha', valor: r.valor, error: '' } : { estado: 'error', valor: null, error: r.error || 'El simulador no ha dado ese valor.' };
+  }
+
   async function simularFila() {
     sim = { estado: 'simulando', valor: null, error: '' };
     try {
+      if (d.simulacion?.transitorio) return await simularTransitorioFila();
       const r = await simular(valores);
       sim = r.t ? { estado: 'hecha', valor: r.t.ganancia, error: '' } : { estado: 'error', valor: null, error: r.error || 'El simulador no ha dado la ganancia.' };
     } catch (x) {
@@ -82,7 +100,10 @@
   /** In projection, the rows are revealed one by one with «Revelar» (the first is always there). */
   const visibles = $derived(proyectando ? Math.max(1, revelado) : filas.length);
 
-  const pred = $derived(prediccion?.valor !== undefined && Number.isFinite(prediccion.valor) ? prediccion.valor : null);
+  // 4.1: the class's prediction is placed among the rows only when it is in the ladder's own unit (a ladder in seconds
+  // under a prediction in metres would show «0,849 s»)
+  const unidadPrediccion = $derived(clase.pregunta_inicial.respuesta.tipo === 'numero' ? clase.pregunta_inicial.respuesta.unidad : null);
+  const pred = $derived(prediccion?.valor !== undefined && Number.isFinite(prediccion.valor) && unidadPrediccion === unidad ? prediccion.valor : null);
   const situacion = $derived(pred !== null && completa ? situarPrediccion(pred, filas, d) : null);
   const diferencia = $derived(diferenciaReal(sim.valor, medida?.valor ?? null, medida?.U ?? null, unidad));
 
@@ -90,7 +111,18 @@
   // ---------------------------------------------------------------- the bench
   function alMedir(m: MedidaGuardada) {
     guardar({ ...guardado, medida: m, completada: true });
-    completar({ valor: m.valor, incertidumbre: m.U, k: m.k, ...(Number.isFinite(m.resultado.balance.nuEf) ? { nuEf: m.resultado.balance.nuEf } : {}), simulado: m.simulado, unidad: m.unidad, resumen: `${d.banco?.titulo ?? 'Su banco'}: ${m.texto}${m.simulado ? ' (banco simulado)' : ''}` });
+    const resumen = `${d.banco?.titulo ?? 'Su banco'}: ${m.texto}${m.simulado ? ' (banco simulado)' : ''}`;
+    completar({ valor: m.valor, incertidumbre: m.U, k: m.k, ...(Number.isFinite(m.resultado.balance.nuEf) ? { nuEf: m.resultado.balance.nuEf } : {}), simulado: m.simulado, unidad: m.unidad, resumen });
+    // (4.1, owner's point 7, review finding 2: to the lab notebook with the rows it is set against on the card — each
+    // model and the simulation —, each with the verdict of «¿La diferencia es real?»)
+    const plano = (s: string) => rotuloLegible(s, (id) => formatoValor(valores[id] ?? NaN, (clase.modelo.valores[id] ?? clase.modelo.calculos[id])?.unidad ?? '', 3, false));
+    const referencias = referenciasEscalera(
+      filas.map((f) => ({ rotulo: plano(f.titulo), origen: f.origen, valor: f.valor })),
+      { valor: m.valor, U: m.U },
+      unidad,
+      cifras,
+    );
+    anotarMedida?.({ valor: m.valor, incertidumbre: m.U, k: m.k, simulado: m.simulado, unidad: m.unidad, resumen, referencias });
   }
 
   $effect(() => {
@@ -228,7 +260,13 @@
           {/if}
         </div>
       {/if}
-      {#if rp && d.simulacion}
+      {#if d.simulacion?.transitorio && curvaTransitorio && filas.findIndex((f) => f.origen === 'simulacion') < visibles}
+        <div class="caja" data-curva-transitorio>
+          <h2 class="caja-titulo">La curva simulada</h2>
+          <Curva t={curvaTransitorio.t} v={curvaTransitorio.v} etiqueta="Simulación desde t = 0" />
+        </div>
+      {/if}
+      {#if rp && d.simulacion && !d.simulacion.transitorio}
         <div class="caja" data-romper>
           <h2 class="caja-titulo"><TextoClase texto={rp.titulo} {valores} modelo={clase.modelo} /></h2>
           <p class="nota21"><TextoClase texto={rp.texto} {valores} modelo={clase.modelo} /></p>

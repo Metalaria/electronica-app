@@ -25,7 +25,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ESQUEMAS = os.path.join(RAIZ, 'web', 'src', 'lib', 'leccion11', 'esquemas')
 LIBRO = os.path.join(RAIZ, 'web', 'public', 'libro')
 
-TIPOS = ('escalera', 'diseno', 'incertidumbre', 'hoja', 'seguridad')
+TIPOS = ('escalera', 'diseno', 'incertidumbre', 'hoja', 'seguridad', 'pieza')
 SERIES = ('E6', 'E12', 'E24', 'E96', 'E192')
 # (sites that republish datasheets: the card must link the manufacturer's own PDF)
 # (app40g, point 4) The forms of «tú» the book uses when it speaks to the reader, the same list as the app's
@@ -304,17 +304,72 @@ class _V:
         elif analisis and m.group(1) not in analisis:
             self.err(ruta, 'la lectura «%s» es de %s y aquí hace falta %s' % (nombre, m.group(1), ' o '.join(analisis)))
 
+    def unidad_modelo(self, nombre):
+        """The unit the file's model gives a value or calculation ('' without one), or None when not known."""
+        try:
+            fuente = self.c._f.d.get('modelo') or {}  # noqa: SLF001 — the file's own model
+            crudo = (fuente.get('valores') or {}).get(nombre) or (fuente.get('calculos') or {}).get(nombre)
+        except Exception:  # noqa: BLE001
+            return None
+        return crudo.get('unidad', '') if isinstance(crudo, dict) else None
+
+    def transitorio(self, tr, fuente, ruta, unidad):
+        """4.1 (app41-motor4): the ladder's simulation row of a transient from t = 0 (lib/clases40/widgets/sim.ts
+        simularMedidaTransitoria): `curva`, an observable `tran` of the schematic; `hasta`, the simulated span (s), a
+        value or calculation of the model; and ONE of `nivel` (the time the curve first reaches it: the row is in s),
+        `tiempo` (the curve's value then) or `pico: maximo | minimo` (its peak over the span), in the curve's unit."""
+        if not self.claves(tr, ruta, ('curva', 'hasta'), ('nivel', 'tiempo', 'pico')):
+            return
+        cuales = [k for k in ('nivel', 'tiempo', 'pico') if k in tr]
+        if len(cuales) != 1:
+            self.err(ruta, 'dé uno de «nivel» (el tiempo hasta ese nivel), «tiempo» (el valor de la curva entonces) o «pico» (maximo o minimo)')
+            return
+        cual = cuales[0]
+        uc = None
+        curva = tr.get('curva')
+        if fuente is not None:
+            m = re.search(r'\b%s:\s*\{\s*medida:\s*\'[^\']*\',\s*analisis:\s*\'(\w+)\'(?:,\s*unidad:\s*\'([^\']*)\')?' % re.escape(str(curva)), fuente)
+            if not m:
+                self.err(ruta + '.curva', 'el esquema no tiene la curva «%s»' % curva)
+            elif m.group(1) != 'tran':
+                self.err(ruta + '.curva', 'la lectura «%s» es de %s y aquí hace falta una curva de tran' % (curva, m.group(1)))
+            else:
+                uc = m.group(2)
+        if self.nombre_modelo(tr.get('hasta'), ruta + '.hasta'):
+            h = self.modelo[tr['hasta']]
+            if h <= 0:
+                self.err(ruta + '.hasta', 'el tiempo simulado debe ser positivo')
+            if self.unidad_modelo(tr['hasta']) not in (None, 's'):
+                self.err(ruta + '.hasta', '«%s» debe ser un tiempo (s)' % tr['hasta'])
+        if cual == 'pico':
+            if tr['pico'] not in ('maximo', 'minimo'):
+                self.err(ruta + '.pico', 'debe ser maximo o minimo')
+        elif self.nombre_modelo(tr.get(cual), '%s.%s' % (ruta, cual)):
+            u = self.unidad_modelo(tr[cual])
+            quiere = 's' if cual == 'tiempo' else uc
+            if u is not None and quiere is not None and u != quiere:
+                self.err('%s.%s' % (ruta, cual), '«%s» está en %s y aquí hace falta %s' % (tr[cual], u or 'sin unidad', quiere or 'sin unidad'))
+            if cual == 'tiempo' and isinstance(tr.get('hasta'), str) and tr['hasta'] in self.modelo:
+                x = self.modelo[tr['tiempo']]
+                if not 0 <= x <= self.modelo[tr['hasta']]:
+                    self.err(ruta + '.tiempo', 'el instante debe estar entre 0 y «hasta»')
+        # (the row is the ladder's quantity: a time for `nivel`, the curve's unit otherwise)
+        fila = 's' if cual == 'nivel' else uc
+        if unidad is not None and fila is not None and unidad != fila:
+            self.err(ruta, 'la fila da %s y la escalera es de «%s»: ponga magnitud.unidad: %s' % (fila or 'un número sin unidad', unidad, fila))
+
     def medida(self, m, ruta):
         if not self.claves(m, ruta, ('tipo', 'puntos'), ('funcion', 'metodo', 'acoplamiento', 'alimentacion', 'generador', 'voltios_div', 'lecturas', 'signo')):
             return
         tipo = m.get('tipo')
-        if tipo not in ('tension', 'diferencia', 'ganancia'):
-            self.err(ruta + '.tipo', 'debe ser tension, diferencia o ganancia')
+        if tipo not in ('tension', 'diferencia', 'ganancia', 'corriente'):
+            self.err(ruta + '.tipo', 'debe ser tension, diferencia, ganancia o corriente')
             return
         puntos = m.get('puntos')
         n = 1 if tipo == 'tension' else 2
         if not isinstance(puntos, list) or len(puntos) != n:
-            self.err(ruta + '.puntos', 'debe tener %d punto%s ({ rotulo })' % (n, '' if n == 1 else 's'))
+            # (4.1, app41-motor4: a current is read with the Brymen in series, its two ends where the circuit is opened)
+            self.err(ruta + '.puntos', 'debe tener %d punto%s ({ rotulo })%s' % (n, '' if n == 1 else 's', ': los dos extremos donde se abre el circuito, por donde entra la corriente y por donde sale' if tipo == 'corriente' else ''))
         else:
             for i, p in enumerate(puntos):
                 if self.claves(p, '%s.puntos[%d]' % (ruta, i), ('rotulo',)):
@@ -324,18 +379,25 @@ class _V:
         # (app40f: a voltage by oscilloscope is the peak to peak of one point on CH1 — a ripple, apN#186 — with the
         # generator playing; it takes no «funcion», and says the coupling of CH1)
         pp = tipo == 'tension' and metodo == 'osciloscopio'
-        if tipo != 'ganancia' and not pp and funcion not in ('V DC', 'V AC'):
+        if tipo == 'corriente':
+            # (4.1, app41-motor4: the Brymen in series, «A DC» or «A AC» on its µA·mA jack; the FNIRSI's COM is tied to
+            # the USB's ground and the generator's, so its multimeter is never put in series)
+            if funcion not in ('A DC', 'A AC'):
+                self.err(ruta + '.funcion', 'una corriente es «A DC» o «A AC» (el Brymen en serie)')
+            if metodo is not None:
+                self.err(ruta + '.metodo', 'una corriente se mide siempre con el Brymen en serie: quite «metodo»')
+        elif tipo != 'ganancia' and not pp and funcion not in ('V DC', 'V AC'):
             self.err(ruta + '.funcion', 'debe ser «V DC» o «V AC»')
         if tipo == 'ganancia' and funcion is not None:
             self.err(ruta + '.funcion', 'una ganancia es siempre en alterna: quite «funcion»')
         if pp and funcion is not None:
             self.err(ruta + '.funcion', 'una tensión por osciloscopio es su pico a pico en CH1: quite «funcion»')
-        if metodo is not None and not ((tipo == 'ganancia' and metodo in ('osciloscopio', 'multimetro')) or pp):
+        if tipo != 'corriente' and metodo is not None and not ((tipo == 'ganancia' and metodo in ('osciloscopio', 'multimetro')) or pp):
             self.err(ruta + '.metodo', 'osciloscopio o multimetro para una ganancia; osciloscopio para el pico a pico de una tensión')
         ac_ = m.get('acoplamiento')
         if ac_ is not None and (not pp or ac_ not in ('AC', 'DC')):
             self.err(ruta + '.acoplamiento', 'solo para una tensión por osciloscopio: AC o DC (un paso a mano)')
-        ac = tipo == 'ganancia' or funcion == 'V AC' or pp
+        ac = tipo == 'ganancia' or funcion in ('V AC', 'A AC') or pp
         if ac:
             g = m.get('generador')
             if not self.claves(g, ruta + '.generador', ('frecuencia', 'amplitud', 'entrada')):
@@ -349,7 +411,7 @@ class _V:
                 self.texto(g, 'entrada', ruta + '.generador', palabras=12)
         elif m.get('generador') is not None:
             self.err(ruta + '.generador', 'solo en alterna')
-        if tipo != 'ganancia' and funcion == 'V DC' and not m.get('alimentacion'):
+        if tipo != 'ganancia' and funcion in ('V DC', 'A DC') and not m.get('alimentacion'):
             self.err(ruta + '.alimentacion', 'una medida en continua necesita su alimentación (un paso a mano: la aplicación no la pone)')
         if m.get('alimentacion') is not None:
             self.texto(m, 'alimentacion', ruta, palabras=40)
@@ -399,12 +461,17 @@ class _V:
             filas += 1
         s = d.get('simulacion')
         if s is not None:
-            if self.claves(s, 'simulacion', ('titulo', 'esquema'), ('detalle', 'entrada', 'salida')):
+            if self.claves(s, 'simulacion', ('titulo', 'esquema'), ('detalle', 'entrada', 'salida', 'transitorio')):
                 self.texto(s, 'titulo', 'simulacion', palabras=6)
                 self.texto(s, 'detalle', 'simulacion', obligatorio=False, palabras=14)
                 fuente = self.esquema(s.get('esquema'), 'simulacion.esquema')
-                self.observable(fuente, s.get('entrada', 'entrada'), 'simulacion.entrada', ('tran',))
-                self.observable(fuente, s.get('salida', 'salida'), 'simulacion.salida', ('tran',))
+                if s.get('transitorio') is not None:
+                    if 'entrada' in s or 'salida' in s:
+                        self.err('simulacion', 'con «transitorio» la fila es un valor de una curva: quite «entrada» y «salida» (son de la ganancia de un circuito periódico)')
+                    self.transitorio(s['transitorio'], fuente, 'simulacion.transitorio', (mg or {}).get('unidad') if isinstance(mg, dict) else None)
+                else:
+                    self.observable(fuente, s.get('entrada', 'entrada'), 'simulacion.entrada', ('tran',))
+                    self.observable(fuente, s.get('salida', 'salida'), 'simulacion.salida', ('tran',))
             filas += 1
         b = d.get('banco')
         if b is not None:
@@ -434,6 +501,8 @@ class _V:
                         self.err('romper.valor', '«%s» no es una pieza del esquema de la simulación: moverlo no cambiaría nada' % rp['valor'])
                 if s is None:
                     self.err('romper', 'romper un supuesto vuelve a simular: hace falta «simulacion»')
+                elif isinstance(s, dict) and s.get('transitorio') is not None:
+                    self.err('romper', 'romper un supuesto mira los semiciclos de un circuito periódico: no va con «simulacion.transitorio»')
                 lo = self.num(rp, 'min', 'romper')
                 hi = self.num(rp, 'max', 'romper')
                 self.num(rp, 'paso', 'romper', minimo=0)
@@ -449,7 +518,18 @@ class _V:
         return d
 
     def diseno(self, d):
-        self.claves(d, '', ('especificaciones', 'posiciones', 'max_partes', 'variaciones'), ('inicio', 'montecarlo', 'exigir', 'histograma', 'banco'))
+        # (4.1: without Monte Carlo the variations only describe nothing: they may be left out, and the card gets an
+        # empty map, which is what the app reads)
+        if isinstance(d, dict) and d.get('montecarlo') is False and 'variaciones' not in d:
+            d['variaciones'] = {}
+        self.claves(d, '', ('especificaciones', 'posiciones', 'max_partes', 'variaciones'), ('inicio', 'montecarlo', 'exigir', 'histograma', 'banco', 'sobre_el_papel'))
+        # (4.1, app41-motor4: a design that stays on paper — the inventory has no such parts, or it is not built on this
+        # bench — says so explicitly; the card then offers neither building nor measuring it)
+        papel = d.get('sobre_el_papel')
+        if papel is not None and papel is not True:
+            self.err('sobre_el_papel', 'solo vale «true» (el diseño se queda sobre el papel); si se monta, quítelo')
+        if papel is True and d.get('banco') is not None:
+            self.err('sobre_el_papel', 'un diseño sobre el papel no se monta ni se mide: quite «banco» o «sobre_el_papel»')
         esp = d.get('especificaciones')
         if not isinstance(esp, list) or not esp:
             self.err('especificaciones', 'hace falta al menos una especificación')
@@ -566,7 +646,7 @@ class _V:
                 t = self.num(var, k, 'variaciones', obligatorio=False, minimo=0, maximo=0.5)
                 if t is not None:
                     self.numero_libro(t, '', 'variaciones.%s' % k, self.libro)
-            if any(p.get('tipo') == 'resistencia' for p in pos if isinstance(p, dict)) and var.get('resistencias') is None:
+            if d.get('montecarlo') is not False and any(p.get('tipo') == 'resistencia' for p in pos if isinstance(p, dict)) and var.get('resistencias') is None:
                 self.aviso('variaciones.resistencias', 'sin ella, una resistencia sin tolerancia en el inventario no varía en el Monte Carlo')
             vals = var.get('valores') or {}
             if not isinstance(vals, dict):
@@ -611,7 +691,10 @@ class _V:
         """How one value of the model varies (a relative tolerance, { min, max }, { mas_menos }, { sigma } or { sigma_rel }),
         its numbers in a cited block of the book."""
         self.nombre_modelo(k, r, solo_valor=True)
-        un = ''
+        try:
+            un = self.c._f.modelo.valores[k].get('unidad', '')  # noqa: SLF001 — the unit of the model's value
+        except Exception:  # noqa: BLE001
+            un = ''
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             if not 0 <= v < 1:
                 self.err(r, 'una tolerancia relativa entre 0 y 1')
@@ -629,10 +712,6 @@ class _V:
                 self.err(r, 'un número positivo')
             else:
                 clave = next(iter(v))
-                try:
-                    un = self.c._f.modelo.valores[k].get('unidad', '')  # noqa: SLF001 — the unit of the model's value
-                except Exception:  # noqa: BLE001
-                    un = ''
                 self.numero_libro(x, '' if clave == 'sigma_rel' else un, r, self.libro)
         else:
             self.err(r, 'una tolerancia (número), { min, max }, { mas_menos }, { sigma } o { sigma_rel }')
@@ -825,6 +904,24 @@ class _V:
                 elif 'tarjeta' in b and not isinstance(b['tarjeta'], str):
                     self.err(r + '.banco.tarjeta', 'el id de una tarjeta de esta clase')
         return d
+
+    def pieza(self, d):
+        """4.1 (app41): «¿Qué pieza es?» (web/src/lib/clases40/widgets/pieza.ts DatosPieza): `patas` 2 (a part of two
+        legs, and turned round) or 3 (a transistor, six captures); `ohmios`, the series resistor the class proposes, a
+        resistor of the owner's inventory of 1 kΩ or more (absent: the app's 2 kΩ). What the tool says is the bench's, not the class's:
+        nothing else is given."""
+        self.claves(d, '', ('patas',), ('ohmios',))
+        if d.get('patas') not in (2, 3) or isinstance(d.get('patas'), bool):
+            self.err('patas', '2 (una pieza de dos patas) o 3 (un transistor)')
+        o = self.num(d, 'ohmios', '', obligatorio=False, minimo=1)
+        if o is not None:
+            no = inv.en_inventario(o, 'Ω', 'resistencia')
+            if no:
+                self.err('ohmios', no)
+            elif o < 1000:
+                # (review of app41, M8: the app's MINIMO_SERIE; the link's captures used 1 kΩ and 2 kΩ)
+                self.err('ohmios', 'la resistencia en serie tiene que ser de 1 kΩ o más: con menos, una pieza en corto dejaría el generador del FNIRSI casi en cortocircuito')
+        return dict(d)
 
     def seguridad(self, d):
         self.claves(d, '', ('referencias',), ('etiquetas', 'instrumentos', 'por_instrumento'))

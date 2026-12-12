@@ -1,0 +1,72 @@
+# Project of the chapter 30 class (4.1): «el RC, de las piezas al programa», table T.3 of the book 4.7
+# (apT#25–apT#27). Low voltage only: the FNIRSI generator (0 to 3 V) and an Arduino UNO on the computer's USB; the
+# generator's black clip, both channels' COM and the Arduino's GND are one node (apT#1, apT#26).
+parte: cap30
+estado: final
+titulo: "El RC, de las piezas al programa"
+libro:
+  "apT#1": "en todos los proyectos la pinza negra, los COM de los dos canales y el GND del Arduino son un solo nudo"
+  "apT#26": "La pinza roja del generador va a la resistencia de 10 kΩ"
+  "apT#27": "El proyecto del capítulo 29, por etapas"
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia del RC", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "electrolítico del RC", unidad: F, valor: 2.2e-6, origen: inventario, pieza: electrolitico }
+  calculos:
+    tau: { expr: "R*C", sim: "RC", nombre: "constante nominal del RC", unidad: s }
+texto: { texto: "El RC con piezas y como programa de un Arduino UNO. Pinza roja del generador a 10 kΩ, la resistencia al positivo de 2,2 µF y su negativo a la pinza negra, la masa; CH1 y A0 en la pinza roja, CH2 en el condensador. La pinza negra, los dos COM y el GND del Arduino son un solo nudo.", libro: ["apT#26", "apT#1"] }
+etapas:
+  - id: etapa-rc
+    titulo: "El RC físico"
+    texto: "Cuadrada de 5 Hz y 3 V en la pinza roja, 10 kΩ y 2,2 µF. Con CH2, el tiempo hasta el 63,2 % del salto, frente a 22 ms nominales; el electrolítico, medido antes con el Brymen."
+    libro: ["apT#27"]
+    lecciones: ["cap30/sec-30.7"]
+    clase: algoritmo
+    comprobar:
+      - { id: condensador, texto: "El electrolítico medido con el Brymen" }
+      - { id: constante, texto: "El tiempo hasta el 63,2 % medido con CH2" }
+    medida: { texto: "Constante medida con CH2", unidad: s, calculo: tau }
+  - id: etapa-muestras
+    titulo: "Las muestras en el ordenador"
+    texto: "El Arduino lee A0 cada 1 000 µs, marcados con micros(), y envía un byte por muestra, los 8 bits altos del convertidor, a 115 200 baudios. Cuente las muestras por segundo, frente a 1 000, y por periodo de la cuadrada, frente a 200 con 5,0001 Hz; con 8 bits, la SNR baja a 49,92 dB (calculado)."
+    libro: ["apT#27"]
+    lecciones: ["cap30/sec-30.4", "cap16/sec-16.5"]
+    comprobar:
+      - { id: por-segundo, texto: "Las muestras por segundo contadas" }
+      - { id: por-periodo, texto: "Las muestras por periodo contadas" }
+  - id: etapa-filtro
+    titulo: "El filtro en el programa"
+    texto: "y[n] = a·x[n] + (1 − a)·y[n − 1], con a = 0,0435 en coma flotante, sobre la cuadrada. La salida a 22 muestras del flanco, 0,624 del salto (calculado), frente a lo que da CH2 a 22 ms en la etapa 1."
+    libro: ["apT#27"]
+    lecciones: ["cap30/sec-30.7"]
+    clase: algoritmo
+    comprobar:
+      - { id: programa, texto: "El filtro escrito en el programa" }
+      - { id: comparado, texto: "La salida a 22 muestras comparada con CH2" }
+  - id: etapa-coma-fija
+    titulo: "La coma fija"
+    texto: "a = 11/256, producto entero en 32 bits y desplazamiento de 8 bits. Las muestras hasta el 63,2 % del salto: 22,8, frente a 22,5 en coma flotante (calculado)."
+    libro: ["apT#27"]
+    lecciones: ["cap30/sec-30.7", "cap30/sec-30.5"]
+    clase: coma-fija
+    comprobar:
+      - { id: entero, texto: "El filtro en coma fija" }
+      - { id: muestras, texto: "Las muestras hasta el 63,2 % contadas" }
+  - id: etapa-casilla
+    titulo: "La casilla"
+    texto: "Una senoide de 5 Hz y, en el ordenador, su FFT con ventana Hann sobre 1 000 muestras y sobre 1 100. Con 1 000 muestras el tono cae en la casilla 5, y con 1 100, entre la 5 y la 6, 1,42 dB más bajo (calculado)."
+    libro: ["apT#27"]
+    lecciones: ["cap30/sec-30.6"]
+    clase: ventanas
+    comprobar:
+      - { id: mil, texto: "La barra más alta con 1 000 muestras" }
+      - { id: mil-cien, texto: "La barra más alta con 1 100 muestras" }
+  - id: etapa-final
+    final: true
+    titulo: "Todo junto: el filtro digital frente al RC"
+    texto: "Senoides de 2, 7 y 25 Hz por el filtro digital y por el RC de la etapa 1, con su frecuencia leída de las propias muestras. La atenuación de cada una, frente a −0,33, −2,96 y −11,29 dB del digital y −0,32, −2,87 y −11,12 dB de un RC de 22 ms (calculado)."
+    libro: ["apT#27"]
+    lecciones: ["cap30/sec-30.7", "cap25/sec-25.3"]
+    comprobar:
+      - { id: tres, texto: "Las tres atenuaciones del filtro digital" }
+      - { id: rc, texto: "Las tres atenuaciones del RC" }

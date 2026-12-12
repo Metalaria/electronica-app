@@ -57,7 +57,14 @@ fuentes del libro.
 Cada fichero tiene un mapa `libro` de citas; la clave es siempre `"capNN#n"` (parte e índice del bloque de primer
 nivel en `web/public/libro/partes/capNN.json`, el `data-b` del lector) y el valor una **cita literal** de su texto
 (unas palabras seguidas; el compilador comprueba que el bloque la contiene, comparando sin etiquetas HTML y con
-espacios normalizados). Sirven las partes `capNN`, `apX` y `consola-<maquina>`. Cada elemento que enseña algo
+espacios normalizados; 4.1: un superíndice del libro se cita como lo ve el lector, «10⁵», «10⁻¹⁹», «xⁿ⁻¹» con los
+caracteres Unicode cuando todos los tienen —cifras, signos, paréntesis, n, i, e, r, T, N— y con la marca de las clases
+en otro caso, «e^{−t/τ}», «10^{0,1}»; nunca «105»). 4.1 (app41-motor5): en el texto que lee el compilador las celdas de
+una tabla van unidas por « | » (y la tabla, cerrada por él a los dos lados), para que dos cifras de celdas distintas
+—«2» y «127» en apR#51— no se lean como un número (2127: el espacio es también el separador de millares) ni una cifra
+tome la unidad de la celda siguiente; «2 127» dentro de una misma celda sigue siendo 2127. La cita literal de una fila
+se puede seguir escribiendo con espacios, como la ve el lector («β IB IC VE VCE 50 23,7 µA»), o con « | »: el bloque la
+contiene de las dos maneras (`clases40.py` `contiene_cita`). Sirven las partes `capNN`, `apX` y `consola-<maquina>`. Cada elemento que enseña algo
 (bloque, tarjeta, paso, opción con número, parte de examen, etapa) lleva `libro: ["capNN#n", …]` con claves del mapa.
 Un bloque citado que nadie usa da aviso.
 
@@ -91,6 +98,14 @@ sin ninguno es un error. Lo que comprueba el compilador (revisión 4.0, app40c):
   a cifra, sin prefijo; uno seguido de **otra** unidad, nunca (0.0003 V no sale de «300 seg»). Un valor **sin
   unidad** no lleva prefijo (β = 0.15 no sale de «β = 150»); «5 %» vale 0.05. El redondeo no vale: 0.66 V no sale de
   «0,7 V».
+  4.1 (app41-motor3): las unidades compuestas con sus prefijos se leen enteras: 1.65e9 con `unidad: V/s` casa con
+  «1,65 V/ns» (y 1.65 V ya no: «V/ns» no es «V»), 0.001 s con «1 ms/div» (la división y la década son cuentas), 10 con
+  `unidad: ppm/°C` con «10 ppm/°C». «ppm» y «ppb» son fracciones como «%»: un valor sin unidad casa con «20 ppm» como
+  2e-5 y también como 20 (como lo contaban las clases anteriores a la 4.1). Las potencias de diez son un número:
+  «2 × 10⁵» y `2·10^{5}` valen 2e5 (y la mantisa, 2, sigue casando suelta). El primer número de un rango toma la unidad
+  del rango si suelto no casa: «63,5 a 63,7 nF» escribe 6.35e-8 F (separadores «a», «y», «o», «hasta», «–», «-»). Un
+  símbolo de una letra que el libro usa también como nombre (C, N, T, h, m, g…) o una palabra (min, día) solo es unidad
+  dentro de una compuesta o con exponente («m/s», «N·m», «mm²»): «8 760 h» y «−169 C·(1 + |A|)» siguen sueltos.
 - `origen: inventario`: la pieza está en la semilla del dueño (`web/src/lib/clases40/widgets/inventario.ts` `SEMILLA`,
   copiada para el compilador en `contenido/clases40_inventario.py`; una prueba comprueba que coinciden): una resistencia
   de 10 Ω, 100 Ω, 220 Ω, 330 Ω, 1 kΩ, 2 kΩ, 5,1 kΩ, 10 kΩ, 100 kΩ o 1 MΩ; un condensador E6 de 1 µF a 1000 µF o el
@@ -138,10 +153,18 @@ comprobar:
 
 Exentos: los enteros del 0 al 10 sueltos **sin unidad** («3 pasos», «paso 2 de 4»; «7 V» o «2 mA» no están exentos:
 se comprueban; tampoco la unidad en palabras —«7 voltios», «3 miliamperios», «2 kiloohmios», «3 dB»—, una razón
-—«unas 7 veces»— ni «8 por ciento»), la tolerancia de la respuesta de una parte de examen dicha en su rúbrica («dentro del 5 %»), los
+—«unas 7 veces»— ni «8 por ciento»; 4.1: ni «10 ppm» ni el primero de un rango con unidad, «2 a 3 mA»), la tolerancia de la respuesta de una parte de examen dicha en su rúbrica («dentro del 5 %»), los
 números dentro de nombres
 (`R₁`, `cap26`, «sección 26.3» citada) y los campos numéricos (`minutos`, `puntos`, `tol`…). Los `{{…}}` no se
-comprueban (los calcula la app).
+comprueban (los calcula la app). 4.1 (app41-motor4): las referencias de piezas, encapsulados y normas son nombres, no
+cifras: un número pegado a letras («BC547B», «LM317», «ATmega328P»), seguido de mayúsculas y más cifras («1N4148»,
+«74HC595», «74HCT04») o unido por un guion a letras («TO-220», «SOT-23», «RS-485», «R-2R»). Un guion entre cifras
+(«3-5 V») y el signo menos («−12 V») siguen siendo números.
+
+4.1 (app41-motor5), porcentajes: un número seguido de «%» (o de «ppm», «ppb», solos) casa con el modelo como está
+escrito y **también como fracción**, la regla de los valores del modelo (§2.3, «5 %» vale 0,05): «9,1 %» casa con un
+valor sin unidad 0.091 y con uno de `unidad: "%"` 9.1, y con un «0,091» del libro citado. La fracción no lleva prefijo SI
+(«9,1 %» es 0,091, no 91 ni 0,000091); el número tal como está escrito sí lo sigue llevando, como antes de la 4.1 (`coincide`).
 
 ## 3. La clase: `contenido/clases40/<curso>.yaml`
 
@@ -159,7 +182,7 @@ montaje:                              # tarjeta lateral «El montaje» del mapa
   figura: "cap26#137"                 # opcional: una figura del libro (bloque t: figura), o
   esquema: { nombre: emisor-comun, piezas: {…} }   # (4.0: aún no se dibuja en una clase: aviso; use figura)
   libro: ["cap26#137"]
-material: "El generador del FNIRSI para la entrada, …"   # tarjeta «Lo que necesita»
+material: "El generador del FNIRSI para la entrada, …"   # tarjeta «Lo que necesita»; 4.1: o { texto, libro } (abajo)
 en_el_libro:                          # tarjeta «En el libro»: enlaces al lector (cada texto, distinto: app40g)
   - { texto: "Capítulo 26 · la ganancia solo depende de la caída en R_{C}", ref: "cap26#127" }
   - { texto: "Ejercicios del capítulo 26", ref: "cap26#ejercicios" }   # «#ejercicios»: el primer bloque de ejercicios
@@ -168,6 +191,15 @@ pregunta_inicial: {…}                 # §3.1
 bloques: [ … ]                        # §3.2: 3 o 4 bloques y, el último, el cierre (§3.10)
 no_aplica:                            # obligatorio para cada función de §3.11 que la clase no tenga
   diseno: "Por qué no hay diseño con especificaciones en esta clase."
+```
+
+**Textos del fichero que citan el libro** (4.1, app41-motor4): `material` de la clase, `enunciado` del simulacro (§7) y
+`texto` del proyecto (§8) no son de ningún elemento con `libro`, así que con un texto a secas solo admiten números del
+modelo. Cada uno admite también la forma `{ texto: "…", libro: ["capNN#n", …] }` (claves del mapa `libro` del fichero,
+como el `montaje`): sus bloques citados dan números al texto como a cualquier elemento (§2.4). Se publica el texto.
+
+```yaml
+material: { texto: "Un regulador en TO-220 y una pila que marque 0,9 V.", libro: ["cap01#197"] }
 ```
 
 El mapa de la clase (maqueta «Mapa de la clase») enseña: curso, «Clase de {curso}», minutos; el título; la pregunta
@@ -224,6 +256,7 @@ Campos comunes de toda tarjeta: `id`, `tipo`, `titulo`, `texto` (opcional), `lib
 | `estimar` | orden de magnitud antes de calcular | 3.6 |
 | `concepto` | pregunta de concepto contra errores conceptuales | 3.7 |
 | `escalera`, `diseno`, `incertidumbre`, `hoja`, `seguridad` | de app40b | 5 |
+| `pieza` | «¿Qué pieza es?» en el banco del lector (4.1, opcional) | 5.3 |
 
 ### 3.3 `explicacion`
 
@@ -573,7 +606,7 @@ error del catálogo que ninguna opción usa da aviso.
 
 ## 5. Tarjetas de app40b (interfaz que rellena app40b)
 
-Tipos: `escalera`, `diseno`, `incertidumbre`, `hoja`, `seguridad`. Sobre: los campos comunes (§3.2: `id`, `tipo`,
+Tipos: `escalera`, `diseno`, `incertidumbre`, `hoja`, `seguridad` y (4.1) `pieza`. Sobre: los campos comunes (§3.2: `id`, `tipo`,
 `titulo`, `texto`, `libro`, `fijar`, `comprobar`, `proyeccion`, `fase`) los comprueba app40a; **todo lo propio va
 dentro de `datos:`** y lo comprueba app40b:
 
@@ -647,6 +680,11 @@ export interface PropsWidget40 {
   revelado: number;
   /** Anotar un error conceptual mostrado (id del catálogo del curso), p. ej. al romper un supuesto. */
   anotarError: (id: string) => void;
+  /**
+   * (4.1) Anotar en el cuaderno de laboratorio una medida de banco con sus referencias y sus veredictos (una entrada
+   * nueva cada vez; §11.4). Solo lo que la tarjeta ha medido: `completar` no anota nada en el cuaderno.
+   */
+  anotarMedida?: (m: { valor: number; incertidumbre?: number; k?: number; unidad?: string; resumen?: string; simulado?: boolean; referencias?: { rotulo: string; valor: number | null; incertidumbre?: number; unidad?: string; veredicto?: 'cabe' | 'real' | 'sin-incertidumbre'; texto?: string }[] }) => void;
 }
 ```
 
@@ -669,8 +707,10 @@ contrato de la 3.0 (`lib/banco30/tipos.ts`) y la ejecuta con el ejecutor de la 3
 alimentación son pasos a mano; todo se mide **respecto a masa** (medido por el autor el 10-dic-2026 con el FNIRSI
 apagado: el COM de su multímetro está unido en continua a la masa del USB y a la del generador, cifras
 `fnirsi_com_usb` y `fnirsi_com_generador` de `banco-referencia.json`, que el libro 4.6 cita en `sec-new-47-cat`; con
-el USB conectado a un ordenador el COM queda a la masa del ordenador, así que el COM va siempre a la masa del circuito
-y con el USB conectado no se mide nada flotante, y nunca la red). Mide el Brymen si el banco lo tiene; si no, el multímetro del FNIRSI;
+el USB conectado a un ordenador el COM queda a la masa del ordenador; el libro 4.7 añade que el FNIRSI no publica
+categoría de medida y que su COM y sus pinzas van siempre a la masa del circuito: lo que va entre dos puntos que no son
+masa, con la resta de dos canales o con el Brymen, y nunca la red). Mide el Brymen si el banco lo tiene; si no, el
+multímetro del FNIRSI;
 una ganancia por osciloscopio, CH1 y CH2 del FNIRSI, cada canal como el **valor eficaz de su fundamental** a la
 frecuencia del generador (magnitud `Vfund` de `lib/banco30/lecturas.ts`: el ajuste de senos de la práctica M.1 —una
 media y un seno por mínimos cuadrados en las 1 023 muestras de la traza, con la frecuencia libre en ±0,5 %—, como
@@ -694,9 +734,30 @@ cifra: el libro no la da). El resultado va con su incertidumbre (GUM del libro,
 lector (`lib/perfil30`), dispersión de las lecturas, y las cifras del apéndice M (`banco-referencia.json`: la
 ganancia entre canales `p1_misma_senal_ganancia`, la respuesta en alterna del FNIRSI, tabla `tonos`).
 
+**Una corriente** (4.1, app41-motor4): `tipo: corriente`, con `funcion: "A DC"` o `"A AC"` y dos `puntos`, los dos
+extremos donde el lector abre el circuito (por el primero entra la corriente: la punta roja; por el segundo sale: la
+negra). Se mide **solo con el Brymen en serie** (la receta lo requiere: `requiere.brymen`), que flota; el multímetro del
+FNIRSI nunca se pone en serie, porque su COM está unido a la masa del USB y a la del generador (sin el Brymen en el banco
+no hay receta y la tarjeta lo dice). Lo que la app escribe en los aparatos no cambia: al Brymen no le escribe nada (lo
+lee por su enlace, como las tensiones), y al FNIRSI, en alterna, solo la tabla y la frecuencia del generador. La receta:
+el Brymen en `A DC`/`A AC` (el ejecutor espera a que su selector esté ahí, con la guarda de seguridad de siempre), un
+paso a mano con la alimentación apagada (abrir el circuito, punta roja en el borne µA·mA, punta negra al otro extremo,
+selector en µA o en A mA), la `alimentacion` (obligatoria en continua) y, en alterna, el `generador`; luego la lectura,
+de la pantalla en mA o µA del Brymen (el valor llega en amperios). La incertidumbre sale de la tabla de exactitud de
+corriente de su manual (`dmm.ts` `rangosCorriente`, la escala por el último dígito de la pantalla) y de la dispersión de
+las lecturas, en A; el balance avisa de lo que su U no cuenta: la caída del propio Brymen en serie (unos 3,3 mV por mA
+en A mA y 0,15 mV por µA en µA, `BM_BORNES`), que baja algo la corriente de un circuito de pocos voltios. En el aula, la
+pantalla del Brymen. `magnitud.unidad` de la tarjeta: `A`.
+
+```yaml
+medida: { tipo: corriente, funcion: "A DC", puntos: [ { rotulo: "la patilla libre de R_{C}" }, { rotulo: "el colector" } ],
+          alimentacion: "Pila de {{V_CC}}: rojo a V_{CC}, negro a masa." }
+```
+
 ```yaml
 medida:
   tipo: ganancia                  # tension (un punto) | diferencia (a − b) | ganancia (salida/entrada, en alterna)
+                                  # | corriente (4.1: el Brymen en serie, arriba)
   metodo: osciloscopio            # solo ganancia: osciloscopio (CH1 entrada, CH2 salida) | multimetro (uno tras otro)
   funcion: "V DC"                 # tension y diferencia: "V DC" | "V AC" (una ganancia no lo lleva)
   puntos:                         # tension: 1; diferencia: 2 (a, b); ganancia: 2 (entrada, salida)
@@ -714,8 +775,9 @@ medida:
   signo: -1                       # el banco da módulos: −1 para una etapa inversora
 ```
 
-Comprueba: las claves; el número de puntos; `frecuencia` es un valor del modelo con hercios enteros de 1 a 50 000;
-continua con `alimentacion`; `metodo` (osciloscopio o multimetro en una ganancia; osciloscopio en una tension, sin
+Comprueba: las claves; el número de puntos (dos en una corriente); `frecuencia` es un valor del modelo con hercios
+enteros de 1 a 50 000; continua con `alimentacion` (también una corriente en `A DC`); una corriente con `funcion` `A DC`
+o `A AC` y sin `metodo`; `metodo` (osciloscopio o multimetro en una ganancia; osciloscopio en una tension, sin
 `funcion`) y `acoplamiento` solo con él; los números de los textos, del libro o del modelo.
 
 #### escalera
@@ -740,6 +802,8 @@ continua con `alimentacion`; `metodo` (osciloscopio o multimetro en una ganancia
         modelo_transistor: { VAF: V_A }   # opcional: parámetros más del .model del transistor
       entrada: entrada            # opcional: las curvas (tran) del esquema; por defecto entrada y salida
       salida: salida
+      # transitorio: { curva: vc, hasta: t_fin, nivel: V_63 }   # 4.1: un circuito no periódico (abajo), en vez de
+                                  # entrada y salida
     banco:                        # la fila de su banco (§ Común)
       titulo: "5 · Su banco"
       detalle: "CH2/CH1 del FNIRSI"
@@ -769,8 +833,35 @@ banco, `completar({ resumen })` al ver la escalera entera (hecha, sin XP: no se 
 `romper` no anota ningún error: cuando el modelo se rompe (asimetría sobre `umbral`) pregunta «¿Contaba usted con que
 la ganancia cambiara con la amplitud?», y solo «No» anota `error`.
 
+**Un transitorio desde t = 0** (4.1, app41-motor4). La fila de la simulación, de serie, es la ganancia de las
+fundamentales de un circuito periódico (con la pieza `f`). Para un circuito que se conmuta en t = 0 —un RC o un RL que se
+cargan o descargan, un escalón en un RLC— la fila es **un valor de una curva** del transitorio del simulador de la app
+(el ngspice WebAssembly de siempre, `sim.ts` `simularMedidaTransitoria`): `.tran` desde las condiciones iniciales del
+esquema («IC=», `uic`, como las curvas de las lecciones) hasta `hasta`, con 2 000 pasos, y de la curva `curva` se lee una
+de tres cosas:
+
+```yaml
+simulacion:
+  titulo: "3 · Simulación"
+  esquema: { nombre: carga-rc, piezas: { fuente: V_F, r: R, c: C } }
+  transitorio:
+    curva: vc                     # una curva (observable de tran) del esquema
+    hasta: t_fin                  # un valor o cálculo del modelo, en s: lo que se simula
+    nivel: V_63                   # el primer instante en que la curva llega a ese valor (la fila, en s), o
+    # tiempo: tau                 # el valor de la curva en ese instante (en la unidad de la curva), o
+    # pico: maximo                # su máximo (o `minimo`) en todo lo simulado
+```
+
+Con un RC de τ = 1 s cargado desde 9 V, `nivel` 9·(1 − e⁻¹) da 1,00 s y `tiempo` τ da 5,69 V; con un RLC subamortiguado,
+`pico` da el sobreimpulso de la sección 24.3 (las pruebas lo comparan con la fórmula). Si la curva no llega al nivel o el
+instante cae fuera, la fila dice por qué (sin número). La tarjeta dibuja la curva simulada. Sin `romper` (mira los
+semiciclos de un circuito periódico) ni `entrada`/`salida`. `magnitud.unidad` es `s` con `nivel` y la de la curva con
+`tiempo` y `pico`. El banco, si lo hay, se compara con la fila como siempre («¿La diferencia es real?»).
+
 Comprueba: dos escalones o más con `calculo` del modelo o `expr` evaluable; el esquema existe, con sus piezas
-obligatorias, cada pieza es un nombre del modelo y las curvas son de `tran`; `romper.valor` es un valor del modelo y
+obligatorias, cada pieza es un nombre del modelo y las curvas son de `tran`; con `transitorio`, una sola de `nivel`,
+`tiempo` o `pico`, la curva es de `tran`, `hasta` es un tiempo positivo del modelo, `nivel` tiene la unidad de la curva,
+`tiempo` es un tiempo entre 0 y `hasta`, `magnitud.unidad` es la de la fila, y no hay `entrada`, `salida` ni `romper`; `romper.valor` es un valor del modelo y
 una pieza de la simulación; `salto` y `comentarios.entre` son filas; los textos, con números del libro o del modelo.
 
 #### diseno
@@ -803,12 +894,20 @@ una pieza de la simulación; `salto` y `comentarios.entre` son filas; los textos
         beta: { min: 200, max: 450 }       # intervalo (uniforme)
         V_BE: { mas_menos: 0.02 }          # ± absoluto (rectangular); también { sigma } o { sigma_rel } (normal)
     montecarlo: { muestras: 1000, semilla: 7 }   # opcional (50–5000; semilla por defecto: la del id de la tarjeta);
-                                  # `montecarlo: false` cuando el libro dice que no hace falta (N.4): veredicto nominal,
-                                  # sin histograma ni `exigir`
+                                  # `montecarlo: false` cuando no hace falta (en N.4 lo dice el libro): veredicto
+                                  # nominal, sin histograma ni `exigir`
     exigir: 0.95                  # opcional: fracción de copias que deben cumplir para «cumple con las tolerancias»
     histograma: { valor: A_v_L, barras: 12 }     # opcional
     banco: { tipo: ganancia, … }  # opcional: «Montarlo y medirlo» (§ Común)
+    # sobre_el_papel: true        # 4.1: el diseño no se monta ni se mide (abajo); nunca con `banco`
 ```
+
+**Sobre el papel** (4.1, app41-motor4): `sobre_el_papel: true` dice que el diseño se queda en el papel (el inventario no
+tiene esas piezas, o la clase no lo lleva al banco: la bobina del relé, la red de 20 V). La tarjeta no ofrece «Montarlo y
+medirlo» y dice «Este diseño se queda sobre el papel: en esta clase no se monta ni se mide»; se comprueba igual (nominal,
+Monte Carlo, «Céntrelo»). Sin `banco` ni `sobre_el_papel`, la tarjeta sigue ofreciendo la lista de piezas y dice que la
+copia la mide usted. Lo llevan `cap04` (`diseno-proteccion`), `cap39` (`diseno-reserva`) y `cap50` (`diseno-descarga`).
+
 
 El inventario es el del lector (almacén `clases-inventario`, sembrado con el del dueño): cada posición elige una
 combinación de hasta `max_partes` piezas en serie y en paralelo. La app comprueba el nominal, hace el Monte Carlo con
@@ -825,7 +924,11 @@ posición; la tarjeta dice «✗ su inventario permite una más baja» sin decir
 redes, que se ha buscado entre las listadas) y la distancia al centro se mide en el logaritmo (`diseno.ts` `centroEspecificacion`,
 `distanciaAlCentro`). `escala` solo cambia «Céntrelo» y el centro que se enseña: el Monte Carlo y el veredicto usan los
 extremos tal cual. `escala: log` pide los dos extremos, del mismo signo y sin cero. Con `montecarlo: false` no hay
-copias: el veredicto es el nominal (y `optimo`). Publica
+copias: el veredicto es el nominal (y `optimo`); la nota de la tarjeta lo dice sin atribuirlo al libro («Esta tarjeta no
+hace Monte Carlo: el veredicto es el del diseño nominal», `diseno.ts` `notaVeredicto`, 4.1, app41-motor5): si el libro
+explica por qué no hace falta (apN#152), lo dice el `texto` de la tarjeta, citándolo. La línea de las piezas por
+posición dice «Una pieza de su inventario por posición» con `max_partes: 1` y «Hasta N piezas de su inventario por
+posición, en serie y en paralelo» con más (`textoMaxPartes`). Publica
 `completar({ bien, valor, unidad, resumen })`: `bien` si el nominal cumple, el diseño entero no usa más piezas de las
 que tiene el lector (contadas en **todas** las posiciones: dos posiciones con la única 10 kΩ son dos piezas) y, con
 `exigir`, también esa fracción. Un «Comprobar» que no cumple cuenta como fallo y deja la tarjeta abierta (el siguiente
@@ -862,7 +965,7 @@ del modelo (§2.3): con su unidad y el prefijo que use el libro, o sueltos y sin
 está exento como en §2.4 (el error dice el número como lo escribe la clase, en la unidad base: «0,75 V no está escrito»,
 no «750 mV»); `escala` es `lin` o `log`; una sola `centrar`, con los dos
 extremos; una sola `optimo` (`minimo` o `maximo`), no con `centrar`, en un diseño de una posición; `montecarlo: false` sin
-`histograma` ni `exigir`; `max_partes` 1–3 (4 con menos de 30 piezas de la semilla por posición); `inicio` son piezas del inventario
+`histograma` ni `exigir`; `max_partes` 1–3 (4 con menos de 30 piezas de la semilla por posición); `sobre_el_papel` solo `true` y no con `banco`; `inicio` son piezas del inventario
 del dueño, no usa más de las que tiene contadas en **todas** sus posiciones juntas (series, listas y `{ paralelo }`, como
 cuenta la app; app40g: `clases40_inventario.py` `CANTIDADES`, vacío mientras la semilla no anote cantidades) y da números
 con el modelo; `histograma.valor` es una especificación.
@@ -992,7 +1095,8 @@ los imperativos no cuentan, que se leen igual en tercera persona); los de
 cada aparato solo si su banco lo usa, las etiquetas como enlaces (o «la edición 4.6 del libro la añade», sin texto
 propio) y, si el FNIRSI está, la nota del dueño (`AISLAMIENTO_FNIRSI`): lo medido con el FNIRSI apagado (el COM de
 su multímetro unido a la masa del USB y a la del generador; con el USB conectado, a la masa del ordenador: el COM
-siempre a la masa del circuito, nada flotante con el USB conectado, nunca la red), citando la sección del libro por su
+y las pinzas siempre a la masa del circuito, lo que va entre dos puntos que no son masa con la resta de dos canales o
+con el Brymen, nunca la red), citando la sección del libro por su
 número impreso (la nota lleva `{{num:sec-new-47-cat}}`, que `lib/datos.ts` `conNumerosImpresos` cambia por «48.13» al
 enseñarla), no las cifras. `completar({ resumen })` al marcarla leída (hecha, sin XP). La misma nota sale también en el mapa de
 toda clase cuyo material usa el FNIRSI y en cada medida del banco que lo usa.
@@ -1002,6 +1106,35 @@ aún no están). Devuelve `datos` con `textos` y `etiquetas` compilados.
 
 Un `datos: {}` vacío da aviso en un fichero `estado: borrador` (la tarjeta dice que todavía no tiene su contenido) y es
 **error** con `estado: final`.
+
+#### pieza (4.1)
+
+«¿Qué pieza es?» en el banco del lector: la herramienta de «Medir › Banco» (`web/src/componentes/banco30/QuePieza.svelte`,
+`web/src/lib/banco30/pieza.ts`) dentro de la clase. El lector monta su pieza detrás de una resistencia en el circuito
+de `curve` (seno de 100 Hz y 3,0 V del generador del FNIRSI; CH1 antes de la resistencia, CH2 sobre la pieza; 2 ms y
+1 V por división) y la aplicación dice qué es; con tres patas, seis capturas y el transistor. Opcional: **no** está en
+§3.11 (una clase sin ella no dice nada en `no_aplica`).
+
+```yaml
+- id: pieza-diodo
+  tipo: pieza
+  titulo: ¿Qué pieza es la suya?
+  libro: [capNN#n]   # los bloques del libro que tratan la pieza
+  datos:
+    patas: 2          # 2: una pieza de dos patas (y girada); 3: un transistor (seis capturas)
+    ohmios: 2000      # opcional: la resistencia en serie que propone la clase; del inventario y de 1 kΩ o más
+```
+
+Comprueba (`clases40_widgets.py` `pieza`): `patas` 2 o 3; `ohmios`, si está, un número que sea una resistencia del
+inventario del dueño (`clases40_inventario.py`) **de 1 kΩ o más** (con menos, una pieza en corto dejaría el generador
+casi en cortocircuito; las capturas del autor se hicieron con 1 kΩ y 2 kΩ: los 10 Ω y 330 Ω del inventario no valen);
+ninguna otra clave (lo que dice la herramienta es del banco, no de la clase). La tarjeta
+(`web/src/componentes/clases40/widgets/Pieza.svelte`) llama a `completar` con el valor medido, su unidad y lo que dice
+la herramienta (`resumen`), lo guarda en su estado y **anota cada medida en el cuaderno con su prop `anotarMedida`**
+(§5.2, §11.4), con sus referencias (lo que el lector diga que marca la pieza y el valor E24 más cercano), como las demás
+tarjetas de banco; una cota («abierto», «corto», «retiene»: «más de», «menos de») no es una medida y no se anota. En la
+proyección, el aula ve en directo las dos trazas y el pico a pico de CH1 y CH2
+(`web/src/lib/clases40/widgets/banco-aula.ts`).
 
 ## 6. Prueba de diagnóstico: `<curso>.diagnostico.yaml`
 
@@ -1029,7 +1162,7 @@ titulo: "Simulacro: etapa en emisor común completa"
 minutos: 60                           # el reloj
 libro: { … }
 modelo: { … }
-enunciado: "…"                        # el problema largo del libro (cite el ejercicio)
+enunciado: "…"                        # el problema largo del libro; 4.1: { texto, libro } para citarlo (§3)
 figura: "cap26#…"                     # opcional
 partes: [ … ]                         # §7.1, 3–8
 ```
@@ -1080,7 +1213,7 @@ curso: analogica
 estado: borrador
 titulo: "El amplificador de audio, etapa a etapa"
 libro: { … }
-texto: "…"
+texto: "…"                            # 4.1: también { texto, libro } (§3), para números de un bloque citado
 etapas:                               # en orden; la última `final: true` (todo funcionando)
   - id: etapa-polarizacion
     titulo: "…"
@@ -1217,3 +1350,238 @@ FNIRSI va siempre a masa (apN#1): dígalo en la etapa.
   estado y grados de libertad; la coletilla del tú solo con un bloque que lo usa; las cantidades del inventario en
   `inicio`; §3 textos de `en_el_libro` únicos; §3.4 los dos gemelos se paran tras los dominios malos; §8 `tol` de una
   etapa rechazado.
+- 1 (11-dic-2026, app41-fnirsi): §3.2 y §5.3, el tipo `pieza` («¿Qué pieza es?», opcional, fuera de §3.11).
+- 1 (11-dic-2026, app41-fnirsi2, arreglos de la revisión): §5.3 `pieza`: `ohmios` de 1 kΩ o más; la tarjeta anota con
+  `anotarMedida` (ya no por `completar`: `ResultadoTarjeta` ya no lleva `referencias`) y las cotas no van al cuaderno.
+- 1 (11-dic-2026, app41-temario): §11, el temario completo de la 4.1 (una clase por capítulo: ficheros, clave, rutas,
+  página del curso, progreso, proyección, impresos, repaso y cuaderno); `temario` es un `id` de bloque reservado.
+- 1 (11-dic-2026, app41-temario, arreglos de la revisión): §11.1 las 72 partes (sin `cap14`) y la clase de ejemplo
+  cap01 como borrador que sustituye el redactor de Fundamentos; §11.2 las consolas y los instrumentos no se citan de
+  la app; §11.4 el cuaderno solo con medidas de banco (`anotarMedida`); §11.5 el alcance de una clase de capítulo
+  (el capítulo entero, qué sale del apéndice de clases y qué del capítulo, sin repetir la clase de curso); §11.6 las
+  letras O–Y, la sección de cada parte y las fuentes de las consolas, los instrumentos y los apéndices K y L
+  (decisiones del dueño); §5.2 la prop `anotarMedida`.
+
+- 1 (11-dic-2026, app41-motor4, arreglos que pidieron los redactores): §5.3 `diseno.sobre_el_papel` (sin «Montarlo y
+  medirlo»; en `cap04`, `cap39` y `cap50`); §5.3 `escalera.simulacion.transitorio` (un valor de un transitorio desde
+  t = 0: el tiempo a un nivel, el valor en un instante o el pico); §5.3 la medida `tipo: corriente` (el Brymen en serie,
+  `A DC`/`A AC`); §2.4 los nombres de piezas («TO-220», «1N4148», «74HCT04») no son cifras; §3, §7 y §8 `material`,
+  `enunciado` del simulacro y `texto` del proyecto como `{ texto, libro }`; §11.4 «En el libro» de los impresos con el
+  número impreso (`donde` en cada cita); §11.2 el aviso de una clase del temario por escribir, dicho aparte en la prueba.
+
+- 1 (11-dic-2026, app41-motor5, lo que pidió el redactor de Digital): §2.1 las celdas de una tabla unidas por « | » en
+  el texto que lee el compilador (no por un espacio, que juntaba «2» y «127» en 2127) y la cita de una fila con espacios
+  o con « | »; §2.4 un «9,1 %» de un texto casa también con la fracción 0.091 del modelo; §5.3 `diseno`: sin Monte Carlo
+  la nota no dice «como dice el libro», y con `max_partes: 1`, «Una pieza de su inventario por posición».
+
+## 11. El temario completo (4.1): una clase por capítulo
+
+Decisión del dueño (11-dic-2026, punto 11 del encargo 4.1): además de la clase de curso de la 4.0 —que se queda igual,
+con sus rutas, sus `id` y el progreso guardado, como clase de apertura del curso—, **una clase por capítulo** de cada
+curso, con las mismas cinco partes (la clase, sus errores, su diagnóstico, su simulacro y su proyecto). Esta sección
+basta, con §2–§8, para escribir una: todo lo de esas secciones vale igual; aquí solo lo que cambia. Antes de escribir,
+**§11.5** (qué cubre una clase de capítulo y qué sale de dónde) y **§11.6** (el apéndice del libro 4.7 de cada parte,
+y de dónde salen los números de las partes que no son capítulos: las consolas, los instrumentos y los apéndices K y L).
+
+### 11.1 Ficheros
+
+```
+contenido/clases41/<parte>.yaml               la clase del capítulo
+contenido/clases41/<parte>.errores.yaml       su catálogo de errores de concepto (§4)
+contenido/clases41/<parte>.diagnostico.yaml   su prueba de diagnóstico (§6)
+contenido/clases41/<parte>.examen.yaml        su simulacro (§7)
+contenido/clases41/<parte>.proyecto.yaml      su proyecto (§8)
+```
+
+`<parte>` es el id de la parte **tal como lo escribe** `web/src/lib/aprendizaje/cursos.ts` (numeración de los ficheros,
+no la impresa: `cap15` es el capítulo 14 impreso; `cap55`, `cap56` y `cap57` son los capítulos 31, 34 y 54 impresos).
+Son **72 partes**, una clase cada una:
+
+- 57 capítulos: de `cap00` a `cap57` todos **menos `cap14`**, que no está en ningún curso (un `cap14.yaml` es un error
+  del compilador);
+- `apK` y `apL` (los apéndices K y L de los cursos digital y taller);
+- `brymen` y `fnirsi` (las partes de instrumento del curso taller);
+- las 11 consolas: `consola-nes`, `consola-neogeo`, `consola-sms`, `consola-megadrive`, `consola-gb`, `consola-gbc`,
+  `consola-snes`, `consola-n64`, `consola-ps1`, `consola-gamecube`, `consola-saturn`.
+
+Los once cursos suman 76 entradas porque `cap49`–`cap52` están en dos (abajo); la lista de cada curso y la sección del
+libro de cada parte, en §11.6.
+
+La lista de cada curso, en su orden, está en `contenido/clases41_temario.py` (gemela de `cursos.ts`; una prueba
+comprueba que coinciden: si cambia una, se cambian las dos). Un fichero cuyo nombre no es una parte del temario es un
+error del compilador.
+
+**Una parte en dos cursos** (los cuatro proyectos detallados: `cap49` en sensores y proyectos, `cap50` en potencia y
+proyectos, `cap51` en analógica y proyectos, `cap52` en señales y proyectos) es **una sola clase**, un solo juego de
+ficheros: sale en la página de los dos cursos, con «también en …», y su progreso es uno.
+
+Los cinco ficheros dicen **`parte: <parte>`** donde los de la 4.0 dicen `curso:` (`curso:` en un fichero del temario es
+un error: sus cursos salen de `cursos.ts`). Todo lo demás, igual: `estado`, el mapa `libro` de citas literales, el
+`modelo` con la procedencia de cada valor (§2.3), la regla de los números (§2.4), los límites de palabras, las
+deducciones con sus dominios, relaciones y errores típicos comprobados por los dos gemelos (`clases40_expr.py` y
+`simbolico.ts`), los tipos de tarjeta de §3 y §5, el cierre, `no_aplica` (§3.11), la proyección (§3.12), el catálogo
+(§4), el diagnóstico (§6), el simulacro (§7) y el proyecto (§8). Lo obligatorio de una clase (§3.11) también.
+
+Ejemplo mínimo, en borrador, que prueba el formato: `contenido/clases41/cap01.yaml` (sección 1.10, «Fuentes reales»),
+con `cap01.errores.yaml`, `cap01.diagnostico.yaml`, `cap01.examen.yaml` y `cap01.proyecto.yaml`. **No es modelo de
+alcance**: cubre una sola sección y no sale del apéndice O (§11.5). Se queda como borrador hasta que el redactor de
+Fundamentos lo sustituya entero por la clase del capítulo 1 (sus cinco ficheros, con `estado: final` cuando esté); los
+errores de concepto que el lector tenga anotados con los `id` del ejemplo dejan de contar en el repaso (solo cuentan
+los de una clase que carga y siguen en su catálogo) y no hay que migrarlos.
+
+### 11.2 Ids, destinos y lo que se cita
+
+- La **clave** de una clase del temario es su parte (`cap26`), como la de una clase de curso es su curso (`analogica`):
+  los `id` son únicos dentro de los cinco ficheros de la clase (no en todo el curso), y el progreso se guarda como
+  `cap26`, `cap26/<tarjeta>`, `cap26/<error>`… en los mismos almacenes de la 4.0 (claves nuevas: solo se añade).
+- `reaparece` (§4) acepta las clases del temario: `clase:cap26[/<bloque o tarjeta>]`, `examen:cap26[/<parte>]`,
+  `diagnostico:cap26`, `proyecto:cap26[/<etapa>]`. Una clase de curso puede mandar a una del temario y al revés; a una
+  que aún no está escrita, aviso (««cap44» aún no tiene clase (clase del temario por escribir)»). La regla de 0 avisos de
+  lo publicado no cambia: la prueba «lo publicado está al día» (`tests/clases41-unidad.spec.ts`) separa estos avisos de
+  los demás y, si los hay, dice qué clases faltan y qué hacer (escribirlas, o quitar esos `reaparece` mientras tanto).
+- `temario` es un `id` reservado (no vale para un bloque): es la página del curso, `#/clases/<curso>/temario`.
+- Lo que se cita (§2.1) son los bloques de `web/public/libro/partes/*.json` (`capNN`, `apX`): el libro generado. Los
+  apéndices nuevos de la edición 4.7 (O, P, Q…, con la pregunta inicial, los errores, el diagnóstico, el examen y el
+  proyecto de cada clase) se citan igual, como `apO#n`, en cuanto el libro 4.7 se genere en la app. **Las consolas y los
+  dos instrumentos**: el compilador no lee como bloques citables ni las lecciones de las consolas
+  (`lecciones11/consola-*`, que citan el explorador «Consolas») ni las de los instrumentos, y **no se amplía** para
+  citarlas (decisión del dueño del 11-dic-2026). Su clase saca números y textos del apéndice del libro 4.7 que le toca
+  y de lo que ese apéndice cita (§11.6) y manda a las lecciones de la app con `reaparece:
+  leccion:consola-nes/nes-placa`.
+
+### 11.3 Compilar
+
+Los mismos órdenes de §1; el compilador hace las dos cosas a la vez (cursos y temario) y comprueba las referencias
+cruzadas entre ellas:
+
+```sh
+python3 contenido/clases40.py --comprobar              # todo; no escribe nada
+python3 contenido/clases40.py --solo cap26             # comprueba todo; escribe solo esa clase (y el índice del temario)
+python3 contenido/clases40.py                          # todo (lo llama también contenido/generar.py)
+python3 contenido/clases40.py --comprobar --fuentes41 <carpeta>   # comprobar otra carpeta del temario (--salida41: otra salida)
+```
+
+Escribe `web/public/libro/clases41/<parte>.json` (los cinco ficheros juntos, con `tipo: capitulo`, `parte`, `cursos` y
+`nombreCurso`, el nombre de la parte: «Capítulo 26 · …») y `web/public/libro/clases41/indice.json` (cada clase con su
+título, minutos, estado, partes y cursos; y, por curso, sus clases en el orden de `cursos.ts`). Con `--salida` y sin
+`--salida41`, el temario se comprueba pero no se escribe (así las pruebas de la 4.0 no tocan la salida real).
+
+### 11.4 En la app
+
+- **Rutas**: las de la 4.0 con la parte donde va el curso — `#/clases/cap26`, `#/clases/cap26/<bloque>[/<n>]`,
+  `…/diagnostico`, `…/examen`, `…/proyecto`, `…/errores`, `…/proyeccion`, `…/proyeccion/aula` —; ningún enlace de la 4.0
+  cambia (los ids de los cursos y las partes no coinciden nunca; una prueba lo comprueba). Nuevas:
+  `#/clases/<curso>/temario` (la página del curso), `#/clases/repaso` y `#/clases/cuaderno`.
+- **La página del curso** (`#/clases/<curso>/temario`; desde `#/clases`, desde el mapa de la clase de curso y desde
+  «Cursos › <curso>» con «Clases del curso»): la clase del curso arriba, y luego una por capítulo en el orden de
+  `cursos.ts`, cada una con «Hecha» / «Empezada · n tarjetas» y «borrador»; un capítulo sin clase dice «Su clase aún no
+  está escrita». El mapa de una clase del temario dice «Capítulo n · … · Clase del temario» y enlaza las páginas de
+  sus cursos.
+- **Proyección**: la clave de la clase viaja en los mensajes entre ventanas (`proyeccion.ts`: letras, cifras y
+  guiones, hasta 40) y `aula.html#cap26` carga `libro/clases41/cap26.json`.
+- **Para imprimir** (punto 9): cada mapa de clase (de curso o del temario) ofrece en PDF los apuntes de la clase y, si
+  los tiene, el simulacro, el diagnóstico y el proyecto como hojas, cada uno con sus soluciones en otro PDF
+  (`lib/clases41/impresos.ts`). Salen solo del contenido de los ficheros (textos, valores del modelo, figuras del libro
+  citadas, dónde está cada cosa en el libro): lo que se escribe en la clase es lo que se imprime. «En el libro» dice
+  cada bloque citado como la app, con el número impreso (4.1, app41-motor4): el compilador publica en cada cita su
+  `donde` (`clases40.py` `donde_impreso`): «figura 48.6» o «tabla 48.1» si el bloque es esa figura o tabla; «los
+  ejercicios del capítulo 48»; si no, «sección 48.13», la sección numerada (h2) en la que está; y antes de la primera
+  sección de la parte, «apéndice O» o «capítulo 48». Nunca una etiqueta («new-47-cat») ni «junto a la tabla» para un
+  párrafo de una sección. Los números son los del libro generado: al regenerarlo, se regeneran las clases.
+- **Repaso espaciado** (punto 10) y **cuaderno de laboratorio** (punto 7): README, «El temario completo, impresos,
+  repaso y cuaderno (4.1)». Para el repaso, cada error del catálogo debería tener al menos una pregunta de `concepto`
+  (en la clase o en el diagnóstico) que lo tenga como opción equivocada: sin ella, el repaso solo lo recuerda (su
+  nombre y su explicación) y el lector dice si lo tiene claro.
+- **El cuaderno** solo recoge **medidas de banco**: una tarjeta las anota con su prop `anotarMedida(m)` (§5.2;
+  `MedidaAnotada` de `lib/clases40/tipos.ts`: valor, U, k, unidad, resumen, `simulado` y sus `referencias`, cada una
+  con su valor y el veredicto de «¿La diferencia es real?»), nunca con `completar`, y nunca un valor que la tarjeta
+  calcula con el modelo (el nominal de «Comprobar el diseño» no es una medida). Lo hacen «Su medida, con su
+  incertidumbre» (sus referencias), la fila del banco de una escalera (cada modelo y la simulación) y la copia medida de
+  un diseño (su nominal, la banda de la especificación y, con Monte Carlo, dónde cae entre las copias).
+
+### 11.5 Alcance de una clase de capítulo
+
+Decisión del dueño (11-dic-2026), para todas las clases del temario:
+
+- Una clase de capítulo cubre **el hilo central del capítulo entero** en 50–60 minutos (el `minutos` de la clase, que
+  el compilador ya exige entre 50 y 60), **no una sola sección**: sus bloques recorren el capítulo en su orden y se
+  quedan con lo que necesita la idea central.
+- **Qué sale de dónde.** Lo que el capítulo no tiene escrito sale de la sección `<L>.k` del apéndice de clases del libro
+  4.7 para esa parte (§11.6); el resto, del propio capítulo:
+
+| En la clase | Sale de |
+|---|---|
+| `pregunta_inicial` (con su predicción y `comparar_en`) | «La pregunta inicial» de la sección `<L>.k` |
+| las tarjetas `estimar` | «Estimar antes de calcular» (la tabla `tab-<L>.(3k−2)`) |
+| `<parte>.errores.yaml` y las opciones equivocadas de las `concepto` | «Errores de concepto» (E1–E6 de la sección) |
+| `<parte>.diagnostico.yaml` | «Prueba diagnóstica» |
+| `<parte>.examen.yaml` y el problema del cierre | «Problema `<L>.k`» y su rúbrica (`tab-<L>.(3k−1)`) |
+| `<parte>.proyecto.yaml` | «El proyecto del capítulo» (`tab-<L>.(3k)`) |
+| las deducciones, la escalera, los ejemplos, el diseño, la incertidumbre, las hojas, la seguridad | el capítulo (sus secciones, figuras, tablas y ejercicios) |
+
+- Se cita como todo (§2.1): `apO#n` para el apéndice, `capNN#n` para el capítulo. Mientras el libro 4.7 no esté
+  generado en la app (`web/public/libro/partes/apO.json` y siguientes), esas citas no se pueden comprobar y la clase no
+  compila con ellas: no se copian a mano ni se citan de otro sitio.
+- **No repite la clase de curso de la 4.0** (la sección N.k del apéndice N, que se queda como clase de apertura) **ni su
+  proyecto**. Si toca el mismo montaje, remite a ella con `reaparece` (`clase:<curso>/<bloque o tarjeta>`,
+  `proyecto:<curso>/<etapa>`, `examen:<curso>`) en vez de rehacerlo. El apéndice del libro ya lo hace así: cuando la
+  idea central del capítulo es la de la clase de curso, elige otra (O.2 no repite el divisor con carga de la N.1; O.7
+  no repite el emisor común de la N.3), y la clase sigue al apéndice.
+
+### 11.6 Las fuentes de cada parte: el apéndice de clases del libro 4.7
+
+Decisión del dueño (11-dic-2026). Cada curso tiene en el libro 4.7 un apéndice de clases (O a Y) con **una sección por
+parte** del curso, `sec-<L>.k`, con k la posición de la parte en `partes` del curso en `cursos.ts`. Letras y ficheros
+(del formato de esos apéndices, `Informes/libro47_formato.md` del libro, §2):
+
+| Letra | Curso (`id` de `cursos.ts`) | Fichero | Título del apéndice |
+|---|---|---|---|
+| O | fundamentos | `apO.typ` | Clases de Fundamentos, Capítulo a Capítulo (escrito) |
+| P | analisis | `apP.typ` | Clases de Análisis de Circuitos, Capítulo a Capítulo |
+| Q | analogica | `apQ.typ` | Clases de Electrónica Analógica, Capítulo a Capítulo |
+| R | digital | `apR.typ` | Clases de Digital y Programable, Capítulo a Capítulo |
+| S | potencia | `apS.typ` | Clases de Potencia y Energía, Capítulo a Capítulo |
+| T | senales | `apT.typ` | Clases de Señales, RF y Comunicaciones, Capítulo a Capítulo |
+| U | sensores | `apU.typ` | Clases de Sensores y Microcontroladores, Capítulo a Capítulo |
+| V | taller | `apV.typ` | Clases de Taller e Instrumentos, Capítulo a Capítulo |
+| W | placas | `apW.typ` | Clases de Diseño de Placas, Capítulo a Capítulo |
+| X | proyectos | `apX.typ` | Clases de Proyectos Completos, Capítulo a Capítulo |
+| Y | consolas | `apY.typ` | Clases de Consolas por Dentro, Consola a Consola |
+
+Los títulos de P a Y son la propuesta del formato; el de O ya está en el libro. Un capítulo que está en dos cursos tiene
+una sola sección, en el apéndice del primer curso del orden de `cursos.ts` que lo tiene. Parte → sección (número
+impreso del capítulo entre paréntesis):
+
+- **O**: O.1 cap00 (0), O.2 cap01 (1), O.3 cap02 (2), O.4 cap03 (3), O.5 cap04 (4), O.6 cap05 (5), O.7 cap06 (6).
+- **P**: P.1 cap23 (22), P.2 cap24 (23), P.3 cap25 (24), P.4 cap42 (43).
+- **Q**: Q.1 cap07 (7), Q.2 cap08 (8), Q.3 cap26 (25), Q.4 cap27 (26), Q.5 cap28 (27), Q.6 cap32 (32), Q.7 cap43 (44),
+  Q.8 cap51 (52, el amplificador hi-fi).
+- **R**: R.1 cap09 (9), R.2 cap29 (28), R.3 cap55 (31), R.4 cap34 (35), R.5 cap37 (38), R.6 cap38 (39), R.7 cap44 (45),
+  R.8 apéndice K (`apK`).
+- **S**: S.1 cap10 (10), S.2 cap33 (33), S.3 cap56 (34), S.4 cap39 (40), S.5 cap50 (51, la fuente de laboratorio).
+- **T**: T.1 cap30 (29), T.2 cap31 (30), T.3 cap36 (37), T.4 cap45 (46), T.5 cap52 (53, la SDR).
+- **U**: U.1 cap17 (16), U.2 cap18 (17), U.3 cap19 (18), U.4 cap20 (19), U.5 cap35 (36), U.6 cap49 (50, la estación IoT).
+- **V**: V.1 cap11 (11), V.2 cap12 (12), V.3 cap13 (13), V.4 cap15 (14), V.5 cap21 (20), V.6 cap22 (21), V.7 cap47 (48),
+  V.8 cap53 (55), V.9 `brymen`, V.10 `fnirsi`, V.11 apéndice L (`apL`).
+- **W**: W.1 cap40 (41), W.2 cap41 (42), W.3 cap46 (47).
+- **X**: X.1 cap16 (15), X.2 cap48 (49), X.3 cap57 (54), X.4 cap54 (56). Los cuatro proyectos detallados (cap49–cap52)
+  están en U.6, S.5, Q.8 y T.5.
+- **Y**: Y.1 `consola-nes`, Y.2 `consola-neogeo`, Y.3 `consola-sms`, Y.4 `consola-megadrive`, Y.5 `consola-gb`, Y.6
+  `consola-gbc`, Y.7 `consola-snes`, Y.8 `consola-n64`, Y.9 `consola-ps1`, Y.10 `consola-gamecube`, Y.11
+  `consola-saturn`.
+
+**Las partes que no son capítulos** sacan sus números y sus textos de su sección del apéndice y de los capítulos y
+apéndices del libro que esa sección cite; nada de otra fuente:
+
+| Parte | Su sección | Lo que esa sección cita (y la clase puede citar) |
+|---|---|---|
+| `consola-*` (11) | Y.1–Y.11 | el caso de estudio de las secciones 37.10 y 37.11 (`cap37`, impreso 38) y la clase de la sección N.11 (`apN`); sin banco, como la N.11 |
+| `brymen` | V.9 | la sección 53.7 (`cap53`, impreso 55), la especificación del apéndice L (`apL`, L.5) y sus medidas del apéndice M (`apM`) |
+| `fnirsi` | V.10 | los capítulos 20 y 21 impresos (`cap21`, `cap22`) y el apéndice M (`apM`) |
+| `apK` | R.8 | el apéndice K (`apK`) y lo que la sección cite |
+| `apL` | V.11 | el apéndice L (`apL`) y lo que la sección cite |
+
+Lo que la app tiene de una consola o de un instrumento y el libro no (las lecciones `lecciones11/consola-*`, las de los
+instrumentos) no es fuente de números de la clase: se enlaza con `reaparece: leccion:…`, y el compilador no se amplía
+para citarlo. El GameCube, la Saturn, la Game Boy Color y la Master System no salen hoy en el libro generado: hasta que
+el apéndice Y esté escrito y generado en la app, sus clases no tienen de dónde sacar números.

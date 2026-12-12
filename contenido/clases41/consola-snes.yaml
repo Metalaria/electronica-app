@@ -1,0 +1,315 @@
+# Chapter class of the 4.1 syllabus: the Super Nintendo («Consolas por dentro», part 7). Source: section Y.7 of the
+# book 4.7 (apY#177–apY#207): the console's card with its sources (SNESdev and superfamicom.org «Timing», anomie,
+# nonSNES, Copetti), the question, the estimates, E1–E6, problem Y.7 and its rubric, and the project. The three dots
+# per cycle of the case-study console are the course class (N.11): here the class is changing a register on every
+# line without the program waiting.
+parte: consola-snes
+id: hdma-linea
+estado: final
+titulo: "La HDMA que no espera y el marcador que no tiembla"
+minutos: 53
+
+libro:
+  "apY#2": "No hay ninguna consola en el inventario"
+  "apY#178": "la clase es cambiar un registro en cada línea sin que el programa espere"
+  "apY#180": "lleva DMA y HDMA de 8 canales"
+  "apY#181": "Cada acceso de la CPU dura 6, 8 o 12 ciclos de XIN según la zona"
+  "apY#182": "la HDMA trabaja desde el punto 278, con unos 18 ciclos de preparación más 8 por canal y 8 por byte"
+  "apY#187": "Un canal de HDMA escribe 2 bytes en un registro de la PPU en cada línea de una Super Nintendo PAL"
+  "apY#189": "Un 3,1 %: unos 18 ciclos de preparación, 8 del canal y 2 × 8 de los bytes, 42 de 1364"
+  "apY#192": "Estimaciones de la clase de la Super Nintendo"
+  "apY#195": "«Un marcador fijo siempre tiembla algo»"
+  "apY#197": "¿Qué le pasa al tono de la música?"
+  "apY#200": "cristal de 17,734475 MHz multiplicado por 6/5, 1364 ciclos por línea"
+  "apY#201": "Se pide: (a) el reloj maestro y el de punto"
+  "apY#203": "(a) XIN = 17,734475 × 6/5 = 21,28137 MHz"
+  "apY#204": "Rúbrica del problema Y.7"
+  "apY#206": "Las dos formas de partir la pantalla, recreadas en el Arduino"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+
+modelo:
+  valores:
+    f_x: { sim: "f_{X1}", nombre: "cristal PAL", unidad: Hz, valor: 17734475, libro: ["apY#200"] }
+    C_l: { sim: "C", nombre: "ciclos de XIN por línea", unidad: "", valor: 1364, libro: ["apY#200"] }
+    p_h: { sim: "p", nombre: "ciclos de preparación de la HDMA", unidad: "", valor: 18, libro: ["apY#182"] }
+    c_8: { sim: "8", nombre: "ciclos por canal y por byte", unidad: "", valor: 8, libro: ["apY#182"] }
+    n_c: { sim: "n_{c}", nombre: "canales de HDMA", unidad: "", valor: 3, libro: ["apY#203"] }
+    n_b: { sim: "n_{b}", nombre: "bytes por canal y línea", unidad: "", valor: 2, libro: ["apY#200"] }
+    r_f: { sim: "r", nombre: "ciclos del refresco por línea", unidad: "", valor: 40, libro: ["apY#182"] }
+    f_s: { sim: "f_{X2}", nombre: "resonador del sonido", unidad: Hz, valor: 24576000, libro: ["apY#200"] }
+    K: { sim: "K", nombre: "lo que copia la DMA, en KB", unidad: "", valor: 5, libro: ["apY#200"] }
+  calculos:
+    f_m: { expr: "f_x*6/5", sim: "XIN", nombre: "reloj maestro", unidad: Hz, cifras: 7 }
+    f_pt: { expr: "f_x*6/5/4", sim: "f_{punto}", nombre: "reloj de punto", unidad: Hz, cifras: 4 }
+    f_spc: { expr: "f_s/24", sim: "f_{SPC700}", nombre: "reloj del SPC700", unidad: Hz, cifras: 4 }
+    f_mu: { expr: "f_s/768", sim: "f_{s}", nombre: "frecuencia de muestreo", unidad: Hz, cifras: 3 }
+    h_1: { expr: "p_h + c_8 + c_8*n_b", sim: "ciclos", nombre: "HDMA de un canal", unidad: "", cifras: 3 }
+    p_1: { expr: "100*(p_h + c_8 + c_8*n_b)/C_l", sim: "%", nombre: "parte de la línea, un canal, en %", unidad: "", cifras: 2 }
+    p_b: { expr: "100*c_8*n_b/C_l", sim: "%", nombre: "parte de la línea, solo los bytes, en %", unidad: "", cifras: 2 }
+    h: { expr: "p_h + n_c*c_8 + n_c*n_b*c_8", sim: "ciclos", nombre: "HDMA de todos los canales", unidad: "", cifras: 3 }
+    perd: { expr: "r_f + p_h + n_c*c_8 + n_c*n_b*c_8", sim: "ciclos", nombre: "ciclos perdidos por línea", unidad: "", cifras: 3 }
+    acc: { expr: "floor((C_l - r_f - p_h - n_c*c_8 - n_c*n_b*c_8)/8)", sim: "accesos", nombre: "accesos lentos que quedan", unidad: "", cifras: 3 }
+    t_dma: { expr: "(K*1024*8 + 16)/(f_x*6/5)", sim: "t", nombre: "lo que tarda la DMA", unidad: s, cifras: 3 }
+    t_mandos: { expr: "4224/(f_x*6/5)", sim: "t", nombre: "lectura automática de los mandos", unidad: s, cifras: 4 }
+
+montaje:
+  texto: "Ninguno: la Super Nintendo no se abre. XIN sale de un cristal de {{f_x}} por 6/5; {{C_l}} ciclos por línea; la HDMA, desde el punto 278."
+  libro: ["apY#182", "apY#200"]
+material: "Papel y la app: esta clase no tiene banco. El proyecto recrea en el Arduino, por el USB, un bucle que espera un bit frente a una interrupción, y lo mira con el FNIRSI."
+en_el_libro:
+  - { texto: "Sección Y.7 · la clase de la Super Nintendo", ref: "apY#178" }
+  - { texto: "Sección Y.7 · la ficha: vídeo y línea", ref: "apY#182" }
+  - { texto: "Ejercicios del apéndice Y", ref: "apY#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un canal de HDMA escribe 2 bytes en un registro de la PPU en cada línea de una Super Nintendo PAL. ¿Qué parte de los 1364 ciclos de la línea se lleva, en tanto por ciento?"
+  libro: ["apY#187"]
+  respuesta: { tipo: numero, unidad: "" }
+  comparar_en: linea
+  comparar:
+    - { calculo: p_b, rotulo: "Solo los bytes" }
+    - { calculo: p_1, rotulo: "Con la preparación y el canal" }
+
+bloques:
+  - id: linea
+    titulo: "El presupuesto de una línea"
+    minutos: 15
+    resumen: "lo que se llevan la HDMA y el refresco de cada línea"
+    libro: ["apY#182", "apY#189"]
+    comprobacion: deduccion-hdma
+    proyeccion:
+      guion: ["Pida las predicciones y sitúelas en la escalera: cero, 1,2 o 3,1 %."]
+      revelar:
+        - { texto: "{{p_h}} + {{c_8}} + 2 × {{c_8}} = 42 ciclos de {{C_l}}: un {{p_1}} %." }
+    tarjetas:
+      - id: ficha-linea
+        tipo: explicacion
+        titulo: "La ficha: 1364 ciclos, el refresco y la HDMA"
+        texto: "1364 ciclos de XIN por línea, 341 puntos de 4. La CPU se para 40 ciclos hacia el ciclo 536 de cada línea para refrescar la WRAM; la HDMA trabaja desde el punto 278, con unos 18 ciclos de preparación más 8 por canal y 8 por byte («Timing»; anomie)."
+        libro: ["apY#182"]
+      - id: deduccion-hdma
+        tipo: deduccion
+        titulo: "Los ciclos que se lleva la HDMA en cada línea"
+        libro: ["apY#182", "apY#189", "apY#203"]
+        supuestos:
+          - "La preparación se paga una vez por línea"
+          - "Cada canal y cada byte cuestan 8 ciclos de XIN"
+        variables:
+          p: { sim: "p", nombre: "ciclos de preparación", unidad: "", min: 5, max: 50 }
+          n_c: { sim: "n_{c}", nombre: "canales", unidad: "", min: 1, max: 8 }
+          n_b: { sim: "n_{b}", nombre: "bytes por canal", unidad: "", min: 1, max: 4 }
+          C: { sim: "C", nombre: "ciclos de la línea", unidad: "", min: 1000, max: 2000 }
+        pasos:
+          - id: paso-canal
+            titulo: "Escriba los ciclos de un canal que escribe n_b bytes"
+            libro: ["apY#182"]
+            pide: c_1
+            unidad: ""
+            esperada: "8 + 8*n_b"
+            errores:
+              - expr: "8*n_b"
+                titulo: "El canal también cuesta"
+                explicacion: "Además de 8 ciclos por byte, cada canal cuesta 8: se escriban los bytes que se escriban."
+            pistas:
+              - "8 por el canal y 8 por cada byte."
+            solucion: "8 + 8·n_{b}"
+          - id: paso-linea
+            titulo: "Escriba los ciclos de n_c canales, con la preparación"
+            libro: ["apY#182", "apY#203"]
+            pide: H
+            unidad: ""
+            esperada: "p + n_c*(8 + 8*n_b)"
+            errores:
+              - expr: "n_c*(8 + 8*n_b)"
+                titulo: "Falta la preparación"
+                explicacion: "La HDMA prepara su trabajo en cada línea: unos 18 ciclos antes de los canales."
+              - expr: "8*n_b*n_c"
+                titulo: "Solo los bytes"
+                explicacion: "Así sale un 1,2 % con un canal: faltan la preparación y el ciclo de cada canal."
+            pistas:
+              - "La preparación, una vez; cada canal, con sus bytes."
+            solucion: "H = p + n_{c}·(8 + 8·n_{b}); con tres canales de 2 bytes, 90 ciclos"
+          - id: paso-parte
+            titulo: "Escriba qué parte de la línea es, en tanto por uno"
+            libro: ["apY#189"]
+            pide: x
+            unidad: ""
+            esperada: "(p + n_c*(8 + 8*n_b))/C"
+            pistas:
+              - "Ciclos de la HDMA entre ciclos de la línea."
+            solucion: "x = H/C; con un canal de 2 bytes, 42/1364 = 3,1 %"
+      - id: escalera-hdma
+        tipo: escalera
+        titulo: "La parte de la línea que se lleva un canal, cada vez más completa"
+        texto: "No hay medidas: la clase no tiene banco. El segundo escalón añade lo que cuesta poner en marcha la HDMA."
+        libro: ["apY#189"]
+        datos:
+          magnitud: { rotulo: "Parte de la línea, en %", unidad: "", cifras: 2 }
+          escalones:
+            - { id: bytes, titulo: "1 · Solo los bytes", detalle: "2 × 8 ciclos", calculo: p_b }
+            - { id: todo, titulo: "2 · Con canal y preparación", detalle: "18 + 8 + 2 × 8 ciclos", calculo: p_1 }
+          salto: 1
+      - id: concepto-refresco
+        tipo: concepto
+        titulo: "Su recreación no para la CPU para refrescar la WRAM. ¿Qué pasa?"
+        libro: ["apY#195"]
+        opciones:
+          - { texto: "Nada: el refresco es interno", error: refresco-invisible }
+          - { texto: "El programa va algo más rápido que el original", bien: true, porque: "La CPU se para 40 ciclos en cada línea: un 2,93 %, siempre en el mismo sitio." }
+          - { texto: "La WRAM se borra", error: refresco-invisible }
+
+  - id: presupuesto
+    titulo: "Lo que queda para la CPU"
+    minutos: 15
+    resumen: "relojes, accesos lentos y la DMA del borrado"
+    libro: ["apY#181", "apY#203"]
+    comprobacion: ejemplo-presupuesto
+    tarjetas:
+      - id: estimar-xin
+        tipo: estimar
+        titulo: "Antes de calcular: el reloj maestro PAL"
+        texto: "17,734475 MHz × 6/5. ¿De qué orden es?"
+        libro: ["apY#192"]
+        objetivo: f_m
+        unidad: Hz
+        decadas: [5, 9]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 21 MHz."
+          alto: "Se ha pasado en {{decadas}} décadas: algo más que el cristal."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: algo más que el cristal."
+      - id: ejemplo-presupuesto
+        tipo: ejemplo
+        titulo: "La línea de un juego con su corte de pantalla"
+        libro: ["apY#180", "apY#200", "apY#203"]
+        enunciado: "Cristal de {{f_x}} por 6/5, {{C_l}} ciclos por línea, {{r_f}} de refresco y {{n_c}} canales de HDMA de {{n_b}} bytes. Calcule el reloj maestro, los ciclos perdidos en cada línea visible y los accesos lentos que quedan."
+        pasos:
+          - { texto: "Reloj maestro: XIN = 6/5 del cristal", resultado: f_m, tol: 0.001 }
+          - { texto: "La HDMA: preparación, canales y bytes", resultado: h, tol: 0.001 }
+          - { texto: "Ciclos perdidos: el refresco y la HDMA", resultado: perd, tol: 0.001 }
+          - { texto: "Accesos lentos de 8 ciclos que quedan", resultado: acc, tol: 0.001 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [1, 2, 3], fijar: { n_c: 1 } }
+          - { modo: solo, fijar: { n_c: 8 } }
+      - id: estimar-mandos
+        tipo: estimar
+        titulo: "Antes de calcular: la lectura automática de los mandos"
+        texto: "4224 ciclos de XIN. ¿De qué orden es ese tiempo?"
+        libro: ["apY#192"]
+        objetivo: t_mandos
+        unidad: s
+        decadas: [-6, -2]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 200 µs, 198,5."
+          alto: "Se ha pasado en {{decadas}} décadas: ciclos entre XIN."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: ciclos entre XIN."
+      - id: concepto-accesos
+        tipo: concepto
+        titulo: "El mismo bucle lee de la WRAM o de los puertos de los mandos. ¿Qué ve?"
+        libro: ["apY#195"]
+        opciones:
+          - { texto: "La misma velocidad", error: accesos-iguales }
+          - { texto: "Más lento con los mandos", bien: true, porque: "La CPU ajusta el acceso a la zona: 8 ciclos la WRAM y 12 los puertos serie de los mandos." }
+          - { texto: "Más lento con la WRAM", error: accesos-iguales }
+      - id: concepto-sonido
+        tipo: concepto
+        titulo: "El mismo juego, en una Super Nintendo PAL y en una NTSC. ¿Qué le pasa al tono de la música?"
+        libro: ["apY#195", "apY#197"]
+        opciones:
+          - { texto: "Nada", bien: true, porque: "El SPC700 sale de su propio resonador de 24,576 MHz: sus 32 kHz son los mismos en las dos normas." }
+          - { texto: "Sube un 0,9 %", error: sonido-reloj-video }
+          - { texto: "Baja un 0,9 %", error: sonido-reloj-video }
+
+  - id: corte
+    titulo: "El corte de pantalla: un bit frente al hardware"
+    minutos: 14
+    resumen: "por qué no tiembla, la DMA y la VRAM"
+    libro: ["apY#195"]
+    comprobacion: concepto-tiembla
+    tarjetas:
+      - id: corte-explicacion
+        tipo: explicacion
+        titulo: "Sin un bucle que espere"
+        texto: "En la consola del caso de estudio, el corte depende del bit del objeto cero, que un bucle espera: tiembla si ese bit llega un ciclo antes o después. La HDMA no depende de ningún bit: escribe en cada línea a partir del mismo punto, el 278."
+        libro: ["apY#195"]
+      - id: concepto-tiembla
+        tipo: concepto
+        titulo: "Pasa el corte del marcador de un bucle que espera un bit a la HDMA. ¿Qué cambia?"
+        libro: ["apY#195"]
+        opciones:
+          - { texto: "Nada: sigue temblando un ciclo", error: marcador-tiembla }
+          - { texto: "El corte deja de temblar", bien: true, porque: "La HDMA escribe siempre en el mismo punto, el 278: no hay incertidumbre de una vuelta." }
+          - { texto: "Tiembla más, por la preparación", error: marcador-tiembla }
+      - id: concepto-dma
+        tipo: concepto
+        titulo: "Quiere cambiar un registro de la PPU en cada línea. ¿Qué usa?"
+        libro: ["apY#195"]
+        opciones:
+          - { texto: "La HDMA", bien: true, porque: "Reparte su trabajo por las líneas; la DMA copia un bloque seguido." }
+          - { texto: "Una DMA en el borrado vertical", error: dma-hdma-iguales }
+          - { texto: "Una DMA lanzada en cada línea", error: dma-hdma-iguales }
+      - id: concepto-vram
+        tipo: concepto
+        titulo: "Quiere escribir en la VRAM. ¿Qué hace?"
+        libro: ["apY#195", "apY#181"]
+        opciones:
+          - { texto: "Escribir en su dirección del bus A", error: cpu-vram-directa }
+          - { texto: "Pasar por los registros de la PPU, de $2116 a $2119", bien: true, porque: "La VRAM tiene su bus, que gobierna la PPU1." }
+          - { texto: "Pedir el bus a la PPU2", error: cpu-vram-directa }
+      - id: seguridad-proyecto
+        tipo: seguridad
+        titulo: "Antes del proyecto: ninguna consola, el Arduino por el USB"
+        texto: "La clase no mide; el proyecto mira D9 y D8 del Arduino con las dos sondas del FNIRSI, con las pinzas de masa en el GND, y une D9 a D2 por 1 kΩ."
+        libro: ["apY#2", "apY#206", "apD#7", "cap47#455", "cap47#458"]
+        datos:
+          referencias: ["apY#2", "apY#206", "apD#7", "cap47#455", "cap47#458"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi]
+
+  - id: cierre
+    titulo: "Cierre: el presupuesto de una línea del problema Y.7"
+    minutos: 9
+    resumen: "los ciclos perdidos y la DMA del borrado"
+    libro: ["apY#200", "apY#203", "apY#204"]
+    problema:
+      enunciado: "La Super Nintendo PAL: cristal de 17,734475 MHz multiplicado por 6/5, 1364 ciclos por línea. Un juego usa tres canales de HDMA de 2 bytes por línea para su corte de pantalla y copia 5 KB a la VRAM por DMA en el borrado vertical."
+      libro: ["apY#200"]
+      partes:
+        - id: cierre-perdidas
+          enunciado: "Los ciclos que pierde la CPU en cada línea visible por el refresco y la HDMA."
+          libro: ["apY#201", "apY#203", "apY#204"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: perd, unidad: "", tol: 0.02 }
+          rubrica:
+            - { id: refresco, criterio: "El refresco de 40 ciclos", puntos: 1 }
+            - { id: hdma, criterio: "La HDMA con su preparación, sus canales y sus bytes", puntos: 1, auto: true }
+          solucion: "El refresco, 40 ciclos; la HDMA, 18 + 3 × 8 + 3 × 2 × 8 = 90: 130 ciclos, un 9,5 % de la línea."
+        - id: cierre-dma
+          enunciado: "Lo que tarda la DMA de 5 KB, a 8 ciclos por byte con su preparación."
+          libro: ["apY#201", "apY#203", "apY#204"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_dma, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: tiempo, criterio: "Lo que tarda la DMA", puntos: 1, auto: true }
+            - { id: cabe, criterio: "Frente al borrado PAL y al NTSC, con el refresco", puntos: 1 }
+          solucion: "La DMA tarda 5 120 × 8 = 40 960 ciclos, 40 976 con su preparación: 1,93 ms. En PAL cabe con holgura en los 5,58 ms. En NTSC, los 2,35 ms son 37 × 1 364 = 50 468 ciclos, y aun quitando los 40 de refresco de cada línea, 48 988: cabe."
+    resumen_final:
+      respuesta: "Un {{p_1}} %: unos 18 ciclos de preparación, 8 del canal y 2 × 8 de los bytes, 42 de 1364. Y los escribe siempre a partir del mismo punto, el 278, sin que el programa espere nada."
+      libro: ["apY#189", "apY#181"]
+      ideas:
+        - { titulo: "La HDMA cuesta poco y no espera.", texto: "Preparación, canal y bytes: unos 42 ciclos de 1364." }
+        - { titulo: "El corte no tiembla.", texto: "Se escribe en el mismo punto de cada línea, sin bucle." }
+        - { titulo: "No todos los accesos duran igual.", texto: "6, 8 o 12 ciclos según la zona, y 40 de refresco por línea." }
+        - { titulo: "El sonido tiene su reloj.", texto: "Su resonador no cambia entre PAL y NTSC." }
+    proyeccion:
+      guion: ["Vuelva a las predicciones: ¿quién contó solo los bytes?"]
+
+no_aplica:
+  diseno: "No hay piezas que elegir del inventario: el presupuesto de la línea se calcula, y el proyecto lo recrea con programas."
+  incertidumbre: "Esta clase no tiene banco: la Super Nintendo no se abre ni se alimenta. El proyecto mide la recreación en el Arduino."
+  hoja: "El libro no lee para esta clase ninguna hoja de datos: los datos son los de la ficha, con sus fuentes."

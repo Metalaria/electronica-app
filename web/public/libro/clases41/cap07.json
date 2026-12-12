@@ -1,0 +1,2322 @@
+{
+ "version": 1,
+ "curso": "cap07",
+ "nombreCurso": "Capítulo 7 · Transistores MOSFET",
+ "tipo": "capitulo",
+ "parte": "cap07",
+ "cursos": [
+  "analogica"
+ ],
+ "clase": {
+  "id": "puerta-canal",
+  "titulo": "MOSFET: la puerta que se carga y el canal que se calienta",
+  "minutos": 55,
+  "montaje": {
+   "texto": "Sobre el papel, un MOSFET de nivel lógico de {{R_on}} conmuta una carga de {{V}} y {{I}} con PWM a {{f}}. En el banco, la cuadrada del generador sobre 1 kΩ.",
+   "libro": [
+    "apQ#20",
+    "apQ#26",
+    "cap07#99"
+   ],
+   "figura": "cap07#99"
+  },
+  "material": "El generador del FNIRSI en cuadrada, una resistencia de 1 kΩ y el Brymen. El IRLZ44N del inventario, un MOSFET de nivel lógico, solo para el proyecto.",
+  "en_el_libro": [
+   {
+    "texto": "Sección Q.1 · la clase de este capítulo",
+    "parte": "apQ",
+    "ancla": "sec-Q.1"
+   },
+   {
+    "texto": "Sección 7.5 · el MOSFET como interruptor",
+    "parte": "cap07",
+    "ancla": "sec-7.5"
+   },
+   {
+    "texto": "Sección 7.8 · la carga de puerta",
+    "parte": "cap07",
+    "ancla": "sec-7.8"
+   },
+   {
+    "texto": "Ejercicios del capítulo 7",
+    "parte": "cap07",
+    "ancla": "ej-7.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Una carga de 12 V y 2 A se quiere alimentar a la mitad de su potencia. Un transistor lineal lo hace disipando 5 W. Un MOSFET de 20 mΩ con PWM al 50 % hace lo mismo: ¿cuánto disipa en conducción, en vatios?",
+   "libro": [
+    "apQ#6"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": "W"
+   },
+   "comparar_en": "interruptor",
+   "comparar": [
+    {
+     "calculo": "P_q",
+     "rotulo": "I²·R_{DS(on)}·D"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "interruptor",
+    "titulo": "Regiones, y el interruptor con PWM",
+    "minutos": 14,
+    "resumen": "la región que amplifica, la que conmuta y la potencia que da el eficaz",
+    "libro": [
+     "cap07#37",
+     "cap07#100"
+    ],
+    "tarjetas": [
+     {
+      "id": "regiones",
+      "tipo": "explicacion",
+      "titulo": "Tres regiones, y un nombre que confunde",
+      "libro": [
+       "cap07#37",
+       "cap07#40",
+       "cap07#46"
+      ],
+      "texto": "En corte no hay canal. En la región óhmica o de triodo el canal es una resistencia que baja con V_{GS}: es el interruptor cerrado. En saturación la corriente casi no depende de V_{DS}: es la región de amplificación, al revés que en el bipolar. Como interruptor se pide óhmica con holgura.",
+      "figura": "cap07#40"
+     },
+     {
+      "id": "estimar-rdson",
+      "tipo": "estimar",
+      "titulo": "La resistencia del canal a fondo",
+      "libro": [
+       "apQ#11",
+       "cap07#43"
+      ],
+      "texto": "En óhmica, R_{DS(on)} ≈ 1/(k·V_{ov}). Con k = 0,5 A/V² y 8 V de sobreexcitación, ¿de qué orden es, en ohmios?",
+      "objetivo": "R_dson",
+      "unidad": "Ω",
+      "decadas": [
+       -3,
+       1
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: un cuarto de ohmio, {{R_dson}}. Por eso la puerta se lleva a la tensión más alta disponible.",
+       "alto": "Se ha pasado en {{decadas}} décadas: k·V_{ov} vale cuatro siemens.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 1/(0,5 × 8) es un cuarto."
+      }
+     },
+     {
+      "id": "concepto-saturacion",
+      "tipo": "concepto",
+      "titulo": "Un MOSFET con V_{GS} = 4 V, V_{th} = 2 V y V_{DS} = 5 V. ¿En qué región está?",
+      "libro": [
+       "apQ#14",
+       "cap07#46"
+      ],
+      "opciones": [
+       {
+        "texto": "En saturación: V_{DS} pasa de V_{GS} − V_{th} = 2 V",
+        "bien": true,
+        "porque": "En el MOSFET saturación es la región de amplificación; el interruptor cerrado es la óhmica."
+       },
+       {
+        "texto": "Conduce a fondo: saturación es el MOSFET a fondo",
+        "error": "saturacion-a-fondo"
+       }
+      ]
+     },
+     {
+      "id": "deduccion-pwm",
+      "tipo": "deduccion",
+      "titulo": "La potencia que recibe una carga con PWM",
+      "libro": [
+       "cap07#100",
+       "apQ#23"
+      ],
+      "variables": {
+       "V": {
+        "unidad": "V",
+        "min": 1,
+        "max": 48,
+        "sim": "V",
+        "nombre": "tensión de los pulsos"
+       },
+       "D": {
+        "unidad": "",
+        "min": 0.05,
+        "max": 0.95,
+        "sim": "D",
+        "nombre": "ciclo de trabajo"
+       },
+       "R": {
+        "unidad": "Ω",
+        "min": 1,
+        "max": 1000,
+        "sim": "R",
+        "nombre": "resistencia de la carga",
+        "escala": "log"
+       },
+       "I": {
+        "unidad": "A",
+        "min": 0.01,
+        "max": 20,
+        "sim": "I",
+        "nombre": "corriente de la carga",
+        "escala": "log"
+       },
+       "R_on": {
+        "unidad": "Ω",
+        "min": 0.001,
+        "max": 1,
+        "sim": "R_{DS(on)}",
+        "nombre": "resistencia del canal",
+        "escala": "log",
+        "alias": [
+         "Ron",
+         "RDSon"
+        ]
+       }
+      },
+      "figura": "cap07#99",
+      "supuestos": [
+       "Una carga resistiva que promedia, como un calefactor",
+       "Pulsos de amplitud completa, V durante una fracción D del periodo"
+      ],
+      "pasos": [
+       {
+        "id": "paso-media-eficaz",
+        "titulo": "Media y eficaz no son lo mismo",
+        "texto": "La media de la onda es D·V; su eficaz, V·√D. La potencia en una resistencia la da el eficaz.",
+        "libro": [
+         "cap07#100"
+        ]
+       },
+       {
+        "id": "paso-p-carga",
+        "titulo": "Escriba usted la potencia media en la carga",
+        "texto": "Use V, D y R.",
+        "libro": [
+         "cap07#100",
+         "apQ#23"
+        ],
+        "pide": "P",
+        "unidad": "W",
+        "esperada": "V^2*D/R",
+        "equivalentes": [
+         "(V*sqrt(D))^2/R"
+        ],
+        "errores": [
+         {
+          "expr": "(D*V)^2/R",
+          "explicacion": "La potencia depende del eficaz, V·√D, no de la media, D·V: con la media saldría D² veces la potencia en lugar de D veces.",
+          "titulo": "Ha usado la tensión media",
+          "error": "potencia-de-la-media"
+         },
+         {
+          "expr": "V^2/R",
+          "explicacion": "Los pulsos solo están una fracción D del periodo: la potencia media es D veces la de la carga a plena tensión.",
+          "titulo": "Falta el ciclo de trabajo"
+         }
+        ],
+        "pistas": [
+         "P = V_{ef}²/R, con V_{ef} = V·√D.",
+         "Al elevar al cuadrado, la raíz desaparece."
+        ],
+        "solucion": "P = V²·D/R"
+       },
+       {
+        "id": "paso-p-cond",
+        "titulo": "Escriba la pérdida de conducción del MOSFET",
+        "texto": "Mientras conduce, la corriente de la carga pasa por R_{DS(on)}; conduce una fracción D del tiempo. Use I, R_on y D.",
+        "libro": [
+         "apQ#8",
+         "apQ#6"
+        ],
+        "pide": "P_cond",
+        "unidad": "W",
+        "esperada": "I^2*R_on*D",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "I^2*R_on",
+          "explicacion": "Solo conduce la fracción D del periodo: el resto está cortado, sin corriente.",
+          "titulo": "Como si condujera todo el tiempo"
+         }
+        ],
+        "pistas": [
+         "Mientras conduce disipa I²·R_{DS(on)}.",
+         "Multiplique por la fracción del tiempo en que conduce."
+        ],
+        "solucion": "P_{cond} = I²·R_{DS(on)}·D: con 2 A, 20 mΩ y el 50 %, 40 mW."
+       }
+      ]
+     },
+     {
+      "id": "concepto-bombilla",
+      "tipo": "concepto",
+      "titulo": "Una bombilla de 12 V recibe PWM al 25 %. ¿Qué parte de su potencia le llega?",
+      "libro": [
+       "apQ#14",
+       "cap07#100"
+      ],
+      "opciones": [
+       {
+        "texto": "La cuarta parte",
+        "bien": true,
+        "porque": "P = V²·D/R: el eficaz es V·√D, y su cuadrado, V²·D."
+       },
+       {
+        "texto": "La dieciseisava: la media al cuadrado",
+        "error": "potencia-de-la-media"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-pwm"
+   },
+   {
+    "id": "banco-pwm",
+    "titulo": "El PWM en su banco, y lo que disipa el MOSFET",
+    "minutos": 14,
+    "resumen": "la media de la cuadrada medida, y el problema Q.1 paso a paso",
+    "libro": [
+     "apQ#26",
+     "apQ#23"
+    ],
+    "tarjetas": [
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de montar: el generador sobre 1 kΩ",
+      "libro": [
+       "apQ#1",
+       "apQ#26",
+       "cap47#455",
+       "cap47#458",
+       "apD#7",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apQ#1",
+        "apQ#26",
+        "cap47#455",
+        "cap47#458",
+        "apD#7",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apQ#1",
+         "texto": "Valen las tres reglas de la introducción del apéndice N: las cifras medidas son del banco del autor, con un solo ejemplar de cada instrumento, y donde el autor no ha medido algo se dice; las calculadas se dan como calculadas, con el modelo que las da; y en el banco solo se trabaja a baja tensión, con el generador del FNIRSI, la pila de 9 V o los 5 V de un Arduino. Lo que en estos capítulos trabaja con la red o con decenas de voltios, como la etapa de potencia de ±35 V del capítulo 52, se estudia sobre el papel. El generador no se carga con menos de 1 kΩ: así no pasan de 3 mA (la práctica M.2), y lo más que el autor le ha medido en continua es 2,25 mA, en el barrido de la sección M.8. El COM del multímetro del FNIRSI está unido a la masa del USB y a la pinza negra de su generador, y los dos canales del osciloscopio comparten esa masa (sección 48.13): cada etapa con un canal dice el orden de las piezas respecto de ella, y lo que se mide entre dos puntos que no son masa se mide con el Brymen, que flota. El inventario es el de la introducción del apéndice N, con hasta tres piezas por posición del esquema. De MOSFET e integrados tiene el IRLZ44N, de nivel lógico, el NE555 y el LM358: la etapa que pide otro lo dice y se hace en el simulador.",
+         "ruta": "#/apQ",
+         "donde": "apéndice Q",
+         "tu": false
+        },
+        {
+         "clave": "apQ#26",
+         "texto": "El PWM medido con el generador y el Brymen; el MOSFET, en el simulador con el modelo de su fabricante y en el banco con el de nivel lógico del inventario, el IRLZ44N que nombra la sección 7.4 (tabla Q.3). La masa es la pinza negra del generador, unida al GND del Arduino y a la fuente del MOSFET. En la etapa 1, la pinza roja va a 1 kΩ y la resistencia a la pinza negra; el Brymen, que flota, mide en la resistencia. Los 52 Ω de salida dejan el nivel alto de la cuadrada en 2,85 V, y en él pasan 2,85 mA, algo más que los 2,25 mA que el autor le ha medido al generador en continua (calculado). En las etapas 4 y 5, el drenador va a los 5 V del Arduino a través de la carga, y la puerta, al generador o al Arduino; las tensiones se leen con el Brymen. En la etapa 5, VDS es de menos de un milivoltio (25 mA por unas decenas de miliohmios): las puntas, en las patas del MOSFET y no en la placa. La puerta nunca se deja al aire: una resistencia de 10 kΩ a la fuente la sujeta cuando no la gobierna nada (sección 7.5).",
+         "ruta": "#/apQ/prob-Q.1",
+         "donde": "sección Q.1",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "banco-media",
+      "tipo": "incertidumbre",
+      "titulo": "La media del PWM al 25 %, medida",
+      "libro": [
+       "apQ#26",
+       "apQ#27"
+      ],
+      "texto": "La pinza roja a 1 kΩ y la resistencia a la pinza negra. El nivel alto queda en 2,85 V por los 52 Ω de salida. La media es D·V_{alto}; la eficaz, {{V_e25}}, la da el Brymen sumando su continua y su alterna en cuadratura.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Tensión media del PWM",
+        "unidad": "V"
+       },
+       "medida": {
+        "tipo": "tension",
+        "funcion": "V DC",
+        "puntos": [
+         {
+          "rotulo": "la resistencia de 1 kΩ, respecto a la pinza negra"
+         }
+        ],
+        "alimentacion": "Ponga el generador en cuadrada de 0 a 3 V a 50 Hz con un ciclo del 25 %; su pinza roja a 1 kΩ y la resistencia a la pinza negra.",
+        "lecturas": 5
+       },
+       "referencias": [
+        {
+         "calculo": "V_m25",
+         "rotulo": "D·V_{alto} con el nivel alto calculado",
+         "cifras": 3
+        }
+       ]
+      }
+     },
+     {
+      "id": "ejemplo-mosfet",
+      "tipo": "ejemplo",
+      "titulo": "El MOSFET del problema Q.1, en conducción y frente a un lineal",
+      "libro": [
+       "apQ#20",
+       "apQ#23",
+       "apQ#27",
+       "apQ#6"
+      ],
+      "enunciado": "Un MOSFET de {{R_on}} conmuta una carga de {{V}} y {{I}} con PWM al {{D}} de ciclo. Calcule la potencia en la carga, la pérdida de conducción en frío y caliente, y lo que disiparía un lineal.",
+      "pasos": [
+       {
+        "texto": "Potencia en la carga: P = V²·D/R, con R = V/I",
+        "resultado": "P_L",
+        "tol": 0.01
+       },
+       {
+        "texto": "Conducción a 25 °C: I²·R_{DS(on)}·D",
+        "resultado": "P_c25",
+        "tol": 0.01
+       },
+       {
+        "texto": "Con la unión a 100 °C: ×1,5",
+        "resultado": "P_c100",
+        "tol": 0.01
+       },
+       {
+        "texto": "Un lineal: la carga pide √(P·R) y el resto cae en el transistor",
+        "resultado": "P_lin",
+        "tol": 0.02
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "D": 0.25
+        },
+        "huecos": [
+         1,
+         3
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "I": 2,
+         "D": 0.5
+        }
+       }
+      ]
+     },
+     {
+      "id": "concepto-nivel-logico",
+      "tipo": "concepto",
+      "titulo": "Gobierna un MOSFET estándar desde un pin de 3,3 V. ¿Cómo conduce?",
+      "libro": [
+       "apQ#14",
+       "cap07#77"
+      ],
+      "opciones": [
+       {
+        "texto": "Poco o nada: su R_{DS(on)} se da a unos 10 V",
+        "bien": true,
+        "porque": "Los estándar necesitan unos 10 V; los de nivel lógico la garantizan a 4,5 V o menos."
+       },
+       {
+        "texto": "A fondo: cualquier MOSFET se gobierna desde un pin",
+        "error": "mosfet-desde-5v"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-mosfet"
+   },
+   {
+    "id": "puerta",
+    "titulo": "La puerta que se carga y el canal que se calienta",
+    "minutos": 14,
+    "resumen": "la meseta de Miller, el driver, la R_{DS(on)} caliente y la SOA",
+    "libro": [
+     "cap07#126",
+     "cap07#81",
+     "cap07#173"
+    ],
+    "tarjetas": [
+     {
+      "id": "meseta",
+      "tipo": "explicacion",
+      "titulo": "La puerta es un condensador",
+      "libro": [
+       "cap07#126",
+       "cap07#131",
+       "cap07#135",
+       "cap07#140"
+      ],
+      "texto": "Cada conmutación mueve la carga de puerta. En la meseta de Miller la tensión de puerta se detiene mientras se carga la capacidad puerta-drenador: el transistor tiene tensión y corriente a la vez, y ahí se pierde la energía. Su duración es Q_{gd} entre la corriente del driver; el driver consume Q_{g}·V_{g}·f.",
+      "figura": "cap07#135"
+     },
+     {
+      "id": "escalera-perdidas",
+      "tipo": "escalera",
+      "titulo": "Lo que disipa el MOSFET del problema, cuatro modelos",
+      "libro": [
+       "apQ#23",
+       "cap07#81",
+       "cap07#140"
+      ],
+      "texto": "El problema Q.1: {{V}} y {{I}} a {{f}}, ciclo del 40 %.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Disipación del transistor",
+        "unidad": "W",
+        "cifras": 3
+       },
+       "escalones": [
+        {
+         "id": "frio",
+         "titulo": "1 · Conducción en frío",
+         "detalle": "I²·R_{DS(on)}·D con la R_{DS(on)} del catálogo",
+         "calculo": "P_c25"
+        },
+        {
+         "id": "caliente",
+         "titulo": "2 · Unión a 100 °C",
+         "detalle": "la R_{DS(on)} sube ×1,5",
+         "calculo": "P_c100",
+         "libro": [
+          "cap07#81"
+         ]
+        },
+        {
+         "id": "driver",
+         "titulo": "3 · Más la conmutación",
+         "detalle": "con un driver de 1 A: la meseta dura {{t_m}}",
+         "calculo": "P_tot"
+        },
+        {
+         "id": "pin",
+         "titulo": "4 · Con el pin",
+         "detalle": "un pin de 20 mA: la meseta dura {{t_mp}}",
+         "calculo": "P_totp",
+         "libro": [
+          "cap07#140"
+         ]
+        }
+       ],
+       "comentarios": [
+        {
+         "entre": [
+          0,
+          1
+         ],
+         "texto": "Ha contado con la conducción pero no con el calor: la R_{DS(on)} del catálogo es la de 25 °C."
+        }
+       ]
+      }
+     },
+     {
+      "id": "estimar-driver",
+      "tipo": "estimar",
+      "titulo": "Lo que consume el driver",
+      "libro": [
+       "apQ#11",
+       "cap07#131"
+      ],
+      "texto": "Mover 60 nC a 10 V cien mil veces por segundo: Q_{g}·V_{g}·f. ¿De qué orden es, en vatios?",
+      "fijar": {
+       "Q_g": 6e-08,
+       "V_gs": 10,
+       "f": 100000
+      },
+      "objetivo": "P_drv",
+      "unidad": "W",
+      "decadas": [
+       -4,
+       1
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unas decenas de milivatios, {{P_drv}}: poco frente a lo que ahorra en el transistor.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 60 nC a 10 V son menos de un microjulio por conmutación.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: menos de un microjulio, cien mil veces por segundo, son decenas de milivatios."
+      }
+     },
+     {
+      "id": "concepto-caliente",
+      "tipo": "concepto",
+      "titulo": "Un MOSFET de 20 mΩ a 25 °C trabaja con la unión a 100 °C. ¿Qué resistencia tiene?",
+      "libro": [
+       "apQ#14",
+       "cap07#81"
+      ],
+      "opciones": [
+       {
+        "texto": "Unos 30 mΩ: sube un 0,7 % por grado",
+        "bien": true,
+        "porque": "×1,5 a 100 °C: la disipación se calcula con la resistencia caliente."
+       },
+       {
+        "texto": "20 mΩ: la del catálogo vale en marcha",
+        "error": "rdson-catalogo"
+       }
+      ]
+     },
+     {
+      "id": "concepto-pin",
+      "tipo": "concepto",
+      "titulo": "Un pin de 20 mA carga 20 nC de puerta. ¿Cuánto tarda, frente a un driver de 1 A?",
+      "libro": [
+       "apQ#14",
+       "cap07#140"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Pida la cuenta Q/I en voz alta para los dos casos."
+       ],
+       "revelar": [
+        {
+         "texto": "20 nC/20 mA = 1 µs; 20 nC/1 A = 20 ns."
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "1 µs frente a 20 ns",
+        "bien": true,
+        "porque": "La puerta no consume en continua, pero es un condensador: el driver decide cuánto dura la meseta, y con ella las pérdidas de conmutación."
+       },
+       {
+        "texto": "Lo mismo: si la puerta no consume, basta el pin",
+        "error": "basta-el-pin"
+       }
+      ]
+     },
+     {
+      "id": "concepto-soa",
+      "tipo": "concepto",
+      "titulo": "Un MOSFET excelente conmutando, ¿sirve como carga electrónica lineal?",
+      "libro": [
+       "apQ#14",
+       "cap07#171",
+       "cap07#173"
+      ],
+      "opciones": [
+       {
+        "texto": "No necesariamente: su SOA en continua es menor",
+        "bien": true,
+        "porque": "A corriente baja y tensión alta manda el umbral, que baja con la temperatura: una celda más caliente acapara la corriente."
+       },
+       {
+        "texto": "Sí: un MOSFET no sufre focalización térmica",
+        "error": "sin-focalizacion"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "concepto-pin"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: la conmutación con el pin y la tensión que aguanta",
+    "minutos": 8,
+    "resumen": "dos apartados del problema Q.1 y la respuesta a la pregunta",
+    "libro": [
+     "apQ#23",
+     "apQ#24"
+    ],
+    "problema": {
+     "enunciado": "El MOSFET de nivel lógico del problema Q.1 (20 mΩ, Q_{g} = 40 nC, Q_{gd} = 15 nC) conmuta 12 V y 3 A con PWM a 20 kHz y un ciclo del 40 %.",
+     "libro": [
+      "apQ#20",
+      "apQ#24"
+     ],
+     "partes": [
+      {
+       "id": "cierre-pin",
+       "enunciado": "Calcule la pérdida de conmutación con el pin de 20 mA, encendido y apagado.",
+       "libro": [
+        "apQ#23",
+        "apQ#24"
+       ],
+       "puntos": 2,
+       "solucion": "La meseta dura 750 ns con el pin: 270 mW por transición, 540 mW las dos, cinco veces la de conducción. Con el driver, 15 ns y 10,8 mW.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "P_swp",
+        "unidad": "W",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "meseta",
+         "criterio": "El tiempo de la meseta, Q_{gd} entre la corriente",
+         "puntos": 1
+        },
+        {
+         "id": "pin-driver",
+         "criterio": "Las pérdidas con el pin frente al driver",
+         "puntos": 1
+        }
+       ]
+      },
+      {
+       "id": "cierre-vds",
+       "enunciado": "¿Qué tensión V_{DS} debe aguantar el transistor?",
+       "libro": [
+        "apQ#23",
+        "apQ#24",
+        "cap07#183"
+       ],
+       "puntos": 1,
+       "solucion": "Al doble de la alimentación, 24 V, y con el 80 % de margen, de 30 V o más; los picos reales se comprueban con el osciloscopio.",
+       "rubrica": [
+        {
+         "id": "doble",
+         "criterio": "V_{DS} al doble, con margen",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "{{P_q}}: I²·R_{DS(on)}·D. Más de cien veces menos que el lineal, más las pérdidas de conmutación, que crecen con la frecuencia: el MOSFET nunca tiene tensión y corriente a la vez, salvo en las transiciones.",
+     "ideas": [
+      {
+       "titulo": "La potencia la da el eficaz.",
+       "texto": "Con PWM, P = V²·D/R, no la media al cuadrado."
+      },
+      {
+       "titulo": "Saturación amplifica.",
+       "texto": "El interruptor cerrado del MOSFET es la región óhmica."
+      },
+      {
+       "titulo": "El driver decide las pérdidas.",
+       "texto": "La meseta dura Q_{gd} entre la corriente de puerta."
+      },
+      {
+       "titulo": "Se calcula en caliente.",
+       "texto": "La R_{DS(on)} sube ×1,5 a 100 °C, y la SOA lineal es menor que la de conmutación."
+      }
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "diseno": "El inventario tiene un solo MOSFET, el IRLZ44N: no hay piezas entre las que elegir, y el apéndice no plantea aquí un diseño con especificaciones.",
+   "hoja": "El libro nombra el IRLZ44N pero no lee su hoja de datos con fabricante, documento y página: no hay cifras de hoja que citar."
+  },
+  "modelo": {
+   "valores": {
+    "V": {
+     "sim": "V",
+     "nombre": "alimentación de la carga",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 12,
+     "tipo": "numero"
+    },
+    "I": {
+     "sim": "I",
+     "nombre": "corriente de la carga",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3,
+     "tipo": "numero"
+    },
+    "D": {
+     "sim": "D",
+     "nombre": "ciclo de trabajo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.4,
+     "tipo": "numero"
+    },
+    "R_on": {
+     "sim": "R_{DS(on)}",
+     "nombre": "resistencia en conducción a 25 °C",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "Q_g": {
+     "sim": "Q_{g}",
+     "nombre": "carga de puerta",
+     "unidad": "C",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4e-08,
+     "tipo": "numero"
+    },
+    "Q_gd": {
+     "sim": "Q_{gd}",
+     "nombre": "carga puerta-drenador",
+     "unidad": "C",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1.5e-08,
+     "tipo": "numero"
+    },
+    "f": {
+     "sim": "f",
+     "nombre": "frecuencia del PWM",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 20000,
+     "tipo": "numero"
+    },
+    "V_gs": {
+     "sim": "V_{g}",
+     "nombre": "tensión de puerta",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    },
+    "k_T": {
+     "sim": "×",
+     "nombre": "factor de la R_DS(on) a 100 °C",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1.5,
+     "tipo": "numero"
+    },
+    "I_drv": {
+     "sim": "I_{driver}",
+     "nombre": "driver de puerta",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1,
+     "tipo": "numero"
+    },
+    "I_pin": {
+     "sim": "I_{pin}",
+     "nombre": "pin de un microcontrolador",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "k": {
+     "sim": "k",
+     "nombre": "parámetro de transconductancia",
+     "unidad": "A/V²",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.5,
+     "tipo": "numero"
+    },
+    "V_ov": {
+     "sim": "V_{ov}",
+     "nombre": "sobreexcitación",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    },
+    "V_alto": {
+     "sim": "V_{alto}",
+     "nombre": "nivel alto de la cuadrada con 1 kΩ",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.85,
+     "tipo": "numero"
+    },
+    "D_25": {
+     "sim": "D",
+     "nombre": "ciclo de trabajo del banco",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.25,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "R_L": {
+     "sim": "R",
+     "nombre": "resistencia de la carga",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "V/I"
+    },
+    "P_L": {
+     "sim": "P",
+     "nombre": "potencia en la carga",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V^2*D/R_L"
+    },
+    "V_med": {
+     "sim": "V_{media}",
+     "nombre": "tensión media",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "D*V"
+    },
+    "V_ef": {
+     "sim": "V_{ef}",
+     "nombre": "tensión eficaz",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V*sqrt(D)"
+    },
+    "P_mal": {
+     "sim": "V_{media}²/R",
+     "nombre": "lo que no es la potencia",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_med^2/R_L"
+    },
+    "P_c25": {
+     "sim": "P_{cond}",
+     "nombre": "conducción a 25 °C",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "I^2*R_on*D"
+    },
+    "P_c100": {
+     "sim": "P_{cond}",
+     "nombre": "conducción con la unión a 100 °C",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "k_T*P_c25"
+    },
+    "t_m": {
+     "sim": "t",
+     "nombre": "meseta con el driver",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Q_gd/I_drv"
+    },
+    "t_mp": {
+     "sim": "t",
+     "nombre": "meseta con el pin",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Q_gd/I_pin"
+    },
+    "P_sw": {
+     "sim": "P_{conm}",
+     "nombre": "conmutación con el driver, encendido y apagado",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V*I*t_m*f"
+    },
+    "P_swp": {
+     "sim": "P_{conm}",
+     "nombre": "conmutación con el pin",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V*I*t_mp*f"
+    },
+    "P_drv": {
+     "sim": "P_{driver}",
+     "nombre": "lo que consume el driver",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Q_g*V_gs*f"
+    },
+    "P_tot": {
+     "sim": "P",
+     "nombre": "caliente y con el driver",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "P_c100 + P_sw"
+    },
+    "P_totp": {
+     "sim": "P",
+     "nombre": "caliente y con el pin",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "P_c100 + P_swp"
+    },
+    "V_c": {
+     "sim": "V_{carga}",
+     "nombre": "tensión que pide la carga en lineal",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "sqrt(P_L*R_L)"
+    },
+    "I_c": {
+     "sim": "I_{carga}",
+     "nombre": "corriente en lineal",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c/R_L"
+    },
+    "P_lin": {
+     "sim": "P_{lineal}",
+     "nombre": "lo que disiparía un lineal",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(V - V_c)*I_c"
+    },
+    "R_dson": {
+     "sim": "R_{DS(on)}",
+     "nombre": "R_DS(on) con k y V_ov",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "1/(k*V_ov)"
+    },
+    "V_m25": {
+     "sim": "V_{media}",
+     "nombre": "media de la cuadrada del banco al 25 %",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "D_25*V_alto"
+    },
+    "V_e25": {
+     "sim": "V_{ef}",
+     "nombre": "eficaz de la cuadrada del banco al 25 %",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_alto*sqrt(D_25)"
+    },
+    "P_q": {
+     "sim": "P_{cond}",
+     "nombre": "la pregunta: 2 A, 20 mΩ, al 50 %",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(2^2)*R_on*0.5"
+    }
+   },
+   "orden": [
+    "R_L",
+    "V_med",
+    "V_ef",
+    "P_c25",
+    "t_m",
+    "t_mp",
+    "P_drv",
+    "R_dson",
+    "V_m25",
+    "V_e25",
+    "P_q",
+    "P_L",
+    "P_mal",
+    "P_c100",
+    "P_sw",
+    "P_swp",
+    "P_tot",
+    "P_totp",
+    "V_c",
+    "I_c",
+    "P_lin"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "potencia-de-la-media",
+    "nombre": "Calcula la potencia con PWM desde la media",
+    "explicacion": "La potencia en una resistencia depende del valor eficaz, V·√D, no de la media, D·V: P = V²·D/R. Confundirlos falsea el brillo de una bombilla o el calor de un calefactor.",
+    "libro": [
+     "apQ#14",
+     "cap07#100"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap07/deduccion-pwm",
+      "texto": "El interruptor con PWM · bloque 1"
+     },
+     {
+      "donde": "clase:cap07/concepto-bombilla",
+      "texto": "La bombilla al 25 % · bloque 1"
+     },
+     {
+      "donde": "examen:cap07/examen-a",
+      "texto": "Simulacro, apartado a"
+     }
+    ]
+   },
+   {
+    "id": "saturacion-a-fondo",
+    "nombre": "Cree que saturación es el MOSFET a fondo",
+    "explicacion": "En el MOSFET, saturación es la región de amplificación, donde la corriente casi no depende de V_{DS}; el interruptor cerrado es la región óhmica o de triodo. En el bipolar, al revés.",
+    "libro": [
+     "apQ#14",
+     "cap07#46"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap07/concepto-saturacion",
+      "texto": "Regiones · bloque 1"
+     },
+     {
+      "donde": "leccion:cap07/sec-7.2",
+      "texto": "Las regiones de operación"
+     }
+    ]
+   },
+   {
+    "id": "mosfet-desde-5v",
+    "nombre": "Gobierna cualquier MOSFET desde 5 V",
+    "explicacion": "Los estándar necesitan unos 10 V para su R_{DS(on)}; los de nivel lógico la garantizan a 4,5 V o menos. Se diseña con el extremo alto del umbral para conducir y con el bajo para cortar.",
+    "libro": [
+     "apQ#14",
+     "cap07#82"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap07/concepto-nivel-logico",
+      "texto": "El PWM en su banco · bloque 2"
+     },
+     {
+      "donde": "proyecto:cap07/etapa-umbral",
+      "texto": "Proyecto · el umbral"
+     }
+    ]
+   },
+   {
+    "id": "rdson-catalogo",
+    "nombre": "Usa en marcha la R_{DS(on)} del catálogo",
+    "explicacion": "La R_{DS(on)} sube un 0,7 % por grado, ×1,5 a 100 °C, y se da a una V_{GS} concreta. La disipación se calcula con la resistencia caliente.",
+    "libro": [
+     "apQ#14",
+     "cap07#81"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap07/concepto-caliente",
+      "texto": "El canal que se calienta · bloque 3"
+     },
+     {
+      "donde": "clase:cap07/escalera-perdidas",
+      "texto": "La escalera de pérdidas · bloque 3"
+     },
+     {
+      "donde": "examen:cap07/examen-b",
+      "texto": "Simulacro, apartado b"
+     }
+    ]
+   },
+   {
+    "id": "basta-el-pin",
+    "nombre": "Cree que basta el pin para la puerta",
+    "explicacion": "La puerta no consume en continua, pero es un condensador: cada conmutación mueve Q_{g}, y mientras dura la meseta el transistor tiene tensión y corriente a la vez. El driver decide las pérdidas de conmutación.",
+    "libro": [
+     "apQ#14",
+     "cap07#140"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap07/concepto-pin",
+      "texto": "La puerta que se carga · bloque 3"
+     },
+     {
+      "donde": "examen:cap07/examen-c",
+      "texto": "Simulacro, apartado c"
+     }
+    ]
+   },
+   {
+    "id": "sin-focalizacion",
+    "nombre": "Cree que un MOSFET no sufre focalización térmica",
+    "explicacion": "A corriente baja y tensión alta el umbral, que baja con la temperatura, manda: una celda más caliente conduce más y acapara la corriente. Para trabajo lineal se eligen dispositivos especificados para ello.",
+    "libro": [
+     "apQ#14",
+     "cap07#173"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap07/concepto-soa",
+      "texto": "La SOA · bloque 3"
+     },
+     {
+      "donde": "leccion:cap07/sec-7.10",
+      "texto": "Área de operación segura"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: PWM, regiones y puerta",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-calefactor",
+    "tipo": "concepto",
+    "titulo": "Un calefactor recibe PWM al 50 % de su tensión nominal. ¿Qué fracción de su potencia recibe?",
+    "libro": [
+     "apQ#17"
+    ],
+    "opciones": [
+     {
+      "texto": "La cuarta parte",
+      "error": "potencia-de-la-media"
+     },
+     {
+      "texto": "Un 71 %",
+      "error": "potencia-de-la-media"
+     },
+     {
+      "texto": "La mitad",
+      "bien": true,
+      "porque": "P = V²·D/R: la potencia va con D."
+     }
+    ]
+   },
+   {
+    "id": "diag-region",
+    "tipo": "concepto",
+    "titulo": "Un MOSFET amplifica una señal pequeña. ¿En qué región trabaja?",
+    "libro": [
+     "apQ#17"
+    ],
+    "opciones": [
+     {
+      "texto": "En saturación",
+      "bien": true,
+      "porque": "En el MOSFET, saturación es la región de amplificación."
+     },
+     {
+      "texto": "En la óhmica o de triodo",
+      "error": "saturacion-a-fondo"
+     },
+     {
+      "texto": "En ninguna: saturado conduce a fondo",
+      "error": "saturacion-a-fondo"
+     }
+    ]
+   },
+   {
+    "id": "diag-pin",
+    "tipo": "concepto",
+    "titulo": "Gobierna un MOSFET estándar desde un pin de 3,3 V. ¿Cómo conduce?",
+    "libro": [
+     "apQ#17"
+    ],
+    "opciones": [
+     {
+      "texto": "A fondo, como con 10 V",
+      "error": "mosfet-desde-5v"
+     },
+     {
+      "texto": "Poco o nada",
+      "bien": true,
+      "porque": "Un estándar da su R_{DS(on)} a unos 10 V de puerta."
+     },
+     {
+      "texto": "A fondo, si su umbral es de 2 V",
+      "error": "mosfet-desde-5v"
+     }
+    ]
+   },
+   {
+    "id": "diag-rdson",
+    "tipo": "concepto",
+    "titulo": "La hoja da la R_{DS(on)} a 25 °C. ¿Con cuál calcula la disipación en marcha?",
+    "libro": [
+     "apQ#17"
+    ],
+    "opciones": [
+     {
+      "texto": "Con la de la hoja",
+      "error": "rdson-catalogo"
+     },
+     {
+      "texto": "Con una menor, por el calor",
+      "error": "rdson-catalogo"
+     },
+     {
+      "texto": "Con la de la unión caliente, mayor",
+      "bien": true,
+      "porque": "La R_{DS(on)} sube con la temperatura."
+     }
+    ]
+   },
+   {
+    "id": "diag-driver",
+    "tipo": "concepto",
+    "titulo": "Conmuta un MOSFET de potencia a 100 kHz desde un microcontrolador. ¿Qué pone entre los dos?",
+    "libro": [
+     "apQ#17"
+    ],
+    "opciones": [
+     {
+      "texto": "Un driver de puerta",
+      "bien": true,
+      "porque": "La puerta es un condensador: el driver acorta la meseta."
+     },
+     {
+      "texto": "Nada, la puerta no consume",
+      "error": "basta-el-pin"
+     },
+     {
+      "texto": "Una resistencia de 10 kΩ",
+      "error": "basta-el-pin"
+     }
+    ]
+   },
+   {
+    "id": "diag-lineal",
+    "tipo": "concepto",
+    "titulo": "Un MOSFET pensado para conmutar va a trabajar en zona lineal. ¿Qué mira?",
+    "libro": [
+     "apQ#17"
+    ],
+    "opciones": [
+     {
+      "texto": "La hipérbola de potencia",
+      "error": "sin-focalizacion"
+     },
+     {
+      "texto": "Su SOA en continua",
+      "bien": true,
+      "porque": "En zona lineal manda la focalización térmica, que la recorta."
+     },
+     {
+      "texto": "Nada: reparte la corriente solo",
+      "error": "sin-focalizacion"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: un MOSFET de nivel lógico gobernando una carga",
+  "minutos": 40,
+  "enunciado": "Un MOSFET de nivel lógico con R_{DS(on)} = 20 mΩ, Q_{g} = 40 nC y Q_{gd} = 15 nC conmuta una carga resistiva de 12 V y 3 A con PWM a 20 kHz y un ciclo del 40 %. La puerta se lleva a 5 V.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Calcule la potencia media en la carga, y la tensión media y la eficaz que ve.",
+    "libro": [
+     "apQ#21",
+     "apQ#23",
+     "apQ#24"
+    ],
+    "puntos": 2,
+    "solucion": "La carga es de 4 Ω; P = V²·D/R = 144 × 0,4/4 = 14,4 W. La media es 4,8 V y la eficaz 7,59 V: la potencia sale de la eficaz.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "P_L",
+     "unidad": "W",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "eficaz",
+      "criterio": "La potencia con la eficaz, V²·D/R",
+      "puntos": 1
+     },
+     {
+      "id": "distintas",
+      "criterio": "La media y la eficaz, distintas",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "Calcule la pérdida de conducción a 25 °C y con la unión a 100 °C.",
+    "libro": [
+     "apQ#21",
+     "apQ#23",
+     "apQ#24"
+    ],
+    "puntos": 2,
+    "solucion": "I²·R_{DS(on)}·D = 9 × 0,02 × 0,4 = 72 mW a 25 °C; corregida a 100 °C, ×1,5: 108 mW.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "P_c100",
+     "unidad": "W",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "cond",
+      "criterio": "I²·R_{DS(on)}·D",
+      "puntos": 1
+     },
+     {
+      "id": "corregida",
+      "criterio": "Corregida a 100 °C",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Calcule la pérdida de conmutación, ½·V·I·t·f en el encendido y otro tanto en el apagado, con un driver de 1 A y con el pin de 20 mA de un microcontrolador.",
+    "libro": [
+     "apQ#21",
+     "apQ#23",
+     "apQ#24"
+    ],
+    "puntos": 2,
+    "solucion": "La meseta dura 15 ns con el driver y 750 ns con el pin. Con el driver, 5,4 mW por transición, 10,8 mW las dos; con el pin, 270 mW cada una, 540 mW.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "P_swp",
+     "unidad": "W",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "meseta",
+      "criterio": "El tiempo de la meseta, Q_{gd} entre la corriente",
+      "puntos": 1
+     },
+     {
+      "id": "pin",
+      "criterio": "Las pérdidas con el pin frente al driver",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "¿Cuánto consume el driver?",
+    "libro": [
+     "apQ#21",
+     "apQ#23",
+     "apQ#24"
+    ],
+    "puntos": 1,
+    "solucion": "Q_{g}·V_{g}·f = 40 nC × 5 V × 20 kHz = 4 mW.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "P_drv",
+     "unidad": "W",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "qvf",
+      "criterio": "Q_{g}·V_{g}·f",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "¿Cuánto disiparía un transistor lineal que diera a la carga la misma potencia?",
+    "libro": [
+     "apQ#21",
+     "apQ#23",
+     "apQ#24"
+    ],
+    "puntos": 2,
+    "solucion": "La carga necesita √(14,4 × 4) = 7,59 V y 1,90 A: el lineal cae 4,41 V y disipa 8,37 W.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "P_lin",
+     "unidad": "W",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "carga",
+      "criterio": "La tensión y la corriente de la carga",
+      "puntos": 1
+     },
+     {
+      "id": "lineal",
+      "criterio": "La disipación del lineal",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "¿Qué tensión V_{DS} debe aguantar el transistor?",
+    "libro": [
+     "apQ#21",
+     "apQ#23",
+     "apQ#24"
+    ],
+    "puntos": 1,
+    "solucion": "Al doble de la alimentación, 24 V, y con el 80 % de margen, de 30 V o más; los picos reales se comprueban con el osciloscopio.",
+    "rubrica": [
+     {
+      "id": "doble",
+      "criterio": "V_{DS} al doble, con margen",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "V": {
+     "sim": "V",
+     "nombre": "alimentación de la carga",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 12,
+     "tipo": "numero"
+    },
+    "I": {
+     "sim": "I",
+     "nombre": "corriente de la carga",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3,
+     "tipo": "numero"
+    },
+    "D": {
+     "sim": "D",
+     "nombre": "ciclo de trabajo",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.4,
+     "tipo": "numero"
+    },
+    "R_on": {
+     "sim": "R_{DS(on)}",
+     "nombre": "resistencia en conducción a 25 °C",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "Q_g": {
+     "sim": "Q_{g}",
+     "nombre": "carga de puerta",
+     "unidad": "C",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4e-08,
+     "tipo": "numero"
+    },
+    "Q_gd": {
+     "sim": "Q_{gd}",
+     "nombre": "carga puerta-drenador",
+     "unidad": "C",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1.5e-08,
+     "tipo": "numero"
+    },
+    "f": {
+     "sim": "f",
+     "nombre": "frecuencia del PWM",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 20000,
+     "tipo": "numero"
+    },
+    "V_gs": {
+     "sim": "V_{g}",
+     "nombre": "tensión de puerta",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    },
+    "k_T": {
+     "sim": "×",
+     "nombre": "factor de la R_DS(on) a 100 °C",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1.5,
+     "tipo": "numero"
+    },
+    "I_drv": {
+     "sim": "I_{driver}",
+     "nombre": "driver de puerta",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1,
+     "tipo": "numero"
+    },
+    "I_pin": {
+     "sim": "I_{pin}",
+     "nombre": "pin de un microcontrolador",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.02,
+     "tipo": "numero"
+    },
+    "k": {
+     "sim": "k",
+     "nombre": "parámetro de transconductancia",
+     "unidad": "A/V²",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.5,
+     "tipo": "numero"
+    },
+    "V_ov": {
+     "sim": "V_{ov}",
+     "nombre": "sobreexcitación",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    },
+    "V_alto": {
+     "sim": "V_{alto}",
+     "nombre": "nivel alto de la cuadrada con 1 kΩ",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.85,
+     "tipo": "numero"
+    },
+    "D_25": {
+     "sim": "D",
+     "nombre": "ciclo de trabajo del banco",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.25,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "R_L": {
+     "sim": "R",
+     "nombre": "resistencia de la carga",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "V/I"
+    },
+    "P_L": {
+     "sim": "P",
+     "nombre": "potencia en la carga",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V^2*D/R_L"
+    },
+    "V_med": {
+     "sim": "V_{media}",
+     "nombre": "tensión media",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "D*V"
+    },
+    "V_ef": {
+     "sim": "V_{ef}",
+     "nombre": "tensión eficaz",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V*sqrt(D)"
+    },
+    "P_mal": {
+     "sim": "V_{media}²/R",
+     "nombre": "lo que no es la potencia",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_med^2/R_L"
+    },
+    "P_c25": {
+     "sim": "P_{cond}",
+     "nombre": "conducción a 25 °C",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "I^2*R_on*D"
+    },
+    "P_c100": {
+     "sim": "P_{cond}",
+     "nombre": "conducción con la unión a 100 °C",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "k_T*P_c25"
+    },
+    "t_m": {
+     "sim": "t",
+     "nombre": "meseta con el driver",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Q_gd/I_drv"
+    },
+    "t_mp": {
+     "sim": "t",
+     "nombre": "meseta con el pin",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Q_gd/I_pin"
+    },
+    "P_sw": {
+     "sim": "P_{conm}",
+     "nombre": "conmutación con el driver, encendido y apagado",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V*I*t_m*f"
+    },
+    "P_swp": {
+     "sim": "P_{conm}",
+     "nombre": "conmutación con el pin",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V*I*t_mp*f"
+    },
+    "P_drv": {
+     "sim": "P_{driver}",
+     "nombre": "lo que consume el driver",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Q_g*V_gs*f"
+    },
+    "P_tot": {
+     "sim": "P",
+     "nombre": "caliente y con el driver",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "P_c100 + P_sw"
+    },
+    "P_totp": {
+     "sim": "P",
+     "nombre": "caliente y con el pin",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "P_c100 + P_swp"
+    },
+    "V_c": {
+     "sim": "V_{carga}",
+     "nombre": "tensión que pide la carga en lineal",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "sqrt(P_L*R_L)"
+    },
+    "I_c": {
+     "sim": "I_{carga}",
+     "nombre": "corriente en lineal",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_c/R_L"
+    },
+    "P_lin": {
+     "sim": "P_{lineal}",
+     "nombre": "lo que disiparía un lineal",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(V - V_c)*I_c"
+    },
+    "R_dson": {
+     "sim": "R_{DS(on)}",
+     "nombre": "R_DS(on) con k y V_ov",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "1/(k*V_ov)"
+    },
+    "V_m25": {
+     "sim": "V_{media}",
+     "nombre": "media de la cuadrada del banco al 25 %",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "D_25*V_alto"
+    },
+    "V_e25": {
+     "sim": "V_{ef}",
+     "nombre": "eficaz de la cuadrada del banco al 25 %",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_alto*sqrt(D_25)"
+    },
+    "P_q": {
+     "sim": "P_{cond}",
+     "nombre": "la pregunta: 2 A, 20 mΩ, al 50 %",
+     "unidad": "W",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(2^2)*R_on*0.5"
+    }
+   },
+   "orden": [
+    "R_L",
+    "V_med",
+    "V_ef",
+    "P_c25",
+    "t_m",
+    "t_mp",
+    "P_drv",
+    "R_dson",
+    "V_m25",
+    "V_e25",
+    "P_q",
+    "P_L",
+    "P_mal",
+    "P_c100",
+    "P_sw",
+    "P_swp",
+    "P_tot",
+    "P_totp",
+    "V_c",
+    "I_c",
+    "P_lin"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "El PWM con el generador y el IRLZ44N",
+  "texto": "El PWM medido con el generador y el Brymen; el MOSFET, en el simulador con el modelo de su fabricante y en el banco con el de nivel lógico del inventario, el IRLZ44N. La masa es la pinza negra del generador, unida al GND del Arduino y a la fuente del MOSFET.",
+  "etapas": [
+   {
+    "id": "etapa-pwm",
+    "titulo": "El PWM del generador sobre 1 kΩ",
+    "texto": "Cuadrada de 0 a 3 V a 50 Hz con ciclos del 25, el 50 y el 75 %. La continua y la alterna con el Brymen: la eficaz, √(V_{DC}² + V_{AC}²), frente a V_{alto}·√D; con el 25 %, 0,71 V de media y 1,43 V eficaces.",
+    "libro": [
+     "apQ#27",
+     "apQ#26"
+    ],
+    "lecciones": [
+     "cap07/sec-7.5"
+    ],
+    "clase": "banco-pwm",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "tres-ciclos",
+      "texto": "Los tres ciclos medidos en continua y en alterna"
+     },
+     {
+      "id": "eficaz",
+      "texto": "La eficaz comparada con V_{alto}·√D"
+     }
+    ]
+   },
+   {
+    "id": "etapa-papel",
+    "titulo": "Lineal frente a conmutado, sobre el papel",
+    "texto": "La carga de 12 V y 2 A de la sección 7.5 y la del problema Q.1: lo que disipa cada uno.",
+    "libro": [
+     "apQ#27"
+    ],
+    "lecciones": [
+     "cap07/sec-7.5",
+     "cap07/sec-7.6"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "calculado",
+      "texto": "Las dos comparaciones calculadas"
+     }
+    ]
+   },
+   {
+    "id": "etapa-simulador",
+    "titulo": "Un MOSFET de nivel lógico en el simulador",
+    "texto": "Con el modelo de su fabricante: la curva de transferencia, la frontera V_{DS} = V_{GS} − V_{th} y la R_{DS(on)} con 3,3, 5 y 10 V en la puerta.",
+    "libro": [
+     "apQ#27"
+    ],
+    "lecciones": [
+     "cap07/sec-7.2",
+     "cap42/sec-42.3"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "modelo",
+      "texto": "El modelo del fabricante cargado"
+     },
+     {
+      "id": "curvas",
+      "texto": "Las curvas y la R_{DS(on)} simuladas"
+     }
+    ]
+   },
+   {
+    "id": "etapa-umbral",
+    "titulo": "El umbral, con el IRLZ44N",
+    "texto": "El drenador a 5 V por 1 kΩ y la puerta al generador en continua por 1 kΩ, de 0,1 en 0,1 V: el umbral, donde la corriente llega a 250 µA (V_{DS} = 4,75 V), frente al intervalo de su hoja. La puerta, con 10 kΩ a la fuente: nunca al aire.",
+    "libro": [
+     "apQ#27",
+     "apQ#26"
+    ],
+    "lecciones": [
+     "cap07/sec-7.2",
+     "cap07/sec-7.4"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "comprado",
+      "texto": "El IRLZ44N del inventario, montado"
+     },
+     {
+      "id": "umbral",
+      "texto": "El umbral medido"
+     }
+    ]
+   },
+   {
+    "id": "etapa-conduccion",
+    "titulo": "En conducción, con la puerta a 5 V",
+    "texto": "La puerta a los 5 V del Arduino y, de carga, dos de 100 Ω en serie (25 mA; 62,5 mW en cada una). V_{DS} es de menos de un milivoltio: las puntas en las patas del MOSFET. La R_{DS(on)} que da, frente a la de la hoja a 4,5 V.",
+    "libro": [
+     "apQ#27",
+     "apQ#26"
+    ],
+    "lecciones": [
+     "cap07/sec-7.4",
+     "cap07/sec-7.10"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "vds",
+      "texto": "V_{DS} medida en las patas"
+     },
+     {
+      "id": "rdson",
+      "texto": "La R_{DS(on)} calculada"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: la ficha del MOSFET",
+    "texto": "Umbral, R_{DS(on)} a 5 V y lo que se aparta de la hoja.",
+    "libro": [
+     "apQ#27"
+    ],
+    "lecciones": [
+     "cap07/sec-7.4"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "ficha",
+      "texto": "La ficha completa"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apQ#1": {
+   "cita": "El generador no se carga con menos de 1 kΩ",
+   "parte": "apQ",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice Q"
+  },
+  "apQ#4": {
+   "cita": "El único MOSFET del inventario es el IRLZ44N, de nivel lógico",
+   "parte": "apQ",
+   "bloque": 4,
+   "tipo": "p",
+   "ancla": "sec-Q.1",
+   "donde": "sección Q.1"
+  },
+  "apQ#6": {
+   "cita": "Una carga resistiva de 12 V y 2 A se quiere alimentar a la mitad de su potencia",
+   "parte": "apQ",
+   "bloque": 6,
+   "tipo": "p",
+   "ancla": "sec-Q.1",
+   "donde": "sección Q.1"
+  },
+  "apQ#8": {
+   "cita": "40 mW: I²·RDS(on)·D = 4 × 0,02 × 0,5",
+   "parte": "apQ",
+   "bloque": 8,
+   "tipo": "p",
+   "ancla": "sec-Q.1",
+   "donde": "sección Q.1"
+  },
+  "apQ#11": {
+   "cita": "Estimaciones de la clase del capítulo 7",
+   "parte": "apQ",
+   "bloque": 11,
+   "tipo": "tabla",
+   "ancla": "tab-Q.1",
+   "donde": "tabla Q.1"
+  },
+  "apQ#14": {
+   "cita": "«Con PWM, la potencia sale de la media»",
+   "parte": "apQ",
+   "bloque": 14,
+   "tipo": "lista",
+   "ancla": "tab-Q.1",
+   "donde": "sección Q.1"
+  },
+  "apQ#20": {
+   "cita": "Un MOSFET de nivel lógico con RDS(on) = 20 mΩ a 4,5 V y 25 °C",
+   "parte": "apQ",
+   "bloque": 20,
+   "tipo": "p",
+   "ancla": "prob-Q.1",
+   "donde": "sección Q.1"
+  },
+  "apQ#21": {
+   "cita": "Se pide: (a) la potencia media en la carga",
+   "parte": "apQ",
+   "bloque": 21,
+   "tipo": "p",
+   "ancla": "prob-Q.1",
+   "donde": "sección Q.1"
+  },
+  "apQ#23": {
+   "cita": "La carga es de 12/3 = 4 Ω",
+   "parte": "apQ",
+   "bloque": 23,
+   "tipo": "p",
+   "ancla": "prob-Q.1",
+   "donde": "sección Q.1"
+  },
+  "apQ#24": {
+   "cita": "Rúbrica del problema Q.1",
+   "parte": "apQ",
+   "bloque": 24,
+   "tipo": "tabla",
+   "ancla": "tab-Q.2",
+   "donde": "tabla Q.2"
+  },
+  "apQ#26": {
+   "cita": "Los 52 Ω de salida dejan el nivel alto de la cuadrada en 2,85 V",
+   "parte": "apQ",
+   "bloque": 26,
+   "tipo": "p",
+   "ancla": "tab-Q.2",
+   "donde": "sección Q.1"
+  },
+  "apQ#27": {
+   "cita": "El proyecto del capítulo 7, por etapas",
+   "parte": "apQ",
+   "bloque": 27,
+   "tipo": "tabla",
+   "ancla": "tab-Q.3",
+   "donde": "tabla Q.3"
+  },
+  "cap07#37": {
+   "cita": "Es la región de amplificación",
+   "parte": "cap07",
+   "bloque": 37,
+   "tipo": "lista",
+   "ancla": "sec-7.2",
+   "donde": "sección 7.2"
+  },
+  "cap07#40": {
+   "cita": "con las regiones óhmica (triodo) y de saturación separadas por la frontera",
+   "parte": "cap07",
+   "bloque": 40,
+   "tipo": "figura",
+   "ancla": "fig-7.3",
+   "donde": "figura 7.3",
+   "figura": {
+    "src": "fig/7.4.svg",
+    "num": "7.3",
+    "pie": "A la izquierda, las curvas de salida ID frente a VDS para distintas tensiones de puerta, con las regiones óhmica (triodo) y de saturación separadas por la frontera VDS = VGS − Vth. A la derecha, la curva de transferencia cuadrática que relaciona ID con VGS en saturación (k = 0,5 A/V², Vth = 2 V).",
+    "label": "fig-7.3"
+   }
+  },
+  "cap07#43": {
+   "cita": "Con k = 0,5 A/V² y VGS = 10 V (Vov = 8 V), 250 mΩ",
+   "parte": "cap07",
+   "bloque": 43,
+   "tipo": "p",
+   "ancla": "fig-7.3",
+   "donde": "sección 7.2"
+  },
+  "cap07#46": {
+   "cita": "«Saturación» en el MOSFET es la región de amplificación",
+   "parte": "cap07",
+   "bloque": 46,
+   "tipo": "p",
+   "ancla": "fig-7.3",
+   "donde": "sección 7.2"
+  },
+  "cap07#77": {
+   "cita": "Los MOSFET estándar necesitan unos 10 V en la compuerta para conducir plenamente",
+   "parte": "cap07",
+   "bloque": 77,
+   "tipo": "caja",
+   "ancla": "tab-7.1",
+   "donde": "sección 7.4"
+  },
+  "cap07#81": {
+   "cita": "aproximadamente un 0,7 % por grado, es decir, ×1,5 a 100 °C de unión",
+   "parte": "cap07",
+   "bloque": 81,
+   "tipo": "p",
+   "ancla": "tab-7.1",
+   "donde": "sección 7.4"
+  },
+  "cap07#89": {
+   "cita": "La técnica habitual de control es la modulación por ancho de pulso",
+   "parte": "cap07",
+   "bloque": 89,
+   "tipo": "p",
+   "ancla": "sec-7.5",
+   "donde": "sección 7.5"
+  },
+  "cap07#99": {
+   "cita": "PWM: la potencia media la fija el ciclo de trabajo",
+   "parte": "cap07",
+   "bloque": 99,
+   "tipo": "figura",
+   "ancla": "fig-7.7",
+   "donde": "figura 7.7",
+   "figura": {
+    "src": "fig/7.8.svg",
+    "num": "7.7",
+    "pie": "PWM: la potencia media la fija el ciclo de trabajo, y la disipación del elemento de control frente a un regulador lineal.",
+    "label": "fig-7.7"
+   }
+  },
+  "cap07#100": {
+   "cita": "Advertencia: esto es el valor medio, no el eficaz",
+   "parte": "cap07",
+   "bloque": 100,
+   "tipo": "deduccion",
+   "ancla": "fig-7.7",
+   "donde": "sección 7.5"
+  },
+  "cap07#126": {
+   "cita": "la tensión de puerta se detiene en una meseta",
+   "parte": "cap07",
+   "bloque": 126,
+   "tipo": "p",
+   "ancla": "sec-7.8",
+   "donde": "sección 7.8"
+  },
+  "cap07#131": {
+   "cita": "60 nC × 10 V × 100 kHz = 60 mW",
+   "parte": "cap07",
+   "bloque": 131,
+   "tipo": "p",
+   "ancla": "sec-7.8",
+   "donde": "sección 7.8"
+  },
+  "cap07#135": {
+   "cita": "Curva de carga de puerta de un MOSFET",
+   "parte": "cap07",
+   "bloque": 135,
+   "tipo": "figura",
+   "ancla": "fig-7.10",
+   "donde": "figura 7.10",
+   "figura": {
+    "src": "fig/x_78.svg",
+    "num": "7.10",
+    "pie": "Curva de carga de puerta de un MOSFET: los tres tramos y la meseta de Miller, donde el driver decide las pérdidas. Las cargas parciales, la meseta y la tensión umbral son valores típicos de ejemplo.",
+    "label": "fig-7.10"
+   }
+  },
+  "cap07#140": {
+   "cita": "un driver débil multiplica por diez las pérdidas del transistor",
+   "parte": "cap07",
+   "bloque": 140,
+   "tipo": "p",
+   "ancla": "fig-7.10",
+   "donde": "sección 7.8"
+  },
+  "cap07#171": {
+   "cita": "Existe la idea extendida de que los MOSFET son inmunes a la ruptura secundaria",
+   "parte": "cap07",
+   "bloque": 171,
+   "tipo": "p",
+   "ancla": "sec-7.10",
+   "donde": "sección 7.10"
+  },
+  "cap07#173": {
+   "cita": "Un transistor excelente conmutando puede ser pésimo como elemento lineal",
+   "parte": "cap07",
+   "bloque": 173,
+   "tipo": "lista",
+   "ancla": "sec-7.10",
+   "donde": "sección 7.10"
+  },
+  "cap07#183": {
+   "cita": "VDS al doble de la tensión de alimentación",
+   "parte": "cap07",
+   "bloque": 183,
+   "tipo": "lista",
+   "ancla": "sec-7.10",
+   "donde": "sección 7.10"
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "Con el FNIRSI no se mide nada conectado a la red",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "cap07#82": {
+   "cita": "el diseño debe funcionar con el extremo alto para asegurar la conducción",
+   "parte": "cap07",
+   "bloque": 82,
+   "tipo": "p",
+   "ancla": "tab-7.1",
+   "donde": "sección 7.4"
+  },
+  "apQ#17": {
+   "cita": "Un calefactor recibe PWM al 50 % de su tensión nominal",
+   "parte": "apQ",
+   "bloque": 17,
+   "tipo": "lista",
+   "ancla": "tab-Q.1",
+   "donde": "sección Q.1"
+  }
+ }
+}

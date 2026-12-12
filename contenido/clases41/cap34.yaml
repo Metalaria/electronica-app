@@ -1,0 +1,393 @@
+# Chapter class of the 4.1 syllabus: chapter 34 (printed 35), «Conversión de datos: ADC y DAC».
+# Sources: section R.4 of the book 4.7 (apR#76–apR#99: the question, the estimates, E1–E6, problem R.4 and its rubric,
+# the project) and the chapter (sections 35.1, 35.5, 35.6, 35.7 and 35.8). Sampling, aliasing and the antialiasing
+# filter are the course class of signals (section N.6): here they are only a misconception. The three-bit R-2R of
+# problem R.4 is solved node by node with the Thévenin of each stage (R = 5,1 kΩ, 2R = 10 kΩ, unloaded output). The pins'
+# own output resistance, which the book does not give, stays inside the learner's measurement. Nothing measured is
+# written here.
+parte: cap34
+id: dac-r2r-adc
+estado: final
+titulo: "Un DAC R-2R de tres bits y el ADC que lo lee"
+minutos: 52
+
+libro:
+  "apR#1": "en el banco solo se trabaja a baja tensión"
+  "apR#77": "el banco mide escalones, no frecuencias"
+  "apR#79": "El ADC de 10 bits del Arduino, con una tensión fija en la entrada, da lecturas con una desviación típica de 2 cuentas"
+  "apR#81": "Unos 7,2 bits"
+  "apR#84": "Estimaciones de la clase del capítulo 35"
+  "apR#87": "«Más bits, más exactitud»"
+  "apR#89": "uno de 16 bits con ENOB de 12 y otro de 14 bits con ENOB de 13"
+  "apR#92": "R = 5,1 kΩ y 2R = 10 kΩ, en lugar de los 5 kΩ que pediría el 2R de 10 kΩ"
+  "apR#93": "el DNL de ese escalón en el peor caso con resistencias del 5 %"
+  "apR#95": "1,8665 V y 2,5155 V"
+  "apR#96": "Rúbrica del problema R.4"
+  "apR#98": "Todo va referido al GND del Arduino"
+  "apR#99": "El proyecto del capítulo 35, por etapas"
+  "apR#20": "El ATmega328P garantiza al menos 4,2 V en alto"
+  "cap34#6": "q_(\"ef\") = (\"LSB\")/(sqrt(\"12\")) = \"0,29\" dot.op \"LSB\""
+  "cap34#9": "Con 8 bits, 50 dB; con 12, 74; con 16, 98 dB"
+  "cap34#13": "Con la señal a la mitad del margen se pierden 6 dB, es decir, un bit entero"
+  "cap34#33": "SNR ideal frente a bits de resolución, y el ENOB real"
+  "cap34#123": "una red que solo usa dos valores, R y 2R, repetidos en escalera"
+  "cap34#125": "la conmutación de los interruptores produce glitches"
+  "cap34#128": "Su virtud es la monotonía garantizada"
+  "cap34#161": "Un DNL de +0,5 LSB significa que ese escalón mide un 50 % más de lo debido"
+  "cap34#162": "con DNL de −1 LSB, el escalón tiene anchura nula y el código desaparece"
+  "cap34#163": "INL (no linealidad integral): la desviación acumulada de la característica respecto a la recta ideal"
+  "cap34#177": "ENOB ≈ n − log2(σ·√12)"
+  "cap34#180": "DNL con un código faltante e INL como desviación acumulada de la recta ideal"
+  "cap34#185": "Es la exigencia que más se incumple y produce lecturas sistemáticamente bajas"
+  "cap34#187": "Ancho de banda limitado por debajo de la mitad de la frecuencia de muestreo"
+  "cap34#201": "un error del 0,5 % en la referencia es un 0,5 % en todas las medidas"
+  "cap34#220": "4,88 mV por paso con 5 V"
+  "cap34#222": "el ENOB real, medido con la entrada a masa, suele quedarse en 8 o 9 bits"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+
+modelo:
+  valores:
+    n_b: { sim: "n", nombre: "bits del ADC del Arduino", unidad: "", valor: 10, libro: ["apR#79"] }
+    s_c: { sim: "σ", nombre: "desviación típica de las lecturas, en cuentas", unidad: "", valor: 2, libro: ["apR#79"] }
+    V_ref: { sim: "V_{ref}", nombre: "referencia del ADC", unidad: V, valor: 5, libro: ["apR#84"] }
+    N_c: { sim: "2^{10}", nombre: "códigos del ADC de 10 bits", unidad: "", valor: 1024, libro: ["apR#95"] }
+    V_H: { sim: "V_{H}", nombre: "nivel alto de los pines", unidad: V, valor: 5, libro: ["apR#92"] }
+    R_s: { sim: "R", nombre: "resistencia entre nudos", unidad: Ω, valor: 5100, libro: ["apR#92"] }
+    R_p: { sim: "2R", nombre: "resistencia de cada bit y de la terminación", unidad: Ω, valor: 10000, origen: inventario }
+    n_8: { sim: "n", nombre: "bits del DAC de cadena mayor", unidad: "", valor: 8, libro: ["apR#93"] }
+  calculos:
+    ENOB: { expr: "n_b - ln(s_c*sqrt(12))/ln(2)", sim: "ENOB", nombre: "bits efectivos", unidad: "", cifras: 3 }
+    ENOB1: { expr: "n_b - ln(s_c)/ln(2)", sim: "ENOB", nombre: "contando desde 1 LSB", unidad: "", cifras: 2 }
+    LSB_a: { expr: "V_ref/N_c", sim: "LSB", nombre: "escalón del ADC del Arduino", unidad: V, cifras: 3 }
+    q_ef: { expr: "LSB_a/sqrt(12)", sim: "q_{ef}", nombre: "error de cuantificación eficaz", unidad: V, cifras: 3 }
+    R_0: { expr: "par(R_p, R_p)", sim: "R_{0}", nombre: "el nudo del bit bajo con su terminación", unidad: Ω }
+    R_A: { expr: "R_0 + R_s", sim: "R_{A}", unidad: Ω }
+    R_1: { expr: "par(R_A, R_p)", sim: "R_{1}", unidad: Ω }
+    R_B: { expr: "R_1 + R_s", sim: "R_{B}", unidad: Ω }
+    k_0: { expr: "R_p/(R_A + R_p)", sim: "k_{0}", unidad: "" }
+    k_1: { expr: "R_p/(R_B + R_p)", sim: "k_{1}", unidad: "" }
+    v_b2: { expr: "V_H*R_B/(R_B + R_p)", sim: "V_{bit 2}", nombre: "lo que pone el bit alto en la salida", unidad: V }
+    v_b1: { expr: "V_H*R_A/(R_A + R_p)*k_1", sim: "V_{bit 1}", unidad: V }
+    v_b0: { expr: "V_H/2*k_0*k_1", sim: "V_{bit 0}", unidad: V }
+    V_1: { expr: "v_b0", sim: "V(1)", nombre: "código 1", unidad: V, cifras: 3 }
+    V_3: { expr: "v_b0 + v_b1", sim: "V(3)", nombre: "código 3", unidad: V, cifras: 5 }
+    V_4: { expr: "v_b2", sim: "V(4)", nombre: "código 4", unidad: V, cifras: 5 }
+    V_7: { expr: "v_b0 + v_b1 + v_b2", sim: "V(7)", nombre: "código 7", unidad: V, cifras: 4 }
+    LSB_i: { expr: "V_H/8", sim: "LSB", nombre: "escalón ideal", unidad: V, cifras: 3 }
+    V_3i: { expr: "3*LSB_i", sim: "V(3)", nombre: "código 3 ideal", unidad: V, cifras: 4 }
+    V_4i: { expr: "4*LSB_i", sim: "V(4)", nombre: "código 4 ideal", unidad: V, cifras: 4 }
+    d_34: { expr: "V_4 - V_3", sim: "Δ", nombre: "escalón del bit alto", unidad: V, cifras: 3 }
+    LSB_r: { expr: "V_7/7", sim: "LSB", nombre: "LSB de la recta entre los extremos", unidad: V, cifras: 4 }
+    DNL: { expr: "d_34/LSB_r - 1", sim: "DNL", nombre: "DNL del escalón del bit alto", unidad: "", cifras: 2 }
+    R_o: { expr: "par(R_B, R_p)", sim: "R_{o}", nombre: "resistencia de salida del DAC", unidad: Ω, cifras: 3 }
+    cod4: { expr: "V_4/V_ref*N_c", sim: "código", nombre: "lo que lee el ADC en el código 4", unidad: "", cifras: 4 }
+    n_str: { expr: "2^n_8", sim: "2^{n}", nombre: "resistencias de un DAC de cadena de 8 bits", unidad: "", cifras: 3 }
+
+montaje:
+  texto: "D8, D9 y D10 gobiernan un DAC R-2R con R = {{R_s}} y 2R = {{R_p}}: cada bit llega por su 2R a un nudo, los nudos se unen por R, el del bit bajo va a GND por otros {{R_p}} y la salida es el nudo del bit alto. La lee A0, con {{V_ref}} de referencia."
+  libro: ["apR#92", "apR#98"]
+material: "La placa Arduino alimentada por el USB, cuatro resistencias de 10 kΩ y dos de 5,1 kΩ, el Brymen, un canal del FNIRSI y su generador."
+en_el_libro:
+  - { texto: "Sección R.4 · la clase de este capítulo", ref: "apR#77" }
+  - { texto: "Sección 35.6 · INL, DNL y el ENOB medido", ref: "cap34#177" }
+  - { texto: "Sección 35.5 · la escalera R-2R", ref: "cap34#123" }
+  - { texto: "Sección 35.8 · el convertidor del Arduino", ref: "cap34#220" }
+  - { texto: "Ejercicios del capítulo 35", ref: "cap34#ejercicios" }
+
+pregunta_inicial:
+  texto: "El ADC de 10 bits del Arduino, con una tensión fija en la entrada, da lecturas con una desviación típica de 2 cuentas. ¿Cuántos bits efectivos tiene?"
+  libro: ["apR#79"]
+  respuesta: { tipo: numero, unidad: "" }
+  comparar_en: bits
+  comparar:
+    - { calculo: ENOB, rotulo: "Duplicaciones desde el ideal" }
+    - { calculo: ENOB1, rotulo: "Contando duplicaciones desde 1 LSB" }
+
+bloques:
+  - id: bits
+    titulo: "Los bits que no están: cuantificación y ENOB"
+    minutos: 14
+    resumen: "el error de cuantificación, la SNR ideal y los bits efectivos"
+    libro: ["cap34#6", "cap34#177"]
+    comprobacion: deduccion-enob
+    tarjetas:
+      - id: cuantificar
+        tipo: explicacion
+        titulo: "Resolución no es exactitud"
+        texto: "Un convertidor ideal tiene un error de cuantificación de 0,29 LSB eficaces, y de ahí sale la SNR de 6,02·n + 1,76 dB con la señal a fondo de escala: con 12 bits, 74 dB. La resolución dice cuántos códigos da; el ruido, la distorsión y la no linealidad se comen los de abajo. La cifra honesta es el ENOB."
+        figura: "cap34#33"
+        libro: ["cap34#6", "cap34#9", "cap34#33", "cap34#163", "cap34#177", "cap34#222"]
+      - id: deduccion-enob
+        tipo: deduccion
+        titulo: "De la desviación típica a los bits efectivos"
+        libro: ["cap34#6", "cap34#177", "apR#81"]
+        supuestos:
+          - "El error de cuantificación se reparte uniformemente en ±½ LSB"
+          - "La desviación típica medida es solo ruido: la distorsión no entra"
+        variables:
+          n: { sim: "n", nombre: "bits nominales", unidad: "", min: 6, max: 18 }
+          s: { sim: "σ", nombre: "desviación típica, en LSB", unidad: "", min: 0.3, max: 30, escala: log, alias: [sigma] }
+          L: { sim: "LSB", nombre: "escalón", unidad: V, min: 0.0001, max: 0.1, escala: log, alias: [LSB] }
+        pasos:
+          - id: paso-qef
+            titulo: "Escriba el valor eficaz del error de cuantificación de un convertidor ideal"
+            texto: "El error se reparte por igual entre −LSB/2 y +LSB/2: el valor eficaz de una distribución uniforme de anchura LSB. Use L para el LSB."
+            libro: ["cap34#6"]
+            pide: q_ef
+            unidad: V
+            esperada: "L/sqrt(12)"
+            errores:
+              - expr: "L/2"
+                titulo: "Ese es el máximo"
+                explicacion: "Medio LSB es el error más grande; el valor eficaz de un error repartido uniformemente es LSB/√12, unos 0,29 LSB."
+            pistas:
+              - "Una distribución uniforme de anchura a tiene desviación típica a/√12."
+            solucion: "q_{ef} = LSB/√12 = 0,29·LSB"
+          - id: paso-enob
+            titulo: "Cada duplicación de σ sobre la del ideal cuesta un bit: escriba el ENOB"
+            texto: "Con σ en LSB, la del ideal es 1/√12. Cuente cuántas veces se dobla: el logaritmo en base 2 se escribe ln(x)/ln(2). Use n y s."
+            libro: ["cap34#177"]
+            pide: ENOB
+            unidad: ""
+            esperada: "n - ln(s*sqrt(12))/ln(2)"
+            equivalentes:
+              - "n - log10(s*sqrt(12))/log10(2)"
+            errores:
+              - expr: "n - ln(s)/ln(2)"
+                titulo: "Contando desde 1 LSB"
+                explicacion: "Las duplicaciones se cuentan desde los 0,29 LSB del convertidor ideal, no desde 1 LSB: dos cuentas son casi siete veces esa cifra, casi tres duplicaciones."
+              - expr: "n"
+                titulo: "La resolución nominal"
+                explicacion: "Los bits nominales dicen cuántos códigos da el convertidor, no cuánto se parecen a la entrada: el ruido se come los de abajo."
+                error: mas-bits
+            pistas:
+              - "σ/(1/√12) = σ·√12 veces la del ideal."
+              - "ENOB = n − log₂(σ·√12)."
+            solucion: "ENOB ≈ n − log₂(σ·√12); con 10 bits y 2 cuentas, 7,21 bits"
+        proyeccion:
+          guion: ["Antes del segundo paso, pida la predicción: ¿10, 9 o menos?"]
+          si_algo_sale_raro: ["Quien da 9 cuenta las duplicaciones desde 1 LSB."]
+          revelar:
+            - { texto: "{{ENOB}} bits: el libro da para el del Arduino entre 8 y 9 medidos con la entrada a masa." }
+            - { figura: "cap34#33" }
+      - id: estimar-lsb
+        tipo: estimar
+        titulo: "Antes de calcular: el escalón del ADC del Arduino"
+        texto: "10 bits y 5 V de referencia: 5 V entre unos mil códigos. ¿De qué orden es el LSB, en voltios?"
+        libro: ["apR#84", "cap34#220"]
+        objetivo: LSB_a
+        unidad: V
+        decadas: [-5, -1]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: unos 5 mV, 4,88 mV por paso con 5 V."
+          alto: "Se ha pasado en {{decadas}} décadas: 5 V entre mil son milivoltios."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 5 V entre mil son milivoltios."
+      - id: concepto-bits
+        tipo: concepto
+        titulo: "Uno de 16 bits con ENOB de 12 y otro de 14 bits con ENOB de 13. ¿Cuál resuelve más?"
+        libro: ["apR#87", "apR#89", "cap34#177"]
+        opciones:
+          - { texto: "El de 16 bits: tiene más", error: mas-bits }
+          - { texto: "El de 14 bits", bien: true, porque: "Los bits nominales dicen cuántos códigos da; el ENOB, cuántos sobreviven al ruido y a la distorsión." }
+          - { texto: "Los dos igual", error: mas-bits }
+      - id: concepto-margen
+        tipo: concepto
+        titulo: "Una señal solo llega a la mitad del margen del convertidor. ¿Cuánta relación señal a ruido pierde?"
+        libro: ["apR#87", "cap34#13"]
+        opciones:
+          - { texto: "Nada: los bits ya están", error: sobra-margen }
+          - { texto: "6 dB: un bit entero", bien: true, porque: "La SNR de 6,02·n + 1,76 dB supone la señal a fondo de escala; con la mitad, el error de cuantificación es el mismo y la señal, la mitad." }
+
+  - id: r2r
+    titulo: "La escalera R-2R del inventario, nudo a nudo"
+    minutos: 15
+    resumen: "sus códigos con 5,1 kΩ, el DNL del bit alto y su medida"
+    libro: ["cap34#123", "cap34#161", "apR#95"]
+    comprobacion: ejemplo-r2r
+    tarjetas:
+      - id: escalera-texto
+        tipo: explicacion
+        titulo: "Dos valores, repetidos"
+        texto: "Cada nudo divide por dos la contribución del siguiente: solo hacen falta dos valores apareados, R y 2R. Con el inventario, R = 5,1 kΩ en lugar de 5 kΩ, y el escalón del bit alto sale mayor. El DNL lo mide en LSB; con −1 LSB el código desaparece. La cadena de 2ⁿ resistencias es monótona por construcción."
+        figura: "cap34#180"
+        libro: ["cap34#123", "cap34#125", "cap34#128", "cap34#161", "cap34#162", "cap34#180", "apR#92"]
+      - id: ejemplo-r2r
+        tipo: ejemplo
+        titulo: "El DAC del problema R.4, resuelto por Thévenin"
+        libro: ["apR#92", "apR#95", "apR#20"]
+        enunciado: "Pines de {{V_H}}, R = {{R_s}} y 2R = {{R_p}}. Calcule los códigos 3, 4 y 7, el escalón del bit alto, el LSB de la recta entre los extremos y el DNL de ese escalón."
+        pasos:
+          - { texto: "Código 3: los bits 0 y 1 en alto", resultado: V_3, tol: 0.005 }
+          - { texto: "Código 4: solo el bit alto", resultado: V_4, tol: 0.005 }
+          - { texto: "Código 7: los tres", resultado: V_7, tol: 0.005 }
+          - { texto: "El escalón del bit alto: V(4) − V(3)", resultado: d_34, tol: 0.01 }
+          - { texto: "El LSB de la recta entre los extremos: V(7)/7", resultado: LSB_r, tol: 0.005 }
+          - { texto: "El DNL: escalón/LSB − 1", resultado: DNL, tol: 0.1 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 1, 3, 5], fijar: { V_H: 4.2 } }
+          - { modo: solo, fijar: { R_s: 5000 } }
+        proyeccion:
+          guion: ["En la fase 3, con R = 5 kΩ, pregunte qué DNL saldrá antes de calcularlo."]
+      - id: concepto-monotono
+        tipo: concepto
+        titulo: "Con resistencias del 5 %, ese DNL va de −0,36 a +0,43 LSB. ¿Sigue siendo monótono?"
+        libro: ["apR#95", "cap34#162"]
+        opciones:
+          - { texto: "Sí: ningún DNL baja de −1 LSB", bien: true, porque: "La tolerancia pesa diez veces más que el 5,1 frente a 5, pero ningún escalón llega a anchura nula. El R-2R solo es monótono si sus pares están bien apareados; la cadena, siempre." }
+          - { texto: "No: más bits no salvan un DNL así", error: mas-bits }
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: los 5 V del Arduino y su GND"
+        libro: ["apR#1", "apR#98", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+        datos:
+          referencias: ["apR#1", "apR#98", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: banco-pin
+        tipo: incertidumbre
+        titulo: "El nivel alto de un pin, en vacío"
+        texto: "Un pin en alto sin nada conectado: es la V_{H} de los bits. Cargado por la escalera da algo menos: la resistencia de salida del pin, que el libro no da, queda dentro de su medida."
+        libro: ["apR#98", "apR#99"]
+        datos:
+          magnitud: { rotulo: "V_{H} del pin", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el pin D10 en alto, sin carga (punta negra al GND)" }
+            alimentacion: "El Arduino por el USB: el programa pone D10 en alto."
+            lecturas: 5
+          referencias:
+            - { calculo: V_H, rotulo: "Los 5 V del enunciado" }
+      - id: banco-codigo4
+        tipo: incertidumbre
+        titulo: "El código 4, con el Brymen"
+        texto: "La escalera montada, con D10 en alto y D8 y D9 en bajo, escritos de una vez en el puerto. La referencia se rehace con la V_{H} que midió y con resistencias del 5 %."
+        libro: ["apR#95", "apR#98", "apR#99", "apR#93"]
+        datos:
+          magnitud: { rotulo: "Salida en el código 4", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "la salida, el nudo del bit alto (punta negra al GND)" }
+            alimentacion: "El Arduino por el USB: D8, D9 y D10 con el código 4; la terminación al GND."
+            lecturas: 5
+          referencias:
+            - { calculo: V_4, rotulo: "La escalera con su V_{H}", medidas: { V_H: banco-pin }, variaciones: { R_s: 0.05, R_p: 0.05 } }
+        proyeccion:
+          titulo: "El código 4, en directo"
+          guion: ["Pida el código 4 de la escalera antes de leer el Brymen."]
+          revelar:
+            - { texto: "Con 5 V, {{V_4}}: 31 mV por encima de los 2,500 V ideales." }
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "Brymen · salida del DAC" }
+          minutos: 3
+      - id: escalera-escalon
+        tipo: escalera
+        titulo: "El escalón del bit alto, modelo a modelo"
+        texto: "Del 3 al 4 cambian los tres bits. Con un R-2R exacto el escalón es el ideal; con 5,1 kΩ sale mayor. En su banco, la diferencia entre las dos lecturas."
+        libro: ["apR#95", "apR#92"]
+        datos:
+          magnitud: { rotulo: "Escalón del código 3 al 4", unidad: V, cifras: 3 }
+          escalones:
+            - { id: ideal, titulo: "1 · Ideal", detalle: "V_{H}/8", calculo: LSB_i }
+            - { id: real, titulo: "2 · Con 5,1 kΩ", detalle: "los nudos resueltos uno a uno", calculo: d_34, libro: ["apR#95"] }
+          banco:
+            titulo: "3 · Su medida"
+            detalle: "el Brymen en la salida, código 4 y código 3"
+            medida:
+              tipo: diferencia
+              funcion: "V DC"
+              puntos:
+                - { rotulo: "la salida del DAC con el código 4" }
+                - { rotulo: "la salida del DAC con el código 3" }
+              alimentacion: "El Arduino por el USB; cambie el código en el programa entre las dos lecturas."
+              lecturas: 5
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Contaba con el escalón ideal, pero el 5,1 frente a 5 lo agranda." }
+
+  - id: adc
+    titulo: "El ADC que lo lee: fuente, referencia y lo que se pliega"
+    minutos: 13
+    resumen: "lo que el convertidor exige antes de dar un código"
+    libro: ["cap34#185", "cap34#201", "cap34#220"]
+    comprobacion: concepto-fuente
+    tarjetas:
+      - id: adc-texto
+        tipo: explicacion
+        titulo: "Las exigencias del convertidor"
+        texto: "El ADC del Arduino da 4,88 mV por paso con 5 V y admite menos de 10 kΩ de fuente: con más, su condensador de muestreo no se carga: lecturas bajas. Su referencia es la alimentación: un 0,5 % de error en ella, un 0,5 % en todo. Y lo que pasa de media frecuencia de muestreo se pliega."
+        libro: ["cap34#185", "cap34#187", "cap34#201", "cap34#220"]
+      - id: concepto-fuente
+        tipo: concepto
+        titulo: "Un divisor de 1 MΩ y 1 MΩ alimenta el ADC del Arduino. ¿Qué cabe esperar?"
+        libro: ["apR#87", "cap34#185", "cap34#220"]
+        opciones:
+          - { texto: "Lecturas exactas: cualquier fuente sirve", error: cualquier-fuente }
+          - { texto: "Lecturas bajas", bien: true, porque: "El convertidor carga su condensador de muestreo a través de la fuente en un tiempo fijo; con mucha resistencia no llega. La escalera del bloque 2, con unos 5 kΩ, cumple." }
+          - { texto: "Lecturas altas", error: cualquier-fuente }
+      - id: concepto-referencia
+        tipo: concepto
+        titulo: "La alimentación de 5 V, referencia del ADC, baja un 2 %. ¿Y la lectura de una tensión fija?"
+        libro: ["apR#87", "cap34#201"]
+        opciones:
+          - { texto: "Nada: los bits son los mismos", error: alimentacion-referencia }
+          - { texto: "Sube un 2 %", bien: true, porque: "El código es V_{ent}/V_{ref} por 2ⁿ: toda variación de la referencia pasa entera a la medida." }
+          - { texto: "Baja un 2 %", error: alimentacion-referencia }
+      - id: concepto-alias
+        tipo: concepto
+        titulo: "A 10 kHz se muestrea una señal de 10 Hz con una interferencia de 9,9 kHz. ¿Desaparece esta?"
+        libro: ["apR#87", "cap34#187"]
+        opciones:
+          - { texto: "Sí: es mucho más rápida que la señal", error: sin-antialiasing }
+          - { texto: "No: aparece plegada a 100 Hz", bien: true, porque: "El muestreo pliega lo que pasa de la mitad de la frecuencia de muestreo, y lo plegado ya no se separa. El filtro es analógico y va antes del convertidor." }
+
+  - id: cierre
+    titulo: "Cierre: el DAC del problema R.4 leído por el ADC"
+    minutos: 8
+    resumen: "su linealidad y lo que lee el ADC, con la respuesta a la pregunta"
+    libro: ["apR#92", "apR#95", "apR#96"]
+    problema:
+      enunciado: "Tres pines del Arduino (0 o 5 V, ideales) gobiernan un DAC R-2R de tres bits con R = 5,1 kΩ y 2R = 10 kΩ; la salida, el nudo del bit alto, la lee el ADC de 10 bits del Arduino con 5 V de referencia."
+      libro: ["apR#92"]
+      partes:
+        - id: cierre-dnl
+          enunciado: "El DNL del escalón del código 3 al 4, con el LSB de la recta entre los extremos."
+          libro: ["apR#95", "apR#96"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: DNL, unidad: "", tol: 0.5 }
+          rubrica:
+            - { id: lsb, criterio: "DNL con el LSB de los extremos", puntos: 1 }
+            - { id: numero, criterio: "DNL dentro de ±0,02 LSB", puntos: 1, auto: true }
+          solucion: "La recta entre los extremos (0 y 4,382 V) da un LSB de 0,6260 V; el escalón mide 0,649 V: DNL = 0,649/0,6260 − 1 = +0,037 LSB. Ningún DNL baja de −1 LSB: es monótono."
+        - id: cierre-codigo
+          enunciado: "La resistencia de salida del DAC frente a lo que admite el ADC, y el código que lee en el código 4."
+          libro: ["apR#95", "apR#96"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: cod4, unidad: "", tol: 0.002 }
+          rubrica:
+            - { id: fuente, criterio: "La resistencia de salida frente a 10 kΩ", puntos: 1 }
+            - { id: codigo, criterio: "El código y su error frente al del escalón", puntos: 1, auto: true }
+          solucion: "Con todos los bits a masa la escalera vale 5,03 kΩ: menos que los 10 kΩ que admite el ADC. El código 4 da 2,5155/5 × 1 024 = 515,2: lee 515, con un error de cuantificación de medio LSB, 2,4 mV, frente a los 31 mV que se aparta el escalón."
+    resumen_final:
+      respuesta: "Unos {{ENOB}} bits: el ideal tiene σ = 0,29 LSB, y dos cuentas son casi siete veces eso, casi tres duplicaciones. Ni 10, que es la resolución nominal, ni 9, que cuenta desde 1 LSB."
+      libro: ["apR#81"]
+      ideas:
+        - { titulo: "La cifra honesta es el ENOB.", texto: "ENOB ≈ n − log₂(σ·√12)." }
+        - { titulo: "El DNL se mide en LSB.", texto: "Con −1 LSB desaparece un código; el R-2R es monótono si sus pares casan." }
+        - { titulo: "El ADC exige una fuente baja.", texto: "Menos de 10 kΩ, o las lecturas salen bajas." }
+        - { titulo: "La referencia es la exactitud.", texto: "Toda su variación pasa entera a la medida." }
+    proyeccion:
+      guion: ["Compare las predicciones: ¿quién dijo 10, quién 9?"]
+
+no_aplica:
+  diseno: "El problema R.4 da las resistencias de la escalera (5,1 kΩ y 10 kΩ, las del inventario): no hay una especificación que cumplir eligiendo piezas."
+  hoja: "El libro no lee la hoja del ATmega328P con fabricante, documento y página: las cifras de su ADC son las de la sección 35.8."

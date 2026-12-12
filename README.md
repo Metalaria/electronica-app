@@ -2993,12 +2993,209 @@ respuestas solo crecen por el final, pero la respuesta a `KEY` sí creció: eran
 46 con esta imagen (tras los 20, si hay un bloqueo del teclado en pie, las teclas descartadas y veinticuatro
 contadores de teclas). Hasta la 4.0.0 la aplicación tomaba cualquier respuesta que no fuera de 16 bytes por un
 rechazo, así que con esta imagen fallaba toda orden de tecla («El FNIRSI ha rechazado la orden de tecla: su firmware
-con el enlace no es el que esta versión espera»). Desde la 4.0.1 acepta 16 bytes o más y lee solo los 16 primeros. Lo
-añadido no se usa todavía.
+con el enlace no es el que esta versión espera»). Desde la 4.0.1 acepta 16 bytes o más. En la 4.0.1 lo añadido no se
+usaba; desde la 4.1 se usa: ver «El FNIRSI con la imagen del 11-dic-2026: salida, bloqueo, X-Y y contadores (4.1)».
 
-La misma imagen arranca el generador con la salida apagada. La aplicación ya lo veía en el último byte de la
-respuesta a la frecuencia y pedía arrancarla a mano con la tecla azul mantenida en el generador; eso no cambia. Los
-filtros de lo que la aplicación escribe en el FNIRSI tampoco cambian.
+La misma imagen arranca el generador con la salida apagada. En la 4.0.1 la aplicación lo veía en el último byte de la
+respuesta a la frecuencia y pedía arrancarla a mano con la tecla azul mantenida en el generador; desde la 4.1 la
+arranca ella cuando puede pulsar teclas (la sección de la 4.1), y los filtros se ensanchan con lo que dice esa sección.
+
+### El FNIRSI con la imagen del 11-dic-2026: salida, bloqueo, X-Y y contadores (4.1)
+
+Decisiones del dueño del 11-dic-2026 (encargo 4.1, puntos 1 a 4) sobre la imagen que lleva su ejemplar desde ese día
+(la del parche 9 con `--key-watch` y `--generator-off-at-start`; su nota de ese día y el README del enlace, «Protocol»,
+«A second list of keys» y «The keyboard's keys counted, and a host's lock on them»; un ejemplar). El protocolo sigue
+siendo el 1; lo nuevo solo se lee si el enlace lo anuncia: la identificación de 48 bytes trae el **byte 52** (bit 0:
+las teclas se cuentan y se pueden bloquear; bit 1: la salida del generador arranca apagada) y el **byte 47** (bit 2: la
+segunda lista de teclas). Los bytes 48 a 51 de la identificación (la dirección de los nombres de las ondas añadidas)
+siguen sin leerse; tampoco los 54 y 55 (el tamaño de la flash).
+
+**Los tres filtros** (el del complemento de escritorio, `src-tauri/plugins/fnirsi/src/lib.rs`, con sus pruebas en
+`cargo test`; el de Android, `Peticiones.kt`, el mismo criterio; el de la aplicación, `permitidaEnLaAplicacion` en
+`lib/fnirsi-real/protocolo.ts`, que el transporte WebHID aplica **entero a toda orden** antes de enviar: hasta la
+revisión de la 4.1 solo lo aplicaba a la lectura, la frecuencia y las teclas) dejan pasar, además de lo de la 3.1,
+exactamente esto y nada más:
+
+- `0x06` (KEY) con el **código 23** (la tecla azul mantenida) y el byte 3 a 0, como los otros siete códigos;
+- `0x06` **sin tecla** (byte 2 = 0) con **`0x4C` o `0x55`** en el byte 3 (el bloqueo del teclado, poner y quitar); con
+  la firma `KEY1` y todos los bytes desde el 8 a cero. `0x42` (vaciar las casillas del multímetro) nunca;
+- `0x02` (READ) de **un byte en `0x2000012C`** (el modo de pantalla del osciloscopio), además de la ventana de la tabla de
+  ondas de siempre. Ninguna otra dirección ni otro largo; nunca `0x20001060`, ni flash, ni bytes de opción. Desde la
+  revisión, toda lectura con el byte 3 a 0 y todos los bytes desde el 8 a cero, como pide el protocolo.
+
+Ninguno de los tres deja pasar una petición de más de 64 bytes (el de Android y el de la aplicación tampoco, desde la
+revisión). La tabla cruzada del revisor (28 275 peticiones: todas las combinaciones de código y byte 3 de `KEY`, sus
+firmas y largos; lecturas de 0 a 59, 128 y 255 bytes en 25 direcciones; las demás órdenes y 20 000 al azar) da lo mismo
+en Rust, en Kotlin compilado tal cual, en `permitidaEnLaAplicacion` y en lo que el transporte WebHID deja llegar al
+dispositivo: las 28 275 iguales y 5 436 que pasan; con el relleno a 64 bytes con que le llega a Kotlin en Android, una
+sola diferencia, una orden de frecuencia de 5 bytes que Rust rechaza antes de rellenar.
+
+La frase de rechazo de los tres dice ahora también «la lectura … del modo de pantalla del osciloscopio», «arrancar la
+salida del generador» y «el bloqueo de su teclado».
+
+**1. Arrancar la salida del generador** (`lib/fnirsi-real/teclas.ts`, `ordenes-tecla.ts` `arrancarSalida`). La tecla
+azul mantenida enciende y apaga la salida, así que la aplicación solo la envía con el FNIRSI en el generador (modo 3) y
+con la salida **vista apagada** en un bloque del flujo de estado llegado después del momento de referencia (su byte 0:
+1 encendida, 0 apagada; `estado.ts` `salidaGenerador`); la consulta de estado justo antes (código 0) tiene que decir
+modo 3 (byte 11), como para las otras teclas, y se confirma con un bloque posterior a la respuesta con el resultado 2
+que diga 1. La tecla azul mantenida en el generador solo existe con la **segunda lista de teclas** de la imagen
+(`--key-panels`, bit 2 del byte 47 de la identificación): sin ella la aplicación no pulsa nada, ni lleva el FNIRSI al
+generador, y se lo pide a usted. Se usa cuando la respuesta a la frecuencia dice salida detenida (su último byte): la
+aplicación lleva el FNIRSI al generador, la arranca, **vuelve al modo en que estaba** y pone otra vez la frecuencia
+(`lib/banco30/ejecutor.ts` `generadorA`); si algo falla después de haber cambiado de modo, intenta volver al de antes y
+lo dice; y cuando un paso lleva el FNIRSI al generador y la imagen dice que la salida arranca apagada (bit 1 del
+byte 52) y el flujo la ve apagada, la arranca allí mismo. Siempre con la casilla «Dejar que la aplicación pulse teclas
+del FNIRSI»; sin ella, o si no puede, se lo pide a usted como en la 4.0.1 y le dice por qué.
+
+**2. El bloqueo del teclado mientras mide** (`lib/fnirsi-real/vigilancia.ts` `BloqueoTeclado`). Solo si la imagen lo
+anuncia (bit 0 del byte 52) y con su propia casilla, **«Bloquear el teclado del FNIRSI mientras la aplicación mide»**,
+desmarcada por defecto, en el panel del banco (`componentes/banco30/TeclasFnirsi.svelte`; se guarda en el almacén
+sincronizado `banco-instrumentos`, campo opcional nuevo `bloqueo`, que solo añade: sin él, no). Junto a la casilla dice
+que la pantalla del FNIRSI no avisa del bloqueo, que la tecla de encendido sigue apagando el aparato y, solo con lo
+comprobado, cuándo se acaba (la aplicación lo quita al terminar, al cancelar y mientras le pide teclas; con el programa
+cerrado sin quitarlo, en la unidad del autor una tecla pulsada 6 s o más después ya no se descartó; con el FNIRSI
+desenchufado, solo probado en emulación). En cada paso `medir` de una receta: **no se pone hasta la primera lectura
+buena**, y entonces se leen los contadores «antes»; se renueva cada segundo (la imagen lo mantiene 3 s desde cada
+petición) y se quita con `0x55` al terminar el paso, al cancelar o al fallar. **Mientras la aplicación espera algo que
+puede pedirle las manos en el FNIRSI** (el modo X-Y y sus cinco teclas, el modo del aparato, HOLD, STOP…) **el
+bloqueo se quita**, y al volver las lecturas se pone otra vez y se releen los contadores «antes» (sin bloqueo, también
+se releen): las teclas que usted pulsa siguiendo la instrucción ni se descartan ni estropean la medida. Las teclas que
+el aparato descarta bajo el bloqueo no estropean la medida y se dicen. El bloqueo es uno para todo el aparato: si dos
+partes de la aplicación lo tienen a la vez (una captura de «¿Qué pieza es?» mientras una receta mide), la conexión
+lleva la cuenta de quién lo tiene y solo el último en soltarlo envía `0x55` (`vigilancia.ts` `DuenosBloqueo`); los
+demás, al soltarlo, lo renuevan.
+
+**3. El modo X-Y**. Con la pantalla del osciloscopio en X-Y el firmware de fábrica no entrega registros. Cuando en el
+osciloscopio no llegan capturas durante 3 s y el flujo de estado dice que está en RUN (en STOP ya se sabe por qué no
+llegan; sin el flujo, parche 2, no se lee nada, como antes), la conexión (`lib/fnirsi-real/conexion.svelte.ts`) lee
+**un byte en `0x2000012C`** (0 Y-T, 1 X-Y), como mucho cada 5 s; si es X-Y lo dice con la vuelta a mano: «desde la
+pantalla del osciloscopio pulse usted, una tras otra: MENU, la tecla azul, la tecla azul, MENU y MENU. La aplicación no
+pulsa MENU.» Lo mismo dice un paso de una receta que espera una traza y la herramienta «¿Qué pieza es?».
+
+**4. Si alguien tocó el FNIRSI**. La respuesta a `KEY` de esta imagen tiene 46 bytes: el 28 dice si hay un bloqueo en
+pie, el 29 las teclas descartadas y del 30 al 53 veinticuatro contadores (el del código *n* en el byte 30 + *n*; 1
+encendido, 2 a 15 cortas, 16 a 23 mantenidas; hasta 255; una tecla ordenada por USB no se cuenta). Antes y después de
+cada paso `medir` la aplicación los lee con la consulta de código 0 (no pulsa nada). Si cambian, dice qué teclas se
+pulsaron («Durante la medida se pulsaron en el FNIRSI: MOVE y MENU mantenida. La medida no se da por buena: vuelva a
+medir sin tocar el aparato.») y el punto queda marcado (`tocado`, no estable); la medida de una tarjeta de clase no lo
+usa. Si todas las teclas las descartó un bloqueo que estuvo en pie todo el paso (y no fue la de encendido), la medida
+vale y se dice. Un contador ya en 255 no puede ver una pulsación: también se dice. Un contador que **baja** entre las dos
+lecturas (el enlace empezó de nuevo) no es «nada pulsado»: no se sabe, y la medida no se da por buena. Si los contadores
+no se pueden leer antes o después, el punto se marca con su número («no se sabe si se tocó el aparato») y tampoco se da
+por bueno; en «¿Qué pieza es?», esa captura no se guarda.
+
+**El FNIRSI simulado** (`lib/fnirsi-real/teclas-simuladas.ts`, el del enlace falso y el del banco simulado) responde
+como dice la nota: con `vigilancia`, 46 bytes, contadores de las teclas pulsadas a mano (`aMano`), el bloqueo (descarta
+todas menos la de encendido, caduca a los 3 s sin renovar, `0x55` lo quita; sin `vigilancia`, estado 2); el 23 en el
+generador enciende y apaga la salida, **solo con la opción `segundaLista`** (sin ella lo rechaza con el resultado 3,
+como la imagen real sin `--key-panels`; el banco simulado la tiene por defecto con `teclas`, como la unidad del dueño); la identificación de 48 bytes del enlace falso (`vigilanciaTeclas`,
+`generadorApagadoAlArrancar`, `segundaLista`); el byte 0 del bloque del generador; y con `pantallaXY` el osciloscopio no
+entrega registros y la lectura de `0x2000012C` da 1. El banco simulado (`lib/banco30/backend-simulado.ts`) tiene las
+mismas opciones (`vigilanciaTeclas`, `apagadoAlArrancar`, `pantallaXY`, `segundaLista`). No es una captura.
+
+Pruebas: `tests/fnirsi41-unidad.spec.ts` (los filtros en todas las combinaciones de código y byte 3, y de largo y
+dirección; las constantes y la frase de Rust y Kotlin; la identificación de 48 bytes; la respuesta de 46; las reglas del
+23; la imagen simulada; el procedimiento de la salida con cada tecla en su sitio; el ejecutor: la salida tras la
+frecuencia y al llegar al generador, los contadores con una tecla a mano, el bloqueo renovado antes de 3 s y quitado,
+cancelar, X-Y; el campo `bloqueo`; la conexión real con el enlace falso; y, de la revisión, el 23 sin la segunda lista
+y la vuelta al modo de antes, el bloqueo que no se pone mientras se piden teclas a mano con «antes» releído al volver,
+los contadores que bajan o no se leen, los dos dueños del bloqueo, y la lectura con el byte 3 y la cola a cero),
+`tests/teclas31-unidad.spec.ts` y `tests/fnirsi-real-webhid-unidad.spec.ts` puestas al día (el filtro entero en
+WebHID para toda orden y más de 64 bytes rechazados), `tests/pieza41-navegador.spec.ts` (la casilla en «Banco») y
+`cargo test` en `src-tauri/plugins/fnirsi` (tres pruebas nuevas: la lectura del modo de pantalla, el bloqueo y la
+lectura con el byte 3 y la cola a cero).
+
+**Sin comprobar en el aparato con esta aplicación**: todo lo anterior enviado desde ella (las pruebas usan el FNIRSI
+simulado); el 23 en el aparato desde la aplicación (la nota lo comprobó con la herramienta del enlace: 2,99 V pico a pico
+a 100 Hz); una tecla ordenada bajo bloqueo y el bloqueo con el enlace fuera del bus (en la nota, solo en emulación); un
+contador que llegue a 255; la lectura de `0x2000012C` desde la aplicación; y que la clase de Android compile (lo hace la
+CI).
+
+### «¿Qué pieza es?» y el banco en la pantalla del aula (4.1)
+
+**¿Qué pieza es?** (encargo 4.1, punto 5; `lib/banco30/pieza.ts`, escrito para la aplicación desde el **método** de
+`docs/component.md` y `docs/curve.md` del enlace, cuyo código es GPL-3.0 y no se usa). Dice qué es una pieza montada
+detrás de una resistencia en el circuito de `curve`: seno del generador de 100 Hz y 3,0 V → resistencia → pieza → masa
+del generador; CH1 antes de la resistencia, CH2 sobre la pieza; 2 ms y 1 V por división, los dos canales en DC. Nada
+(abierto) o un corto; una resistencia con su valor (quitado el megaohmio de CH2) y los valores E24 que caben en su
+margen (que cuenta la tolerancia de la resistencia en serie, ± 5 % si solo se sabe lo que marca o ± 1 % si se ha medido,
+y, como el método de referencia, que los dos canales lean distinto hasta un 2 % de la tensión del generador, alrededor
+de la pendiente ajustada: el valor siempre cae dentro); un condensador con su valor (del fasor de un solo tono) y la
+frecuencia a la que se leería mejor; algo que conduce con un codo y su familia por la tensión a 1 mA (0,12–0,42 V Schottky o germanio;
+0,42–0,85 V unión de silicio; 0,85–1,45 V dos uniones o LED infrarrojo; 1,45–2,30 V LED rojo a verde antiguo; más de
+2,30 V LED azul o blanco); con la pieza girada, diodo (y en qué sentido), zener, resistencia, condensador (y si tiene
+polaridad) o abierto; y, con seis capturas (cada par de patas en los dos sentidos), un transistor NPN o PNP, su base, si
+es Darlington y su colector cuando sus dos uniones difieren 15 mV o más a la misma corriente. La captura de referencia
+(sin pieza) es opcional y recomendada: con ella la tensión de la pieza y la caída en la resistencia (dos lecturas de
+CH2) se dicen en voltios de CH1 por la recta de CH2 sobre CH1 de esa captura (elección de esta aplicación). Tras la
+revisión, con las cifras del método (`docs/component.md` y las constantes de su herramienta): cada nivel de CH1 cuenta
+desde 8 muestras y pesa por sus muestras, en el lazo y en la recta; la recta de una resistencia tiene que cortar a menos
+de 0,12 V de cero con el generador a 0 V; una pieza «retiene» si su tensión media entre la del generador, menos su
+oscilación entre la del generador, pasa de 0,5, y entonces solo se acota cuando su seno es menor de 60 mV; una fuga
+del condensador solo se dice por encima de 0,15; y con la pieza girada, una resistencia o un condensador dan un solo
+valor solo si las dos capturas coinciden dentro del 15 %. Lo que la nota da por no comprobado se dice con cada
+respuesta: zener, Schottky y germanio, el color del LED, BC337/BC327/BD139/BD140, la resistencia de 10 Ω (un corto) y la
+frecuencia aconsejada del condensador.
+
+El montaje dice, una línea por pinza o sonda, que las sondas no llevan pinza de masa y que la única masa que se conecta
+es la pinza negra del generador, con la medida del autor (con el FNIRSI apagado, sin USB y sin sondas, circuito abierto
+entre esa pinza y el anillo exterior del BNC de CH1; el de CH2 no se midió); que un electrolítico va con su pata
+negativa a la pinza negra y **no se gira** (lo repite junto a «Girar la pieza y capturar» cuando la primera captura es
+un condensador); y la resistencia en serie tiene que ser de **1 kΩ o más** (con menos, una pieza en corto dejaría el
+generador casi en cortocircuito; las capturas del autor se hicieron con 1 kΩ y 2 kΩ): por debajo, la herramienta no
+prepara ni captura, y una tarjeta de clase no la admite.
+
+Está en «Medir › Banco» (`componentes/banco30/QuePieza.svelte`, plegada como el inventario): el montaje (una línea por
+pinza o sonda), «Preparar el FNIRSI» (una receta del ejecutor de la 3.0: el generador en seno de 100 Hz por USB, la
+amplitud de 3,0 V a mano, el osciloscopio; con las teclas, el bloqueo y la salida como en cualquier receta), las
+capturas (12 pares de registros del osciloscopio en vivo, `lib/banco30/captura-pieza.ts`, con sus ajustes comprobados en
+cada registro) y el resultado. Lo medido se puede **dar de alta en el inventario**: si la pieza ya está (el mismo valor
+marcado o la misma referencia), se anota la medida en ella; si no, se añade con su valor marcado y lo medido. El valor
+marcado **empieza vacío**: lo escribe usted, tal como lo dice la pieza (el E24 más cercano a lo medido no es lo que
+marca: con las cifras del 11-dic, la de 5K1 se acerca más a 4,7 kΩ). Para ello
+el inventario tiene un campo opcional nuevo, `medido` (valor, texto y fecha), que solo añade. Y es también una **tarjeta
+de clase**, de tipo `pieza` (`componentes/clases40/widgets/Pieza.svelte`, datos `{ patas: 2 | 3, ohmios? }`,
+`lib/clases40/widgets/pieza.ts`): el compilador de clases la acepta (`contenido/clases40.py` `TIPOS_APP40B`,
+`contenido/clases40_widgets.py` `pieza`: `patas` 2 o 3 y `ohmios`, si está, una resistencia del inventario del dueño;
+`contenido/clases40/GUIA.md` §5.3); es opcional y no entra en «donde el tema lo permite». La llevan las clases de los capítulos
+2, 5, 6, 12, 15, 41, 45 y 53. En una clase, lo que mide la tarjeta va también al **cuaderno de laboratorio** (`lib/clases41/cuaderno.ts`),
+con su prop **`anotarMedida`**, como las demás tarjetas de banco (`completar` publica solo el resultado de la tarjeta;
+el campo transitorio `referencias` de `ResultadoTarjeta` y la línea que lo anotaba desde `Widget.svelte` ya no están):
+el valor medido con su unidad (ohmios, faradios o la tensión de la unión), lo que dijo la herramienta y, como
+referencias, el valor E24 más cercano y lo que el lector diga que marca la pieza (su valor, con el veredicto de si cabe
+en el margen de una resistencia, o su referencia, «BC547B»), cuando lo escribe para darla de alta en el inventario
+(`lib/clases40/widgets/pieza.ts` `resultadoPieza` y `medidaPieza`). Una cota («abierto», «corto», «retiene»: «más de»,
+«menos de») no es una medida: ni va como valor de la tarjeta ni al cuaderno.
+
+Pruebas: `tests/pieza41-unidad.spec.ts`, contra las capturas del banco del dueño del 11-dic-2026
+(`sessions/2026-12-11_component` y `_transistors` del enlace, guardadas como datos de prueba en
+`tests/pieza41/capturas-2026-12-11.json.gz`) con las cifras de `test/test_component.py` como referencia (todas las
+clases de pieza iguales; 1N4148 0,629 V a 1 mA frente a 0,629; LED rojo 1,796 V a 500 µA; BC547B 0,700 y 0,714 V frente
+a 0,702 y 0,713; BC557B, BC517 y BC516 dentro de 5 mV; resistencias de 330 Ω, 5K1 y 10 kΩ, **dentro del 1 %**, en
+326 Ω, 4,83 kΩ y 9,35 kΩ frente a 326 Ω, 4,82 kΩ y 9,32 kΩ, y sin la referencia en 319 Ω, 4,58 kΩ y 8,61 kΩ frente a
+los 319 Ω, 4,57 kΩ y 8,60 kΩ que da la herramienta del enlace sin `--base`; el cerámico 104 en 99,1 nF frente a 101; el
+electrolítico en 2,23 µF frente a 2,24, sin fuga, y, en la primera captura con el generador a 1,68 V, 2,19 µF frente a
+2,09), y contra registros construidos de piezas de valor conocido (construidos aquí: la unión con la W de Lambert, no
+con el código del enlace), y la tarjeta en el compilador; y `tests/pieza41-navegador.spec.ts` (la herramienta en «Banco» con los
+registros del dueño por el enlace falso: la referencia, la resistencia de 330 Ω y su medida anotada en el inventario).
+Las tres, y `tests/fnirsi41-unidad.spec.ts`, están en `pruebas:rapidas`.
+
+**El inventario** (punto 8): de lo que nombra la nota del dueño del 11-dic-2026, sin cantidades, solo faltaba el
+**electrolítico de 2,2 µF** (marcado 2,2 µF 50 V): está en la semilla de `lib/clases40/widgets/inventario.ts` y en
+`contenido/clases40_inventario.py` (`ELECTROLITICOS_SUELTOS`), a la par. El BC557B, el BC517, el BC516, el 1N4148 y las
+resistencias de 2 kΩ, 330 Ω, 5,1 kΩ y 10 kΩ ya estaban y no se duplican. La búsqueda de los diseños lo ofrece con su
+propio nombre y no como «por confirmar» dentro del rango de los electrolíticos. Con la respuesta del dueño del
+11-dic-2026 (por la noche) entran además el **NE555** y el **LM358** (integrados) y el **IRLZ44N** (MOSFET de nivel
+lógico, con los transistores), sin cantidades, en los dos sitios; las clases y el libro 4.7 ya no dicen que haya que
+comprarlos.
+
+**El banco en la pantalla del aula** (punto 6; `lib/clases40/widgets/banco-aula.ts`). Con la proyección abierta, si el
+paso proyectado es una tarjeta que mide en el banco (escalera, diseño o incertidumbre con medida de banco, o `pieza`) y
+la clase no nombra sus lecturas (`proyeccion.lecturas`, `trazas`), la vista del aula enseña en directo las de su propia
+medida: las dos trazas y su cociente para una ganancia por osciloscopio, la traza de CH1 y su pico a pico para una
+tensión por osciloscopio, la pantalla del multímetro (el Brymen si el banco lo usa; si no, el del FNIRSI) para una
+tensión por multímetro, y las dos trazas de «¿Qué pieza es?». Las lee la ventana del profesor (la que tiene los aparatos)
+y las manda con su rótulo; el estado de la proyección lleva un campo opcional nuevo, `banco`, comprobado como el resto.
 
 ### Órdenes de tecla del FNIRSI (3.1)
 
@@ -3497,6 +3694,92 @@ entero en el escritorio y axe en oscuro, sepia y claro sin desplazamiento latera
 Sin comprobar con los aparatos reales: una medida de ganancia con el FNIRSI y el Brymen de verdad desde una clase
 (por multímetro y por osciloscopio), la corrección del perfil aprendido aplicada a una lectura real en la incertidumbre
 y el inventario sincronizado entre los dispositivos del dueño.
+
+## El temario completo, impresos, repaso y cuaderno de las clases (4.1)
+
+Decisiones del dueño del 11-dic-2026 (encargo 4.1, puntos 11, 9, 10 y 7). Lo hace app41-temario; el formato de los
+ficheros para los redactores está en `contenido/clases40/GUIA.md` §11.
+
+**Temario completo (punto 11).** Además de la clase de curso de la 4.0 (que no cambia: rutas, ids, progreso), una clase
+por capítulo de cada curso: `contenido/clases41/<parte>.yaml` y sus `.errores`, `.diagnostico`, `.examen` y `.proyecto`,
+con `parte:` donde la 4.0 dice `curso:`; el resto del formato y todas las comprobaciones son los de la 4.0. Compila
+`contenido/clases40.py` (cursos y temario a la vez) a `web/public/libro/clases41/<parte>.json` e `indice.json`; las
+partes y sus cursos son `contenido/clases41_temario.py`, gemelo de `lib/aprendizaje/cursos.ts`. La clave de una clase
+del temario es su parte (`cap26`, `apK`, `consola-nes`, `brymen`) en las rutas (`#/clases/cap26/…`, las mismas páginas
+que una clase de curso), en los almacenes (`clases`, `clases-errores`, `clases-examenes`, `clases-proyectos`,
+`clases-diagnosticos`: claves nuevas, nada se migra) y en la proyección (`aula.html#cap26`). Un capítulo en dos cursos
+(`cap49`–`cap52`) es una sola clase con un solo progreso. La página del curso, `#/clases/<curso>/temario`, pone la
+clase del curso arriba y luego las del temario en el orden de `cursos.ts`, con su avance («Clases del curso» en
+«Cursos › <curso>», «Las clases del curso» en `#/clases` y en el mapa de la clase de curso). Las 72 clases del temario
+están escritas, en estado final: cada una sale de su sección de los apéndices O a Y del libro 4.7 (una por capítulo,
+agrupadas por curso), que da la pregunta inicial, las estimaciones, los errores, la diagnóstica, el problema y el proyecto (`lib/clases41/temario.ts`, `componentes/clases41/Temario.svelte`).
+
+**Apuntes e impresos (punto 9).** En el mapa de cada clase, «Para imprimir»: los apuntes de la clase en PDF (la
+pregunta, el montaje, cada bloque con sus tarjetas —explicaciones con sus figuras del libro, los pasos y el resultado de
+cada deducción, el ejemplo con sus valores y otros para practicar, la estimación con lo que da el modelo, las
+preguntas de concepto con su respuesta y por qué no las otras—, el problema del cierre con su solución y su rúbrica, la
+respuesta a la pregunta, las ideas, los errores que vigilar y dónde está cada cosa en el libro) y, si la clase los
+tiene, el simulacro, la prueba de diagnóstico y el proyecto como hojas para rellenar (nombre y fecha, renglones,
+casillas), cada una con sus soluciones en otro PDF (resultados con su tolerancia, solución, rúbrica; la respuesta y el
+error de cada opción; el valor del modelo de cada medida del proyecto). Es el mecanismo del modo docente, sin cambiarlo:
+el PDF se hace en la app con pdf-lib, las fuentes de la app y las figuras del libro (igual en Windows, macOS, Android y
+el navegador; el WebView de Android no imprime) y se guarda con el diálogo del sistema en Tauri (Windows, macOS,
+Android) o se descarga en el navegador (`lib/clases41/impresos.ts`, `impresos-app.ts`,
+`componentes/clases41/Impresos.svelte`). Si un carácter no está en las fuentes, se dice.
+
+**Repaso espaciado de los errores de concepto (punto 10).** `#/clases/repaso` (enlazado en `#/clases`, con cuántos hay
+para hoy, en la página del curso y en el mapa de cada clase). Un error de concepto que el lector mostró (una opción
+equivocada de una pregunta de concepto o del diagnóstico, un error típico de una deducción, un supuesto roto: el
+almacén `clases-errores` de la 4.0) vuelve como pregunta en días posteriores hasta que lo domina. **El calendario**, una
+caja de Leitner en días del calendario del aparato:
+
+| situación | vuelve |
+|---|---|
+| el error se comete (en una clase, en el diagnóstico o en el propio repaso) | al día siguiente |
+| primer acierto en el repaso | 3 días después |
+| segundo acierto seguido | 7 días después |
+| tercer acierto seguido | 14 días después |
+| cuarto acierto seguido | dominado: no vuelve |
+| un fallo en el repaso, o volver a cometerlo en una clase (aunque estuviera dominado) | al día siguiente, desde cero |
+
+Dominarlo pide cuatro aciertos seguidos repartidos en al menos 25 días. La pregunta de cada vez es, por turnos, una de
+las preguntas de concepto de la clase y de su diagnóstico que tienen ese error como opción equivocada, con las opciones
+en otro orden cada vez (con semilla: igual en todos los aparatos); un error sin pregunta así (solo lo enseña una
+deducción) se recuerda —su nombre y su explicación— y el lector dice si lo tiene claro. Una respuesta equivocada que es
+otro error del catálogo lo anota también, para su propio repaso. No da XP (ya la dieron las tarjetas de la clase).
+Almacén nuevo y sincronizado `clases-repaso` («<clave>/<error>» → las respuestas: hora, acierto, pregunta): solo
+añade; el estado no se guarda, se recalcula juntando en orden de hora esas respuestas y las veces que se cometió el
+error, así que la fusión es la unión de respuestas (conmutativa, asociativa e idempotente). Un acierto antes de su día
+(dos aparatos sin sincronizar que contestan el mismo día, un reloj atrasado) no cuenta; un fallo siempre empieza de
+nuevo. Solo cuentan, en «n para hoy» de `#/clases` y en la página, los errores de una clase que carga y que siguen en su
+catálogo (`lib/clases41/repaso.ts` `erroresRepasables`, `repaso.svelte.ts`, `componentes/clases41/Repaso.svelte`).
+
+**Cuaderno de laboratorio (punto 7).** `#/clases/cuaderno`: cada medida hecha en una tarjeta de una clase, por clase y
+en orden de hora, con su incertidumbre expandida U y su k, aquello con lo que se comparó y el veredicto («la diferencia
+cabe en la incertidumbre» o «es real») tal como eran al medir; se puede filtrar por clase y se exporta como **informe de
+prácticas** en PDF (nombre y fecha para rellenar, una tabla por clase y, debajo, las referencias y el veredicto de cada
+medida) con el mismo mecanismo de los impresos. Solo entran **medidas de banco**: cada vez que una tarjeta mide, la
+anota con su prop `anotarMedida` (`PropsWidget40`, `MedidaAnotada`; la función pública es `anotarMedida` de
+`lib/clases41/cuaderno.svelte.ts`) y se escribe una entrada nueva, que no cambia después; un valor que la tarjeta calcula
+con el modelo (el nominal de «Comprobar el diseño») no entra. Almacén nuevo y sincronizado `clases-cuaderno`
+(«<clave>/<tarjeta>/<hora en base 36>»). Referencias de cada medida (`lib/clases41/referencias.ts`): «Su medida, con su
+incertidumbre», las suyas con su veredicto; la fila del banco de una escalera, cada modelo y la simulación con su
+veredicto; la copia medida de un diseño, su nominal con su veredicto, la banda de la especificación (dentro o fuera,
+con su U) y, con Monte Carlo, dónde cae entre las copias. No crece sin fin: una medida igual a la última de su tarjeta
+en menos de una hora no se escribe otra vez, cada tarjeta guarda sus 30 últimas y el lector puede quitar una
+(«Quitar», sincronizado como borrado). «¿Qué pieza es?» también la anota con `anotarMedida` (sus cotas no). Las medidas de antes de la 4.1 con su incertidumbre (el resultado que guarda cada tarjeta)
+se listan como «de antes de la 4.1», sin referencias (`lib/clases41/cuaderno.ts`, `cuaderno.svelte.ts`,
+`componentes/clases41/Cuaderno.svelte`). Si una figura del libro no carga al hacer un PDF, o la parte de la app que lo
+hace, se avisa. Es otro cuaderno que el «Cuaderno de banco» de la 2.5 (`cuaderno-banco`),
+que sigue igual.
+
+**Pruebas.** `tests/clases41-unidad.spec.ts` (Node: la tabla gemela, el compilador del temario al día, idempotente y
+rechazando ficheros rotos, cada deducción comprobada por los dos gemelos, las rutas sin colisiones, la página del
+curso, los mensajes de la proyección con una parte, los PDF de la clase de ejemplo y de las once clases de curso leídos
+con pdf.js, el calendario y la fusión del repaso, las preguntas de cada error, el cuaderno y su informe, los almacenes
+en el esquema) y `tests/clases41-navegador.spec.ts` (la página del curso, la clase del capítulo 1, el repaso con un
+error de hace dos días, los PDF descargados, el cuaderno con su informe, `aula.html#cap01`). `EPA_PDF_SALIDA=<carpeta>`
+guarda los PDF de la prueba de unidad y `EPA_CAPTURAS41=<carpeta>` las capturas de la del navegador.
 
 ## Cursos, XP y logros (0.11)
 

@@ -1,0 +1,69 @@
+# Project of the chapter 31 class (4.1): «un lazo PI con el Arduino», table T.6 of the book 4.7 (apT#49–apT#51).
+# The Arduino alone on the USB: no generator. The capacitor only sees 0 to 5 V with its positive towards the resistor.
+parte: cap31
+estado: final
+titulo: "Un lazo PI con el Arduino"
+libro:
+  "apT#50": "Un lazo de control de verdad con el Arduino y una planta RC"
+  "apT#51": "El proyecto del capítulo 30, por etapas"
+modelo:
+  valores:
+    K_p: { sim: "K_{p}", unidad: "", valor: 4, libro: ["apT#51"] }
+    V_c: { sim: "A", unidad: V, valor: 2.5, libro: ["apT#51"] }
+  calculos:
+    V_f: { expr: "V_c*K_p/(1 + K_p)", sim: "V_{∞}", nombre: "tensión final con solo proporcional", unidad: V }
+texto: { texto: "El pin 9, con su PWM de 490 Hz, a 10 kΩ; la resistencia al positivo de un electrolítico de 100 µF y su negativo al GND, la masa; A0 al condensador. Todo sale de los 5 V del USB. El PI corre cada 20 ms en una interrupción de temporizador.", libro: ["apT#50"] }
+etapas:
+  - id: etapa-planta
+    titulo: "La planta en lazo abierto"
+    texto: "El PWM pasa de 0 a 128 (2,5 V de media) y se registra A0 cada 20 ms. La ganancia y la constante al 63,2 %, frente a 1 y a 1 s; con el electrolítico del autor, 104,9 a 105,0 µF, serían 1,049 s (calculado)."
+    libro: ["apT#51"]
+    lecciones: ["cap31/sec-31.1", "cap31/sec-31.2"]
+    clase: proporcional
+    comprobar:
+      - { id: registro, texto: "La respuesta al escalón registrada" }
+      - { id: parametros, texto: "La ganancia y la constante medidas" }
+  - id: etapa-proporcional
+    titulo: "Solo proporcional"
+    texto: "K_{p} = {{K_p}}, consigna de {{V_c}}. La tensión final frente a {{V_f}} y su constante frente a 0,2 s."
+    libro: ["apT#51"]
+    lecciones: ["cap31/sec-new-31-respuesta"]
+    clase: proporcional
+    comprobar:
+      - { id: final, texto: "La tensión final medida" }
+      - { id: constante, texto: "La constante medida" }
+    medida: { texto: "Tensión final del condensador", unidad: V, calculo: V_f }
+  - id: etapa-pi
+    titulo: "El PI"
+    texto: "T_{i} igual a la constante medida en la etapa 1, y un escalón de consigna de 2,5 a 3,5 V. El error final, cero dentro de un escalón del convertidor, y la constante frente a 0,25 s."
+    libro: ["apT#51"]
+    lecciones: ["cap31/sec-31.3"]
+    clase: integrador
+    comprobar:
+      - { id: error, texto: "El error final, dentro de un escalón" }
+      - { id: constante, texto: "La constante del lazo cerrado medida" }
+  - id: etapa-windup
+    titulo: "El windup"
+    texto: "Consigna de 6 V durante 10 s y vuelta a 2,5 V, sin anti-windup. Cuánto sigue el PWM a 255 tras volver la consigna, frente a 3,75 s (calculado)."
+    libro: ["apT#51"]
+    lecciones: ["cap31/sec-31.5"]
+    clase: digital
+    comprobar:
+      - { id: tope, texto: "El tiempo a tope medido" }
+  - id: etapa-condicional
+    titulo: "La integración condicional"
+    texto: "El código de la sección 30.3, con la misma prueba: el PWM baja en cuanto cambia la consigna."
+    libro: ["apT#51"]
+    lecciones: ["cap31/sec-31.3"]
+    clase: digital
+    comprobar:
+      - { id: baja, texto: "El PWM baja en cuanto cambia la consigna" }
+  - id: etapa-final
+    final: true
+    titulo: "Todo junto: la rampa"
+    texto: "Una rampa de consigna de 1 V/s, de 1 a 4 V, con el PI de la etapa 5. El retraso de la medida en el tramo recto, frente a 0,25 V."
+    libro: ["apT#51"]
+    lecciones: ["cap31/sec-new-31-respuesta"]
+    comprobar:
+      - { id: rampa, texto: "La rampa registrada" }
+      - { id: retraso, texto: "El retraso en el tramo recto medido" }

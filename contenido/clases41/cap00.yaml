@@ -1,0 +1,365 @@
+# Clase del capítulo 0 (temario 4.1): errores, decibelios y tolerancias. Sección O.1 del libro 4.7 (apéndice O):
+# la pregunta inicial, las estimaciones, los errores de concepto, el problema O.1 y el proyecto salen de ahí; la
+# deducción (peor caso y suma cuadrática), la exponencial, los decibelios y Monte Carlo, de las secciones 0.4, 0.14,
+# 0.16 y 0.20 del capítulo. Todo número es de un bloque citado o lo calcula el modelo de abajo con esas cifras; las
+# resistencias y el condensador del ejemplo son del inventario del dueño. Lo medido viene del banco del lector.
+parte: cap00
+id: errores-decibelios
+estado: final
+titulo: "Errores, decibelios y tolerancias: qué se verá de verdad"
+minutos: 55
+
+libro:
+  "apO#1": "en el banco solo se trabaja a baja tensión"
+  "apO#4": "Se apoya en las secciones 0.4 (exponenciales y decibelios)"
+  "apO#6": "con una tensión medida con un error del 0,9 % y una resistencia del 1 %"
+  "apO#8": "Un 2,06 %, también como límite de 3σ"
+  "apO#11": "Estimaciones de la clase del capítulo 0"
+  "apO#14": "«Los decibelios de tensión y potencia son iguales»"
+  "apO#20": "Un RC de R = 10 kΩ, del 5 %, y C = 4,7 µF"
+  "apO#23": "10 kΩ × 4,7 µF = 47 ms"
+  "apO#24": "Rúbrica del problema O.1"
+  "apO#27": "senoide de 1 kHz"
+  "cap00#55": "Fracción completada"
+  "cap00#56": "La exponencial nunca llega del todo"
+  "cap00#58": "doblar la potencia son 3 dB y doblar la tensión son 6 dB"
+  "cap00#61": "La regla de las tres unidades"
+  "cap00#214": "el resultado de una multiplicación o división no puede tener más cifras significativas que el dato menos preciso"
+  "cap00#216": "al calcular una potencia como P = V²/R, el error relativo de P es aproximadamente dos veces el de V más el de R"
+  "cap00#219": "Incertidumbre: peor caso y suma cuadrática"
+  "cap00#220": "Error relativo de una especificación con dos términos"
+  "cap00#231": "kilohmios por microfaradios dan milisegundos"
+  "cap00#243": "Si la estimación y el cálculo difieren en más de un factor de dos"
+  "cap00#272": "Por qué las varianzas se suman"
+  "cap00#274": "una simulación de 400 000 muestras da una dispersión que reproduce el valor cuadrático del 2,06 %"
+  "apD#7": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+
+modelo:
+  valores:
+    d_V: { sim: "δV", nombre: "error de la tensión (3σ)", unidad: "", valor: 0.009, libro: ["apO#6"] }
+    d_R: { sim: "δR", nombre: "error de la resistencia (3σ)", unidad: "", valor: 0.01, libro: ["apO#6"] }
+    mc: { sim: "δP", nombre: "Monte Carlo del libro, 99,7 % de las unidades", unidad: "", valor: 0.0205, libro: ["apO#8"] }
+    R: { sim: "R", nombre: "resistencia del RC", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "condensador del RC", unidad: F, valor: 0.0000047, origen: inventario }
+    V_0: { sim: "V_{0}", nombre: "tensión de carga", unidad: V, valor: 5, libro: ["apO#20"] }
+    tol_R: { sim: "tol_{R}", nombre: "tolerancia de R", unidad: "", valor: 0.05, libro: ["apO#20"] }
+    tol_C: { sim: "tol_{C}", nombre: "tolerancia de C", unidad: "", valor: 0.2, libro: ["apO#20"] }
+    R_a: { sim: "R_{a}", nombre: "resistencia de arriba del atenuador", unidad: Ω, valor: 10000, origen: inventario }
+    R_b: { sim: "R_{b}", nombre: "resistencia de abajo del atenuador", unidad: Ω, valor: 1000, origen: inventario }
+    f: { sim: "f", nombre: "frecuencia del generador", unidad: Hz, valor: 1000, libro: ["apO#27"] }
+  calculos:
+    peor_pc: { expr: "100*(2*d_V + d_R)", sim: "δP", nombre: "peor caso", unidad: "%", cifras: 3 }
+    rss_pc: { expr: "100*sqrt((2*d_V)^2 + d_R^2)", sim: "δP", nombre: "suma cuadrática", unidad: "%", cifras: 3 }
+    mc_pc: { expr: "100*mc", sim: "δP", nombre: "Monte Carlo", unidad: "%", cifras: 3 }
+    sin_cuad_pc: { expr: "100*sqrt(d_V^2 + d_R^2)", sim: "δP", nombre: "cuadrática olvidando el cuadrado", unidad: "%", cifras: 3 }
+    tau: { expr: "R*C", sim: "τ", nombre: "constante de tiempo", unidad: s }
+    v_1: { expr: "V_0*(1 - exp(-1))", sim: "v(τ)", nombre: "tensión al cabo de 1τ", unidad: V }
+    v_3: { expr: "V_0*(1 - exp(-3))", sim: "v(3τ)", nombre: "tensión al cabo de 3τ", unidad: V }
+    t_m: { expr: "tau*ln(2)", sim: "t_{½}", nombre: "tiempo hasta la mitad del salto", unidad: s }
+    peor_tau: { expr: "100*(tol_R + tol_C)", sim: "δτ", nombre: "error de τ en el peor caso", unidad: "%" }
+    rss_tau: { expr: "100*sqrt(tol_R^2 + tol_C^2)", sim: "δτ", nombre: "error de τ en cuadratura", unidad: "%" }
+    tau_min: { expr: "R*(1 - tol_R)*C*(1 - tol_C)", sim: "τ_{mín}", nombre: "τ mínima", unidad: s }
+    tau_max: { expr: "R*(1 + tol_R)*C*(1 + tol_C)", sim: "τ_{máx}", nombre: "τ máxima", unidad: s }
+    f_c: { expr: "1/(2*pi*R*C)", sim: "f_{c}", nombre: "frecuencia de corte", unidad: Hz }
+    at_10: { expr: "-10*log10(1 + 10^2)", sim: "A", nombre: "atenuación a 10 f_c", unidad: dB, cifras: 4 }
+    G_3: { expr: "10^(3*20/20)", sim: "G", nombre: "tres etapas de 20 dB, en tensión", unidad: "" }
+    k_at: { expr: "R_b/(R_a + R_b)", sim: "k", nombre: "relación del atenuador", unidad: "", cifras: 4 }
+    k_dB: { expr: "20*log10(k_at)", sim: "k", nombre: "relación del atenuador en decibelios", unidad: dB, cifras: 4 }
+
+montaje:
+  texto: "Sobre el papel, P = V²/R con δV = {{d_V}} y δR = {{d_R}}. En el banco, el atenuador: {{R_a}} y {{R_b}} con el generador a {{f}}."
+  figura: "cap00#220"
+  libro: ["apO#6", "apO#27", "cap00#220"]
+material: "Papel y calculadora; para el banco, el generador del FNIRSI, una resistencia de 10 kΩ, otra de 1 kΩ y los dos canales del osciloscopio."
+en_el_libro:
+  - { texto: "Sección O.1 · la clase del capítulo 0", ref: "apO#4" }
+  - { texto: "Sección 0.14 · peor caso y suma cuadrática", ref: "cap00#219" }
+  - { texto: "Sección 0.20 · el ejemplo de Monte Carlo", ref: "cap00#274" }
+  - { texto: "Ejercicios del capítulo 0", ref: "cap00#ejercicios" }
+
+pregunta_inicial:
+  texto: "La potencia en una resistencia se calcula como P = V²/R, con una tensión medida con un error del 0,9 % y una resistencia del 1 %, los dos tomados como límites de 3σ e independientes. ¿Qué error tendrá P en el 99,7 % de las unidades, en tanto por ciento?"
+  libro: ["apO#6"]
+  respuesta: { tipo: numero, unidad: "%" }
+  comparar_en: tolerancias
+  comparar:
+    - { calculo: peor_pc, rotulo: "El peor caso" }
+    - { calculo: rss_pc, rotulo: "La suma cuadrática" }
+    - { calculo: mc_pc, rotulo: "Monte Carlo del libro" }
+
+bloques:
+  - id: propagacion
+    titulo: "Cómo se propaga un error: peor caso y cuadratura"
+    minutos: 15
+    resumen: "de la derivada a las dos reglas, deducidas para P = V²/R"
+    libro: ["cap00#216", "cap00#219"]
+    comprobacion: deduccion-propagacion
+    tarjetas:
+      - id: dos-preguntas
+        tipo: explicacion
+        titulo: "Dos reglas para dos preguntas distintas"
+        texto: "Al multiplicar o dividir se suman los errores relativos: es el criterio de peor caso, todos en el mismo sentido. Si los errores son independientes, se suman sus varianzas, en cuadratura, y el resultado es menor. La primera contesta qué es lo peor posible; la segunda, qué se verá en producción."
+        figura: "cap00#220"
+        libro: ["cap00#216", "cap00#219", "cap00#272"]
+      - id: deduccion-propagacion
+        tipo: deduccion
+        titulo: "El error relativo de P = V²/R"
+        libro: ["cap00#219", "cap00#216", "apO#8"]
+        figura: "cap00#220"
+        supuestos:
+          - "Errores pequeños: basta el desarrollo de Taylor de primer orden"
+          - "Para la cuadratura, errores independientes y tomados del mismo modo (3σ)"
+        supuestos_enlace: tolerancias
+        variables:
+          d_V: { sim: "δV", nombre: "error relativo de la tensión", unidad: "", min: 0.001, max: 0.1, escala: log, alias: [dV] }
+          d_R: { sim: "δR", nombre: "error relativo de la resistencia", unidad: "", min: 0.001, max: 0.1, escala: log, alias: [dR] }
+        pasos:
+          - id: paso-taylor
+            titulo: "El desarrollo de primer orden: ΔP ≈ (∂P/∂V)·ΔV + (∂P/∂R)·ΔR"
+            texto: "Cada dato aporta su error multiplicado por la sensibilidad del resultado a ese dato. Dividiendo por P, todo queda en errores relativos."
+            libro: ["cap00#219"]
+          - id: paso-v
+            titulo: "Escriba el error relativo de P que aporta solo la tensión"
+            texto: "∂P/∂V = 2·V/R. Multiplique por ΔV y divida por P = V²/R. Use d_V para δV."
+            pide: dP_V
+            unidad: ""
+            esperada: "2*d_V"
+            errores:
+              - expr: "d_V"
+                titulo: "Falta el cuadrado"
+                explicacion: "V va al cuadrado: su error relativo cuenta doble. Es lo que olvida quien predice un 1,35 % en cuadratura."
+            pistas:
+              - "(2·V/R)·ΔV dividido por V²/R."
+              - "Queda 2·ΔV/V = 2·δV."
+            solucion: "δP_{V} = 2·δV"
+          - id: paso-peor
+            titulo: "Escriba el error de P en el peor caso"
+            texto: "Los dos errores, en el sentido que más aparta a P: se suman sus valores absolutos."
+            pide: dP
+            unidad: ""
+            esperada: "2*d_V + d_R"
+            errores:
+              - expr: "d_V + d_R"
+                titulo: "Falta el cuadrado de V"
+                explicacion: "La tensión aporta 2·δV, no δV. Con 0,9 % y 1 % daría un 1,9 %, no el 2,80 %."
+              - expr: "sqrt((2*d_V)^2 + d_R^2)"
+                titulo: "Esa es la suma cuadrática"
+                explicacion: "La cuadratura es para errores independientes; el peor caso los pone a todos en contra y los suma."
+            pistas:
+              - "Del paso anterior, la tensión aporta 2·δV."
+              - "En el peor caso se suman: 2·δV + δR."
+            solucion: "δP = 2·δV + δR"
+          - id: paso-rss
+            titulo: "Y si son independientes: escriba la suma cuadrática"
+            texto: "Se suman las varianzas, no las desviaciones: la raíz de la suma de los cuadrados de cada aportación."
+            libro: ["cap00#219", "cap00#272"]
+            pide: dP
+            unidad: ""
+            esperada: "sqrt(4*d_V^2 + d_R^2)"
+            equivalentes: ["sqrt((2*d_V)^2 + d_R^2)"]
+            errores:
+              - expr: "2*d_V + d_R"
+                titulo: "Ese es el peor caso"
+                explicacion: "Sumar los errores es el peor caso, todos en el mismo sentido. Si son independientes se suman sus varianzas, y el resultado es menor."
+                error: errores-se-suman
+              - expr: "sqrt(d_V^2 + d_R^2)"
+                titulo: "Falta el cuadrado de V"
+                explicacion: "La aportación de la tensión es 2·δV: es ella la que entra al cuadrado en la raíz."
+            pistas:
+              - "Cada aportación al cuadrado: (2·δV)² y δR²."
+              - "δP = √((2·δV)² + δR²)."
+            solucion: "δP = √((2·δV)² + δR²)"
+        proyeccion:
+          guion: ["Antes del paso 3, pida a mano alzada: ¿quién predijo 2,80 %? ¿Quién 2,06 %?"]
+          si_algo_sale_raro: ["Si alguien escribe δV + δR, pregunte qué exponente tiene V en la fórmula."]
+          revelar:
+            - { texto: "Peor caso: 2·δV + δR. Cuadratura: √((2·δV)² + δR²)." }
+            - { figura: "cap00#220" }
+
+  - id: exponencial-db
+    titulo: "La exponencial y los decibelios, con números"
+    minutos: 14
+    resumen: "un RC con tolerancias, resuelto, con huecos y solo"
+    libro: ["cap00#55", "cap00#56", "cap00#58", "apO#20", "apO#23"]
+    comprobacion: concepto-db
+    tarjetas:
+      - id: estimar-tau
+        tipo: estimar
+        titulo: "Antes de calcular: kΩ por µF"
+        texto: "Un RC de {{R}} y {{C}}. Con el atajo de las unidades de banco, kΩ por µF son ms: ¿de qué orden es la constante de tiempo, en segundos?"
+        libro: ["cap00#231", "apO#23", "cap00#243"]
+        objetivo: tau
+        unidad: s
+        decadas: [-5, 1]
+        tolerancia: 0.3
+        antes_de: ejemplo-rc
+        comentarios:
+          bien: "Eso es: 10 kΩ × 4,7 µF = 47 ms, sin arrastrar potencias de diez."
+          alto: "Se ha pasado en {{decadas}} décadas: kΩ por µF dan milisegundos, no segundos."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: kΩ por µF dan milisegundos."
+      - id: ejemplo-rc
+        tipo: ejemplo
+        titulo: "Un RC que se carga, con la exponencial"
+        libro: ["apO#20", "apO#23", "cap00#55"]
+        enunciado: "Un RC de R = {{R}} y C = {{C}} se carga desde {{V_0}}. Calcule τ, la tensión al cabo de 1τ y de 3τ, y el tiempo hasta la mitad del salto."
+        pasos:
+          - { texto: "Constante de tiempo: τ = R·C", resultado: tau }
+          - { texto: "Al cabo de 1τ: V_{0}·(1 − e^{−1})", resultado: v_1 }
+          - { texto: "Al cabo de 3τ: V_{0}·(1 − e^{−3})", resultado: v_3 }
+          - { texto: "Hasta la mitad: τ·ln 2", resultado: t_m }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 3], fijar: { R: 100000 } }
+          - { modo: solo, fijar: { R: 1000, C: 0.0001 } }
+        proyeccion:
+          guion: ["En la fase 1, pregunte qué fracción del salto lleva a 1τ antes de enseñar los 3,16 V."]
+      - id: concepto-tau
+        tipo: concepto
+        titulo: "¿Qué fracción del salto ha recorrido un RC al cabo de τ?"
+        libro: ["cap00#55", "cap00#56", "apO#14"]
+        opciones:
+          - { texto: "El 63,2 %: a 3τ va por el 95,0 % y a 5τ por el 99,3 %", bien: true, porque: "La exponencial nunca llega del todo; a 5τ se da por terminada." }
+          - { texto: "El 100 %: la exponencial acaba en una constante de tiempo", error: exponencial-acaba }
+          - { texto: "La mitad del salto", error: exponencial-acaba, porque: "La mitad se alcanza a 0,693·τ, antes de τ: a 1τ ya va por el 63,2 %." }
+      - id: estimar-db
+        tipo: estimar
+        titulo: "Antes de calcular: tres etapas de 20 dB"
+        texto: "Los decibelios se suman: tres etapas de 20 dB en cascada. ¿Por cuánto multiplican la tensión?"
+        libro: ["apO#11", "cap00#58"]
+        objetivo: G_3
+        unidad: ""
+        decadas: [0, 5]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: 60 dB, mil veces en tensión."
+          alto: "Se ha pasado en {{decadas}} décadas: 20 dB son ×10 en tensión, y en cascada se suman."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 60 dB son mil veces en tensión."
+      - id: concepto-db
+        tipo: concepto
+        titulo: "Un amplificador dobla la potencia sobre la misma resistencia. ¿Cuántos decibelios son?"
+        libro: ["cap00#58", "cap00#61", "apO#14"]
+        opciones:
+          - { texto: "3 dB: el decibelio se define sobre potencias, 10·log", bien: true, porque: "Doblar la potencia son 3 dB y doblar la tensión son 6 dB: la misma situación vista con dos magnitudes." }
+          - { texto: "6 dB: doblar es 20·log 2", error: db-tension-potencia }
+          - { texto: "Dos decibelios: el doble", error: db-tension-potencia, porque: "Un decibelio es un logaritmo: doblar la potencia son 3 dB." }
+
+  - id: tolerancias
+    titulo: "Tolerancias: lo peor posible y lo que se verá"
+    minutos: 15
+    resumen: "la escalera del error de P y un atenuador medido en su banco"
+    libro: ["apO#8", "cap00#274", "apO#27"]
+    comprobacion: concepto-cifras
+    proyeccion:
+      titulo: "¿Qué error tendrá P de verdad?"
+      guion:
+        - "Recoja las predicciones y sitúelas en la escalera: peor caso, cuadratura, Monte Carlo."
+      revelar:
+        - { texto: "Peor caso 2,80 %; cuadratura 2,06 %; Monte Carlo con 400 000 muestras, 2,05 %." }
+    tarjetas:
+      - id: escalera-error
+        tipo: escalera
+        titulo: "El error de P, en tres escalones"
+        texto: "Las dos reglas de la deducción y la simulación del libro. El peor caso contesta otra pregunta: la de lo peor posible, la que hay que hacerse cuando un fallo no se puede admitir."
+        libro: ["apO#8", "cap00#274"]
+        datos:
+          magnitud: { rotulo: "Error de P", unidad: "%", cifras: 3 }
+          escalones:
+            - { id: peor, titulo: "1 · Peor caso", detalle: "2·δV + δR: los dos en contra", calculo: peor_pc }
+            - { id: cuadratura, titulo: "2 · Suma cuadrática", detalle: "√((2·δV)² + δR²): independientes", calculo: rss_pc }
+            - { id: montecarlo, titulo: "3 · Monte Carlo", detalle: "400 000 muestras, el 99,7 % de los casos", calculo: mc_pc, libro: ["apO#8"] }
+          salto: 1
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de medir: baja tensión y masas"
+        libro: ["apO#1", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+        datos:
+          referencias: ["apO#1", "apD#7", "cap47#455", "cap47#458", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi, brymen]
+      - id: banco-atenuador
+        tipo: incertidumbre
+        titulo: "Un atenuador en su banco, con su incertidumbre"
+        texto: "La pinza roja del generador a {{R_a}}, su otra pata a {{R_b}} y la de {{R_b}} a la pinza negra, que es la masa. CH1 en la pinza roja y CH2 entre las dos resistencias. La referencia toma el 5 % de cada resistencia."
+        libro: ["apO#27"]
+        datos:
+          magnitud: { rotulo: "CH2/CH1 del atenuador", unidad: "" }
+          medida:
+            tipo: ganancia
+            metodo: osciloscopio
+            puntos:
+              - { rotulo: "CH1, en la pinza roja del generador" }
+              - { rotulo: "CH2, entre las dos resistencias" }
+            generador:
+              frecuencia: f
+              amplitud: "Ponga el generador en senoide: el cociente no depende de la amplitud."
+              entrada: "el extremo libre de la resistencia de 10 kΩ"
+            lecturas: 5
+          referencias:
+            - { calculo: k_at, rotulo: "Con los valores nominales", variaciones: { R_a: 0.05, R_b: 0.05 } }
+        proyeccion:
+          titulo: "El atenuador, en directo"
+          guion: ["Antes de medir, recuerde la cifra nominal: −20,83 dB, calculada con los valores nominales."]
+          lecturas:
+            - { fuente: fnirsi-ch1, magnitud: pp, rotulo: "Entrada · CH1" }
+            - { fuente: fnirsi-ch2, magnitud: pp, rotulo: "Salida · CH2" }
+            - { cociente: [fnirsi-ch2, fnirsi-ch1], rotulo: "Relación" }
+          trazas: true
+      - id: concepto-suma
+        tipo: concepto
+        titulo: "Diez resistencias del 1 % en serie, independientes. ¿Qué error tiene la suma en producción?"
+        libro: ["apO#14"]
+        opciones:
+          - { texto: "Un 0,32 %: se suman las varianzas", bien: true, porque: "Sumar los errores es el peor caso; si son independientes, el resultado es menor." }
+          - { texto: "Un 1 %: los errores se suman siempre", error: errores-se-suman }
+      - id: concepto-cifras
+        tipo: concepto
+        titulo: "Con una resistencia del 5 %, ¿cuántas cifras tiene sentido dar de la corriente calculada?"
+        libro: ["apO#14", "cap00#214"]
+        opciones:
+          - { texto: "Dos: las del dato menos preciso", bien: true, porque: "Escribir 2,3786 mA a partir de una resistencia del 5 % engaña al lector." }
+          - { texto: "Cinco, las que da la calculadora", error: mas-cifras }
+
+  - id: cierre
+    titulo: "Cierre: un RC con sus tolerancias"
+    minutos: 10
+    resumen: "dos apartados del problema O.1 y la respuesta a la pregunta"
+    libro: ["apO#20", "apO#23", "apO#24"]
+    problema:
+      enunciado: "Un RC de R = 10 kΩ, del 5 %, y C = 4,7 µF, un electrolítico cuya tolerancia del 20 % es un dato del enunciado, se carga desde 5 V."
+      libro: ["apO#20"]
+      partes:
+        - id: cierre-tau
+          enunciado: "Calcule la constante de tiempo con el atajo de las unidades de banco."
+          libro: ["apO#23", "apO#24"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: tau, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: banco, criterio: "kΩ por µF en ms, sin potencias de diez", puntos: 0.5 }
+            - { id: numero-tau, criterio: "τ dentro del 2 %", puntos: 0.5, auto: true }
+          solucion: "10 kΩ × 4,7 µF = 47 ms."
+        - id: cierre-peor
+          enunciado: "¿Qué error tiene τ en el peor caso, en tanto por ciento? ¿Y en suma cuadrática?"
+          libro: ["apO#23", "apO#24"]
+          puntos: 3
+          respuesta: { tipo: numero, calculo: peor_tau, unidad: "%", tol: 0.02 }
+          rubrica:
+            - { id: suma, criterio: "Suma relativa en el peor caso", puntos: 1 }
+            - { id: cuadratura, criterio: "Cuadratura, diciendo que supone independencia", puntos: 1 }
+            - { id: numero-peor, criterio: "El peor caso dentro del 2 %", puntos: 1, auto: true }
+          solucion: "τ = R·C es un producto: en el peor caso, 5 + 20 = 25 %; en cuadratura, √(5² + 20²) = 20,6 %."
+    resumen_final:
+      respuesta: "Un {{rss_pc}} en el 99,7 % de las unidades: los errores independientes se suman en cuadratura, y el de V cuenta doble. El peor caso, {{peor_pc}}, contesta otra pregunta."
+      libro: ["apO#8", "apO#14"]
+      ideas:
+        - { titulo: "Lo que va al cuadrado cuenta doble.", texto: "El error relativo de V² es dos veces el de V." }
+        - { titulo: "Peor caso o cuadratura: dos preguntas.", texto: "Qué es lo peor posible, o qué se verá en producción con errores independientes." }
+        - { titulo: "La exponencial nunca acaba.", texto: "A 1τ va por el 63,2 %; a 5τ se da por terminada." }
+        - { titulo: "Las cifras, las del dato menos preciso.", texto: "Y con su error al lado." }
+
+no_aplica:
+  diseno: "El capítulo 0 es de herramientas matemáticas: no diseña un circuito con piezas; el primer diseño con el inventario es el atenuador de la clase del capítulo 2."
+  hoja: "El capítulo 0 no lee la hoja de datos de ningún componente: sus tolerancias son datos de los enunciados."

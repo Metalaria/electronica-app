@@ -1,0 +1,291 @@
+# Clase del capítulo 4 (temario 4.1): la bobina, la corriente que no puede cambiar de golpe. Sección O.5 del libro 4.7
+# (apéndice O): la pregunta inicial, las estimaciones, los errores de concepto, el problema O.5 y el proyecto salen de
+# ahí; el transitorio RL, la reactancia y el diodo de libre circulación, de las secciones 4.1, 4.3 y 4.5. El inventario
+# no tiene bobinas: la clase se hace sobre el papel y con el simulador, y el relé cortado sin diodo no se monta (su pico
+# supera cualquier fuente del banco). Todo número es de un bloque citado o lo calcula el modelo.
+parte: cap04
+id: bobina-corriente
+estado: final
+titulo: "La bobina: la corriente que no puede cambiar de golpe"
+minutos: 55
+
+libro:
+  "apO#101": "El inventario no tiene bobinas: la clase se hace sobre el papel y con un simulador SPICE"
+  "apO#103": "Por una bobina de 10 mH circula 1 A, y un interruptor corta esa corriente en 1 µs"
+  "apO#105": "Unos 10 000 V: v = L·di/dt = 10 mH × 1 A/1 µs"
+  "apO#108": "Estimaciones de la clase del capítulo 4"
+  "apO#111": "«La bobina se opone a la corriente»"
+  "apO#116": "Un relé de 12 V y 100 mA tiene una bobina de 100 mH y 120 Ω"
+  "apO#117": "qué protección eliges para una secuencia rápida con un transistor de 45 V"
+  "apO#119": "τ = L/R = 100 mH/120 Ω = 0,833 ms"
+  "apO#120": "Rúbrica del problema O.5"
+  "apO#122": "sin diodo el pico llega a decenas o cientos de voltios, muy por encima de cualquier fuente del banco"
+  "cap02#96": "E24 ±5 % 1,101 10,1 %"
+  "cap04#72": "La ecuación de la malla es V = L·di/dt + i·R"
+  "cap04#74": "L partido por R, no el producto como en el RC"
+  "cap04#77": "Al abrir el circuito, la bobina intenta mantener su corriente"
+  "cap04#90": "Transitorio de una bobina de 10 mH con tres resistencias"
+  "cap04#123": "al abrir el circuito, la bobina genera la tensión que haga falta para mantener su corriente"
+  "cap04#135": "el colector no pasa de VCC + 0,7 V"
+  "cap04#137": "el diodo alarga el tiempo de desconexión"
+  "cap04#142": "Diodo + Zener VZ Corto Relés rápidos, secuencias"
+  "cap04#157": "cuanto más bajo se deja el pico, más tarda en extinguirse la corr"
+
+modelo:
+  valores:
+    L_q: { sim: "L", nombre: "bobina de la pregunta", unidad: H, valor: 0.01, libro: ["apO#103"] }
+    I_q: { sim: "I", nombre: "corriente de la pregunta", unidad: A, valor: 1, libro: ["apO#103"] }
+    t_q: { sim: "Δt", nombre: "tiempo del corte", unidad: s, valor: 0.000001, libro: ["apO#103"] }
+    R_e: { sim: "R", nombre: "resistencia de la estimación", unidad: Ω, valor: 100, libro: ["apO#108"] }
+    L: { sim: "L", nombre: "bobina del relé", unidad: H, valor: 0.1, libro: ["apO#116"] }
+    R_b: { sim: "R", nombre: "resistencia del devanado", unidad: Ω, valor: 120, libro: ["apO#116"] }
+    I_0: { sim: "I_{0}", nombre: "corriente del relé", unidad: A, valor: 0.1, libro: ["apO#116"] }
+    V_cc: { sim: "V_{CC}", nombre: "alimentación del relé", unidad: V, valor: 12, libro: ["apO#116"] }
+    V_D: { sim: "V_{D}", nombre: "caída del diodo", unidad: V, valor: 0.7, libro: ["apO#116"] }
+    V_Z: { sim: "V_{Z}", nombre: "tensión del Zener", unidad: V, valor: 24, libro: ["apO#116"] }
+    R_s: { sim: "R_{s}", nombre: "resistencia en serie con el diodo", unidad: Ω, valor: 220, origen: inventario }
+  calculos:
+    v_q: { expr: "L_q*I_q/t_q", sim: "v", nombre: "tensión al cortar", unidad: V }
+    tau_e: { expr: "L_q/R_e", sim: "τ", nombre: "τ de 10 mH con 100 Ω", unidad: s }
+    tau: { expr: "L/R_b", sim: "τ", nombre: "constante de tiempo del relé", unidad: s }
+    E_L: { expr: "L*I_0^2/2", sim: "E", nombre: "energía de la bobina", unidad: J }
+    V_tr: { expr: "V_cc + V_D", sim: "V_{CE}", nombre: "tensión en el transistor, con diodo", unidad: V }
+    t_d: { expr: "tau*ln((I_0*R_b + V_D)/V_D)", sim: "t", nombre: "extinción con el diodo", unidad: s }
+    V_trz: { expr: "V_cc + V_Z + V_D", sim: "V_{CE}", nombre: "tensión con diodo y Zener", unidad: V }
+    t_z: { expr: "tau*ln((I_0*R_b + V_Z + V_D)/(V_Z + V_D))", sim: "t", nombre: "extinción con diodo y Zener", unidad: s }
+    V_trr: { expr: "V_cc + I_0*R_s + V_D", sim: "V_{CE}", nombre: "pico con diodo y resistencia", unidad: V }
+    t_r: { expr: "L/(R_b + R_s)*ln((I_0*(R_b + R_s) + V_D)/V_D)", sim: "t", nombre: "extinción con diodo y resistencia", unidad: s }
+
+montaje:
+  texto: "Sobre el papel: el relé de {{V_cc}} con una bobina de {{L}} y {{R_b}}, cortado por un transistor; sin protección, con diodo, con diodo y Zener, con diodo y resistencia."
+  figura: "cap04#157"
+  libro: ["apO#116", "cap04#157"]
+material: "Papel, calculadora y el simulador de la aplicación. El inventario no tiene bobinas, y el relé cortado sin diodo no se monta."
+en_el_libro:
+  - { texto: "Sección O.5 · la clase del capítulo 4", ref: "apO#101" }
+  - { texto: "Sección 4.3 · el transitorio RL", ref: "cap04#72" }
+  - { texto: "Sección 4.5 · el diodo de libre circulación", ref: "cap04#123" }
+  - { texto: "Ejercicios del capítulo 4", ref: "cap04#ejercicios" }
+
+pregunta_inicial:
+  texto: "Por una bobina de 10 mH circula 1 A, y un interruptor corta esa corriente en 1 µs. ¿Qué tensión aparece en la bobina, en voltios?"
+  libro: ["apO#103"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: corte
+  comparar:
+    - { calculo: v_q, rotulo: "v = L·di/dt" }
+
+bloques:
+  - id: transitorio
+    titulo: "La bobina se opone a que la corriente cambie"
+    minutos: 14
+    resumen: "la malla RL deducida: corriente final, τ = L/R y el pico al cortar"
+    libro: ["cap04#72", "cap04#74", "cap04#77"]
+    comprobacion: deduccion-rl
+    tarjetas:
+      - id: no-se-opone
+        tipo: explicacion
+        titulo: "No se opone a la corriente: se opone a que cambie"
+        texto: "Con corriente constante, una bobina es un hilo de cobre. Al conectarla a una fuente por una resistencia, la corriente crece en exponencial; al abrir el circuito, la bobina intenta mantener su corriente y genera la tensión que haga falta."
+        figura: "cap04#90"
+        libro: ["cap04#72", "cap04#77", "cap04#90"]
+      - id: estimar-tau
+        tipo: estimar
+        titulo: "Antes de calcular: 10 mH con 100 Ω"
+        texto: "L entre R. ¿De qué orden es la constante de tiempo de {{L_q}} con {{R_e}}, en segundos?"
+        libro: ["apO#108", "cap04#74"]
+        objetivo: tau_e
+        unidad: s
+        decadas: [-7, -1]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: una décima de milisegundo, 100 µs."
+          alto: "Se ha pasado en {{decadas}} décadas: τ = L/R, no L·R."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 10 mH entre 100 Ω."
+      - id: deduccion-rl
+        tipo: deduccion
+        titulo: "La malla RL, del arranque al corte"
+        libro: ["cap04#72", "cap04#74", "cap04#123"]
+        figura: "cap04#90"
+        supuestos:
+          - "La bobina es ideal: L constante, sin saturación ni capacidad parásita"
+          - "La fuente es ideal"
+        variables:
+          V: { sim: "V", nombre: "tensión de la fuente", unidad: V, min: 1, max: 30 }
+          R: { sim: "R", nombre: "resistencia del lazo", unidad: Ω, min: 1, max: 1000, escala: log }
+          L: { sim: "L", nombre: "inductancia", unidad: H, min: 0.0001, max: 1, escala: log }
+          I: { sim: "I", nombre: "corriente que se corta", unidad: A, min: 0.001, max: 1, escala: log }
+          t: { sim: "Δt", nombre: "tiempo en que se corta", unidad: s, min: 0.0000001, max: 0.001, escala: log, alias: [dt] }
+        pasos:
+          - id: paso-malla
+            titulo: "La malla: V = L·di/dt + i·R"
+            texto: "La bobina toma L·di/dt; la resistencia, i·R. La solución es una exponencial."
+            libro: ["cap04#72"]
+          - id: paso-final
+            titulo: "Escriba la corriente final, cuando ya no cambia"
+            texto: "Con di/dt = 0, ¿qué queda de la malla?"
+            pide: i_f
+            unidad: A
+            esperada: "V/R"
+            pistas:
+              - "Si la corriente no cambia, L·di/dt = 0."
+            solucion: "i_{final} = V/R: la que fija la resistencia; la bobina, en continua, es un hilo."
+          - id: paso-tau
+            titulo: "Escriba la constante de tiempo"
+            texto: "Divida la malla por R: L/R multiplica a di/dt."
+            pide: tau
+            unidad: s
+            esperada: "L/R"
+            pistas:
+              - "V/R = (L/R)·di/dt + i: el coeficiente de di/dt es τ."
+            solucion: "τ = L/R: al revés que el R·C del condensador. Más resistencia acorta el transitorio."
+          - id: paso-corte
+            titulo: "Al cortar: escriba la tensión de la bobina si la corriente I cae a cero en Δt"
+            texto: "v = L·di/dt con un salto de corriente I en un tiempo Δt. Use L, I y t."
+            libro: ["cap04#123", "apO#105"]
+            pide: v
+            unidad: V
+            esperada: "L*I/t"
+            errores:
+              - expr: "I*R"
+                titulo: "Como si fuera una resistencia"
+                explicacion: "I·R sería la caída de una resistencia. La bobina no se opone a la corriente sino a que cambie: la tensión depende de lo deprisa que se corta."
+                error: bobina-se-opone
+            pistas:
+              - "di/dt ≈ I/Δt."
+            solucion: "v = L·I/Δt: con 10 mH, 1 A y 1 µs, unos 10 000 V."
+        proyeccion:
+          guion: ["Antes del paso 4, pida las predicciones de la pregunta inicial en voz alta."]
+          revelar:
+            - { texto: "v = L·di/dt = 10 mH × 1 A/1 µs: unos 10 000 V." }
+
+  - id: corte
+    titulo: "Cortar la corriente de un relé"
+    minutos: 14
+    resumen: "el relé del problema O.5, con diodo, y dos preguntas de concepto"
+    libro: ["apO#116", "apO#119", "cap04#135", "cap04#137"]
+    comprobacion: concepto-tau-r
+    tarjetas:
+      - id: ejemplo-rele
+        tipo: ejemplo
+        titulo: "El relé con su diodo de libre circulación"
+        libro: ["apO#116", "apO#119", "apO#108"]
+        enunciado: "Un relé de {{V_cc}} con una bobina de {{L}} y {{R_b}} lleva {{I_0}}. Un transistor lo corta, con un diodo de {{V_D}} en paralelo con la bobina. Calcule τ, la energía, la tensión en el transistor y el tiempo hasta que la corriente se anula."
+        pasos:
+          - { texto: "τ = L/R", resultado: tau }
+          - { texto: "Energía de la bobina: ½·L·I²", resultado: E_L }
+          - { texto: "Tensión en el transistor: V_{CC} + V_{D}", resultado: V_tr }
+          - { texto: "Extinción, con la caída del diodo en la ecuación: τ·ln((I_{0}·R + V_{D})/V_{D})", resultado: t_d }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 3], fijar: { L: 0.01 } }
+          - { modo: solo, fijar: { L: 0.01, R_b: 100 } }
+        proyeccion:
+          guion: ["Tras la fase 1, pregunte si el relé suelta antes o después con el diodo puesto."]
+      - id: concepto-final
+        tipo: concepto
+        titulo: "Una bobina de 1 H y 100 Ω, unida a una pila de 9 V. ¿Qué corriente acaba circulando?"
+        libro: ["apO#111"]
+        opciones:
+          - { texto: "90 mA, la que fija su resistencia", bien: true, porque: "Con corriente constante es un hilo de cobre: en continua se comporta como un cortocircuito." }
+          - { texto: "Ninguna: la bobina la frena para siempre", error: bobina-se-opone }
+      - id: concepto-tau-r
+        tipo: concepto
+        titulo: "¿Qué le pasa a la constante de tiempo de un RL si se dobla su resistencia?"
+        libro: ["apO#111", "cap04#74"]
+        opciones:
+          - { texto: "Se reduce a la mitad", bien: true, porque: "τ = L/R, al revés que el R·C del condensador: más resistencia acorta el transitorio." }
+          - { texto: "Se dobla, como en un RC", error: mas-r-mas-lento }
+
+  - id: proteccion
+    titulo: "Las protecciones y su precio"
+    minutos: 15
+    resumen: "diodo, Zener o resistencia: el pico frente al tiempo, sobre el papel"
+    libro: ["cap04#142", "cap04#157", "apO#122", "apO#119"]
+    comprobacion: diseno-proteccion
+    tarjetas:
+      - id: seguridad-pico
+        tipo: seguridad
+        titulo: "Este pico no se monta en el banco"
+        libro: ["apO#122", "apO#101"]
+        datos:
+          referencias: ["apO#122", "apO#101"]
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [fnirsi]
+      - id: concepto-sin-diodo
+        tipo: concepto
+        titulo: "Al cortar sin diodo la corriente de una bobina, ¿qué componente se lleva el daño?"
+        libro: ["apO#111", "cap04#123"]
+        opciones:
+          - { texto: "El que conduce cuando la tensión sube: el contacto o el transistor", bien: true, porque: "La corriente de la bobina no puede desaparecer de golpe: v = L·di/dt sube hasta que algo conduce, un arco o una ruptura." }
+          - { texto: "Ninguno: el pico no pasa de la alimentación", error: cortar-sin-proteccion }
+      - id: concepto-suelta
+        tipo: concepto
+        titulo: "Con el diodo puesto, ¿un relé suelta antes o después?"
+        libro: ["apO#111", "cap04#137"]
+        opciones:
+          - { texto: "Después: la corriente decae con la L/R del devanado", bien: true, porque: "Frenada solo por la caída del diodo; el contacto se abre más despacio y arquea más." }
+          - { texto: "Igual: el diodo no tiene precio", error: diodo-sin-precio }
+      - id: diseno-proteccion
+        tipo: diseno
+        titulo: "Diodo y resistencia: la que más acorta sin pasar de 45 V"
+        texto: "El relé del problema O.5 con un diodo y una resistencia en serie con él, sobre el papel. El pico es I·R sobre la alimentación; el transistor es de 45 V. Busque en su inventario la resistencia que extingue antes la corriente sin pasar de ahí."
+        libro: ["apO#116", "apO#117", "apO#119", "cap04#142", "cap02#96"]
+        datos:
+          especificaciones:
+            - { valor: V_trr, max: 45, unidad: V, rotulo: "Pico en el transistor" }
+            - { valor: t_r, optimo: minimo, unidad: s, rotulo: "Tiempo de extinción" }
+          posiciones:
+            - { valor: R_s, tipo: resistencia, rotulo: "R_{s}", donde: "en serie con el diodo, en paralelo con la bobina, sobre el papel" }
+          max_partes: 2
+          inicio: { R_s: 220 }
+          variaciones:
+            resistencias: 0.05
+          montecarlo: false
+          sobre_el_papel: true
+    proyeccion:
+      titulo: "Cuanto más bajo el pico, más tarda"
+      revelar:
+        - { texto: "Diodo: 12,7 V y 2,42 ms. Diodo y Zener: 36,7 V y 0,330 ms. Diodo y 220 Ω: 34,7 V y 1,15 ms." }
+        - { figura: "cap04#157" }
+
+  - id: cierre
+    titulo: "Cierre: cortar la corriente de un relé"
+    minutos: 10
+    resumen: "dos apartados del problema O.5 y la respuesta a la pregunta"
+    libro: ["apO#116", "apO#119", "apO#120"]
+    problema:
+      enunciado: "Un relé de 12 V y 100 mA tiene una bobina de 100 mH y 120 Ω. Un transistor lo corta. El diodo se toma como una caída constante de 0,7 V y el Zener como una de 24 V. Sobre el papel."
+      libro: ["apO#116"]
+      partes:
+        - id: cierre-energia
+          enunciado: "La constante de tiempo y la energía de la bobina. Dé la energía."
+          libro: ["apO#119", "apO#120"]
+          puntos: 1
+          respuesta: { tipo: numero, calculo: E_L, unidad: J, tol: 0.02 }
+          rubrica:
+            - { id: formulas, criterio: "L/R y ½·L·I²", puntos: 0.5 }
+            - { id: numero-e, criterio: "La energía dentro del 2 %", puntos: 0.5, auto: true }
+          solucion: "τ = L/R = 100 mH/120 Ω = 0,833 ms; ½·L·I² = ½ × 100 mH × (0,1 A)² = 0,5 mJ."
+        - id: cierre-zener
+          enunciado: "Con un diodo y un Zener de 24 V: la tensión máxima en el transistor y el tiempo hasta que la corriente se anula. Dé el tiempo."
+          libro: ["apO#119", "apO#120"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: t_z, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: tension, criterio: "Tensión en el transistor: 12 + 24 + 0,7", puntos: 1 }
+            - { id: numero-t, criterio: "El tiempo dentro del 2 %", puntos: 1, auto: true }
+          solucion: "Tensión en el transistor, 12 + 24 + 0,7 = 36,7 V; tiempo, t = 0,833 ms × ln(36,7/24,7) = 0,330 ms."
+    resumen_final:
+      respuesta: "Unos {{v_q}}: v = L·di/dt. En la práctica no se llega, porque algo rompe antes, y eso es lo que se destruye. La bobina no se opone a la corriente sino a que cambie."
+      libro: ["apO#105"]
+      ideas:
+        - { titulo: "La bobina se opone a que la corriente cambie.", texto: "En continua es un hilo; al cortarla, genera la tensión que haga falta." }
+        - { titulo: "τ = L/R.", texto: "Al revés que en el RC: más resistencia, transitorio más corto." }
+        - { titulo: "Ninguna bobina se corta sin protección.", texto: "El diodo de libre circulación le da camino a la corriente." }
+        - { titulo: "La protección tiene precio.", texto: "Cuanto más bajo se deja el pico, más tarda en extinguirse la corriente." }
+
+no_aplica:
+  escalera: "Las protecciones del relé son variantes de un circuito, no escalones de un mismo modelo, y no hay banco donde medir la bobina."
+  incertidumbre: "El inventario no tiene bobinas: la única etapa de banco del proyecto necesita una bobina que habría que comprar."
+  hoja: "El capítulo 4 no lee la hoja de un componente: la bobina del relé es un dato del enunciado."

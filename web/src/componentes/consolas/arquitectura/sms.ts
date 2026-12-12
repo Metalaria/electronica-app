@@ -1,7 +1,8 @@
 // Master System II (PAL board 171-5922A): block diagram, Z80 memory and I/O decoding, and the timed scenarios.
 //
 // Timing figures:
-//   - clocks (SMS Power «ClockRate»; manual sheet 2): oscillator 53.203424 MHz (PAL) / 53.693175 MHz (NTSC); the
+//   - clocks (SMS Power «ClockRate», which gives 53.2034 MHz and the «true» Z80 clock 3546895 Hz; manual sheet 2):
+//     oscillator 53.203425 MHz (PAL: 12 × the 4.43361875 MHz subcarrier) / 53.693175 MHz (NTSC: 15 × 3.579545 MHz); the
 //     315-5237 divides by 5 for the VDP (10.64 MHz, net «10.7M») and by 12 for the colour subcarrier SC
 //     (4.4336 MHz); the VDP divides by 3 for the Z80 (CLOCK pin 33 → «3.58M»: 3.546895 MHz PAL).
 //   - Z80 cycles: Zilog UM0080 (see z80.ts); I/O cycles have one automatic wait state.
@@ -19,7 +20,7 @@ import { Cronograma, hex, type Escenario } from './modelo';
 import type { Decodificacion, Diagrama, Maquina, Opciones } from './diagrama';
 import { cicloZ80, senalesZ80, type CicloZ80 } from './z80';
 
-const OSC = 53.203424e6;
+const OSC = 53.203425e6;
 const TV = 5 / OSC; // VDP clock period (10.64 MHz)
 const T = 15 / OSC; // Z80 T state (3.546895 MHz, 281.9 ns)
 const TL = 228 * T; // one line (64.28 µs)
@@ -31,7 +32,7 @@ const diagrama: Diagrama = {
   ancho: 1000,
   alto: 560,
   bloques: [
-    { id: 'osc', x: 225, y: 16, w: 170, h: 56, titulo: 'Oscilador', sub: '53,203424 MHz', foto: 'osc', esquema: ['OSC1'],
+    { id: 'osc', x: 225, y: 16, w: 170, h: 56, titulo: 'Oscilador', sub: '53,203425 MHz', foto: 'osc', esquema: ['OSC1'],
       actividad: [{ pista: 'OSC', nivel: 1 }],
       info: 'Oscilador de 4 patas: 12 veces la subportadora PAL (4,43361875 MHz). En NTSC, 53,693175 MHz (15 × 3,579545 MHz).' },
     { id: 'z80', x: 20, y: 100, w: 175, h: 128, titulo: 'CPU Z80A', sub: 'IC1 · 3,546895 MHz', foto: 'z80', esquema: ['IC1'],
@@ -477,12 +478,12 @@ function escenarioRelojes(): Escenario {
   c.reloj('CLK', 0, fin, 15 / OSC, 0.5);
   c.reloj('SC', 0, fin, 12 / OSC, 0.5);
   for (let k = 0; k <= 30; k++) c.marca(k / OSC);
-  c.paso(0, fin, 'Todo sale del oscilador de 53,203424 MHz: ÷ 5 para el VDP (10,64 MHz; su punto es la mitad, 5,32 MHz), ÷ 15 para el Z80 y el PSG y ÷ 12 para la subportadora PAL. En NTSC las mismas divisiones del oscilador de 53,693175 MHz dan 10,74, 3,58 y 4,47 MHz, pero la subportadora NTSC (3,58 MHz) es la del Z80.');
+  c.paso(0, fin, 'Todo sale del oscilador de 53,203425 MHz: ÷ 5 para el VDP (10,64 MHz; su punto es la mitad, 5,32 MHz), ÷ 15 para el Z80 y el PSG y ÷ 12 para la subportadora PAL. En NTSC las mismas divisiones del oscilador de 53,693175 MHz dan 10,74, 3,58 y 4,47 MHz, pero la subportadora NTSC (3,58 MHz) es la del Z80.');
   return {
     id: 'relojes', titulo: 'Relojes', descripcion: 'Las cuatro frecuencias del SMS II PAL salen del mismo oscilador y guardan una relación fija.',
     duracion: fin, escala: 'ns', pistas: c.pistas(), pasos: c.pasos, marcas: c.marcas, realPorSegundo: fin / 6,
     defecto: ['OSC', 'CLKV', 'CLK', 'SC'],
-    fidelidad: 'Exacto: 53,203424 MHz y las divisiones ÷ 5, ÷ 15 y ÷ 12 (SMS Power «ClockRate»; redes 53M, 10.7M, 3.58M y SC de la hoja 2). Ilustrativo: la fase relativa y el ciclo de trabajo (dibujados al 50 %).',
+    fidelidad: 'Exacto: 53,203425 MHz, 12 × la subportadora PAL de 4,43361875 MHz (SMS Power «ClockRate» lo da como 53,2034 MHz), y las divisiones ÷ 5, ÷ 15 y ÷ 12 (SMS Power «ClockRate»; redes 53M, 10.7M, 3.58M y SC de la hoja 2). Ilustrativo: la fase relativa y el ciclo de trabajo (dibujados al 50 %).',
   };
 }
 

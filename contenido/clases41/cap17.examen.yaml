@@ -1,0 +1,95 @@
+# Mock exam of the chapter 17 class (4.1): problem U.1 of the book 4.7, «El presupuesto de tiempo de un bucle»
+# (apU#18–apU#24), its six parts and the rubric of table U.2 (10 points; figures within 2 %).
+parte: cap17
+estado: final
+titulo: "Simulacro: el presupuesto de tiempo de un bucle"
+minutos: 40
+libro:
+  "apU#6": "una línea de 22 caracteres contando el fin de línea, a 9 600 baudios en 8N1"
+  "apU#11": "Estimaciones de la clase del capítulo 16"
+  "apU#20": "Un Arduino UNO lee en cada vuelta cuatro entradas analógicas"
+  "apU#21": "a 115 200 y a 9 600 baudios"
+  "apU#23": "Con 10 bits por carácter en 8N1, 300 bits"
+  "apU#24": "Rúbrica del problema U.1"
+modelo:
+  valores:
+    n_c: { sim: "n", nombre: "caracteres de la línea", unidad: "", valor: 22, libro: ["apU#6"] }
+    B: { sim: "B", nombre: "baudios", unidad: Hz, valor: 9600, libro: ["apU#6"] }
+    b_c: { sim: "b", nombre: "bits por carácter en 8N1", unidad: "", valor: 10, libro: ["apU#23"] }
+    n_p: { sim: "n", nombre: "caracteres de la línea del problema", unidad: "", valor: 30, libro: ["apU#20"] }
+    c: { sim: "c", nombre: "canales leídos por vuelta", unidad: "", valor: 4, libro: ["apU#23"] }
+    t_c: { sim: "t_{conv}", nombre: "tiempo de una conversión", unidad: s, valor: 104e-6, libro: ["apU#23"] }
+    I_led: { sim: "I_{LED}", nombre: "corriente de cada LED", unidad: A, valor: 0.015, libro: ["apU#20"] }
+    n_led: { sim: "n_{LED}", nombre: "LED en el mismo puerto", unidad: "", valor: 6, libro: ["apU#23"] }
+    V_j: { sim: "V_{jack}", nombre: "tensión del jack", unidad: V, valor: 9, libro: ["apU#20"] }
+    I_b: { sim: "I_{placa}", nombre: "consumo de la placa", unidad: A, valor: 0.15, libro: ["apU#20"] }
+    V_5: { sim: "V_{5}", nombre: "salida del regulador y referencia del convertidor", unidad: V, valor: 5, libro: ["apU#23"] }
+    I_300: { sim: "I", nombre: "consumo de la estimación", unidad: A, valor: 0.3, libro: ["apU#11"] }
+  calculos:
+    T_l: { expr: "n_c*b_c/B", sim: "T_{línea}", nombre: "lo que tarda la línea", unidad: s }
+    N_l: { expr: "1/T_l", sim: "N", nombre: "vueltas por segundo imprimiendo", unidad: 1/s }
+    N_8: { expr: "B/(8*n_c)", sim: "N", nombre: "con 8 bits por carácter", unidad: 1/s }
+    N_b: { expr: "B/n_c", sim: "N", nombre: "con los baudios como caracteres", unidad: 1/s }
+    T_a: { expr: "2*c*t_c", sim: "T_{lecturas}", nombre: "lecturas de cada vuelta, descartando la primera", unidad: s }
+    T_p: { expr: "n_p*b_c/B", sim: "T_{línea}", nombre: "lo que tarda la línea del problema", unidad: s }
+    N_p: { expr: "1/(T_p + T_a)", sim: "N", nombre: "vueltas por segundo del problema", unidad: 1/s }
+    I_port: { expr: "n_led*I_led", sim: "I_{puerto}", nombre: "corriente del puerto", unidad: A }
+    P_reg: { expr: "(V_j - V_5)*I_b", sim: "P", nombre: "disipación del regulador", unidad: W }
+    P_300: { expr: "(V_j - V_5)*I_300", sim: "P", nombre: "disipación con 300 mA", unidad: W }
+    d_m: { expr: "2^32/1000/86400", sim: "t", nombre: "días hasta el desbordamiento de millis()", unidad: "", cifras: 3 }
+    q: { expr: "V_5/1024", sim: "q", nombre: "escalón del convertidor", unidad: V }
+
+enunciado: { texto: "Un Arduino UNO lee en cada vuelta cuatro entradas analógicas, descartando la primera lectura tras cambiar de canal, envía una línea de 30 caracteres contando el fin de línea y gobierna seis LED de 15 mA en pines del mismo puerto. Se alimenta por el jack con 9 V, y la placa consume 150 mA.", libro: ["apU#20"] }
+partes:
+  - id: examen-a
+    enunciado: "¿Cuánto tardan las lecturas de cada vuelta?"
+    libro: ["apU#21", "apU#23", "apU#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: T_a, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: conversion, criterio: "104 µs por conversión", puntos: 1, auto: true }
+      - { id: descarte, criterio: "La primera lectura descartada al cambiar de canal", puntos: 1 }
+    solucion: "Descartando la primera lectura de cada canal, dos conversiones por canal: 4 × 2 × 104 µs = 832 µs."
+  - id: examen-b
+    enunciado: "¿Cuánto tarda la línea a 115 200 y a 9 600 baudios, en 8N1? Dé la de 9 600."
+    libro: ["apU#21", "apU#23", "apU#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: T_p, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: diez, criterio: "10 bits por carácter", puntos: 1 }
+      - { id: dos, criterio: "Las dos velocidades", puntos: 1, auto: true }
+    solucion: "Con 10 bits por carácter en 8N1, 300 bits: 2,60 ms a 115 200 baudios y 31,25 ms a 9 600."
+  - id: examen-c
+    enunciado: "¿Cuántas vueltas por segundo da el bucle si imprime en cada una a 9 600 baudios?"
+    libro: ["apU#21", "apU#23", "apU#24"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: N_p, unidad: 1/s, tol: 0.02 }
+    rubrica:
+      - { id: manda, criterio: "El puerto manda", puntos: 0.5 }
+      - { id: vueltas, criterio: "Las vueltas por segundo", puntos: 0.5, auto: true }
+    solucion: "1/(31,25 + 0,83) ms = 31,2 vueltas por segundo (32,0 si la línea sale mientras el bucle lee): el puerto manda."
+  - id: examen-d
+    enunciado: "¿Qué parte del tiempo ocupa la línea a 115 200 baudios si se imprime cada 100 ms con millis()?"
+    libro: ["apU#21", "apU#23", "apU#24"]
+    puntos: 1
+    rubrica:
+      - { id: parte, criterio: "La parte del tiempo ocupada", puntos: 1 }
+    solucion: "2,60 ms de cada 100 ms: el 2,6 % del tiempo del puerto, no del procesador (el libro no dice cuánto guarda la biblioteca serie mientras sale la línea)."
+  - id: examen-e
+    enunciado: "¿Caben los seis LED en los límites de corriente?"
+    libro: ["apU#21", "apU#23", "apU#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: I_port, unidad: A, tol: 0.02 }
+    rubrica:
+      - { id: limites, criterio: "Por pin y por puerto", puntos: 1, auto: true }
+      - { id: margen, criterio: "El margen y el séptimo LED", puntos: 1 }
+    solucion: "6 × 15 = 90 mA: dentro de los 20 mA por pin y de los 100 mA por puerto, con poco margen: con un séptimo LED serían 105 mA, y ya no."
+  - id: examen-f
+    enunciado: "¿Cuánto disipa el regulador de la placa?"
+    libro: ["apU#21", "apU#23", "apU#24"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_reg, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: formula, criterio: "(V − 5)·I", puntos: 1, auto: true }
+      - { id: recomendacion, criterio: "La recomendación de 7 u 8 V", puntos: 1 }
+    solucion: "(9 − 5) × 0,15 = 0,6 W; la sección 16.10 recomienda alimentar con 7 u 8 V, que lo bajarían a 0,3 o 0,45 W."

@@ -11,6 +11,12 @@ export interface CitaClase {
   tipo: string;
   /** The reader's anchor nearest the block (#/<parte>/<ancla>). */
   ancla: string;
+  /**
+   * 4.1 (app41-motor4): where it is in the printed book, with the book's printed numbers: «sección 48.13», «figura 48.6»,
+   * «tabla 48.1», «los ejercicios del capítulo 48», «apéndice O» (contenido/clases40.py donde_impreso). '' when the part
+   * has no number; absent in a file compiled before 4.1.
+   */
+  donde?: string;
   figura?: { src: string; num: string | null; pie: string; label: string | null };
 }
 
@@ -124,8 +130,9 @@ export interface TarjetaConcepto extends TarjetaBase {
   accion?: { texto: string; ref: string };
 }
 
-export type TipoWidget40 = 'escalera' | 'diseno' | 'incertidumbre' | 'hoja' | 'seguridad';
-export const TIPOS_WIDGET40: readonly TipoWidget40[] = ['escalera', 'diseno', 'incertidumbre', 'hoja', 'seguridad'];
+// (4.1, app41 point 5: 'pieza', «¿Qué pieza es?» on the learner's bench: lib/clases40/widgets/pieza.ts)
+export type TipoWidget40 = 'escalera' | 'diseno' | 'incertidumbre' | 'hoja' | 'seguridad' | 'pieza';
+export const TIPOS_WIDGET40: readonly TipoWidget40[] = ['escalera', 'diseno', 'incertidumbre', 'hoja', 'seguridad', 'pieza'];
 
 /** A card of app40b (CONTRATO_CLASES.md §5): the common fields and its own `datos`. */
 export interface TarjetaWidget40 extends TarjetaBase {
@@ -274,6 +281,22 @@ export interface CursoClases40 {
   examen?: Examen40;
   proyecto?: Proyecto40;
   libro: Record<string, CitaClase>;
+  /**
+   * 4.1 (complete syllabus): a chapter's class (libro/clases41/<parte>.json) instead of a course's. Its `curso` is then
+   * the book part («cap01», «apK», «consola-nes», «brymen») — the class's key everywhere (routes, stores, projection) —,
+   * `nombreCurso` the part's name («Capítulo 1 · …») and `cursos` the courses that list it (a part in two courses is
+   * one class).
+   */
+  tipo?: 'capitulo';
+  parte?: string;
+  cursos?: string[];
+}
+
+/** 4.1: libro/clases41/indice.json — the chapter classes, and each course's in the order of cursos.ts. */
+export interface IndiceTemario41 {
+  version: 1;
+  clases: Record<string, { id: string; titulo: string; minutos: number; estado: 'borrador' | 'final'; bloques: number; tiene: string[]; nombre: string; cursos: string[] }>;
+  cursos: Record<string, string[]>;
 }
 
 /** libro/clases40/indice.json */
@@ -300,6 +323,34 @@ export interface ResultadoTarjeta {
   resumen?: string;
 }
 
+/**
+ * 4.1 (lab notebook): a value the measurement was compared with when it was made — its label, value (with its own U
+ * when it has one), and the verdict of «¿La diferencia es real?» with its sentence (lib/clases41/cuaderno.ts).
+ */
+export interface ReferenciaMedida {
+  rotulo: string;
+  valor: number | null;
+  incertidumbre?: number;
+  unidad?: string;
+  veredicto?: 'cabe' | 'real' | 'sin-incertidumbre';
+  texto?: string;
+}
+
+/**
+ * 4.1 (lab notebook): a measurement a card made on the learner's bench (or the simulated bench of the tests, said with
+ * `simulado`), as the card notes it with `anotarMedida` (PropsWidget40): only bench measurements go to the notebook —
+ * never a value the card worked out with the class's model.
+ */
+export interface MedidaAnotada {
+  valor: number;
+  incertidumbre?: number;
+  k?: number;
+  unidad?: string;
+  resumen?: string;
+  simulado?: boolean;
+  referencias?: ReferenciaMedida[];
+}
+
 /** The props of a widget of app40b (CONTRATO_CLASES.md §5.2). */
 export interface PropsWidget40 {
   tarjeta: TarjetaWidget40;
@@ -314,6 +365,12 @@ export interface PropsWidget40 {
   anotarError: (id: string) => void;
   /** What the class's cards published with `completar`, by card id (app40b's `hoja` shows the learner's value). */
   resultados?: Record<string, { valor?: number; incertidumbre?: number; unidad?: string; k?: number; nuEf?: number; simulado?: boolean }>;
+  /**
+   * 4.1 (lab notebook): notes a bench measurement in the lab notebook of the classes, with the references it was
+   * compared with and their verdicts (a new entry each call; lib/clases41/cuaderno.svelte.ts). `completar` no longer
+   * notes anything: a card calls this when (and only when) it has measured.
+   */
+  anotarMedida?: (m: MedidaAnotada) => void;
 }
 
 export const esCierre = (b: Bloque40 | Cierre40): b is Cierre40 => b.id === 'cierre';

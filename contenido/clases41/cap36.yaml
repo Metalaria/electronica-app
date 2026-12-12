@@ -1,0 +1,338 @@
+# Chapter class of the 4.1 syllabus: chapter 36 (printed 37), «Radiofrecuencia».
+# Sources: section T.3 of the book 4.7 (apT#52–apT#75: the question, the estimates, E1–E6, problem T.3 and its rubric,
+# the project) and the chapter (sections 37.2, 37.3, 37.6 and 37.13). Nothing of this class goes to the bench: the
+# inventory has no coaxial cable, coils or fast-edge generator, and the FNIRSI generator cannot drive a 50 Ω line
+# (apT#74); the line is studied on paper and in the project's simulator. The series termination is a design on paper
+# with the inventory's resistors (problem T.3 (d): three of 100 Ω in parallel).
+parte: cap36
+id: onda-que-vuelve
+estado: final
+titulo: "La onda que vuelve y la red que adapta"
+minutos: 52
+
+libro:
+  "apT#53": "El front-end de la SDR, con su balance de ganancias y de ruido"
+  "apT#55": "Un cable de 75 Ω acaba en una carga de 50 Ω"
+  "apT#57": "Un 4 %. |Γ| = |75 − 50|/(75 + 50) = 0,2"
+  "apT#60": "Estimaciones de la clase del capítulo 37"
+  "apT#63": "«Una señal lenta no necesita líneas de transmisión»"
+  "apT#68": "una línea de reloj de 50 Ω y 30 cm en una placa de FR4"
+  "apT#71": "Del inventario, tres de 100 Ω en paralelo, 33,3 Ω"
+  "apT#72": "Rúbrica del problema T.3"
+  "apT#74": "La radiofrecuencia del capítulo no se monta en el banco"
+  "cap36#81": "El criterio práctico no depende de la frecuencia sino del tiempo de subida"
+  "cap36#84": "Tiempo de subida"
+  "cap36#85": "lo que decide es el flanco, no la frecuencia de repetición"
+  "cap36#101": "Depende solo de la geometría y del dieléctrico, no de la longitud"
+  "cap36#109": "Longitud crítica según el tiempo de subida"
+  "cap36#114": "parte de la energía vuelve"
+  "cap36#116": "Se refleja el 4 % de la potencia"
+  "cap36#209": "El Q de una red en L vale"
+  "cap36#117": "un circuito abierto duplica la tensión en el extremo"
+  "cap36#120": "VSWR"
+  "cap36#121": "Muy bueno"
+  "cap36#122": "un VSWR de 2 solo desperdicia el 11 % de la potencia"
+  "cap36#125": "Terminación serie en el origen"
+  "cap36#129": "la malla es el camino de retorno, no solo un blindaje"
+  "cap36#133": "Reflectometría en el dominio del tiempo con tres terminaciones"
+  "cap36#202": "se disiparía la mayor parte de la potencia"
+  "cap36#207": "con dos elementos no queda ningún grado de libertad"
+  "cap36#211": "Y de él sale el ancho de banda relativo, aproximadamente 1/Q"
+  "cap36#212": "Salto de impedancia"
+  "cap36#232": "Q de una red en L según el salto de impedancia"
+  "cap36#445": "Ejemplo de balance de enlace"
+  "apN#25": "con las cinco resistencias (las cuatro del divisor y la carga) del 5 %"
+
+modelo:
+  valores:
+    Z_0: { sim: "Z_{0}", nombre: "impedancia del cable de vídeo", unidad: Ω, valor: 75, libro: ["apT#55"] }
+    Z_L: { sim: "Z_{L}", nombre: "carga", unidad: Ω, valor: 50, libro: ["apT#55"] }
+    Z_c: { sim: "Z_{0}", nombre: "impedancia de la línea de reloj", unidad: Ω, valor: 50, libro: ["apT#68"] }
+    R_s: { sim: "R_{s}", nombre: "salida del excitador", unidad: Ω, valor: 15, libro: ["apT#68"] }
+    V_s: { sim: "V_{s}", nombre: "tensión del excitador", unidad: V, valor: 3.3, libro: ["apT#68"] }
+    R_t: { sim: "R_{t}", nombre: "terminación serie", unidad: Ω, valor: 100, origen: inventario }
+    R_1: { sim: "R", nombre: "resistencia del inventario", unidad: Ω, valor: 100, origen: inventario }
+    R_a: { sim: "R_{mayor}", nombre: "resistencia mayor de la red en L", unidad: Ω, valor: 50, libro: ["apT#60"] }
+    R_b: { sim: "R_{menor}", nombre: "resistencia menor de la red en L", unidad: Ω, valor: 12.5, libro: ["apT#60"] }
+    L_1: { sim: "L_{1 km}", nombre: "pérdida en espacio libre a 1 km", unidad: dB, valor: 91.2, libro: ["apT#60"] }
+    d: { sim: "d", nombre: "distancia del enlace", unidad: m, valor: 2000, libro: ["apT#60"] }
+  calculos:
+    G: { expr: "(Z_L - Z_0)/(Z_L + Z_0)", sim: "Γ", nombre: "coeficiente de reflexión", unidad: "", cifras: 2 }
+    G_a: { expr: "abs(G)", sim: "|Γ|", nombre: "módulo del coeficiente de reflexión", unidad: "", cifras: 2 }
+    S: { expr: "(1 + G_a)/(1 - G_a)", sim: "VSWR", nombre: "razón de onda estacionaria", unidad: "", cifras: 2 }
+    P_r: { expr: "100*G^2", sim: "Γ²", nombre: "potencia reflejada", unidad: "%", cifras: 2 }
+    RL: { expr: "-20*log10(G_a)", sim: "RL", nombre: "pérdida de retorno", unidad: dB, cifras: 4 }
+    ML: { expr: "-10*log10(1 - G^2)", sim: "ML", nombre: "pérdida por desadaptación", unidad: dB, cifras: 2 }
+    V_o: { expr: "V_s*Z_c/(R_s + Z_c)", sim: "V_{origen}", nombre: "tensión que sale sin terminar", unidad: V }
+    V_e: { expr: "2*V_o", sim: "V_{extremo}", nombre: "tensión en el extremo abierto sin terminar", unidad: V }
+    R_n: { expr: "Z_c - R_s", sim: "R_{t}", nombre: "terminación serie ideal", unidad: Ω }
+    R_3: { expr: "R_1/3", sim: "R ∥ R ∥ R", nombre: "tres de 100 Ω en paralelo", unidad: Ω }
+    V_o3: { expr: "V_s*Z_c/(R_s + R_3 + Z_c)", sim: "V_{origen}", nombre: "tensión que sale con la terminación", unidad: V }
+    V_e3: { expr: "2*V_o3", sim: "V_{extremo}", nombre: "tensión en el extremo con la terminación", unidad: V }
+    G_3: { expr: "(R_s + R_3 - Z_c)/(R_s + R_3 + Z_c)", sim: "Γ_{origen}", nombre: "reflexión en el origen con la terminación", unidad: "", cifras: 2 }
+    G_t: { expr: "abs((R_s + R_t - Z_c)/(R_s + R_t + Z_c))", sim: "|Γ_{origen}|", nombre: "reflexión en el origen con su terminación", unidad: "", cifras: 2 }
+    Q_L: { expr: "sqrt(R_a/R_b - 1)", sim: "Q", nombre: "Q de la red en L", unidad: "", cifras: 3 }
+    B_L: { expr: "100/Q_L", sim: "1/Q", nombre: "banda relativa de la red en L", unidad: "%", cifras: 2 }
+    FSPL: { expr: "L_1 + 20*log10(d/1000)", sim: "L_{EL}", nombre: "pérdida en espacio libre a 2 km", unidad: dB, cifras: 3 }
+
+montaje:
+  texto: "Sobre el papel: un cable de vídeo de Z_{0} = {{Z_0}} que acaba en {{Z_L}}, y una línea de reloj de {{Z_c}} movida por un excitador de {{V_s}} con {{R_s}} de salida, terminada en serie con resistencias del inventario."
+  figura: "cap36#133"
+  libro: ["apT#55", "apT#68", "cap36#133"]
+material: { texto: "Papel y lápiz, y el simulador de la app para el proyecto. La radiofrecuencia del capítulo no se monta en el banco: el inventario no tiene cables coaxiales, bobinas ni un generador de flancos rápidos.", libro: ["apT#74"] }
+en_el_libro:
+  - { texto: "Sección T.3 · la clase de este capítulo", ref: "apT#53" }
+  - { texto: "Sección 37.3 · reflexión y VSWR", ref: "cap36#121" }
+  - { texto: "Sección 37.6 · la red en L y su Q", ref: "cap36#212" }
+  - { texto: "Ejercicios del capítulo 37", ref: "cap36#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un cable de {{Z_0}} acaba en una carga de {{Z_L}}, o una carga de 75 Ω cuelga de una línea de 50 Ω. ¿Qué parte de la potencia vuelve, en tanto por ciento?"
+  libro: ["apT#55"]
+  respuesta: { tipo: numero, unidad: "%" }
+  comparar_en: reflexion
+  comparar:
+    - { calculo: P_r, rotulo: "Γ², con Γ = (Z_{L} − Z_{0})/(Z_{L} + Z_{0})" }
+
+bloques:
+  - id: linea
+    titulo: "Cuándo un cable deja de ser un cable"
+    minutos: 12
+    resumen: "el flanco decide, y Z_{0} no depende de la longitud"
+    libro: ["cap36#81", "cap36#85", "cap36#101"]
+    comprobacion: concepto-flanco
+    tarjetas:
+      - id: longitud-critica
+        tipo: explicacion
+        titulo: "El tiempo de subida, no la frecuencia"
+        texto: "Un conductor es una línea de transmisión cuando es largo frente a lo que recorre un flanco: la longitud crítica es el tiempo de subida por la velocidad, entre seis. Y su impedancia característica, Z_{0} = √(L/C) por unidad de longitud, depende solo de la geometría y del dieléctrico: no es una resistencia ni disipa."
+        figura: "cap36#109"
+        libro: ["cap36#81", "cap36#84", "cap36#101", "cap36#109"]
+      - id: concepto-flanco
+        tipo: concepto
+        titulo: "Un reloj de 1 MHz con flancos de 1 ns recorre 20 cm de pista. ¿Es una línea?"
+        libro: ["apT#63", "cap36#85"]
+        opciones:
+          - { texto: "Sí: con flancos de 1 ns la longitud crítica es de 2,5 cm en FR4", bien: true, porque: "Decide el flanco, no la frecuencia de repetición: el contenido espectral del flanco es el mismo." }
+          - { texto: "No: 1 MHz es una señal lenta", error: lenta-sin-linea }
+        proyeccion:
+          guion: ["Pida que voten antes de revelar: ¿mira la frecuencia o el flanco?"]
+          revelar:
+            - { figura: "cap36#109" }
+      - id: concepto-longitud
+        tipo: concepto
+        titulo: "Corta por la mitad un coaxial de 50 Ω. ¿Qué impedancia característica tiene cada trozo?"
+        libro: ["apT#63", "cap36#101"]
+        opciones:
+          - { texto: "50 Ω", bien: true, porque: "Z_{0} = √(L/C), con L y C por unidad de longitud: la longitud cambia el retardo y la atenuación, no Z_{0}." }
+          - { texto: "La mitad: la mitad de cable, la mitad de impedancia", error: z0-longitud }
+      - id: concepto-malla
+        tipo: concepto
+        titulo: "¿Qué le pasa a un coaxial de RF si su malla se une solo en un extremo?"
+        libro: ["apT#63", "cap36#129"]
+        opciones:
+          - { texto: "Deja de ser una línea de transmisión", bien: true, porque: "La malla es el camino de retorno de la corriente, no solo un blindaje." }
+          - { texto: "Nada: la malla solo es blindaje", error: malla-blindaje }
+
+  - id: reflexion
+    titulo: "La reflexión, la VSWR y la terminación"
+    minutos: 15
+    resumen: "de dónde sale Γ, lo que vuelve y cómo se termina"
+    libro: ["cap36#114", "cap36#120", "cap36#125"]
+    comprobacion: ejemplo-video
+    tarjetas:
+      - id: deduccion-gamma
+        tipo: deduccion
+        titulo: "¿De dónde sale Γ = (Z_{L} − Z_{0})/(Z_{L} + Z_{0})?"
+        libro: ["cap36#114", "cap36#116", "cap36#120"]
+        figura: "cap36#133"
+        supuestos:
+          - "Una línea sin pérdidas de impedancia Z_{0}"
+          - "Una carga resistiva Z_{L} en su extremo"
+        variables:
+          Z_L: { sim: "Z_{L}", nombre: "impedancia de la carga", unidad: Ω, min: 1, max: 1000, escala: log, alias: [ZL] }
+          Z_0: { sim: "Z_{0}", nombre: "impedancia característica", unidad: Ω, min: 10, max: 200, escala: log, alias: [Z0] }
+          G: { sim: "|Γ|", nombre: "módulo del coeficiente de reflexión", unidad: "", min: 0.01, max: 0.9, escala: log }
+        pasos:
+          - id: paso-ondas
+            titulo: "En la carga se suman la onda que llega y la que vuelve"
+            texto: "Con V_{i} la tensión que llega y V_{r} la que vuelve: V = V_{i} + V_{r} e I = (V_{i} − V_{r})/Z_{0}. La carga impone V/I = Z_{L}. Despeje Γ = V_{r}/V_{i}."
+            libro: ["cap36#114"]
+          - id: paso-gamma
+            titulo: "Escriba usted el coeficiente de reflexión Γ"
+            texto: "Use Z_L y Z_0."
+            libro: ["cap36#116"]
+            pide: Gamma
+            unidad: ""
+            esperada: "(Z_L - Z_0)/(Z_L + Z_0)"
+            equivalentes: ["1 - 2*Z_0/(Z_L + Z_0)"]
+            errores:
+              - expr: "(Z_L - Z_0)/Z_0"
+                titulo: "Ha dividido la diferencia por Z_{0}"
+                explicacion: "Eso es el cambio relativo de la impedancia, no lo que vuelve: el denominador es la suma, Z_{L} + Z_{0}."
+              - expr: "(Z_L - Z_0)/Z_L"
+                titulo: "Ha dividido la diferencia por la carga"
+                explicacion: "Lo que vuelve se compara con la suma de las dos impedancias, no con una de ellas."
+            pistas:
+              - "(V_{i} + V_{r})·Z_{0} = Z_{L}·(V_{i} − V_{r})."
+              - "Agrupe V_{r} a un lado: V_{r}·(Z_{0} + Z_{L}) = V_{i}·(Z_{L} − Z_{0})."
+            solucion: "Γ = (Z_{L} − Z_{0})/(Z_{L} + Z_{0}): 0 adaptada, +1 en abierto, −1 en corto."
+          - id: paso-vswr
+            titulo: "Escriba la VSWR con el módulo de Γ"
+            texto: "La onda estacionaria va de V_{i}·(1 + |Γ|) en sus máximos a V_{i}·(1 − |Γ|) en sus mínimos. Use G para |Γ|."
+            libro: ["cap36#120", "apT#57"]
+            pide: S
+            unidad: ""
+            esperada: "(1 + G)/(1 - G)"
+            errores:
+              - expr: "(1 - G)/(1 + G)"
+                titulo: "Al revés"
+                explicacion: "La VSWR es el máximo entre el mínimo: siempre 1 o más."
+              - expr: "1 + G"
+                titulo: "Falta el mínimo"
+                explicacion: "La razón compara el máximo con el mínimo de la onda estacionaria, no con la onda incidente."
+            pistas:
+              - "Máximo entre mínimo, y V_{i} se va."
+            solucion: "VSWR = (1 + |Γ|)/(1 − |Γ|): con |Γ| = 0,2, 1,5."
+      - id: ejemplo-video
+        tipo: ejemplo
+        titulo: "El cable de vídeo del problema T.3"
+        libro: ["apT#68", "apT#71", "apT#63", "apT#60"]
+        enunciado: "Un cable de Z_{0} = {{Z_0}} acaba en una entrada de {{Z_L}}. Calcule cuánto vuelve y lo que cuesta."
+        pasos:
+          - { texto: "Γ = (Z_{L} − Z_{0})/(Z_{L} + Z_{0}), con su signo", resultado: G, tol: 0.02 }
+          - { texto: "VSWR = (1 + |Γ|)/(1 − |Γ|)", resultado: S, tol: 0.02 }
+          - { texto: "La potencia reflejada, Γ²", resultado: P_r, tol: 0.02 }
+          - { texto: "La pérdida de retorno, −20·log10 |Γ|", resultado: RL, tol: 0.01 }
+          - { texto: "La pérdida por desadaptación, −10·log10(1 − Γ²)", resultado: ML, tol: 0.03 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 2, 4], fijar: { Z_0: 50, Z_L: 100 } }
+          - { modo: solo, fijar: { Z_0: 50, Z_L: 12.5 } }
+      - id: concepto-vswr
+        tipo: concepto
+        titulo: "En un transmisor con una VSWR alta, ¿qué es lo que de verdad preocupa?"
+        libro: ["apT#63", "cap36#122"]
+        opciones:
+          - { texto: "La tensión reflejada que vuelve a la etapa final", bien: true, porque: "Con VSWR 2, |Γ| = 1/3 y vuelve el 11,1 %, medio decibelio: la pérdida es lo de menos." }
+          - { texto: "La potencia: una VSWR de 2 desperdicia la mitad", error: vswr-media-potencia }
+      - id: terminacion
+        tipo: explicacion
+        titulo: "La terminación serie: sale la mitad y llega entera"
+        texto: "Una entrada CMOS es un abierto, que duplica la tensión que llega: con 15 Ω de salida, el excitador deja salir {{V_o}} y al extremo llegan {{V_e}}, más que la alimentación. Una resistencia en serie de Z_{0} menos la salida del excitador hace salir la mitad; el abierto la duplica, y la reflexión se absorbe en el origen."
+        figura: "cap36#133"
+        libro: ["cap36#117", "cap36#125", "cap36#133", "apT#71"]
+      - id: diseno-terminacion
+        tipo: diseno
+        titulo: "La terminación serie, con las resistencias del inventario"
+        texto: "Lo ideal es {{R_n}}: Z_{0} menos la salida del excitador. Busque en su inventario la combinación que deja la menor reflexión en el origen. Se queda sobre el papel: el banco no tiene la línea ni los flancos."
+        libro: ["apT#71", "apT#74", "cap36#125", "apN#25"]
+        datos:
+          especificaciones:
+            - { valor: G_t, optimo: minimo, rotulo: "|Γ| en el origen" }
+          posiciones:
+            - { valor: R_t, tipo: resistencia, rotulo: "R_{t}", donde: "en serie a la salida del excitador, antes de la línea" }
+          max_partes: 3
+          variaciones:
+            resistencias: 0.05
+          montecarlo: false
+          sobre_el_papel: true
+
+  - id: adaptar
+    titulo: "Adaptar sin disipar, y el balance de enlace"
+    minutos: 14
+    resumen: "la red en L, su Q fijo y la pérdida en espacio libre"
+    libro: ["cap36#202", "cap36#207", "cap36#445"]
+    comprobacion: concepto-red-l
+    tarjetas:
+      - id: red-l
+        tipo: explicacion
+        titulo: "La red en L: dos elementos y un Q que no se elige"
+        texto: "Adaptar con resistencias disiparía la mayor parte de la potencia: se adapta con bobinas y condensadores, que solo almacenan y devuelven. La red en L lo hace con dos elementos, y no queda ningún grado de libertad: Q = √(R_{mayor}/R_{menor} − 1), y la banda relativa es del orden de 1/Q."
+        figura: "cap36#232"
+        libro: ["cap36#202", "cap36#207", "cap36#209", "cap36#211", "cap36#232"]
+      - id: estimar-q
+        tipo: estimar
+        titulo: "La banda de una red en L de 50 a 12,5 Ω"
+        texto: "Q = √(R_{mayor}/R_{menor} − 1), y la banda, del orden de 1/Q. ¿De qué orden es Q?"
+        libro: ["apT#60", "cap36#209"]
+        objetivo: Q_L
+        unidad: ""
+        decadas: [-1, 2]
+        tolerancia: 0.2
+        comentarios:
+          bien: "Eso es: Q = {{Q_L}}, y una banda de un {{B_L}}, algo más de la mitad."
+          alto: "Se ha pasado en {{decadas}} décadas: el salto es de 4 a 1."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: el salto es de 4 a 1."
+      - id: concepto-resistencias
+        tipo: concepto
+        titulo: "¿Por qué una red de adaptación se hace con bobinas y condensadores?"
+        libro: ["apT#63", "cap36#202"]
+        opciones:
+          - { texto: "Porque no disipan: solo almacenan y devuelven", bien: true, porque: "Adaptar con resistencias quema en ellas la mayor parte de la potencia que se quería entregar." }
+          - { texto: "Por costumbre: con resistencias se adapta igual", error: adaptar-resistencias }
+      - id: concepto-red-l
+        tipo: concepto
+        titulo: "¿Qué Q tiene una red en L de 100 a 50 Ω, y se puede cambiar?"
+        libro: ["apT#63", "cap36#207", "cap36#212"]
+        opciones:
+          - { texto: "1,0, y no: lo fija el salto de impedancia", bien: true, porque: "Para elegir el Q hace falta un tercer elemento, en T o en π, o dos redes en L en cascada." }
+          - { texto: "El que se quiera: basta cambiar la bobina", error: red-l-elige }
+        proyeccion:
+          revelar:
+            - { figura: "cap36#232" }
+      - id: estimar-enlace
+        tipo: estimar
+        titulo: "La pérdida en espacio libre a 868 MHz y 2 km"
+        texto: "91,2 dB a 1 km, y 6 dB más al doblar la distancia. ¿De qué orden es, en decibelios?"
+        libro: ["apT#60", "cap36#445"]
+        objetivo: FSPL
+        unidad: dB
+        decadas: [1, 3]
+        tolerancia: 0.1
+        comentarios:
+          bien: "Eso es: {{FSPL}}."
+          alto: "Se ha pasado en {{decadas}} décadas: doblar la distancia suma 6 dB."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: doblar la distancia suma 6 dB."
+
+  - id: cierre
+    titulo: "Cierre: la línea de reloj sin terminar y terminada"
+    minutos: 9
+    resumen: "dos apartados del problema T.3 y la respuesta a la pregunta"
+    libro: ["apT#71", "apT#72"]
+    problema:
+      enunciado: "Una línea de reloj de 50 Ω y 30 cm en una placa de FR4 la mueve un excitador de 3,3 V con 15 Ω de resistencia de salida y acaba en una entrada CMOS, que es un circuito abierto."
+      libro: ["apT#68", "apT#72"]
+      partes:
+        - id: cierre-sin
+          enunciado: "La tensión que llega al final de la línea sin terminar."
+          libro: ["apT#71", "apT#72"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: V_e, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: divisor, criterio: "El divisor de la salida, 2,54 V", puntos: 1 }
+            - { id: dobla, criterio: "El abierto la dobla por encima de la alimentación", puntos: 1, auto: true }
+          solucion: "Sale el divisor de la salida con la línea: 3,3 × 50/(15 + 50) = 2,54 V, y el abierto la dobla: 5,08 V en la entrada, por encima de los 3,3 V de la alimentación."
+        - id: cierre-con
+          enunciado: "Con la terminación serie de tres de 100 Ω en paralelo: la tensión que sale y la que llega."
+          libro: ["apT#71", "apT#72"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: V_e3, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: mitad, criterio: "Sale la mitad", puntos: 1 }
+            - { id: completa, criterio: "Llega la amplitud completa y se absorbe al volver", puntos: 1, auto: true }
+          solucion: "Sale la mitad: 3,3 × 50/(48,3 + 50) = 1,68 V; el abierto la dobla y llega la amplitud completa, 3,36 V, que al volver se absorbe en el origen."
+    resumen_final:
+      respuesta: "Un {{P_r}}. |Γ| = |75 − 50|/(75 + 50) = 0,2, y la potencia reflejada es Γ²: una VSWR de 1,5, que el capítulo valora como «muy bueno»."
+      libro: ["apT#57", "cap36#121"]
+      ideas:
+        - { titulo: "Decide el flanco.", texto: "Longitud crítica = tiempo de subida por velocidad, entre seis." }
+        - { titulo: "Γ es de tensión; Γ², de potencia.", texto: "Γ = (Z_{L} − Z_{0})/(Z_{L} + Z_{0}), y VSWR = (1 + |Γ|)/(1 − |Γ|)." }
+        - { titulo: "Terminar en serie: sale la mitad.", texto: "El abierto la duplica y la reflexión se absorbe en el origen." }
+        - { titulo: "Se adapta con reactancias.", texto: "Y la red en L no deja elegir su Q: √(R_{mayor}/R_{menor} − 1)." }
+
+no_aplica:
+  escalera: "El simulador de las escaleras no tiene una línea de transmisión entre sus esquemas: la reflectometría simulada es la etapa 1 del proyecto, con el elemento T del ngspice de la app."
+  incertidumbre: "Nada de esta clase se mide en el banco: el inventario no tiene cables coaxiales, bobinas ni un generador de flancos rápidos, y el generador del FNIRSI no puede alimentar una línea de baja impedancia."
+  hoja: "La clase no depende de la hoja de una pieza: las impedancias son las del enunciado y las del capítulo."
+  seguridad: "En esta clase no se monta nada. La única etapa de banco del proyecto, con un pin del Arduino y un coaxial que el inventario no tiene, dice sus masas en el proyecto."

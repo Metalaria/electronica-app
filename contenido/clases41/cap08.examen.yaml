@@ -1,0 +1,102 @@
+# Mock exam of the chapter 8 class (4.1): problem Q.2 of the book 4.7, «Un 555 con el «104» medido» (apQ#42–apQ#48),
+# its six parts and the rubric of table Q.5 (10 points; figures within 2 %, percentages ±0,2 points).
+parte: cap08
+estado: final
+titulo: "Simulacro: un NE555 con su cerámico medido"
+minutos: 40
+libro:
+  "apQ#44": "que el autor midió en 63,5 a 63,7 nF"
+  "apQ#45": "Se pide: (a) los tiempos en alto y en bajo"
+  "apQ#47": "talto = ln 2·(Ra + Rb)·C = 7,62 ms"
+  "apQ#48": "Rúbrica del problema Q.2"
+  "apQ#31": "Un convertidor de 16 bits usa una referencia de tensión con un 1 % de error"
+  "apQ#50": "El 555 se alimenta de la pila de 9 V o de los 5 V del Arduino"
+  "cap08#54": "Con R₁ = 10 kΩ, R₂ = 100 kΩ y salida de ±12 V"
+  "cap08#158": "Con 10 ppm/°C sobre 5 V y 50 °C de excursión, 2,5 mV"
+modelo:
+  valores:
+    e_ref: { sim: "e", nombre: "error de la referencia", unidad: "", valor: 0.01, libro: ["apQ#31"] }
+    R_1: { sim: "R₁", nombre: "de la entrada + a masa", unidad: Ω, valor: 10000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "realimentación positiva", unidad: Ω, valor: 100000, origen: inventario }
+    V_sat: { sim: "V_{sat}", nombre: "salida saturada", unidad: V, valor: 12, libro: ["cap08#54"] }
+    tc: { sim: "TC", nombre: "coeficiente de temperatura, en ppm/°C", unidad: "", valor: 10, libro: ["cap08#158"] }
+    V_r: { sim: "V", nombre: "tensión de la referencia", unidad: V, valor: 5, libro: ["cap08#158"] }
+    dT: { sim: "ΔT", nombre: "excursión de temperatura", unidad: "°C", valor: 50, libro: ["cap08#158"] }
+    R_a: { sim: "R_{a}", nombre: "del 555 a la alimentación", unidad: Ω, valor: 10000, origen: inventario }
+    R_b: { sim: "R_{b}", nombre: "entre descarga y umbral", unidad: Ω, valor: 100000, origen: inventario }
+    C: { sim: "C", nombre: "el cerámico «104»", unidad: F, valor: 0.0000001, origen: inventario, pieza: ceramico }
+    C_m: { sim: "C", nombre: "el «104» del autor, medido", unidad: F, valor: 0.0000000637, libro: ["apQ#44"] }
+    V_cc: { sim: "V_{CC}", nombre: "pila", unidad: V, valor: 9, libro: ["apQ#50"] }
+    R_m: { sim: "R", nombre: "resistencia del monoestable", unidad: Ω, valor: 100000, origen: inventario }
+    C_mo: { sim: "C", nombre: "condensador del monoestable", unidad: F, valor: 0.00001, origen: inventario }
+  calculos:
+    partes: { expr: "1/e_ref", sim: "1/e", nombre: "una parte en", unidad: "", cifras: 4 }
+    bits: { expr: "ln(1/e_ref)/ln(2)", sim: "bits", nombre: "bits de exactitud absoluta", unidad: "", cifras: 2 }
+    V_th: { expr: "V_sat*R_1/(R_1 + R_2)", sim: "V_{umbral}", nombre: "umbral del Schmitt", unidad: V, cifras: 3 }
+    ventana: { expr: "2*V_th", sim: "ventana", nombre: "ventana de histéresis", unidad: V, cifras: 3 }
+    deriva: { expr: "tc*0.000001*V_r*dT", sim: "ΔV", nombre: "deriva de la referencia", unidad: V }
+    t_alto: { expr: "ln(2)*(R_a + R_b)*C", sim: "t_{alto}", nombre: "tiempo en alto", unidad: s, cifras: 3 }
+    t_bajo: { expr: "ln(2)*R_b*C", sim: "t_{bajo}", nombre: "tiempo en bajo", unidad: s, cifras: 3 }
+    f_555: { expr: "1/(t_alto + t_bajo)", sim: "f", nombre: "frecuencia del astable", unidad: Hz, cifras: 3 }
+    ciclo: { expr: "100*t_alto/(t_alto + t_bajo)", sim: "ciclo", nombre: "ciclo de trabajo", unidad: "%", cifras: 3 }
+    f_m: { expr: "1/(ln(2)*(R_a + 2*R_b)*C_m)", sim: "f", nombre: "con el «104» del autor", unidad: Hz, cifras: 3 }
+    t_ad: { expr: "ln(2)*R_a*C", sim: "t_{alto}", nombre: "en alto con un diodo ideal en paralelo con R_b", unidad: s }
+    ciclo_d: { expr: "100*t_ad/(t_ad + t_bajo)", sim: "ciclo", nombre: "ciclo de trabajo con el diodo", unidad: "%", cifras: 2 }
+    f_d: { expr: "1/(t_ad + t_bajo)", sim: "f", nombre: "frecuencia con el diodo", unidad: Hz, cifras: 3 }
+    V_hi: { expr: "2*V_cc/3", sim: "⅔·V_{CC}", nombre: "umbral superior", unidad: V }
+    V_lo: { expr: "V_cc/3", sim: "⅓·V_{CC}", nombre: "umbral inferior", unidad: V }
+    T_mono: { expr: "1.1*R_m*C_mo", sim: "T", nombre: "pulso del monoestable", unidad: s, cifras: 3 }
+
+enunciado: "Un NE555 en astable desde la pila de 9 V con R_{a} = 10 kΩ, R_{b} = 100 kΩ y el cerámico de 100 nF del inventario; el apartado (b) da lo que el autor le midió."
+partes:
+  - id: examen-a
+    enunciado: "Calcule los tiempos en alto y en bajo, la frecuencia y el ciclo de trabajo con 100 nF."
+    libro: ["apQ#45", "apQ#47", "apQ#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_555, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: tiempos, criterio: "Los tiempos con ln 2", puntos: 1 }
+      - { id: ciclo, criterio: "La frecuencia y el ciclo de trabajo, mayor del 50 %", puntos: 1 }
+    solucion: "t_{alto} = 7,62 ms; t_{bajo} = 6,93 ms; f = 68,7 Hz; ciclo de trabajo, 52,4 %."
+  - id: examen-b
+    enunciado: "¿Qué frecuencia da con el «104» del autor, y cuánto se aparta?"
+    libro: ["apQ#45", "apQ#47", "apQ#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: f_m, unidad: Hz, tol: 0.02 }
+    rubrica:
+      - { id: medido, criterio: "La frecuencia con el medido", puntos: 1 }
+      - { id: exacto, criterio: "Dice que el 555 es tan exacto como su condensador", puntos: 1 }
+    solucion: "Con 63,5 a 63,7 nF, de 107,9 a 108,2 Hz: un 57 % más. Un cerámico marcado 104 puede estar lejos de sus 100 nF: el del autor lo está."
+  - id: examen-c
+    enunciado: "¿Entre qué tensiones oscila el condensador con 9 V, y con la pila gastada a 7,5 V? ¿Por qué no cambia la frecuencia?"
+    libro: ["apQ#45", "apQ#47", "apQ#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_hi, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: umbrales, criterio: "Los umbrales a ⅓ y ⅔", puntos: 1 }
+      - { id: vcc, criterio: "Explica por qué la frecuencia no depende de la alimentación", puntos: 1 }
+    solucion: "De 3 a 6 V con 9 V y de 2,5 a 5 V con 7,5 V. Los umbrales escalan con V_{CC}, que desaparece de la cuenta del tiempo."
+  - id: examen-d
+    enunciado: "Con un diodo ideal en paralelo con R_{b}, ¿qué ciclo de trabajo y qué frecuencia da?"
+    libro: ["apQ#45", "apQ#47", "apQ#48"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: ciclo_d, unidad: "%", tol: 0.03 }
+    rubrica:
+      - { id: ra, criterio: "La carga solo por R_{a}", puntos: 1 }
+      - { id: nuevos, criterio: "El ciclo de trabajo y la frecuencia nuevos", puntos: 1 }
+    solucion: "La carga pasa solo por R_{a}: t_{alto} = 0,693 ms, t_{bajo} = 6,93 ms, ciclo del 9,1 % y 131 Hz."
+  - id: examen-e
+    enunciado: "Vea la ventana de los dos comparadores internos como un Schmitt. ¿Qué ancho tiene con 9 V?"
+    libro: ["apQ#45", "apQ#47", "apQ#48"]
+    puntos: 1
+    rubrica:
+      - { id: ventana, criterio: "Los dos umbrales como un Schmitt, 3 V", puntos: 1 }
+    solucion: "Los umbrales a ⅓ y ⅔ de V_{CC} forman una ventana de 3 V con 9 V: un Schmitt con la histéresis del divisor interno."
+  - id: examen-f
+    enunciado: "¿Qué pulso da un monoestable con 100 kΩ y 10 µF?"
+    libro: ["apQ#45", "apQ#47", "apQ#48"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: T_mono, unidad: s, tol: 0.02 }
+    rubrica:
+      - { id: rc, criterio: "1,1·R·C", puntos: 1 }
+    solucion: "T = 1,1 × 100 kΩ × 10 µF = 1,10 s."

@@ -366,7 +366,7 @@ export const LIBRO22 = {
    "Sube la fuente de 0 a 5 V y <strong>anota cada punto</strong>. Por cada década de corriente la tensión sube una cantidad fija: unos 100 mV en un 1N4148 (59,5 mV en el diodo ideal).",
    "Con 5 V se llega a unos <strong>4,4 mA</strong>; para 10 y 100 mA habría que bajar R. En una gráfica con la corriente en escala logarítmica los puntos forman una recta: la ecuación de Shockley.",
    "La <strong>prueba de diodos</strong> del Brymen, con el diodo suelto y sin alimentación: da su caída a la corriente de prueba del instrumento.",
-   "<strong>En tiempo real, con el osciloscopio en XY</strong>: una senoide del generador, el diodo y 1 kΩ. La pinza de masa en el cátodo (la masa del FNIRSI va a batería y no está unida a la red): CH1 en el ánodo da V<sub>D</sub> (eje X) y CH2 en la masa del circuito, <em>invertido</em>, da I·R (eje Y). Solo se dibuja el primer cuadrante, porque la salida del DDS es siempre positiva."
+   "<strong>En tiempo real, con el osciloscopio en XY</strong>: una senoide del generador, 1 kΩ y el diodo. La pinza roja a la resistencia, la resistencia al ánodo y el cátodo a la pinza negra, que es la masa; las dos pinzas de masa de las sondas, en la pinza negra (sección <a class=\"ref\" data-ref=\"sec-new-47-cat\">48.13</a>). CH1 en la pinza roja y CH2 en el ánodo: CH2 da V<sub>D</sub>, y la resta (CH1 − CH2)/R, la corriente (sección <a class=\"ref\" data-ref=\"sec-21.12\">20.12</a>). En XY, CH2 frente a CH1 dibuja la curva inclinada por la diagonal, como en el trazador de la sección <a class=\"ref\" data-ref=\"sec-53.18\">55.19</a>. Solo se dibuja el primer cuadrante, porque la salida del DDS es siempre positiva."
   ]
  },
  "4": {

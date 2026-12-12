@@ -29,6 +29,7 @@ import {
   ORDEN_ONDA,
   ORDEN_SUSCRIBIR,
   ORDEN_TECLA,
+  DIR_MODO_PANTALLA,
   PARCHE_MANTIENE_PANELES,
   RECHAZO_NATIVO,
   permitidaEnLaAplicacion,
@@ -151,6 +152,20 @@ export interface EnlaceFalso {
    * instrument as it is.
    */
   retrasoTramasMs?: number;
+  /**
+   * 4.1 (owner's note of 11-dic-2026): the image built with `--key-watch`: an identification of 48 bytes with bit 0 of
+   * [52], KEY answers of 46 bytes with the keys counted and the keyboard's lock (teclas-simuladas.ts). With
+   * `generadorApagadoAlArrancar`, bit 1 of [52] (the generator's output is then whatever `salidaGenerador` says: the
+   * test starts it at false). `segundaLista`: bit 2 of [47] (the blue key held in the generator is accepted).
+   */
+  vigilanciaTeclas?: boolean;
+  generadorApagadoAlArrancar?: boolean;
+  segundaLista?: boolean;
+  /**
+   * 4.1: the oscilloscope's display in X-Y (the byte 0x2000012C at 1): no record is handed over (the owner's unit,
+   * 11-dic-2026), and a read of that byte says so. Absent or false: Y-T.
+   */
+  pantallaXY?: boolean;
 }
 
 /** 3.1: the multimeter's function word ([20] of its events) for each function of the state ([24+6]). */
@@ -164,8 +179,9 @@ declare global {
 
 const PERDIDO = 'Se ha perdido la conexión con el FNIRSI: ¿ha cambiado de modo, se ha apagado o se ha desenchufado?';
 
-/** 3.1: the sentence the WebHID transport refuses a key order the filters do not let through with. */
-export const TECLA_FUERA = 'La aplicación solo envía al FNIRSI las órdenes de tecla de cambio de modo, de tensión del multímetro y de quitar HOLD.';
+/** 3.1: the sentence the WebHID transport refuses a key order the filters do not let through with (4.1: two uses more). */
+export const TECLA_FUERA =
+  'La aplicación solo envía al FNIRSI las órdenes de tecla de cambio de modo, de tensión del multímetro, de quitar HOLD y de arrancar la salida del generador, y el bloqueo de su teclado.';
 
 /** 2.5: the sentence the WebHID transport refuses a frequency outside 1 to 50000 Hz with. */
 export const FRECUENCIA_FUERA = 'El generador del FNIRSI admite de 1 a 50 000 Hz, en hercios enteros.';
@@ -229,8 +245,9 @@ function hid(): Hid | null {
 /** Reports kept for the page between reads; a full queue is emptied whole (as the native side does). */
 const COLA_MAXIMA = 4096;
 
-/** 2.2: the sentence the WebHID transport refuses a memory read outside the generator's wave table with. */
-export const LECTURA_FUERA_DE_TABLA = 'La aplicación solo lee del FNIRSI la tabla de su generador, para comprobar una onda enviada.';
+/** 2.2: the sentence the WebHID transport refuses a memory read outside the generator's wave table with (4.1: and the display mode's byte). */
+export const LECTURA_FUERA_DE_TABLA =
+  'La aplicación solo lee del FNIRSI la tabla de su generador, para comprobar una onda enviada, y el modo de pantalla de su osciloscopio.';
 
 export class WebHid implements TransporteFnirsi {
   readonly tipo = 'webhid' as const;
@@ -286,13 +303,17 @@ export class WebHid implements TransporteFnirsi {
   }
   async enviar(informe: Uint8Array): Promise<void> {
     // 2.2 (owner, 26-11): a memory read (0x02) only inside the generator's wave table, 1 to 56 bytes from 0x20000F5A
-    // to 0x20000F5A + 200: the same rule as the installed app's plugin filter (src-tauri/plugins/fnirsi/src/lib.rs
-    // `permitida`, mirrored in protocolo.ts permitidaEnLaAplicacion). Refused before it reaches the device.
-    if (informe[0] === ORDEN_LEER && !permitidaEnLaAplicacion(informe)) throw new Error(LECTURA_FUERA_DE_TABLA);
-    // 2.5 (owner, 3-dic): the generator's frequency (0x05) only with 1 to 50000 Hz, the same rule as the plugin's
-    if (informe[0] === ORDEN_FRECUENCIA && !permitidaEnLaAplicacion(informe)) throw new Error(FRECUENCIA_FUERA);
-    // 3.1 (owner, 4-dic): a key order (0x06) only with one of the seven codes and its signature, the same rule
-    if (informe[0] === ORDEN_TECLA && !permitidaEnLaAplicacion(informe)) throw new Error(TECLA_FUERA);
+    // to 0x20000F5A + 200 (4.1: or one byte at 0x2000012C): the same rule as the installed app's plugin filter
+    // (src-tauri/plugins/fnirsi/src/lib.rs `permitida`, mirrored in protocolo.ts permitidaEnLaAplicacion). Refused
+    // before it reaches the device.
+    // 2.5 (owner, 3-dic): the generator's frequency (0x05) only with 1 to 50000 Hz, the same rule as the plugin's.
+    // 3.1 (owner, 4-dic): a key order (0x06) only with one of the codes and its signature (4.1: or the lock).
+    // 4.1 (review of the filters, I10): the whole filter, for EVERY order (any other order, a wave outside its table,
+    // more than 64 bytes: refused here as the plugin refuses them), with the sentence of its kind.
+    if (!permitidaEnLaAplicacion(informe)) {
+      const orden = informe[0];
+      throw new Error(orden === ORDEN_LEER ? LECTURA_FUERA_DE_TABLA : orden === ORDEN_FRECUENCIA ? FRECUENCIA_FUERA : orden === ORDEN_TECLA ? TECLA_FUERA : RECHAZO_NATIVO);
+    }
     const d = this.d;
     if (!d || this.perdido) throw new Error(PERDIDO);
     try {
@@ -390,8 +411,17 @@ export class Falso implements TransporteFnirsi {
       set prm(v) {
         m().prm = v;
       },
+      // (4.1: the generator's output, the blue key held turns it on and off; the status block's byte 0 says it)
+      get salida() {
+        return c.salidaGenerador !== false;
+      },
+      set salida(v) {
+        c.salidaGenerador = v;
+        const g = ((c.memoria ??= {})['20000f50'] ??= Array.from({ length: 10 }, () => 0));
+        g[0] = v ? 1 : 0;
+      },
     };
-    const f = new FirmwareTeclas(aparato, () => Date.now(), c.teclas ?? {});
+    const f = new FirmwareTeclas(aparato, () => Date.now(), { ...c.teclas, vigilancia: !!c.vigilanciaTeclas, segundaLista: !!c.segundaLista });
     // (the bus goes, as the owner's note says; and comes back after `reenumeracionMs`; or, as an option, a held link
     // keeps it: not checked on the unit)
     f.alCambiarModo = (modo) => {
@@ -478,7 +508,8 @@ export class Falso implements TransporteFnirsi {
     const bloque = bloques[this.turno++ % bloques.length]!;
     const carga =
       bloque === ESTADO_GENERADOR
-        ? this.bloque(0x20000f50, 10)
+        ? // (4.1: byte 0 is the output, on or off: the owner's note of 11-dic-2026)
+          this.bloque(0x20000f50, 10).map((x, k) => (k === 0 ? (this.c.salidaGenerador === false ? 0 : 1) : x))
         : bloque === ESTADO_MULTIMETRO
           ? this.bloque(0x20001048, 16)
           : [...this.bloque(bloque === ESTADO_MEDIDAS_CH1 ? 0x20000208 : 0x20000238, 48), this.bloque(0x200000f8, 56)[46]!];
@@ -513,7 +544,15 @@ export class Falso implements TransporteFnirsi {
     r[0] = (informe[0] ?? 0) | 0x80;
     r[1] = informe[1] ?? 0;
     if (informe[0] === ORDEN_INFO) {
-      r[3] = this.c.entradaUsb ? 44 : this.conEstado ? 40 : 36;
+      // (4.1: an image with `--key-watch` or `--generator-off-at-start` answers 48 bytes)
+      const nueva = this.conTeclas && (this.c.vigilanciaTeclas || this.c.generadorApagadoAlArrancar);
+      r[3] = nueva ? 48 : this.c.entradaUsb ? 44 : this.conEstado ? 40 : 36;
+      if (nueva) {
+        r[47] = this.c.segundaLista ? 0x04 : 0;
+        r[52] = (this.c.vigilanciaTeclas ? 0x01 : 0) | (this.c.generadorApagadoAlArrancar ? 0x02 : 0);
+        r[54] = 0x00;
+        r[55] = 0x04;
+      }
       if (this.c.entradaUsb) {
         r[45] = 5;
         r[46] = this.c.entradaUsb;
@@ -555,7 +594,7 @@ export class Falso implements TransporteFnirsi {
     } else if (informe[0] === ORDEN_TECLA && this.conTeclas) {
       // (3.1: the image's KEY order; a valid request's code is noted for the test)
       const f = this.teclas();
-      f.opciones = this.c.teclas ?? {};
+      f.opciones = { ...this.c.teclas, vigilancia: !!this.c.vigilanciaTeclas, segundaLista: !!this.c.segundaLista };
       const antes = f.recibidas.length;
       const respuesta = f.peticion(informe);
       if (f.recibidas.length > antes) (this.c.teclasRecibidas ??= []).push(informe[2] ?? 0);
@@ -596,6 +635,12 @@ export class Falso implements TransporteFnirsi {
           r[8 + k] = (desde + k) & 1 ? x >> 8 : x & 0xff;
         }
       }
+    } else if (informe[0] === ORDEN_LEER && u32(informe, 4) === DIR_MODO_PANTALLA && (informe[2] ?? 0) === 1) {
+      // (4.1: the oscilloscope's display mode, 0 Y-T, 1 X-Y; the test reads which addresses were asked)
+      (this.c.lecturas ??= []).push(DIR_MODO_PANTALLA);
+      r.set(informe.subarray(4, 8), 4);
+      r[3] = 1;
+      r[8] = this.c.pantallaXY ? 1 : 0;
     } else if (informe[0] === ORDEN_LEER) {
       const direccion = u32(informe, 4);
       const largo = informe[2] ?? 0;
@@ -615,7 +660,7 @@ export class Falso implements TransporteFnirsi {
     await new Promise((r) => setTimeout(r, Math.min(espera, 20)));
     // (3.1: the image's key scan runs with time, not only when the app asks)
     if (this.firmware && this.conTeclas) {
-      this.firmware.opciones = this.c.teclas ?? {};
+      this.firmware.opciones = { ...this.c.teclas, vigilancia: !!this.c.vigilanciaTeclas, segundaLista: !!this.c.segundaLista };
       this.firmware.avanzar();
     }
     if (this.c.desenchufado) throw new Error(this.c.desenchufado);
@@ -642,7 +687,9 @@ export class Falso implements TransporteFnirsi {
       // (2.5, patch 7 on: each stream only in its own mode, as the link sends them)
       const modo = this.c.modo ?? 1;
       const modoTramas = vista?.modo ?? -1;
-      if (this.conParche7 && ((e[0] === EVT_MULTIMETRO && modoTramas !== 1) || ((e[0] === EVT_OSC_CABECERA || e[0] === EVT_OSC_DATOS) && modo !== 2))) {
+      // (4.1: with the display in X-Y the factory firmware hands no record over: none goes)
+      const sinRegistros = (e[0] === EVT_OSC_CABECERA || e[0] === EVT_OSC_DATOS) && !!this.c.pantallaXY;
+      if (sinRegistros || (this.conParche7 && ((e[0] === EVT_MULTIMETRO && modoTramas !== 1) || ((e[0] === EVT_OSC_CABECERA || e[0] === EVT_OSC_DATOS) && modo !== 2)))) {
         if (++saltados >= eventos.length) break;
         continue;
       }

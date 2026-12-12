@@ -21,8 +21,19 @@
 //     landed.
 // The note's per-mode lists (§4) are here in full, codes the app never sends included, so a test can check that the
 // simulated image refuses them the way the real one does.
+//
+// 4.1 (owner's note of 11-dic-2026; the link's README, «A second list of keys» and «The keyboard's keys counted, and
+// a host's lock on them»), also not a capture:
+//   - the blue key held (23) in the generator, which the second list adds: it turns the output off and on
+//     (`aparato.salida`); the rest of the second and third lists (panels and the menu of the oscilloscope) is not
+//     simulated: the app never sends those codes;
+//   - with `vigilancia` (`--key-watch`): the KEY answer is 46 bytes ([28] a lock stands, [29] keys dropped under one,
+//     [30 + n] the keys of code n found on the keyboard, each up to 255; a key ordered by USB is not counted); a key
+//     by hand (`aMano`) is counted, and dropped while a lock stands, except the power key (1); a request for no key
+//     with 0x4C in [3] takes or renews the lock for 3000 ms, 0x55 ends it; past 3000 ms with no request the next key
+//     by hand ends the lock and does what it does. Without `vigilancia` such a request is refused (status 2).
 
-import { FIRMA_TECLA, INFORME, ORDEN_TECLA, u32 } from './protocolo.ts';
+import { BLOQUEO_PONER, BLOQUEO_QUITAR, FIRMA_TECLA, INFORME, ORDEN_TECLA, u32 } from './protocolo.ts';
 
 /** The image's lists of accepted codes per mode (note §4); any other mode accepts none. */
 export const LISTAS_TECLAS: Record<number, readonly number[]> = {
@@ -31,6 +42,12 @@ export const LISTAS_TECLAS: Record<number, readonly number[]> = {
   3: [10, 11, 12, 13, 14, 15, 17, 18],
   9: [10],
 };
+
+/** 4.1: what the second list (`--key-panels`, option `segundaLista`) adds that the app uses: 23 in the generator. */
+export const SEGUNDA_LISTA: Record<number, readonly number[]> = { 3: [23] };
+
+/** 4.1: how long a lock lasts after the request that took or renewed it (3000 ticks of 1 ms). */
+export const DURACION_BLOQUEO_MS = 3000;
 
 /** The instrument the keys act on (the host keeps it: its frames and its mode byte come from here). */
 export interface AparatoTeclas {
@@ -41,9 +58,15 @@ export interface AparatoTeclas {
   funcion: number;
   hold: boolean;
   prm: boolean;
+  /** 4.1: the generator's output (on, off); absent: not simulated. */
+  salida?: boolean;
 }
 
 export interface OpcionesTeclasSimuladas {
+  /** 4.1: the image built with `--key-watch`: 46-byte answers, the keys counted, the lock. */
+  vigilancia?: boolean;
+  /** 4.1 (review, I2): the image has the second list of keys (`--key-panels`): only then is 23 accepted. */
+  segundaLista?: boolean;
   /** A physical key is held: an order waits and expires at 1 s (result 6). */
   teclaFisica?: boolean;
   /** The instrument is busy (an AUTO sequence, a change of mode, saving…): result 4. */
@@ -71,6 +94,13 @@ export class FirmwareTeclas {
   log: { codigo: number; modo: number; entrada: number; funcion: number; hold: boolean; prm: boolean; hora: number }[] = [];
   /** When a key was last pressed by hand (note §3: an order is only sent 300 ms after it). */
   private ultimaFisica = -Infinity;
+  /** 4.1: the keys of each code found on the keyboard (0 to 23, up to 255), those dropped under a lock, and the lock. */
+  contadores: number[] = Array.from({ length: 24 }, () => 0);
+  descartadas = 0;
+  bloqueado = false;
+  bloqueoHasta = -Infinity;
+  /** 4.1: every lock request received (0x4C, 0x55), with its time (the tests read them). */
+  bloqueos: { valor: number; hora: number }[] = [];
 
   constructor(
     public aparato: AparatoTeclas,
@@ -94,7 +124,7 @@ export class FirmwareTeclas {
     }
     const a = this.aparato;
     const c = this.codigo;
-    if (!(LISTAS_TECLAS[a.modo] ?? []).includes(c)) {
+    if (!(LISTAS_TECLAS[a.modo] ?? []).includes(c) && !(this.opciones.segundaLista && (SEGUNDA_LISTA[a.modo] ?? []).includes(c))) {
       this.resultado = 3;
       return;
     }
@@ -125,6 +155,15 @@ export class FirmwareTeclas {
    */
   aMano(c: number): void {
     this.ultimaFisica = this.ahora();
+    if (this.opciones.vigilancia && c >= 1 && c <= 23) {
+      this.contadores[c] = Math.min(255, this.contadores[c]! + 1);
+      // (a lock past its 3 s: this key ends it and goes; the power key is never dropped)
+      if (this.bloqueado && this.ahora() >= this.bloqueoHasta) this.bloqueado = false;
+      if (this.bloqueado && c !== 1) {
+        this.descartadas = Math.min(255, this.descartadas + 1);
+        return;
+      }
+    }
     this.pulsar(c, false);
   }
 
@@ -140,6 +179,11 @@ export class FirmwareTeclas {
         a.hold = false;
       }
       if (porOrden) this.alCambiarModo?.(aModo);
+      return;
+    }
+    // (4.1: the blue key held in the generator turns its output off and on)
+    if (c === 23) {
+      if (a.modo === 3 && a.salida !== undefined) a.salida = !a.salida;
       return;
     }
     if (a.modo !== 1) return;
@@ -163,9 +207,18 @@ export class FirmwareTeclas {
     const r = new Uint8Array(INFORME);
     r[0] = ORDEN_TECLA | 0x80;
     r[1] = informe[1] ?? 0;
-    if (informe[3] !== 0 || u32(informe, 4) !== FIRMA_TECLA) {
+    // (4.1: a request for no key with 0x4C or 0x55 in [3], in an image with `--key-watch`: the lock)
+    const bloqueo = !!this.opciones.vigilancia && informe[2] === 0 && (informe[3] === BLOQUEO_PONER || informe[3] === BLOQUEO_QUITAR);
+    if ((informe[3] !== 0 && !bloqueo) || u32(informe, 4) !== FIRMA_TECLA) {
       r[2] = 2;
       return r;
+    }
+    if (bloqueo) {
+      this.bloqueos.push({ valor: informe[3]!, hora: this.ahora() });
+      if (informe[3] === BLOQUEO_PONER) {
+        this.bloqueado = true;
+        this.bloqueoHasta = this.ahora() + DURACION_BLOQUEO_MS;
+      } else this.bloqueado = false;
     }
     const codigo = informe[2] ?? 0;
     this.recibidas.push(codigo);
@@ -197,6 +250,13 @@ export class FirmwareTeclas {
     r[19] = ac >> 8;
     r[20] = a.modo === 1 && a.entrada === 1 ? a.funcion : 0;
     r[21] = m?.racha ? 20 : 0;
+    if (this.opciones.vigilancia) {
+      // (4.1: the 46 bytes: the gate's four, 0 without its options; the lock, the keys dropped, the counts)
+      r[3] = 46;
+      r[28] = this.bloqueado ? 1 : 0;
+      r[29] = this.descartadas;
+      for (let n = 0; n < 24; n++) r[30 + n] = this.contadores[n]!;
+    }
     return r;
   }
 }

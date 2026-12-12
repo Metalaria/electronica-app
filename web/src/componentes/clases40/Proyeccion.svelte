@@ -26,6 +26,8 @@
   } from '../../lib/clases40/proyeccion';
   import { aparatosConectados, lecturasProyectadas, trazasProyectadas } from '../../lib/clases40/lecturas-vivas';
   import { valorTexto, valoresCon } from '../../lib/clases40/datos';
+  import { proyeccionBanco } from '../../lib/clases40/widgets/banco-aula';
+  import { eleccionActual } from '../../lib/banco30/eleccion.svelte';
   import type { CursoClases40 } from '../../lib/clases40/tipos';
   import AulaVista from './AulaVista.svelte';
   import Texto40 from './Texto40.svelte';
@@ -67,9 +69,12 @@
     canal.enviar({ tipo: 'estado', estado: $state.snapshot(e) as EstadoProyeccion });
   }
   function leerBanco() {
-    const ls = det.proyeccion?.lecturas ?? [];
+    // (4.1, app41 point 6: a bench card whose readings the class did not name shows those of its own measurement)
+    const auto = det.proyeccion?.lecturas?.length || det.proyeccion?.trazas ? null : proyeccionBanco(det.tarjeta, eleccionActual());
+    const ls = det.proyeccion?.lecturas ?? auto?.lecturas ?? [];
     e.lecturas = ls.length ? lecturasProyectadas(ls) : [];
-    e.trazas = det.proyeccion?.trazas ? trazasProyectadas() : null;
+    e.trazas = det.proyeccion?.trazas || auto?.trazas ? trazasProyectadas() : null;
+    e.banco = auto ? (auto.trazas ? 'trazas' : 'lecturas') : null;
   }
   function ir(k: number) {
     e.paso = Math.max(0, Math.min(pasos.length - 1, k));
@@ -154,7 +159,7 @@
     enviar();
     latido = setInterval(() => {
       ahora = Date.now();
-      if (det.proyeccion?.lecturas?.length || det.proyeccion?.trazas) leerBanco();
+      if (det.proyeccion?.lecturas?.length || det.proyeccion?.trazas || e.banco) leerBanco();
       enviar();
     }, 1000);
   });

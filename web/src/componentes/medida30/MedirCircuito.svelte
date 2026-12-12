@@ -7,7 +7,7 @@
   import type { EleccionInstrumentos, FiguraMedida, ProgresoReceta, ResultadoReceta } from '../../lib/banco30/tipos';
   import { ejecutarReceta, type EjecutorReceta } from '../../lib/banco30/ejecutor';
   import { obtenerBackend } from '../../lib/libro-vivo/banco';
-  import { teclasPermitidas } from '../../lib/banco30/eleccion.svelte';
+  import { teclasPermitidas, bloqueoPermitido } from '../../lib/banco30/eleccion.svelte';
 
   let {
     figura,
@@ -42,6 +42,8 @@
         // (3.1: the user's word on the FNIRSI's key orders, «Banco»: asked again before every key, so turning it off in
         // the middle of a run stops them; no while the stored word is not read yet)
         permitirTeclas: teclasPermitidas,
+        // (4.1: the user's word on the keyboard's lock, «Banco»: off by default)
+        bloquearTeclado: bloqueoPermitido,
         interfaz: {
           manual: (p) =>
             new Promise((resolver) => {

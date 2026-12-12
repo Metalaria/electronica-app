@@ -1,0 +1,1576 @@
+{
+ "version": 1,
+ "curso": "consola-n64",
+ "nombreCurso": "Consola · Nintendo 64",
+ "tipo": "capitulo",
+ "parte": "consola-n64",
+ "cursos": [
+  "consolas"
+ ],
+ "clase": {
+  "id": "memoria-cartucho",
+  "titulo": "La memoria rápida y el cartucho lento",
+  "minutos": 53,
+  "montaje": {
+   "texto": "Ninguno: la Nintendo 64 no se abre. La RDRAM mueve hasta {{r_r}}; el cartucho, {{r_p}} de pico y {{r_l}} con las ROM lentas.",
+   "libro": [
+    "apY#212",
+    "apY#213"
+   ]
+  },
+  "material": "Papel y la app: esta clase no tiene banco. El proyecto mide en el Arduino, por el USB, lo que tarda una copia según su origen, con el osciloscopio del FNIRSI.",
+  "en_el_libro": [
+   {
+    "texto": "Sección Y.8 · la clase de esta consola",
+    "parte": "apY",
+    "ancla": "sec-Y.8"
+   },
+   {
+    "texto": "Sección Y.8 · la ficha: memoria",
+    "parte": "apY",
+    "ancla": "sec-Y.8"
+   },
+   {
+    "texto": "Sección Y.8 · la ficha: el cartucho y los mandos",
+    "parte": "apY",
+    "ancla": "sec-Y.8"
+   },
+   {
+    "texto": "Ejercicios del apéndice Y",
+    "parte": "apY",
+    "ancla": "ej-Y.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Al arrancar, IPL3 copia 1 MB del juego del cartucho a la RDRAM. Con las ROM lentas habituales, ¿cuánto tarda?",
+   "libro": [
+    "apY#218"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": "s"
+   },
+   "comparar_en": "cadena",
+   "comparar": [
+    {
+     "calculo": "t_r",
+     "rotulo": "Al ritmo de la RDRAM"
+    },
+    {
+     "calculo": "t_l",
+     "rotulo": "Al ritmo del cartucho con ROM lentas"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "cadena",
+    "titulo": "Manda el bus más lento de la cadena",
+    "minutos": 15,
+    "resumen": "la copia del arranque, de la RDRAM al cartucho",
+    "libro": [
+     "apY#212",
+     "apY#213",
+     "apY#220"
+    ],
+    "tarjetas": [
+     {
+      "id": "ficha-memoria",
+      "tipo": "explicacion",
+      "titulo": "La ficha: una RDRAM rápida y un cartucho lento",
+      "libro": [
+       "apY#212",
+       "apY#213"
+      ],
+      "texto": "4,5 MB de RDRAM en un bus de 9 bits a 250 MHz, hasta 500 MB/s (Copetti). El bus del cartucho es de 16 bits con direcciones y datos por los mismos hilos: da 20 MB/s de pico y 5 MB/s con las ROM lentas habituales (manual de programación)."
+     },
+     {
+      "id": "deduccion-copia",
+      "tipo": "deduccion",
+      "titulo": "Lo que tarda una copia que pasa por dos buses",
+      "libro": [
+       "apY#220",
+       "apY#234"
+      ],
+      "variables": {
+       "B": {
+        "unidad": "",
+        "min": 1000,
+        "max": 10000000.0,
+        "sim": "B",
+        "nombre": "bytes que se copian",
+        "escala": "log"
+       },
+       "r_c": {
+        "unidad": "1/s",
+        "min": 1000000.0,
+        "max": 30000000.0,
+        "sim": "r_{c}",
+        "nombre": "ritmo del cartucho",
+        "escala": "log"
+       },
+       "r_m": {
+        "unidad": "1/s",
+        "min": 100000000.0,
+        "max": 1000000000.0,
+        "sim": "r_{m}",
+        "nombre": "ritmo de la RDRAM",
+        "escala": "log"
+       }
+      },
+      "supuestos": [
+       "El dato sale del cartucho y entra en la RDRAM",
+       "Cada bus tiene su ritmo máximo, y no hay más esperas"
+      ],
+      "pasos": [
+       {
+        "id": "paso-tiempo",
+        "titulo": "Escriba lo que tarda la copia",
+        "texto": "La RDRAM es mucho más rápida que el cartucho. Use B, r_c y r_m.",
+        "libro": [
+         "apY#220"
+        ],
+        "pide": "t",
+        "unidad": "s",
+        "esperada": "B/r_c",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "B/r_m",
+          "explicacion": "La RDRAM podría recibirlos en 2,1 ms, pero el dato sale del cartucho: manda el bus más lento de la cadena.",
+          "titulo": "Esa es la RDRAM"
+         },
+         {
+          "expr": "B/r_c + B/r_m",
+          "explicacion": "Cada byte que sale del cartucho entra en la RDRAM sin esperar: la copia la marca el más lento.",
+          "titulo": "Los dos buses trabajan a la vez"
+         }
+        ],
+        "pistas": [
+         "¿Cuál de los dos buses deja pasar menos bytes por segundo?"
+        ],
+        "solucion": "t = B/r_{c}: 1 048 576 bytes a 5 MB/s, unos 210 ms"
+       },
+       {
+        "id": "paso-parte",
+        "titulo": "Escriba qué parte de lo que puede mover la RDRAM aprovecha la copia",
+        "libro": [
+         "apY#234"
+        ],
+        "pide": "x",
+        "unidad": "",
+        "esperada": "r_c/r_m",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "r_m/r_c",
+          "explicacion": "La parte que se aprovecha es lo que llega, el ritmo del cartucho, entre lo que podría entrar.",
+          "titulo": "Al revés"
+         }
+        ],
+        "pistas": [
+         "Lo que llega entre lo que podría entrar."
+        ],
+        "solucion": "x = r_{c}/r_{m}: 5 MB/s de 500, un 1 %"
+       }
+      ]
+     },
+     {
+      "id": "escalera-copia",
+      "tipo": "escalera",
+      "titulo": "La copia de 1 MB, según quién manda",
+      "libro": [
+       "apY#220"
+      ],
+      "texto": "No hay medidas: la clase no tiene banco. Cada escalón toma el ritmo de un bus más de la cadena.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Lo que tarda la copia",
+        "unidad": "s",
+        "cifras": 3
+       },
+       "escalones": [
+        {
+         "id": "rdram",
+         "titulo": "1 · La RDRAM",
+         "detalle": "500 MB/s",
+         "calculo": "t_r"
+        },
+        {
+         "id": "pico",
+         "titulo": "2 · El pico del cartucho",
+         "detalle": "20 MB/s",
+         "calculo": "t_p"
+        },
+        {
+         "id": "lentas",
+         "titulo": "3 · Las ROM lentas",
+         "detalle": "5 MB/s",
+         "calculo": "t_l"
+        }
+       ],
+       "salto": 1
+      }
+     },
+     {
+      "id": "concepto-lento",
+      "tipo": "concepto",
+      "titulo": "¿Cuánto tarda en llegar la primera palabra de una lectura de un cartucho oficial?",
+      "libro": [
+       "apY#226"
+      ],
+      "opciones": [
+       {
+        "texto": "Unos 64 ns",
+        "error": "cartucho-rapido"
+       },
+       {
+        "texto": "Más de 1 µs",
+        "bien": true,
+        "porque": "Cada lectura empieza con la dirección y una espera de 1040 ns antes de que salgan las palabras."
+       },
+       {
+        "texto": "Unos 304 ns",
+        "error": "cartucho-rapido"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-copia",
+    "proyeccion": {
+     "guion": [
+      "Pida las predicciones y sitúelas en la escalera: 2, 52 o 210 ms."
+     ],
+     "revelar": [
+      {
+       "texto": "1 048 576 bytes a {{r_l}}: {{t_l}}. La RDRAM los recibiría en {{t_r}}."
+      }
+     ]
+    }
+   },
+   {
+    "id": "cargas",
+    "titulo": "El arranque, un nivel y los mandos",
+    "minutos": 15,
+    "resumen": "las copias del juego y lo que tarda consultar un mando",
+    "libro": [
+     "apY#231",
+     "apY#234"
+    ],
+    "tarjetas": [
+     {
+      "id": "estimar-cpu",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: el reloj de la CPU",
+      "libro": [
+       "apY#223"
+      ],
+      "texto": "1,5 veces los 62,5 MHz del RCP. ¿De qué orden es?",
+      "objetivo": "f_cpu",
+      "unidad": "Hz",
+      "decadas": [
+       6,
+       10
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 90 MHz, 93,75.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 1,5 × 62,5 MHz.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 1,5 × 62,5 MHz."
+      }
+     },
+     {
+      "id": "ejemplo-carga",
+      "tipo": "ejemplo",
+      "titulo": "Lo que tarda cargar desde el cartucho",
+      "libro": [
+       "apY#212",
+       "apY#213",
+       "apY#231",
+       "apY#234"
+      ],
+      "enunciado": "Un juego copia {{M}} MB del cartucho a la RDRAM. Calcule lo que tarda con ROM lentas y con el pico, y qué parte de la RDRAM aprovecha.",
+      "pasos": [
+       {
+        "texto": "Con ROM lentas: bytes entre 5 MB/s",
+        "resultado": "t_l",
+        "tol": 0.005
+       },
+       {
+        "texto": "Con el pico: bytes entre 20 MB/s",
+        "resultado": "t_p",
+        "tol": 0.005
+       },
+       {
+        "texto": "La parte de los 500 MB/s de la RDRAM",
+        "resultado": "parte",
+        "tol": 0.005
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "M": 2
+        },
+        "huecos": [
+         0,
+         1
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "M": 4
+        }
+       }
+      ]
+     },
+     {
+      "id": "estimar-mando",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: la orden de un mando y su respuesta",
+      "libro": [
+       "apY#223"
+      ],
+      "texto": "8 + 32 bits de 4 µs y las dos paradas, de 3 y 4 µs. ¿De qué orden es?",
+      "objetivo": "t_m",
+      "unidad": "s",
+      "decadas": [
+       -6,
+       -2
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 170 µs, 167.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 8 + 32 bits de 4 µs y las paradas.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 8 + 32 bits de 4 µs y las paradas."
+      }
+     },
+     {
+      "id": "concepto-programa",
+      "tipo": "concepto",
+      "titulo": "¿Cuánta RDRAM ve el programa en una consola sin Expansion Pak?",
+      "libro": [
+       "apY#226"
+      ],
+      "opciones": [
+       {
+        "texto": "4,5 MB",
+        "error": "ram-del-programa"
+       },
+       {
+        "texto": "4 MB",
+        "bien": true,
+        "porque": "El bus es de 9 bits y el noveno solo lo usa el procesador gráfico."
+       },
+       {
+        "texto": "9 MB",
+        "error": "ram-del-programa"
+       }
+      ]
+     },
+     {
+      "id": "concepto-jumper",
+      "tipo": "concepto",
+      "titulo": "Quita el Jumper Pak y no pone nada. ¿Qué pasa?",
+      "libro": [
+       "apY#226"
+      ],
+      "opciones": [
+       {
+        "texto": "No arranca",
+        "bien": true,
+        "porque": "El bus de la RDRAM sigue hasta la ranura, y el Jumper Pak lo termina: un bus rápido sin terminar no funciona."
+       },
+       {
+        "texto": "Arranca con menos memoria",
+        "error": "ranura-vacia"
+       },
+       {
+        "texto": "Arranca sin sonido",
+        "error": "ranura-vacia"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-carga"
+   },
+   {
+    "id": "rcp",
+    "titulo": "Un chip que reparte todo",
+    "minutos": 14,
+    "resumen": "el RCP, el vídeo de cada norma y el CIC",
+    "libro": [
+     "apY#211",
+     "apY#226"
+    ],
+    "tarjetas": [
+     {
+      "id": "rcp-explicacion",
+      "tipo": "explicacion",
+      "titulo": "La CPU no toca la memoria",
+      "libro": [
+       "apY#211"
+      ],
+      "texto": "La VR4300 se lo pide todo al RCP por el bus SysAD, de 32 bits con direcciones y datos por los mismos hilos. El RCP lleva el RSP y el RDP y las interfaces de la memoria, el vídeo, el audio, el cartucho y el PIF."
+     },
+     {
+      "id": "concepto-rcp",
+      "tipo": "concepto",
+      "titulo": "El RSP y la CPU quieren la RDRAM a la vez. ¿Quién reparte?",
+      "libro": [
+       "apY#226"
+      ],
+      "opciones": [
+       {
+        "texto": "El RCP",
+        "bien": true,
+        "porque": "Tiene la interfaz de la RDRAM: es una memoria única, repartida por un solo chip."
+       },
+       {
+        "texto": "La CPU, que es la principal",
+        "error": "cpu-memoria-propia"
+       },
+       {
+        "texto": "Cada uno por su bus",
+        "error": "cpu-memoria-propia"
+       }
+      ]
+     },
+     {
+      "id": "concepto-rgb",
+      "tipo": "concepto",
+      "titulo": "Conecta un cable RGB a una Nintendo 64 PAL normal. ¿Qué sale?",
+      "libro": [
+       "apY#226"
+      ],
+      "opciones": [
+       {
+        "texto": "RGB, como en una NTSC",
+        "error": "todas-rgb"
+       },
+       {
+        "texto": "Nada de RGB",
+        "bien": true,
+        "porque": "La PAL normal lleva un solo chip, el DENC-NUS, sin RGB (BitBuilt)."
+       },
+       {
+        "texto": "RGB solo con el Expansion Pak",
+        "error": "todas-rgb"
+       }
+      ]
+     },
+     {
+      "id": "concepto-cic",
+      "tipo": "concepto",
+      "titulo": "Un cartucho europeo no entra en una consola japonesa. ¿Por qué?",
+      "libro": [
+       "apY#226"
+      ],
+      "opciones": [
+       {
+        "texto": "Por el CIC",
+        "error": "cic-bloqueo-regional"
+       },
+       {
+        "texto": "Por la forma del cartucho",
+        "bien": true,
+        "porque": "El bloqueo regional es mecánico; el CIC valida el cartucho al arrancar y durante el juego."
+       },
+       {
+        "texto": "Por el PIF",
+        "error": "cic-bloqueo-regional"
+       }
+      ]
+     },
+     {
+      "id": "seguridad-proyecto",
+      "tipo": "seguridad",
+      "titulo": "Antes del proyecto: ninguna consola, el Arduino por el USB",
+      "libro": [
+       "apY#2",
+       "apY#237",
+       "apD#7",
+       "cap47#455",
+       "cap47#458"
+      ],
+      "texto": "La clase no mide; el proyecto mira D8 del Arduino con una sonda del FNIRSI, con la pinza de masa en el GND.",
+      "datos": {
+       "referencias": [
+        "apY#2",
+        "apY#237",
+        "apD#7",
+        "cap47#455",
+        "cap47#458"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi"
+       ],
+       "textos": [
+        {
+         "clave": "apY#2",
+         "texto": "No hay ninguna consola en el inventario, y ninguna clase propone abrir una, alimentarla, sondearla ni soldar en ella: algunas fuentes avisan de tensiones que matan una consola en sus conectores (los +12 V de la salida digital de la GameCube, sección Y.10), y la placa de una consola no es un circuito del banco. Los proyectos son de cálculo, de programa o de recreación con el Arduino, el NE555, el Brymen y el FNIRSI a 5 V, como el de la N.11. Valen las reglas de la introducción del apéndice N: el Arduino va por el USB y su GND es la masa, a la que van las pinzas de masa de las sondas y el COM del Brymen; las salidas que se unen a entradas lo hacen por 1 kΩ o más, para que un pin mal configurado no pase de 5 mA.",
+         "ruta": "#/apY",
+         "donde": "apéndice Y",
+         "tu": false
+        },
+        {
+         "clave": "apY#237",
+         "texto": "Lo que tarda una copia según de dónde salen los datos, medido en el Arduino: de su RAM a su RAM, de su memoria de programa a su RAM, y de un «cartucho lento» recreado con una espera por byte (tabla Y.24). No hay consola. El Arduino va por el USB y su GND es la masa, con la pinza de masa de la sonda; el programa pone D8 en alto mientras copia 1024 bytes, y CH1 en D8 mide lo que dura. A los pines no va nada más.",
+         "ruta": "#/apY/prob-Y.8",
+         "donde": "sección Y.8",
+         "tu": false
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "concepto-rcp"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: la carga de un nivel del problema Y.8",
+    "minutos": 9,
+    "resumen": "el arranque y un nivel con ROM lentas",
+    "libro": [
+     "apY#231",
+     "apY#234",
+     "apY#235"
+    ],
+    "problema": {
+     "enunciado": "La Nintendo 64: RDRAM hasta 500 MB/s, el cartucho a 20 MB/s de pico y 5 MB/s con ROM lentas. Al arrancar se copian la cabecera de 4 KB y 1 MB del juego; un nivel copia 2 MB más del cartucho.",
+     "libro": [
+      "apY#231"
+     ],
+     "partes": [
+      {
+       "id": "cierre-arranque",
+       "enunciado": "Lo que tarda la copia de 1 MB del arranque con ROM lentas.",
+       "libro": [
+        "apY#232",
+        "apY#234",
+        "apY#235"
+       ],
+       "puntos": 2,
+       "solucion": "4 096 bytes a 5 MB/s, 0,82 ms; 1 048 576 bytes, 209,7 ms.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "t_l",
+        "unidad": "s",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "separado",
+         "criterio": "La cabecera y el MB por separado",
+         "puntos": 1
+        },
+        {
+         "id": "tiempo",
+         "criterio": "El tiempo del MB",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-nivel",
+       "enunciado": "Lo que tarda el nivel con ROM lentas, y qué lo limita.",
+       "libro": [
+        "apY#232",
+        "apY#234",
+        "apY#235"
+       ],
+       "puntos": 2,
+       "solucion": "2 097 152 bytes: 419 ms con ROM lentas y 105 ms con el pico. Los limita el bus del cartucho, no la RDRAM.",
+       "fijar": {
+        "M": 2
+       },
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "t_l",
+        "unidad": "s",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "tiempo",
+         "criterio": "Los dos ritmos",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "limita",
+         "criterio": "Dice que lo limita el bus del cartucho",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "Unos {{t_l}}: 1 048 576 bytes a 5 MB/s. La RDRAM podría recibirlos en 2,1 ms, a 500 MB/s, pero el dato sale del cartucho: manda el bus más lento de la cadena.",
+     "ideas": [
+      {
+       "titulo": "Manda el bus más lento.",
+       "texto": "Una copia del cartucho aprovecha un 1 % de la RDRAM."
+      },
+      {
+       "titulo": "Todo pasa por el RCP.",
+       "texto": "La CPU no toca la memoria."
+      },
+      {
+       "titulo": "Un bus rápido se termina.",
+       "texto": "Sin Jumper Pak ni Expansion Pak, no arranca."
+      },
+      {
+       "titulo": "El programa ve 4 MB.",
+       "texto": "El noveno bit es del procesador gráfico."
+      }
+     ]
+    },
+    "proyeccion": {
+     "guion": [
+      "Vuelva a las predicciones: ¿quién miró la RDRAM y dijo 2 ms?"
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "diseno": "No hay piezas que elegir del inventario: las copias se calculan, y el proyecto las recrea con programas.",
+   "incertidumbre": "Esta clase no tiene banco: la consola no se abre ni se alimenta. El proyecto mide la recreación en el Arduino.",
+   "hoja": "El libro no lee para esta clase ninguna hoja de datos: los datos son los de la ficha, con sus fuentes."
+  },
+  "modelo": {
+   "valores": {
+    "M": {
+     "sim": "M",
+     "nombre": "lo que se copia, en MB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1,
+     "tipo": "numero"
+    },
+    "r_l": {
+     "sim": "r_{ROM}",
+     "nombre": "cartucho con ROM lentas",
+     "unidad": "B/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5000000.0,
+     "tipo": "numero"
+    },
+    "r_p": {
+     "sim": "r_{pico}",
+     "nombre": "pico del cartucho",
+     "unidad": "B/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 20000000.0,
+     "tipo": "numero"
+    },
+    "r_r": {
+     "sim": "r_{RDRAM}",
+     "nombre": "lo que mueve la RDRAM",
+     "unidad": "B/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 500000000.0,
+     "tipo": "numero"
+    },
+    "f_rcp": {
+     "sim": "f_{RCP}",
+     "nombre": "reloj del RCP",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 62500000,
+     "tipo": "numero"
+    },
+    "t_b": {
+     "sim": "t_{bit}",
+     "nombre": "bit del mando",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4e-06,
+     "tipo": "numero"
+    },
+    "t_pc": {
+     "sim": "t_{parada}",
+     "nombre": "bit de parada de la consola",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3e-06,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "t_l": {
+     "sim": "t",
+     "nombre": "la copia con ROM lentas",
+     "unidad": "s",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "M*1048576/r_l"
+    },
+    "t_p": {
+     "sim": "t",
+     "nombre": "la copia al pico del cartucho",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "M*1048576/r_p"
+    },
+    "t_r": {
+     "sim": "t",
+     "nombre": "la copia al ritmo de la RDRAM",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "M*1048576/r_r"
+    },
+    "parte": {
+     "sim": "%",
+     "nombre": "parte de la RDRAM que aprovecha, en %",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*r_l/r_r"
+    },
+    "f_cpu": {
+     "sim": "f_{CPU}",
+     "nombre": "reloj de la CPU",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "1.5*f_rcp"
+    },
+    "t_m": {
+     "sim": "t",
+     "nombre": "una consulta del mando",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(8 + 32)*t_b + t_pc + t_b"
+    },
+    "t_cab": {
+     "sim": "t",
+     "nombre": "la cabecera de 4 KB",
+     "unidad": "s",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "4096/r_l"
+    }
+   },
+   "orden": [
+    "t_l",
+    "t_p",
+    "t_r",
+    "parte",
+    "f_cpu",
+    "t_m",
+    "t_cab"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "cpu-memoria-propia",
+    "nombre": "Cree que la CPU lee la memoria sola",
+    "explicacion": "La CPU no toca la memoria: se lo pide todo al RCP, que tiene la interfaz de la RDRAM y las del vídeo, el audio, el cartucho y los mandos. Es una memoria única, repartida por un solo chip.",
+    "libro": [
+     "apY#226"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-n64/concepto-rcp",
+      "texto": "Un chip que reparte todo · bloque 3"
+     },
+     {
+      "donde": "leccion:consola-n64/n64-buses",
+      "texto": "Explorador «Consolas» · los buses de la Nintendo 64"
+     }
+    ]
+   },
+   {
+    "id": "todas-rgb",
+    "nombre": "Cree que todas sacan RGB",
+    "explicacion": "La NTSC lleva el VDC-NUS, que da el RGB, y el ENC-NUS, que hace el compuesto; la PAL normal lleva un solo chip, el DENC-NUS, sin RGB (BitBuilt).",
+    "libro": [
+     "apY#226"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-n64/concepto-rgb",
+      "texto": "Un chip que reparte todo · bloque 3"
+     },
+     {
+      "donde": "leccion:consola-n64/n64-video-audio",
+      "texto": "Explorador «Consolas» · vídeo y audio de la Nintendo 64"
+     }
+    ]
+   },
+   {
+    "id": "ram-del-programa",
+    "nombre": "Cree que los 4,5 MB son del programa",
+    "explicacion": "El bus es de 9 bits y el noveno solo lo usa el procesador gráfico: el programa dispone de 4 MB, o de 8 con el Expansion Pak.",
+    "libro": [
+     "apY#226"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-n64/concepto-programa",
+      "texto": "El arranque, un nivel · bloque 2"
+     },
+     {
+      "donde": "examen:consola-n64/examen-b",
+      "texto": "Simulacro, apartado b"
+     }
+    ]
+   },
+   {
+    "id": "ranura-vacia",
+    "nombre": "Cree que la ranura puede quedar vacía",
+    "explicacion": "El bus de la RDRAM sigue hasta la ranura de expansión, y el Jumper Pak lo termina: sin él ni el Expansion Pak, la consola no arranca ni da imagen. Un bus rápido sin terminar no funciona.",
+    "libro": [
+     "apY#226"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-n64/concepto-jumper",
+      "texto": "El arranque, un nivel · bloque 2"
+     },
+     {
+      "donde": "leccion:cap44/sec-44.12",
+      "texto": "La terminación de un bus"
+     }
+    ]
+   },
+   {
+    "id": "cic-bloqueo-regional",
+    "nombre": "Cree que el CIC es el bloqueo regional",
+    "explicacion": "El bloqueo regional es mecánico, por la forma del cartucho. El CIC valida el cartucho al arrancar y durante el juego, y la región eléctrica la marcan el PIF, el reloj y el vídeo.",
+    "libro": [
+     "apY#226"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-n64/concepto-cic",
+      "texto": "Un chip que reparte todo · bloque 3"
+     },
+     {
+      "donde": "leccion:consola-n64/n64-bloqueo",
+      "texto": "Explorador «Consolas» · el bloqueo de la Nintendo 64"
+     }
+    ]
+   },
+   {
+    "id": "cartucho-rapido",
+    "nombre": "Cree que el cartucho es como la RAM",
+    "explicacion": "Por los mismos 16 hilos pasan primero la dirección, retenida con ALEH y ALEL, y después los datos: cada lectura empieza con una espera de 1040 ns en los cartuchos oficiales. No es un bus de memoria rápida.",
+    "libro": [
+     "apY#226"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-n64/concepto-lento",
+      "texto": "Manda el bus más lento · bloque 1"
+     },
+     {
+      "donde": "examen:consola-n64/examen-d",
+      "texto": "Simulacro, apartado d"
+     },
+     {
+      "donde": "proyecto:consola-n64/etapa-lento",
+      "texto": "Proyecto, etapa 3"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: la memoria, el cartucho y el vídeo",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-reparte",
+    "tipo": "concepto",
+    "titulo": "El RSP y la CPU quieren la RDRAM a la vez. ¿Quién reparte?",
+    "libro": [
+     "apY#228"
+    ],
+    "opciones": [
+     {
+      "texto": "El RCP",
+      "bien": true,
+      "porque": "Tiene la interfaz de la RDRAM."
+     },
+     {
+      "texto": "La CPU, que es la principal",
+      "error": "cpu-memoria-propia"
+     },
+     {
+      "texto": "Cada uno por su bus",
+      "error": "cpu-memoria-propia"
+     }
+    ]
+   },
+   {
+    "id": "diag-rgb",
+    "tipo": "concepto",
+    "titulo": "Conecta un cable RGB a una Nintendo 64 PAL normal. ¿Qué sale?",
+    "libro": [
+     "apY#228"
+    ],
+    "opciones": [
+     {
+      "texto": "RGB, como en una NTSC",
+      "error": "todas-rgb"
+     },
+     {
+      "texto": "Nada de RGB",
+      "bien": true,
+      "porque": "El DENC-NUS no saca RGB."
+     },
+     {
+      "texto": "RGB solo con el Expansion Pak",
+      "error": "todas-rgb"
+     }
+    ]
+   },
+   {
+    "id": "diag-programa",
+    "tipo": "concepto",
+    "titulo": "¿Cuánta RDRAM ve el programa en una consola sin Expansion Pak?",
+    "libro": [
+     "apY#228"
+    ],
+    "opciones": [
+     {
+      "texto": "4,5 MB",
+      "error": "ram-del-programa"
+     },
+     {
+      "texto": "9 MB",
+      "error": "ram-del-programa"
+     },
+     {
+      "texto": "4 MB",
+      "bien": true,
+      "porque": "El noveno bit es del procesador gráfico."
+     }
+    ]
+   },
+   {
+    "id": "diag-jumper",
+    "tipo": "concepto",
+    "titulo": "Quita el Jumper Pak y no pone nada. ¿Qué pasa?",
+    "libro": [
+     "apY#228"
+    ],
+    "opciones": [
+     {
+      "texto": "No arranca",
+      "bien": true,
+      "porque": "El bus queda sin terminar."
+     },
+     {
+      "texto": "Arranca con menos memoria",
+      "error": "ranura-vacia"
+     },
+     {
+      "texto": "Arranca sin sonido",
+      "error": "ranura-vacia"
+     }
+    ]
+   },
+   {
+    "id": "diag-region",
+    "tipo": "concepto",
+    "titulo": "Un cartucho europeo no entra en una consola japonesa. ¿Por qué?",
+    "libro": [
+     "apY#228"
+    ],
+    "opciones": [
+     {
+      "texto": "Por el CIC",
+      "error": "cic-bloqueo-regional"
+     },
+     {
+      "texto": "Por la forma del cartucho",
+      "bien": true,
+      "porque": "El bloqueo regional es mecánico."
+     },
+     {
+      "texto": "Por el PIF",
+      "error": "cic-bloqueo-regional"
+     }
+    ]
+   },
+   {
+    "id": "diag-palabra",
+    "tipo": "concepto",
+    "titulo": "¿Cuánto tarda en llegar la primera palabra de una lectura de un cartucho oficial?",
+    "libro": [
+     "apY#228",
+     "apY#226"
+    ],
+    "opciones": [
+     {
+      "texto": "Unos 64 ns",
+      "error": "cartucho-rapido"
+     },
+     {
+      "texto": "Unos 304 ns",
+      "error": "cartucho-rapido"
+     },
+     {
+      "texto": "Más de 1 µs",
+      "bien": true,
+      "porque": "Primero va la dirección, y una espera de 1040 ns."
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: la carga de un nivel",
+  "minutos": 40,
+  "enunciado": "La Nintendo 64 de la ficha: RCP a 62,5 MHz, RDRAM de 4,5 MB a 250 MHz en un bus de 9 bits, hasta 500 MB/s, el cartucho a 20 MB/s de pico y 5 MB/s con ROM lentas, mandos con bits de 4 µs. Al arrancar se copian la cabecera de 4 KB y 1 MB del juego; un nivel copia 2 MB más del cartucho.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "El reloj de la CPU y su relación con el del RCP.",
+    "libro": [
+     "apY#232",
+     "apY#234",
+     "apY#235"
+    ],
+    "puntos": 1,
+    "solucion": "93,75 MHz: 1,5 veces los 62,5 MHz del RCP, que se los da.",
+    "rubrica": [
+     {
+      "id": "reloj",
+      "criterio": "Los 93,75 MHz, 1,5 veces los del RCP",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "Lo que mueve la RDRAM y la memoria que ve el programa, con y sin Expansion Pak.",
+    "libro": [
+     "apY#232",
+     "apY#234",
+     "apY#235"
+    ],
+    "puntos": 2,
+    "solucion": "Hasta 500 MB/s (Copetti), el doble de lo que daría un byte por ciclo de 250 MHz. El programa ve 4 MB (el noveno bit es del procesador gráfico), y 8 MB con el Expansion Pak.",
+    "rubrica": [
+     {
+      "id": "rdram",
+      "criterio": "Los 500 MB/s",
+      "puntos": 1
+     },
+     {
+      "id": "programa",
+      "criterio": "4 MB, y 8 con el Expansion Pak",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Lo que tardan las dos copias del arranque con ROM lentas. Escriba la del MB.",
+    "libro": [
+     "apY#232",
+     "apY#234",
+     "apY#235"
+    ],
+    "puntos": 2,
+    "solucion": "4 096 bytes a 5 MB/s, 0,82 ms; 1 048 576 bytes, 209,7 ms.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_1",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "separado",
+      "criterio": "La cabecera y el MB por separado",
+      "puntos": 1
+     },
+     {
+      "id": "tiempos",
+      "criterio": "Los dos tiempos",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Lo que tarda el nivel con ROM lentas y con el pico, y qué limita los dos. Escriba el de ROM lentas.",
+    "libro": [
+     "apY#232",
+     "apY#234",
+     "apY#235"
+    ],
+    "puntos": 2,
+    "solucion": "2 097 152 bytes: 419 ms con ROM lentas y 105 ms con el pico. Los limita el bus del cartucho, no la RDRAM.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_n",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "ritmos",
+      "criterio": "Los dos ritmos",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "limita",
+      "criterio": "Dice que lo limita el bus del cartucho",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "Qué parte de lo que puede mover la RDRAM por segundo aprovecha esa copia.",
+    "libro": [
+     "apY#232",
+     "apY#234",
+     "apY#235"
+    ],
+    "puntos": 1,
+    "solucion": "5 MB/s de 500: un 1 % de lo que puede mover la RDRAM.",
+    "rubrica": [
+     {
+      "id": "parte",
+      "criterio": "El 1 %",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Lo que tarda consultar cuatro mandos con la orden 0x01.",
+    "libro": [
+     "apY#232",
+     "apY#234",
+     "apY#235"
+    ],
+    "puntos": 2,
+    "solucion": "Cada uno, 8 bits de orden y 32 de respuesta de 4 µs, más los 3 µs de la parada de la consola y los 4 µs de la del mando: 167 µs; los cuatro, 668 µs.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_4",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "bits",
+      "criterio": "Los bits de orden y respuesta y las dos paradas",
+      "puntos": 1
+     },
+     {
+      "id": "cuatro",
+      "criterio": "Los cuatro mandos",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "f_rcp": {
+     "sim": "f_{RCP}",
+     "nombre": "reloj del RCP",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 62500000,
+     "tipo": "numero"
+    },
+    "r_l": {
+     "sim": "r",
+     "nombre": "ROM lentas",
+     "unidad": "B/s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5000000.0,
+     "tipo": "numero"
+    },
+    "t_b": {
+     "sim": "t_{bit}",
+     "nombre": "bit del mando",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4e-06,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "f_cpu": {
+     "sim": "f_{CPU}",
+     "nombre": "f_cpu",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "1.5*f_rcp"
+    },
+    "t_1": {
+     "sim": "t",
+     "nombre": "t_1",
+     "unidad": "s",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "1048576/r_l"
+    },
+    "t_n": {
+     "sim": "t",
+     "nombre": "t_n",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "2*1048576/r_l"
+    },
+    "t_4": {
+     "sim": "t",
+     "nombre": "t_4",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "4*((8 + 32)*t_b + 3.0e-6 + t_b)"
+    }
+   },
+   "orden": [
+    "f_cpu",
+    "t_1",
+    "t_n",
+    "t_4"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "El cuello de botella de una copia, en el Arduino",
+  "texto": "Lo que tarda una copia según de dónde salen los datos, medido en el Arduino. No hay consola. Arduino por el USB; pinza de masa de la sonda, a su GND; el programa pone D8 en alto mientras copia 1024 bytes, y CH1 en D8 mide lo que dura. A los pines no va nada más.",
+  "etapas": [
+   {
+    "id": "etapa-ram",
+    "titulo": "De la RAM a la RAM",
+    "texto": "1024 bytes de un vector de la RAM a otro, con D8 en alto. Lo que dura el pulso con los cursores: los bytes por microsegundo.",
+    "libro": [
+     "apY#238"
+    ],
+    "lecciones": [
+     "cap38/sec-38.12"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "pulso",
+      "texto": "El pulso, con los cursores"
+     },
+     {
+      "id": "ritmo",
+      "texto": "Los bytes por microsegundo"
+     }
+    ]
+   },
+   {
+    "id": "etapa-programa",
+    "titulo": "Desde la memoria de programa",
+    "texto": "Los mismos 1024 bytes con pgm_read_byte. El pulso y el ritmo, frente a la etapa 1.",
+    "libro": [
+     "apY#238"
+    ],
+    "lecciones": [
+     "cap38/sec-38.12"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "pulso",
+      "texto": "El pulso y el ritmo, frente a la etapa 1"
+     }
+    ]
+   },
+   {
+    "id": "etapa-lento",
+    "titulo": "Un «cartucho lento»",
+    "texto": "Cada byte con delayMicroseconds(4) antes. El pulso, frente a 1024 × 4 µs más lo de la etapa 1.",
+    "libro": [
+     "apY#238"
+    ],
+    "lecciones": [
+     "cap37/sec-37.10",
+     "consola-n64/n64-buses"
+    ],
+    "clase": "cadena",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "pulso",
+      "texto": "El pulso, frente a la suma"
+     }
+    ]
+   },
+   {
+    "id": "etapa-ficha",
+    "titulo": "Todo junto: el ritmo de cada origen",
+    "texto": "El cociente entre las etapas 3 y 1, frente al de la consola: la ficha, con el ritmo de cada origen, y los 500 frente a 5 MB/s de la Nintendo 64.",
+    "libro": [
+     "apY#238"
+    ],
+    "lecciones": [
+     "cap38/sec-38.8"
+    ],
+    "clase": "cargas",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "cociente",
+      "texto": "El cociente entre las etapas 3 y 1"
+     },
+     {
+      "id": "ficha",
+      "texto": "La ficha, frente a la consola"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apY#2": {
+   "cita": "No hay ninguna consola en el inventario",
+   "parte": "apY",
+   "bloque": 2,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice Y"
+  },
+  "apY#209": {
+   "cita": "el acceso a memoria es el problema de verdad de una recreación",
+   "parte": "apY",
+   "bloque": 209,
+   "tipo": "p",
+   "ancla": "sec-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#211": {
+   "cita": "La CPU VR4300 (U10), MIPS de 64 bits, no toca la memoria",
+   "parte": "apY",
+   "bloque": 211,
+   "tipo": "p",
+   "ancla": "sec-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#212": {
+   "cita": "4,5 MB de RDRAM en un bus de 9 bits a 250 MHz, hasta 500 MB/s",
+   "parte": "apY",
+   "bloque": 212,
+   "tipo": "p",
+   "ancla": "sec-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#213": {
+   "cita": "da 20 MB/s de pico y 5 MB/s con las ROM lentas habituales",
+   "parte": "apY",
+   "bloque": 213,
+   "tipo": "p",
+   "ancla": "sec-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#218": {
+   "cita": "Al arrancar, IPL3 copia 1 MB del juego del cartucho a la RDRAM",
+   "parte": "apY",
+   "bloque": 218,
+   "tipo": "p",
+   "ancla": "sec-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#220": {
+   "cita": "Unos 210 ms: 1 048 576 bytes a 5 MB/s",
+   "parte": "apY",
+   "bloque": 220,
+   "tipo": "p",
+   "ancla": "sec-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#223": {
+   "cita": "Estimaciones de la clase de la Nintendo 64",
+   "parte": "apY",
+   "bloque": 223,
+   "tipo": "tabla",
+   "ancla": "tab-Y.22",
+   "donde": "tabla Y.22"
+  },
+  "apY#226": {
+   "cita": "una espera de 1040 ns en los cartuchos oficiales",
+   "parte": "apY",
+   "bloque": 226,
+   "tipo": "lista",
+   "ancla": "tab-Y.22",
+   "donde": "sección Y.8"
+  },
+  "apY#231": {
+   "cita": "RCP a 62,5 MHz, RDRAM de 4,5 MB a 250 MHz en un bus de 9 bits, hasta 500 MB/s",
+   "parte": "apY",
+   "bloque": 231,
+   "tipo": "p",
+   "ancla": "prob-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#232": {
+   "cita": "Se pide: (a) el reloj de la CPU y su relación con el del RCP",
+   "parte": "apY",
+   "bloque": 232,
+   "tipo": "p",
+   "ancla": "prob-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#234": {
+   "cita": "(a) 93,75 MHz: 1,5 veces los 62,5 MHz del RCP",
+   "parte": "apY",
+   "bloque": 234,
+   "tipo": "p",
+   "ancla": "prob-Y.8",
+   "donde": "sección Y.8"
+  },
+  "apY#235": {
+   "cita": "Rúbrica del problema Y.8",
+   "parte": "apY",
+   "bloque": 235,
+   "tipo": "tabla",
+   "ancla": "tab-Y.23",
+   "donde": "tabla Y.23"
+  },
+  "apY#237": {
+   "cita": "el programa pone D8 en alto mientras copia 1024 bytes, y CH1 en D8 mide lo que dura",
+   "parte": "apY",
+   "bloque": 237,
+   "tipo": "p",
+   "ancla": "tab-Y.23",
+   "donde": "sección Y.8"
+  },
+  "apD#7": {
+   "cita": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apY#228": {
+   "cita": "El RSP y la CPU quieren la RDRAM a la vez",
+   "parte": "apY",
+   "bloque": 228,
+   "tipo": "lista",
+   "ancla": "tab-Y.22",
+   "donde": "sección Y.8"
+  },
+  "apY#238": {
+   "cita": "El proyecto de la clase de la Nintendo 64, por etapas",
+   "parte": "apY",
+   "bloque": 238,
+   "tipo": "tabla",
+   "ancla": "tab-Y.24",
+   "donde": "tabla Y.24"
+  }
+ }
+}

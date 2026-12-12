@@ -75,13 +75,18 @@ export interface DatosDiseno {
     /** The model's other values that vary (beta, V_BE…). */
     valores?: Record<string, Variacion>;
   };
-  /** `false` (app40f): no Monte Carlo — the book says the worst case decides (apN#152); the verdict is nominal. */
+  /** `false` (app40f): no Monte Carlo — as apN#152, where the worst case decides; the verdict is nominal. */
   montecarlo?: { muestras?: number; semilla?: number } | false;
   /** Fraction of the copies that must meet the specification for «cumple» (default the nominal only). */
   exigir?: number;
   histograma?: { valor?: string; barras?: number };
   /** «Montarlo y medirlo»: the measurement of the learner's copy on his bench (banco.ts). */
   banco?: MedidaBanco;
+  /**
+   * 4.1 (app41-motor4): the design stays on paper (the inventory has no such parts, or the class does not build it on
+   * this bench): the card offers neither building nor measuring it, and says so. Never together with `banco`.
+   */
+  sobre_el_papel?: true;
 }
 
 export const MAX_MUESTRAS = 5000;
@@ -277,6 +282,24 @@ export function semillaDiseno(datos: DatosDiseno, idTarjeta: string): number {
 
 /** Whether the card runs its Monte Carlo (app40f: `montecarlo: false` turns it off). */
 export const conMonteCarlo = (datos: Pick<DatosDiseno, 'montecarlo'>): boolean => datos.montecarlo !== false;
+
+/**
+ * 4.1 (app41-motor5): the line of the specifications that says how many parts a position takes: «Una pieza de su
+ * inventario por posición» with `max_partes: 1` (one part is neither in series nor in parallel), else «Hasta N piezas de
+ * su inventario por posición, en serie y en paralelo».
+ */
+export function textoMaxPartes(maxPartes: number): string {
+  return maxPartes <= 1 ? 'Una pieza de su inventario por posición' : `Hasta ${maxPartes} piezas de su inventario por posición, en serie y en paralelo`;
+}
+
+/**
+ * 4.1 (app41-motor5): the note under the design on what decides the verdict. Without a Monte Carlo it is neutral — the
+ * nominal decides — and never says that the book says so: most classes turn it off without the book saying anything
+ * (only apN#152 does, and the class's own text says it there).
+ */
+export function notaVeredicto(muestras: number | null): string {
+  return `Lo nominal de su diseño: el modelo de la clase.${muestras !== null ? ` El histograma: el mismo modelo con ${muestras} copias de sus piezas.` : ' Esta tarjeta no hace Monte Carlo: el veredicto es el del diseño nominal.'}`;
+}
 
 // ------------------------------------------------------------------ «lo más baja posible» (app40f)
 

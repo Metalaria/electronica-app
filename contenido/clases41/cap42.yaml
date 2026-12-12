@@ -1,0 +1,346 @@
+# Chapter class of the 4.1 syllabus: chapter 42 (printed 43), «Simulación de circuitos con SPICE».
+# Sources: section P.4 of the book 4.7 (apP#76–apP#99: the question, the estimates, E1–E6, problem P.4 and its
+# rubric, the project) and the chapter (sections 43.1, 43.2, 43.3, 43.4, 43.5 and 43.7). The model of the class is the
+# author's 1N4148 of table M.14 as problem P.4 writes it (0,6122 V at 1 mA, 108,4 mV per decade, r = 3,1 Ω, VT =
+# 25,69 mV): n·VT and IS come from it, and the bench circuit (the generator in DC at 2,5 V with its 52 Ω, 995,9 Ω and
+# the diode) is solved by Newton steps. The book's netlist values in (b) and (e) do not survive the conversion of the
+# book for the app (see the report): the class gives the model's numbers, computed here, not those lines.
+parte: cap42
+id: netlist-modelo
+estado: final
+titulo: "Simulación: del netlist al modelo validado"
+minutos: 54
+
+libro:
+  "apP#1": "El generador no se carga con menos de 1 kΩ"
+  "apP#8": "quien predice 0,7 V usa un diodo de caída fija"
+  "apP#20": "con 52 Ω de salida"
+  "apP#77": "aquí se escribe un netlist a mano, se hace un modelo con medidas y se valida"
+  "apP#79": "Un divisor desde 9 V, con R1 de 1 MΩ arriba y R2 de 10 kΩ abajo"
+  "apP#81": "en SPICE, M significa mili, y 1M es un miliohmio"
+  "apP#84": "Estimaciones de la clase del capítulo 43"
+  "apP#87": "«Un nodo sin camino a masa da igual»"
+  "apP#92": "La tabla M.14 da la ley del 1N4148 del autor a 25 °C"
+  "apP#93": "Se pide: (a) n·VT desde la pendiente"
+  "apP#95": "comparar con los datos del ajuste no valida nada"
+  "apP#96": "Rúbrica del problema P.4"
+  "apP#98": "Con el diodo arriba su tensión no se podría medir con un canal"
+  "apP#99": "El proyecto del capítulo 43, por etapas"
+  "cap42#12": "La simulación no valida un diseño"
+  "cap42#15": "ese desacuerdo es el resultado más valioso"
+  "cap42#43": "es un análisis de pequeña señal"
+  "cap42#57": "si la amplitud importa, transitorio"
+  "cap42#67": "Un diodo se describe con su corriente de saturación"
+  "cap42#85": "hay que validar ese modelo contra medidas reales del componente"
+  "cap42#100": "el nodo 0 es la masa, siempre"
+  "cap42#110": "La cura habitual es una resistencia enorme a masa"
+  "cap42#111": "pasan en silencio"
+  "cap42#112": "en SPICE, M significa mili y MEG significa mega"
+  "cap42#113": "Modelo no encontrado, por falta de la directiva de inclusión"
+  "cap42#125": "Un netlist completo y los errores típicos al escribirlo"
+  "cap42#145": "el peor caso da 10 % y el estadístico 3,2 %"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    V_9: { sim: "V", nombre: "alimentación del divisor", unidad: V, valor: 9, libro: ["apP#79"] }
+    R_1: { sim: "R₁", nombre: "resistencia de arriba (1 MΩ)", unidad: Ω, valor: 1000000, libro: ["apP#79"] }
+    R_2: { sim: "R₂", nombre: "resistencia de abajo", unidad: Ω, valor: 10000, origen: inventario }
+    V_0: { sim: "V_{0}", nombre: "tensión del 1N4148 a 1 mA", unidad: V, valor: 0.6122, cifras: 4, libro: ["apP#92"] }
+    m_d: { sim: "m", nombre: "pendiente por década", unidad: V, valor: 0.1084, cifras: 4, libro: ["apP#92"] }
+    r_d: { sim: "r", nombre: "resistencia serie", unidad: Ω, valor: 3.1, libro: ["apP#92"] }
+    I_0: { sim: "I_{0}", nombre: "corriente de referencia", unidad: A, valor: 0.001, libro: ["apP#92"] }
+    V_T: { sim: "V_{T}", nombre: "tensión térmica a 25 °C", unidad: V, valor: 0.02569, cifras: 4, libro: ["apP#92"] }
+    I_x: { sim: "I", nombre: "corriente a la que se evalúa el modelo", unidad: A, valor: 0.0001, libro: ["apP#93"] }
+    V_m: { sim: "V", nombre: "tensión medida el 1 de diciembre", unidad: V, valor: 0.6399, cifras: 4, libro: ["apP#92"] }
+    I_m: { sim: "I", nombre: "corriente de esa medida", unidad: A, valor: 0.0017746, cifras: 5, libro: ["apP#92"] }
+    V_g: { sim: "V_{gen}", nombre: "generador en continua", unidad: V, valor: 2.5, libro: ["apP#92"] }
+    R_s: { sim: "R", nombre: "la resistencia de 1 kΩ del autor, medida", unidad: Ω, valor: 995.9, libro: ["apP#92"] }
+    R_g: { sim: "R_{gen}", nombre: "salida del generador", unidad: Ω, valor: 52, libro: ["apP#20"] }
+    V_f: { sim: "V_{D}", nombre: "caída fija", unidad: V, valor: 0.7, libro: ["apP#8"] }
+    R_G: { sim: "R", nombre: "resistencia de gigaohmios a masa", unidad: Ω, valor: 1000000000, libro: ["apP#84"] }
+    tol: { sim: "t", nombre: "tolerancia de cada resistencia", unidad: "", valor: 0.01, libro: ["cap42#145"] }
+    IS_n: { sim: "IS", nombre: "I_S de la línea del modelo", unidad: A, valor: 0.0000000024, cifras: 3, libro: ["apP#95"] }
+    N_n: { sim: "N", nombre: "coeficiente de emisión de la línea del modelo", unidad: "", valor: 1.833, cifras: 4, libro: ["apP#95"] }
+  calculos:
+    V_quer: { expr: "V_9*R_2/(R_1 + R_2)", sim: "V_{out}", nombre: "el divisor que se quería", unidad: V, cifras: 3 }
+    V_sim: { expr: "V_9*R_2/(R_1/1000000000 + R_2)", sim: "V_{out}", nombre: "lo que da el simulador con 1M", unidad: V, cifras: 4 }
+    I_flot: { expr: "V_9/R_G", sim: "I", nombre: "corriente de la resistencia de gigaohmios", unidad: A }
+    MC: { expr: "100*sqrt(10)*tol", sim: "σ_{total}", nombre: "diez del 1 %, en cuadratura", unidad: "%", cifras: 2 }
+    nV: { expr: "m_d/ln(10)", sim: "n·V_{T}", nombre: "n·V_T desde la pendiente", unidad: V, cifras: 4 }
+    n: { expr: "nV/V_T", sim: "n", nombre: "coeficiente de emisión", unidad: "", cifras: 4 }
+    I_S: { expr: "I_0*exp(-(V_0 - r_d*I_0)/nV)", sim: "I_{S}", nombre: "corriente de saturación", unidad: A, cifras: 3 }
+    V_x: { expr: "nV*ln(I_x/I_S) + r_d*I_x", sim: "V", nombre: "tensión del modelo a esa corriente", unidad: V, cifras: 4 }
+    # the netlist's model line (IS = 2,40 nA, N = 1,833, RS = r): what the simulator computes
+    nVn: { expr: "N_n*V_T", unidad: V, nombre: "N·V_T de la línea del modelo" }
+    V_xn: { expr: "nVn*ln(I_x/IS_n) + r_d*I_x", sim: "V", nombre: "tensión de la línea del modelo a esa corriente", unidad: V, cifras: 4 }
+    # the bench circuit: the generator (2,5 V, 52 Ω), 995,9 Ω and the diode; Newton on the current
+    R_t: { expr: "R_s + R_g", unidad: Ω, nombre: "resistencia del lazo" }
+    Ia0: { expr: "(V_g - V_0)/R_t", unidad: A, nombre: "arranque" }
+    Ia1: { expr: "Ia0 - (nVn*ln(Ia0/IS_n) + r_d*Ia0 - V_g + R_t*Ia0)/(nVn/Ia0 + r_d + R_t)", unidad: A, nombre: "Newton 1" }
+    Ia2: { expr: "Ia1 - (nVn*ln(Ia1/IS_n) + r_d*Ia1 - V_g + R_t*Ia1)/(nVn/Ia1 + r_d + R_t)", unidad: A, nombre: "Newton 2" }
+    I_D: { expr: "Ia2 - (nVn*ln(Ia2/IS_n) + r_d*Ia2 - V_g + R_t*Ia2)/(nVn/Ia2 + r_d + R_t)", sim: "I_{D}", nombre: "corriente del diodo en el montaje", unidad: A, cifras: 4 }
+    V_D: { expr: "nVn*ln(I_D/IS_n) + r_d*I_D", sim: "V_{D}", nombre: "tensión del diodo con el modelo de SPICE", unidad: V, cifras: 4 }
+    # the same circuit with the table's law without r, and with a fixed drop
+    Ib0: { expr: "Ia0", unidad: A, nombre: "arranque" }
+    Ib1: { expr: "Ib0 - (nV*ln(Ib0/I_0) + V_0 - V_g + R_t*Ib0)/(nV/Ib0 + R_t)", unidad: A, nombre: "Newton 1" }
+    I_Dn: { expr: "Ib1 - (nV*ln(Ib1/I_0) + V_0 - V_g + R_t*Ib1)/(nV/Ib1 + R_t)", unidad: A, nombre: "Newton 2" }
+    V_Dn: { expr: "V_0 + nV*ln(I_Dn/I_0)", sim: "V_{D}", nombre: "con la ley sin su resistencia serie", unidad: V, cifras: 4 }
+    I_Df: { expr: "(V_g - V_f)/R_t", sim: "I_{D}", nombre: "corriente con caída fija", unidad: A }
+
+montaje:
+  texto: "El generador del FNIRSI en continua a {{V_g}}, su pinza roja a la resistencia de 1 kΩ, la resistencia al ánodo del 1N4148 y el cátodo a la pinza negra, que es la masa."
+  figura: "cap42#125"
+  libro: ["apP#98", "apP#99", "cap42#125"]
+material: "El simulador de la aplicación o ngspice, el generador del FNIRSI en continua, una resistencia de 1 kΩ, un 1N4148 y el Brymen para su tensión."
+en_el_libro:
+  - { texto: "Sección P.4 · la clase de este capítulo", ref: "apP#77" }
+  - { texto: "Sección 43.4 · el netlist y sus errores típicos", ref: "cap42#112" }
+  - { texto: "Sección 43.1 · lo que simular no es", ref: "cap42#12" }
+  - { texto: "Ejercicios del capítulo 43", ref: "cap42#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un divisor desde 9 V, con R₁ de 1 MΩ arriba y R₂ de 10 kΩ abajo. En el netlist escribe «R1 in out 1M». ¿Qué tensión da el simulador en el nodo out?"
+  libro: ["apP#79"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: netlist
+  comparar:
+    - { calculo: V_sim, rotulo: "Lo que lee el simulador: 1M es mili" }
+    - { calculo: V_quer, rotulo: "El divisor que se quería" }
+
+bloques:
+  - id: netlist
+    titulo: "El netlist y los errores que no avisan"
+    minutos: 14
+    resumen: "lo que el simulador lee de verdad, y cuatro errores típicos"
+    libro: ["cap42#100", "cap42#112"]
+    comprobacion: concepto-meg
+    tarjetas:
+      - id: netlist-texto
+        tipo: explicacion
+        titulo: "Una línea por componente, y el nodo 0"
+        texto: "El primer carácter del nombre dice el tipo; el nodo 0 es la masa, siempre, y todo circuito necesita un camino de continua a ella. Los errores típicos: un nodo flotante (matriz singular), dos .model con el mismo nombre (pasan en silencio), M por mega (es mili) y el modelo que no se encuentra."
+        figura: "cap42#125"
+        libro: ["cap42#100", "cap42#110", "cap42#111", "cap42#112", "cap42#113", "cap42#125"]
+      - id: estimar-flotante
+        tipo: estimar
+        titulo: "La cura del nodo flotante, ¿cambia el circuito?"
+        texto: "Una resistencia de 1 GΩ a masa en un nodo a 9 V. ¿De qué orden es la corriente que se lleva, en amperios?"
+        libro: ["apP#84", "cap42#110"]
+        objetivo: I_flot
+        unidad: A
+        decadas: [-12, -3]
+        tolerancia: 0.5
+        comentarios:
+          bien: "Eso es: nanoamperios, {{I_flot}}. Le da un camino al solucionador sin cambiar el circuito."
+          alto: "Se ha pasado en {{decadas}} décadas: 9 V entre mil millones de ohmios son nanoamperios."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: V/R con 9 V y 1 GΩ son nanoamperios."
+      - id: concepto-meg
+        tipo: concepto
+        titulo: "¿Qué escribe en el netlist para una resistencia de 2 MΩ?"
+        libro: ["apP#87", "cap42#112"]
+        opciones:
+          - { texto: "2MEG", bien: true, porque: "En SPICE M es mili y MEG es mega: el sufijo equivocado da otro circuito sin ningún mensaje." }
+          - { texto: "2M", error: m-es-mega }
+        proyeccion:
+          guion: ["Escriba «R1 in out 1M» en la pizarra y pida la tensión del nodo out antes de revelar."]
+          revelar:
+            - { texto: "9,000 V, sin ningún aviso: 1M es un miliohmio." }
+      - id: concepto-flotante
+        tipo: concepto
+        titulo: "Dos condensadores en serie entre una fuente y masa, sin nada más. ¿Resuelve el simulador su punto de trabajo?"
+        libro: ["apP#87", "cap42#110"]
+        opciones:
+          - { texto: "No: ese nodo no tiene camino de continua a masa", bien: true, porque: "En continua los condensadores son abiertos; ngspice-42 avisa «singular matrix». Una resistencia de gigaohmios a masa le da el camino." }
+          - { texto: "Sí: un nodo sin camino a masa da igual", error: nodo-flotante }
+      - id: concepto-modelos
+        tipo: concepto
+        titulo: "Dos bibliotecas traen el mismo .model con valores distintos. ¿Le avisa el simulador?"
+        libro: ["apP#87", "cap42#111"]
+        opciones:
+          - { texto: "No: se queda con una de las dos, sin avisar", bien: true, porque: "Dos componentes con el mismo nombre detienen la simulación; dos .model con el mismo nombre pasan en silencio. ngspice-42 se queda con la primera." }
+          - { texto: "Sí: si nada avisa, no hay modelos repetidos", error: modelos-repetidos }
+
+  - id: modelo
+    titulo: "Un modelo hecho con medidas"
+    minutos: 14
+    resumen: "n·V_{T} e I_{S} del 1N4148 del autor, y lo que da el modelo"
+    libro: ["apP#92", "apP#95", "cap42#67"]
+    comprobacion: deduccion-is
+    tarjetas:
+      - id: deduccion-is
+        tipo: deduccion
+        titulo: "La corriente de saturación, desde la ley medida"
+        libro: ["apP#92", "apP#95", "cap42#67"]
+        supuestos:
+          - "V = n·V_{T}·ln(I/I_{S}) + r·I: la exponencial con su resistencia serie"
+          - "La ley de la tabla M.14, a 25 °C"
+        supuestos_enlace: validar
+        variables:
+          V_0: { sim: "V_{0}", nombre: "tensión a la corriente de referencia", unidad: V, min: 0.4, max: 0.8 }
+          I_0: { sim: "I_{0}", nombre: "corriente de referencia", unidad: A, min: 0.0001, max: 0.01, escala: log }
+          r: { sim: "r", nombre: "resistencia serie", unidad: Ω, min: 0.5, max: 20, escala: log, alias: [R_S, RS] }
+          nV: { sim: "n·V_{T}", nombre: "n por la tensión térmica", unidad: V, min: 0.025, max: 0.06, alias: [nVT, n_VT] }
+          m: { sim: "m", nombre: "pendiente por década", unidad: V, min: 0.055, max: 0.14 }
+        pasos:
+          - id: paso-pendiente
+            titulo: "n·V_{T} desde la pendiente: una década es ln 10 en la exponencial"
+            texto: "Si la tensión sube m por década, n·V_{T}·ln 10 = m: con 108,4 mV por década, n·V_{T} = 47,08 mV."
+            libro: ["apP#95"]
+          - id: paso-is
+            titulo: "Escriba usted I_{S}"
+            texto: "En I_{0}, descontada la caída en r: n·V_{T}·ln(I_{0}/I_{S}) = V_{0} − r·I_{0}. Use V_0, I_0, r y nV."
+            libro: ["apP#95"]
+            pide: I_S
+            unidad: A
+            esperada: "I_0*exp(-(V_0 - r*I_0)/nV)"
+            equivalentes: ["I_0/exp((V_0 - r*I_0)/nV)"]
+            errores:
+              - expr: "I_0*exp(-V_0/nV)"
+                titulo: "Falta descontar la caída en r"
+                explicacion: "A 1 mA, r se lleva 3,1 mV de los 0,6122 V: la exponencial solo ve el resto."
+              - expr: "I_0*exp(-(V_0 - r*I_0)/m)"
+                titulo: "Ha usado la pendiente por década"
+                explicacion: "La pendiente por década es n·V_{T}·ln 10, no n·V_{T}: divida antes entre ln 10."
+            pistas:
+              - "Despeje: ln(I_{0}/I_{S}) = (V_{0} − r·I_{0})/(n·V_{T})."
+              - "I_{S} = I_{0}·e^{−(V_{0} − r·I_{0})/(n·V_{T})}."
+            solucion: "I_{S} = I_{0}·e^{−(V_{0} − r·I_{0})/(n·V_{T})} = 1 mA × e^{−0,6091/0,04708} = 2,40 nA."
+      - id: ejemplo-modelo
+        tipo: ejemplo
+        titulo: "El modelo del 1N4148, a varias corrientes"
+        libro: ["apP#92", "apP#95"]
+        enunciado: "Con la ley del 1N4148 del autor ({{V_0}} a 1 mA, 108,4 mV por década, r = {{r_d}}, V_{T} = {{V_T}}), calcule n·V_{T}, n, I_{S} y la tensión del modelo a {{I_x}}."
+        pasos:
+          - { texto: "n·V_{T} = m/ln 10", resultado: nV, tol: 0.01 }
+          - { texto: "n = n·V_{T}/V_{T}", resultado: n, tol: 0.01 }
+          - { texto: "I_{S} = I_{0}·e^{−(V_{0} − r·I_{0})/(n·V_{T})}", resultado: I_S, tol: 0.02 }
+          - { texto: "V = n·V_{T}·ln(I/I_{S}) + r·I", resultado: V_x, tol: 0.003 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [2, 3], fijar: { I_x: 0.002 } }
+          - { modo: solo, fijar: { I_x: 0.0017746 } }
+      - id: concepto-ajuste
+        tipo: concepto
+        titulo: "El modelo da 0,5013 V a 100 µA y la tabla, 0,5006 V. ¿Está validado?"
+        libro: ["apP#95", "cap42#85"]
+        opciones:
+          - { texto: "No: el modelo sale de esos mismos datos", bien: true, porque: "Comparar con los datos del ajuste no valida nada. Valida el punto del 1 de diciembre, medido por otro método: 2,0 mV por debajo." }
+          - { texto: "Sí: si la simulación coincide, el modelo vale", error: simular-valida }
+
+  - id: validar
+    titulo: "Validar: el modelo frente a su banco"
+    minutos: 14
+    resumen: "el montaje medido, tres modelos del diodo y el análisis que ve el recorte"
+    libro: ["apP#98", "cap42#15"]
+    comprobacion: concepto-ac
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar: el generador, 1 kΩ y la masa"
+        libro: ["apP#1", "apP#98", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apP#1", "apP#98", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: escalera-diodo
+        tipo: escalera
+        titulo: "La tensión del diodo en el montaje, tres modelos"
+        texto: "El generador a 2,5 V con sus 52 Ω, la resistencia de 995,9 Ω y el 1N4148."
+        libro: ["apP#92", "apP#8", "apP#20"]
+        datos:
+          magnitud: { rotulo: "Tensión del diodo", unidad: V, cifras: 4 }
+          escalones:
+            - { id: fija, titulo: "1 · Caída fija", detalle: "0,7 V pase la corriente que pase", expr: "V_f", libro: ["apP#8"] }
+            - { id: ley, titulo: "2 · La ley sin r", detalle: "la exponencial de la tabla, sin la resistencia serie", calculo: V_Dn }
+            - { id: spice, titulo: "3 · El modelo de SPICE", detalle: "I_{S}, n y r: {{I_D}} en el diodo", calculo: V_D }
+          salto: 1
+          comentarios:
+            - { entre: [0, 1], texto: "Su predicción está entre la caída fija y la exponencial: con la ley medida, el diodo cae menos de 0,7 V a esta corriente." }
+      - id: banco-diodo
+        tipo: incertidumbre
+        titulo: "El modelo, validado en su banco"
+        texto: "Con el diodo abajo y el cátodo en la masa, su tensión se mide respecto a ella. Es el montaje de la práctica M.2: no pasan más de 3 mA."
+        libro: ["apP#98", "apP#99"]
+        datos:
+          magnitud: { rotulo: "Tensión del 1N4148", unidad: V, cifras: 4 }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el ánodo del 1N4148, respecto a la pinza negra" }
+            alimentacion: "El generador en continua a 2,5 V: su pinza roja a la resistencia de 1 kΩ, la resistencia al ánodo y el cátodo a la pinza negra."
+            lecturas: 5
+          referencias:
+            - { calculo: V_D, rotulo: "El modelo de SPICE del problema" }
+            - { calculo: V_Dn, rotulo: "La ley sin su resistencia serie" }
+        proyeccion:
+          titulo: "El modelo frente al banco, en directo"
+          guion: ["Recuerde antes de medir que el modelo y la medida no salen de los mismos datos: esto sí es validar."]
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "V_{D} · Brymen" }
+          revelar:
+            - { texto: "El modelo de SPICE: {{V_D}}." }
+      - id: concepto-ac
+        tipo: concepto
+        titulo: "Simula en AC un diodo que recorta una senoide de 3 V. ¿Ve el recorte?"
+        libro: ["apP#87", "cap42#43", "cap42#57"]
+        opciones:
+          - { texto: "No: el análisis AC linealiza en el punto de trabajo", bien: true, porque: "Es de pequeña señal: no ve la saturación, el recorte ni el slew rate. Si la amplitud importa, transitorio." }
+          - { texto: "Sí: el análisis AC sirve para cualquier pregunta", error: ac-para-todo }
+      - id: estimar-montecarlo
+        tipo: estimar
+        titulo: "Diez resistencias del 1 %, en cuadratura"
+        texto: "Con diez resistencias del 1 % y sensibilidad unidad, el peor caso es un 10 %. ¿Y el estadístico, sumando en cuadratura, en tanto por ciento?"
+        libro: ["apP#84", "cap42#145"]
+        objetivo: MC
+        unidad: "%"
+        decadas: [-1, 2]
+        tolerancia: 0.15
+        comentarios:
+          bien: "Eso es: 1 % por √10, {{MC}}. Esa diferencia de un factor tres separa las dos filosofías de diseño."
+          alto: "Se ha pasado: en cuadratura las desviaciones no se suman, crecen con la raíz."
+          bajo: "Se ha quedado corto: √10 es algo más de tres."
+
+  - id: cierre
+    titulo: "Cierre: validar con lo que no se usó para ajustar"
+    minutos: 8
+    resumen: "dos apartados del problema P.4 y la respuesta a la pregunta"
+    libro: ["apP#95", "apP#96"]
+    problema:
+      enunciado: "La ley del 1N4148 del autor: 0,6122 V a 1 mA, 108,4 mV por década, r = 3,1 Ω, V_{T} = 25,69 mV. Por otro método le midió 0,6399 V a 1,7746 mA."
+      libro: ["apP#92", "apP#96"]
+      partes:
+        - id: cierre-punto
+          enunciado: "¿Qué tensión da el modelo a 1,7746 mA? ¿Valida esa comparación el modelo?"
+          libro: ["apP#95", "apP#96"]
+          puntos: 2
+          fijar: { I_x: 0.0017746 }
+          respuesta: { tipo: numero, calculo: V_xn, unidad: V, tol: 0.003 }
+          rubrica:
+            - { id: cifra-punto, criterio: "La tensión del modelo a esa corriente", puntos: 1 }
+            - { id: otro-metodo, criterio: "Compara con el punto medido por otro método, que sí valida", puntos: 1 }
+          solucion: "El modelo da 0,6419 V; el Brymen midió 0,6399 V por otro método y otro día: 2,0 mV por debajo. Esa sí es una comprobación."
+        - id: cierre-temperatura
+          enunciado: "¿Qué daría a 1 mA y 50 °C con la regla de la sección 43.3, y por qué esa cifra no está validada?"
+          libro: ["apP#95", "apP#96"]
+          puntos: 1
+          rubrica:
+            - { id: regla, criterio: "Los 2 mV/°C de la regla, y que no están medidos en este diodo", puntos: 1 }
+          solucion: "Unos 2 mV/°C menos por grado: 25 °C más son unos 50 mV menos, unos 0,56 V a 1 mA. No está validado: el autor no ha medido el 1N4148 a una temperatura conocida."
+    resumen_final:
+      respuesta: "{{V_sim}}, sin ningún aviso: 1M es un miliohmio. El divisor que se quería da {{V_quer}}. El simulador no comprueba lo que se quería decir: lee lo que está escrito."
+      libro: ["apP#81"]
+      ideas:
+        - { titulo: "Los errores más caros no avisan.", texto: "M por mega y los .model repetidos pasan en silencio." }
+        - { titulo: "Un modelo se hace con medidas.", texto: "n·V_{T} de la pendiente, I_{S} del punto de 1 mA descontada la caída en r." }
+        - { titulo: "Validar es comparar con lo que no se usó.", texto: "Los datos del ajuste no validan; un punto medido por otro método, sí." }
+        - { titulo: "Si la amplitud importa, transitorio.", texto: "El análisis AC es de pequeña señal: no ve el recorte." }
+
+no_aplica:
+  diseno: "El apéndice no plantea aquí un diseño con especificaciones: el modelo se construye y se valida."
+  hoja: "El modelo de la clase sale de la ley medida del autor, no de una hoja de datos, y el libro no lee la del 1N4148."

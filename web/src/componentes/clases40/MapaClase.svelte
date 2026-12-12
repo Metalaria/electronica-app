@@ -7,7 +7,7 @@
   import Check from '@lucide/svelte/icons/check';
   import { clases40, guardarPrediccion, itemClase, saltarDiagnostico } from '../../lib/clases40/almacenes.svelte';
   import { avanceBloque, comparaConMedida, dondeSeguir, estadoBloque } from '../../lib/clases40/progreso';
-  import { hrefBloque, hrefPaginaCurso } from '../../lib/clases40/ruta';
+  import { hrefBloque, hrefCuaderno, hrefPaginaCurso, hrefRepaso, hrefTemario } from '../../lib/clases40/ruta';
   import { valorTexto, valoresCon } from '../../lib/clases40/datos';
   import type { CursoClases40 } from '../../lib/clases40/tipos';
   import Texto40 from './Texto40.svelte';
@@ -15,6 +15,10 @@
   import Borrador from './Borrador.svelte';
   import { AISLAMIENTO_FNIRSI } from '../../lib/clases40/widgets/seguridad';
   import { conNumerosImpresos } from '../../lib/datos';
+  import { leer } from '../../lib/magnitudes';
+  // 4.1: the course's classes (the syllabus), the printed pieces, the review and the lab notebook
+  import { CURSO } from '../../lib/aprendizaje/cursos';
+  import Impresos from '../clases41/Impresos.svelte';
 
   let { d }: { d: CursoClases40 } = $props();
   const clase = $derived(d.clase);
@@ -37,10 +41,12 @@
   });
 
   function guardarNumero() {
-    const x = Number(texto.trim().replace(/−/g, '-').replace(',', '.'));
     if (!texto.trim()) return;
+    // 4.1: a prefix or the unit may be typed («250 µ», «0,25 mV», «4k7»); the prediction is kept in the base unit
+    const l = leer(texto.replace(/−/g, '-'), p.respuesta.tipo === 'numero' ? (p.respuesta.unidad ?? '') : '');
+    const x = 'error' in l ? NaN : l.valor;
     if (!Number.isFinite(x)) {
-      aviso = 'Escriba un número (por ejemplo, −100).';
+      aviso = 'Escriba un número, con prefijo si quiere (por ejemplo, −100 o 250 µ).';
       return;
     }
     aviso = guardarPrediccion(d.curso, { valor: x }) ? 'Guardada.' : '';
@@ -59,7 +65,7 @@
 <div class="mapa40" data-mapa-clase={d.curso}>
   <section class="principal40">
     <div class="cabeza40">
-      <p class="ante40">{d.nombreCurso} · Clase magistral · unos {clase.minutos} minutos</p>
+      <p class="ante40">{d.nombreCurso} · {d.tipo === 'capitulo' ? 'Clase del temario' : 'Clase magistral'} · unos {clase.minutos} minutos</p>
       <h1 class="titulo40">{clase.titulo}</h1>
     </div>
     <Borrador estado={d.estado} />
@@ -166,11 +172,26 @@
       </div>
     {/if}
     <div class="caja40" data-del-curso>
-      <h2>Del curso</h2>
+      <h2>{d.tipo === 'capitulo' ? 'De esta clase' : 'Del curso'}</h2>
       {#if d.diagnostico}<a href={hrefPaginaCurso(d.curso, 'diagnostico')}>Prueba de diagnóstico</a>{/if}
       {#if d.examen}<a href={hrefPaginaCurso(d.curso, 'examen')}>Simulacro de examen · {d.examen.minutos} min</a>{/if}
       {#if d.proyecto}<a href={hrefPaginaCurso(d.curso, 'proyecto')}>Proyecto: <Texto40 s={d.proyecto.titulo} {valor} /></a>{/if}
       {#if d.errores}<a href={hrefPaginaCurso(d.curso, 'errores')}>Errores que vigilar</a>{/if}
+    </div>
+    <!-- 4.1: the course's classes — from a course class its syllabus; from a chapter's, the syllabus of each course that lists it -->
+    <div class="caja40" data-temario-enlaces>
+      <h2>{d.tipo === 'capitulo' ? 'En el curso' : 'Las clases del curso'}</h2>
+      {#if d.tipo === 'capitulo'}
+        {#each d.cursos ?? [] as c (c)}<a href={hrefTemario(c)} data-temario-de={c}>Las clases de {CURSO.get(c)?.nombre ?? c}</a>{/each}
+      {:else}
+        <a href={hrefTemario(d.curso)} data-temario-de={d.curso}>Esta clase y una por {CURSO.get(d.curso)?.unidades === 'consolas' ? 'consola' : 'capítulo'}</a>
+      {/if}
+      <a href={hrefRepaso()}>Repaso de los errores de concepto</a>
+      <a href={hrefCuaderno()}>Cuaderno de laboratorio</a>
+    </div>
+    <div class="caja40">
+      <h2>Para imprimir</h2>
+      <Impresos {d} />
     </div>
     {#if Object.keys(clase.no_aplica).length}
       <div class="caja40" data-no-aplica>

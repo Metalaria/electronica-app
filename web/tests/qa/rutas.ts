@@ -204,6 +204,22 @@ export function todasLasRutas(): Ruta[] {
   } catch {
     /* no classes compiled */
   }
+  // 4.1: each course's syllabus page, the review, the lab notebook and every chapter class with its pages
+  for (const c of CURSOS) r.push({ id: `clases:${c.id}/temario`, hash: `#/clases/${c.id}/temario`, grupo: 'clases', completa: true });
+  r.push({ id: 'clases:repaso', hash: '#/clases/repaso', grupo: 'clases', siempre: true, completa: true });
+  r.push({ id: 'clases:cuaderno', hash: '#/clases/cuaderno', grupo: 'clases', siempre: true, completa: true });
+  try {
+    const it = leerJson<{ clases: Record<string, { tiene: string[] }> }>('libro/clases41/indice.json');
+    for (const [p, x] of Object.entries(it.clases)) {
+      const d = leerJson<{ clase: { bloques: { id: string }[] } }>(`libro/clases41/${p}.json`);
+      r.push({ id: `clases:${p}`, hash: `#/clases/${p}`, grupo: 'clases', completa: true });
+      for (const b of d.clase.bloques) r.push({ id: `clases:${p}/${b.id}`, hash: `#/clases/${p}/${b.id}`, grupo: 'clases', completa: true });
+      for (const q of ['diagnostico', 'examen', 'proyecto', 'errores'].filter((q) => q === 'errores' || x.tiene.includes(q)))
+        r.push({ id: `clases:${p}/${q}`, hash: `#/clases/${p}/${q}`, grupo: 'clases', completa: true });
+    }
+  } catch {
+    /* no syllabus compiled */
+  }
 
   // ---- 0.11 group B: mastery per concept, «Práctica inteligente» (global, a chapter, a section), problem of the day
   r.push({ id: 'progreso:dominio', hash: '#/progreso/dominio', grupo: 'aprendizaje', siempre: true, completa: true });

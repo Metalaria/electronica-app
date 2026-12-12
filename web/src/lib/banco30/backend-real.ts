@@ -31,6 +31,11 @@ export function estadoFnirsiBanco(): EstadoFnirsiBanco | null {
     generador: c.generador,
     frecuenciaFijada: c.frecuenciaFijada,
     ordenesTecla: !!c.info?.ordenesTecla,
+    // (4.1: what the image of 11-dic-2026 announces, the output from the status stream, the display mode read)
+    vigilanciaTeclas: !!c.info?.vigilanciaTeclas,
+    apagadoAlArrancar: !!c.info?.generadorApagadoAlArrancar,
+    salidaGenerador: c.salidaGenerador,
+    pantallaXY: c.pantallaXY,
   };
 }
 

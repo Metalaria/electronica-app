@@ -1,0 +1,340 @@
+# Chapter class of the 4.1 syllabus: chapter 37 (printed 38), «Lógica programable: CPLD, FPGA y HDL».
+# Sources: section R.5 of the book 4.7 (apR#100–apR#123: the question, the estimates, E1–E6, problem R.5 and its
+# rubric, the project) and the chapter (sections 38.3, 38.5, 38.6 and 38.17). The two timing inequalities and the hold
+# that is not fixed by slowing the clock are the class of chapter 28 (section R.2) and are not repeated here. The
+# inventory has no FPGA: logic is simulated, and the real divider is the Arduino's Timer1. Nothing measured is written.
+parte: cap37
+id: divisor-dominios
+estado: final
+titulo: "El divisor de frecuencia y el cruce de dominios"
+minutos: 50
+
+libro:
+  "apR#1": "en el banco solo se trabaja a baja tensión"
+  "apR#101": "El inventario no tiene una FPGA"
+  "apR#103": "En una FPGA con tablas de consulta (LUT) de seis entradas"
+  "apR#104": "a) unas veinte y unas tres; b) una y una; c) seis y una; d) depende de la herramienta"
+  "apR#105": "Una LUT de seis entradas es una memoria de 2⁶ = 64 bits"
+  "apR#113": "Un contador cuenta de 0 a 9 y vuelve a 0"
+  "cap37#71": "Con LUT de 6 entradas (lo habitual hoy), cada una son 64 bits de memoria"
+  "apR#108": "Estimaciones de la clase del capítulo 38"
+  "apR#111": "«La salida del contador sirve de reloj»"
+  "apR#116": "Una FPGA con un reloj de 50 MHz debe dar una cuadrada de 1 kHz"
+  "apR#117": "Se pide: (a) la cuenta N del divisor y los bits que necesita su contador"
+  "apR#119": "N = 50 MHz/(2 × 1 kHz) = 25 000 ciclos por semiperiodo"
+  "apR#120": "Rúbrica del problema R.5"
+  "apR#122": "En las etapas 5 y 6 la salida del temporizador es el pin D9"
+  "apR#123": "El proyecto del capítulo 38, por etapas"
+  "apR#196": "Un divisor tiene que sacar 50 Hz de un reloj de 27 MHz"
+  "cap37#67": "Una FPGA no ejecuta instrucciones: se convierte en el circuito que se le describe"
+  "cap37#70": "cualquier función booleana de n entradas cabe en una memoria de 2ⁿ bits"
+  "cap37#72": "simplificar una expresión booleana no ahorra nada si sigue cabiendo en una LUT"
+  "cap37#78": "la interconexión ocupa la mayor parte del área del chip y produce la mayor parte del retardo"
+  "cap37#94": "Estructura interna de una FPGA"
+  "cap37#134": "Con un reloj de 50 MHz y una cuenta hasta 25 000 000"
+  "cap37#136": "f_(\"salida\") = (f_(\"reloj\"))/(\"2\" times N)"
+  "cap37#140": "25 millones necesita 25 bits"
+  "cap37#142": "Usar la salida del contador como reloj de otra cosa"
+  "cap37#143": "generar una señal de habilitación que dure un ciclo"
+  "cap37#145": "Comparar con el valor máximo en lugar de con el máximo menos uno"
+  "cap37#146": "Olvidar el caso de la división por uno o por cero"
+  "cap37#148": "hace falta contar con los dos flancos del reloj"
+  "cap37#155": "Debe coincidir exactamente, sin ninguna deriva"
+  "cap37#156": "El error del reloj derivado frente a la señal de habilitación"
+  "cap37#177": "Cubre los casos límite: cero, uno, el máximo, el máximo más uno"
+  "cap37#685": "unos bits nuevos y otros viejos"
+  "cap37#686": "una lectura a medias puede dar cualquier valor entre 0 y 255"
+  "cap37#689": "una lectura a medias da o el valor anterior o el nuevo"
+  "cap37#695": "Sincronizar la salida de lógica combinacional, que puede tener glitches"
+  "cap37#696": "Usar la señal sincronizada en varios sitios sin registrar"
+  "cap37#697": "Olvidar el reset: su liberación también cruza dominios"
+  "cap37#701": "Sincronizador de dos flip-flops y por qué no basta para un bus"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#458": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador"
+
+modelo:
+  valores:
+    f_r: { sim: "f_{reloj}", nombre: "reloj de la FPGA", unidad: Hz, valor: 5.0e7, libro: ["apR#116"] }
+    f_o: { sim: "f_{salida}", nombre: "salida pedida", unidad: Hz, valor: 1000, libro: ["apR#116"] }
+    f_1: { sim: "f_{salida}", nombre: "salida de 1 Hz", unidad: Hz, valor: 1, libro: ["apR#108"] }
+    k_l: { sim: "k", nombre: "entradas de una LUT", unidad: "", valor: 6, libro: ["cap37#71"] }
+    f_a: { sim: "f_{reloj}", nombre: "reloj del Arduino", unidad: Hz, valor: 1.6e7, libro: ["apR#116"] }
+    p_8: { sim: "p", nombre: "preescalado", unidad: "", valor: 8, libro: ["apR#116"] }
+  calculos:
+    b_lut: { expr: "2^k_l", sim: "2^{k}", nombre: "bits que guarda una LUT", unidad: "", cifras: 2 }
+    N_c: { expr: "f_r/(2*f_o)", sim: "N", nombre: "cuenta por semiperiodo", unidad: "", cifras: 5 }
+    n_bits: { expr: "ceil(ln(N_c)/ln(2))", sim: "bits", nombre: "bits del contador", unidad: "", cifras: 2 }
+    f_mal: { expr: "f_r/(2*(N_c + 1))", sim: "f", nombre: "frecuencia comparando con N", unidad: Hz, cifras: 5 }
+    ppm: { expr: "(f_mal/f_o - 1)*1e6", sim: "error", nombre: "error en partes por millón", unidad: "", cifras: 2 }
+    N_1: { expr: "f_r/(2*f_1)", sim: "N", nombre: "cuenta del divisor a 1 Hz", unidad: "", cifras: 3 }
+    N_a: { expr: "f_a/(2*p_8*f_o)", sim: "N", nombre: "cuenta del temporizador del Arduino", unidad: "", cifras: 4 }
+    OCR: { expr: "N_a - 1", sim: "comparación", nombre: "valor de comparación", unidad: "", cifras: 3 }
+    f_3: { expr: "f_r/3", sim: "f", nombre: "divisor por 3", unidad: Hz, cifras: 3 }
+
+montaje:
+  texto: "En el simulador de HDL, el divisor de {{f_r}} a {{f_o}} con su banco de pruebas; en el banco, el mismo divisor con el Timer1 del Arduino ({{f_a}}, preescalado {{p_8}}) conmutando D9, medido con el contador del Brymen."
+  figura: "cap37#156"
+  libro: ["apR#116", "apR#122", "cap37#156"]
+material: "Un simulador de VHDL o Verilog (el libro no recomienda uno), la placa Arduino alimentada por el USB y el Brymen."
+en_el_libro:
+  - { texto: "Sección R.5 · la clase de este capítulo", ref: "apR#101" }
+  - { texto: "Sección 38.3 · la tabla de consulta", ref: "cap37#70" }
+  - { texto: "Sección 38.5 · el divisor y sus errores", ref: "cap37#142" }
+  - { texto: "Sección 38.17 · el cruce de dominios", ref: "cap37#686" }
+  - { texto: "Ejercicios del capítulo 38", ref: "cap37#ejercicios" }
+
+pregunta_inicial:
+  texto: "En una FPGA con LUT de seis entradas, una función de seis variables se escribe de dos maneras: con veinte términos y, simplificada, con tres. ¿Cuántas LUT ocupa cada versión?"
+  libro: ["apR#103", "apR#104"]
+  respuesta:
+    tipo: opciones
+    opciones:
+      - { texto: "Unas veinte y unas tres" }
+      - { texto: "Una y una", bien: true }
+      - { texto: "Seis y una" }
+      - { texto: "Depende de la herramienta" }
+  comparar_en: fpga
+  comparar:
+    - { calculo: b_lut, rotulo: "Bits que guarda una LUT de seis entradas" }
+
+bloques:
+  - id: fpga
+    titulo: "La LUT y el divisor: un circuito, no un programa"
+    minutos: 15
+    resumen: "la tabla de consulta, la cuenta del divisor y su reloj"
+    libro: ["cap37#70", "cap37#136"]
+    comprobacion: deduccion-divisor
+    tarjetas:
+      - id: lut
+        tipo: explicacion
+        titulo: "Una LUT guarda la tabla de verdad entera"
+        texto: "Una FPGA se convierte en el circuito que se le describe. Su bloque básico, la LUT, es una memoria de 2ⁿ bits con las entradas como dirección: cualquier función de sus seis entradas cabe en una, con tres términos o con veinte. Lo que cuesta es la interconexión: la mayor parte del área y del retardo."
+        figura: "cap37#94"
+        libro: ["cap37#67", "cap37#70", "cap37#72", "cap37#78", "cap37#94", "cap37#148", "cap37#155", "apR#105"]
+      - id: deduccion-divisor
+        tipo: deduccion
+        titulo: "La frecuencia de un divisor, y su error de uno"
+        libro: ["cap37#136", "cap37#145", "apR#119"]
+        figura: "cap37#156"
+        supuestos:
+          - "El contador avanza uno por flanco de reloj y empieza en 0"
+          - "La salida conmuta cada vez que el contador se reinicia"
+        variables:
+          f_r: { sim: "f_{reloj}", nombre: "frecuencia del reloj", unidad: Hz, min: 1e6, max: 1e9, escala: log, alias: [fr, f_reloj] }
+          N: { sim: "N", nombre: "ciclos por semiperiodo", unidad: "", min: 2, max: 1e8, escala: log }
+        pasos:
+          - id: paso-fsalida
+            titulo: "Escriba la frecuencia de salida si la salida conmuta cada N ciclos"
+            texto: "Un periodo de la salida son dos conmutaciones. Use f_r y N."
+            libro: ["cap37#136"]
+            pide: f_salida
+            unidad: Hz
+            esperada: "f_r/(2*N)"
+            errores:
+              - expr: "f_r/N"
+                titulo: "Un periodo son dos semiperiodos"
+                explicacion: "La salida conmuta cada N ciclos: está N en alto y N en bajo, así que su periodo dura 2·N ciclos."
+            pistas:
+              - "¿Cuántos ciclos dura un periodo completo de la salida?"
+            solucion: "f_{salida} = f_{reloj}/(2·N)"
+          - id: paso-uno-mas
+            titulo: "El contador empieza en 0 y se reinicia después de llegar a N: ¿qué frecuencia da?"
+            texto: "De 0 a N hay N + 1 estados: cada semiperiodo dura un ciclo más."
+            libro: ["cap37#145", "apR#119"]
+            pide: f_salida
+            unidad: Hz
+            esperada: "f_r/(2*(N + 1))"
+            errores:
+              - expr: "f_r/(2*N)"
+                titulo: "Esa es la que compara con N − 1"
+                explicacion: "De 0 a N hay N + 1 estados: para N ciclos se compara con N − 1. Es un error de uno."
+                error: contador-maximo
+            pistas:
+              - "Cuente los estados de 0 a N, los dos incluidos."
+            solucion: "f = f_{reloj}/(2·(N + 1)); con 50 MHz y N = 25 000, 999,96 Hz"
+          - id: paso-error
+            titulo: "Escriba el error relativo de esa frecuencia, (f − f_{bien})/f_{bien}"
+            texto: "Compare f_{reloj}/(2·(N + 1)) con f_{reloj}/(2·N). Use N."
+            libro: ["cap37#145", "apR#119"]
+            pide: e
+            unidad: ""
+            esperada: "-1/(N + 1)"
+            errores:
+              - expr: "1/N"
+                titulo: "El signo y el denominador"
+                explicacion: "Un ciclo más por semiperiodo alarga el periodo: la frecuencia baja, y el error es −1/(N + 1)."
+            pistas:
+              - "N/(N + 1) − 1."
+            solucion: "e = −1/(N + 1): con N = 25 000, −40 ppm; con N = 2, un 33 %"
+          - id: paso-bits
+            titulo: "Los bits del contador"
+            texto: "El contador tiene que llegar a N − 1: necesita el primer número de bits cuyo 2ⁿ supere esa cuenta. Para 25 millones, 25 bits; declararlo con menos da un desbordamiento silencioso, el error típico del primer diseño."
+            libro: ["cap37#140", "apR#119"]
+        proyeccion:
+          guion: ["Antes del paso 2, pregunte cuántos estados hay de 0 a 9."]
+          revelar:
+            - { texto: "De 50 MHz a 1 kHz: N = {{N_c}}, {{n_bits}} bits; comparando con N, {{f_mal}}." }
+            - { figura: "cap37#156" }
+      - id: estimar-cuenta
+        tipo: estimar
+        titulo: "Antes de calcular: un divisor de 50 MHz a 1 Hz"
+        texto: "N = f_{reloj}/(2·f_{salida}). ¿De qué orden es la cuenta para sacar 1 Hz de 50 MHz?"
+        libro: ["apR#108", "cap37#134"]
+        objetivo: N_1
+        unidad: ""
+        decadas: [4, 10]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: 25 millones, que piden 25 bits."
+          alto: "Se ha pasado en {{decadas}} décadas: 50 millones entre 2."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 50 millones entre 2."
+      - id: concepto-reloj
+        tipo: concepto
+        titulo: "Un bloque debe actualizarse cada milisegundo en un diseño con reloj de 50 MHz. ¿Cómo?"
+        libro: ["apR#111", "cap37#142", "cap37#143"]
+        opciones:
+          - { texto: "Con el reloj de 50 MHz y una habilitación de un ciclo", bien: true, porque: "Un reloj derivado no va por el árbol de reloj: sus retardos no están controlados y la herramienta no puede cerrar tiempos con él." }
+          - { texto: "Con un reloj de 1 kHz sacado de un contador", error: contador-reloj }
+          - { texto: "Con un reloj de 1 kHz sacado de una puerta", error: contador-reloj }
+
+  - id: divisor
+    titulo: "El divisor, calculado y probado en sus límites"
+    minutos: 14
+    resumen: "la cuenta, el error de uno, los casos límite y el temporizador del Arduino"
+    libro: ["cap37#145", "cap37#146", "cap37#177"]
+    comprobacion: ejemplo-divisor
+    tarjetas:
+      - id: ejemplo-divisor
+        tipo: ejemplo
+        titulo: "Un divisor de frecuencia y su error de uno"
+        libro: ["apR#116", "apR#119", "apR#108", "apR#196", "cap37#140"]
+        enunciado: "Un reloj de {{f_r}} debe dar {{f_o}}. Calcule la cuenta, los bits del contador y lo que pasa si el contador se compara con N en lugar de con N − 1."
+        pasos:
+          - { texto: "La cuenta: N = f_{reloj}/(2·f_{salida})", resultado: N_c, tol: 0.001 }
+          - { texto: "Los bits del contador, redondeando hacia arriba", resultado: n_bits, tol: 0.001 }
+          - { texto: "La frecuencia comparando con N", resultado: f_mal, tol: 0.00001 }
+          - { texto: "Su error, en partes por millón", resultado: ppm, tol: 0.05 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 1, 3], fijar: { f_o: 1 } }
+          - { modo: solo, fijar: { f_r: 2.7e7, f_o: 50 } }
+      - id: concepto-maximo
+        tipo: concepto
+        titulo: "Un contador cuenta de 0 a 9 y vuelve a 0. ¿Cuántos ciclos dura cada vuelta?"
+        libro: ["apR#111", "apR#113", "cap37#145"]
+        opciones:
+          - { texto: "9", error: contador-maximo }
+          - { texto: "10", bien: true, porque: "De 0 a 9 hay diez estados: para N ciclos se compara con N − 1." }
+          - { texto: "11", error: contador-maximo }
+      - id: concepto-limites
+        tipo: concepto
+        titulo: "¿Qué cuentas prueba primero el banco de pruebas de un divisor programable?"
+        libro: ["apR#111", "cap37#146", "cap37#177"]
+        opciones:
+          - { texto: "Las típicas", error: division-cualquiera }
+          - { texto: "0, 1 y la máxima", bien: true, porque: "La división por uno o por cero cae fuera de lo que el contador supone; casi todos los errores viven en los casos límite." }
+          - { texto: "Una al azar", error: division-cualquiera }
+      - id: estimar-arduino
+        tipo: estimar
+        titulo: "Antes de calcular: el temporizador del Arduino"
+        texto: "El Timer1 a 16 MHz, con preescalado 8, conmuta D9 a 1 kHz. ¿De qué orden es la cuenta?"
+        libro: ["apR#108", "apR#116"]
+        objetivo: N_a
+        unidad: ""
+        decadas: [1, 6]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: mil, y se compara con 999."
+          alto: "Se ha pasado en {{decadas}} décadas: 16 MHz entre 2 × 8 × 1 kHz."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 16 MHz entre 2 × 8 × 1 kHz."
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "El temporizador en el banco: el Arduino por USB y el Brymen"
+        libro: ["apR#1", "apR#122", "apR#123", "cap47#451", "cap47#458"]
+        datos:
+          referencias: ["apR#1", "apR#122", "cap47#451", "cap47#458"]
+          por_instrumento: { brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [brymen]
+
+  - id: dominios
+    titulo: "El cruce de dominios: qué se sincroniza y cómo"
+    minutos: 13
+    resumen: "el sincronizador, el bus en Gray, la copia registrada y el reset"
+    libro: ["cap37#685", "cap37#689"]
+    comprobacion: concepto-sincronizada
+    tarjetas:
+      - id: cdc
+        tipo: explicacion
+        titulo: "Dos relojes sin relación"
+        texto: "Una señal que cruza a otro dominio puede cambiar justo cuando el destino la captura: dos flip-flops en cascada dan un ciclo para resolver la metaestabilidad. Un bus sincronizado bit a bit se lee a medias: de 0111 1111 a 1000 0000, cualquier valor. En Gray cambia un bit por paso: el anterior o el nuevo."
+        figura: "cap37#701"
+        libro: ["cap37#685", "cap37#686", "cap37#689", "cap37#701"]
+      - id: concepto-glitch
+        tipo: concepto
+        titulo: "¿Qué señal se pasa por un sincronizador de dos flip-flops?"
+        libro: ["apR#111", "cap37#695"]
+        opciones:
+          - { texto: "La salida de un registro del origen", bien: true, porque: "La lógica combinacional puede tener glitches, y el destino captura uno como si fuera un cambio de verdad." }
+          - { texto: "La salida de una puerta del origen", error: sincronizar-cualquiera }
+          - { texto: "Cualquiera de las dos", error: sincronizar-cualquiera }
+      - id: concepto-sincronizada
+        tipo: concepto
+        titulo: "Una señal ya sincronizada alimenta tres bloques del destino. ¿Cómo?"
+        libro: ["apR#111", "cap37#696"]
+        opciones:
+          - { texto: "Directamente a los tres", error: sincronizada-tal-cual }
+          - { texto: "Registrada una vez, y esa copia a los tres", bien: true, porque: "Sin registrar, cada bloque la ve con su propio retardo y distintas partes pueden tomarla en ciclos distintos." }
+          - { texto: "Sincronizada otra vez en cada bloque", error: sincronizada-tal-cual }
+      - id: concepto-reset
+        tipo: concepto
+        titulo: "Un reset asíncrono es común a dos dominios de reloj. ¿Cómo se suelta?"
+        libro: ["apR#111", "cap37#697"]
+        opciones:
+          - { texto: "De golpe en los dos", error: reset-no-cruza }
+          - { texto: "Sincronizado solo en el más rápido", error: reset-no-cruza }
+          - { texto: "Sincronizado en cada dominio", bien: true, porque: "Soltarlo cerca de un flanco es como un dato asíncrono: se activa de golpe y se suelta sincronizado en cada dominio." }
+
+  - id: cierre
+    titulo: "Cierre: el divisor del problema R.5, en la FPGA y en el Arduino"
+    minutos: 8
+    resumen: "el error de uno en ppm y la comparación del temporizador"
+    libro: ["apR#116", "apR#119", "apR#120"]
+    problema:
+      enunciado: "Una FPGA con un reloj de 50 MHz debe dar una cuadrada de 1 kHz. Para comparar, el mismo divisor se hace con el temporizador del Arduino, a 16 MHz con preescalado 8, conmutando un pin en cada comparación."
+      libro: ["apR#116"]
+      partes:
+        - id: cierre-ppm
+          enunciado: "La frecuencia que da si el contador se compara con N en lugar de con N − 1, y su error en partes por millón."
+          libro: ["apR#117", "apR#119", "apR#120"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: ppm, unidad: "", tol: 0.05 }
+          rubrica:
+            - { id: ciclo, criterio: "Un ciclo más por semiperiodo", puntos: 1 }
+            - { id: numero, criterio: "La frecuencia y las ppm, ±2", puntos: 1, auto: true }
+          solucion: "Cada semiperiodo dura 25 001 ciclos: 50 MHz/(2 × 25 001) = 999,96 Hz, −40 ppm. Aquí casi no se ve, y con N = 2 sería un 33 %."
+        - id: cierre-timer
+          enunciado: "El valor de comparación del temporizador del Arduino y de qué depende la exactitud de su frecuencia."
+          libro: ["apR#117", "apR#119", "apR#120"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: OCR, unidad: "", tol: 0.001 }
+          rubrica:
+            - { id: comparacion, criterio: "Compara con 999", puntos: 1, auto: true }
+            - { id: oscilador, criterio: "La exactitud es la del oscilador del reloj", puntos: 1 }
+          solucion: "16 MHz/(2 × 8 × 1 kHz) = 1 000 ciclos del contador: se compara con 999. La frecuencia es la del oscilador dividida por un entero: su error relativo es el de ese oscilador, sin deriva propia."
+    resumen_final:
+      respuesta: "Una y una: una LUT de seis entradas guarda la tabla de verdad completa, {{b_lut}} bits, y cualquier función de esas seis entradas cabe en ella. Simplificar no ahorra mientras quepa; lo que ahorra es reducir los niveles de LUT encadenadas."
+      libro: ["apR#105"]
+      ideas:
+        - { titulo: "Una LUT es una tabla de verdad.", texto: "Lo que cuesta en una FPGA es la interconexión." }
+        - { titulo: "Se habilita, no se derivan relojes.", texto: "Un solo reloj y una habilitación de un ciclo." }
+        - { titulo: "De 0 a N hay N + 1 estados.", texto: "Para N ciclos se compara con N − 1; y se prueban 0, 1 y el máximo." }
+        - { titulo: "Un bus cruza en Gray.", texto: "Se sincroniza lo registrado, se registra una copia y el reset se suelta en cada dominio." }
+    proyeccion:
+      guion: ["Vuelva a las predicciones: ¿quién contó puertas como en la lógica discreta?"]
+
+no_aplica:
+  escalera: "La frecuencia del divisor es un cociente de enteros, exacta salvo el oscilador: no hay modelos que apilar, y el error de uno se calcula en la deducción."
+  diseno: "El inventario no tiene una FPGA: la cuenta y el preescalado se calculan, no se eligen con piezas."
+  incertidumbre: "Lo que mide el proyecto es una frecuencia con el contador del Brymen y tiempos en el simulador; la receta del banco mide tensiones y ganancias."
+  hoja: "El libro no lee la hoja de una FPGA ni la del ATmega328P con fabricante, documento y página."

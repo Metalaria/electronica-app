@@ -15,8 +15,11 @@ LIBRO = {
     'cap47#425': 'La categoría CAT II',
     'apD#7': 'El FNIRSI',
 }
-MODELO = {'R_C': 5100.0, 'R_E': 220.0, 'R_L': 10000.0, 'beta': 150.0, 'V_BE': 0.7, 'f': 1000.0, 'V_s': 0.01, 'I_C': 4.19e-4, 'A_v': -82.6, 'A_v_L': -54.7}
-VALORES = {'R_C', 'R_E', 'R_L', 'beta', 'V_BE', 'f', 'V_s'}
+MODELO = {'R_C': 5100.0, 'R_E': 220.0, 'R_L': 10000.0, 'beta': 150.0, 'V_BE': 0.7, 'f': 1000.0, 'V_s': 0.01, 'I_C': 4.19e-4, 'A_v': -82.6, 'A_v_L': -54.7,
+          # (4.1, app41-motor4: an RC switched at t = 0 for the transient row of a ladder)
+          'V_F': 9.0, 'R': 10000.0, 'C': 1e-4, 'tau': 1.0, 'V_63': 9.0 * (1 - math.exp(-1)), 't_fin': 5.0}
+VALORES = {'R_C', 'R_E', 'R_L', 'beta', 'V_BE', 'f', 'V_s', 'V_F', 'R', 'C'}
+UNIDADES = {'V_F': 'V', 'R': 'Ω', 'C': 'F', 'tau': 's', 'V_63': 'V', 't_fin': 's'}
 
 
 class Modelo:
@@ -25,6 +28,9 @@ class Modelo:
 
 class F:
     modelo = Modelo()
+    # (the file's own model, as the compiler reads its units: only the transient's names)
+    d = {'modelo': {'valores': {k: {'valor': MODELO[k], 'unidad': u} for k, u in UNIDADES.items() if k in VALORES},
+                    'calculos': {k: {'unidad': u} for k, u in UNIDADES.items() if k not in VALORES}}}
 
 
 class Ctx:
@@ -117,5 +123,51 @@ r = {
     'hoja_mal': correr('hoja', {'componente': 'BC547B', 'fuente': {'fabricante': 'X', 'documento': 'D', 'revision': 'R', 'url': 'https://www.alldatasheet.com/x.pdf'}, 'parametros': [{'id': 'hfe', 'nombre': 'h_{FE}', 'unidad': '', 'pagina': 2, 'min': 200, 'max': 777}]}, ['cap43#118']),
     'seguridad': correr('seguridad', {'referencias': ['cap47#425', 'apD#7'], 'por_instrumento': {'fnirsi': ['apD#7']}, 'etiquetas': ['sec-47.10', 'sec-no-existe-46']}, ['cap47#425', 'apD#7']),
     'vacio': correr('hoja', {}, []),
+    # 4.1 (app41-motor4): a design on paper; a transient row of the ladder; a current measured with the Brymen in series
+    'diseno_papel': correr('diseno', {
+        'especificaciones': [{'valor': 'A_v_L', 'min': -55, 'max': -45, 'rotulo': 'Ganancia', 'centrar': True}],
+        'posiciones': [{'valor': 'R_C', 'tipo': 'resistencia', 'rotulo': 'R_{C}'}],
+        'max_partes': 3, 'variaciones': {'resistencias': 0.05}, 'sobre_el_papel': True,
+    }, ['cap43#118']),
+    'diseno_papel_mal': correr('diseno', {
+        'especificaciones': [{'valor': 'A_v_L', 'min': -55, 'max': -45, 'rotulo': 'Ganancia', 'centrar': True}],
+        'posiciones': [{'valor': 'R_C', 'tipo': 'resistencia', 'rotulo': 'R_{C}'}],
+        'max_partes': 3, 'variaciones': {'resistencias': 0.05}, 'sobre_el_papel': True, 'banco': MEDIDA,
+    }, ['cap43#118']),
+    'diseno_papel_falso': correr('diseno', {
+        'especificaciones': [{'valor': 'A_v_L', 'min': -55, 'max': -45, 'rotulo': 'Ganancia', 'centrar': True}],
+        'posiciones': [{'valor': 'R_C', 'tipo': 'resistencia', 'rotulo': 'R_{C}'}],
+        'max_partes': 3, 'variaciones': {'resistencias': 0.05}, 'sobre_el_papel': False,
+    }, ['cap43#118']),
+    'escalera_transitorio': correr('escalera', {
+        'magnitud': {'rotulo': 'Tiempo hasta el nivel', 'unidad': 's'},
+        'escalones': [{'id': 'tau', 'titulo': '1 · τ = RC', 'calculo': 'tau'}, {'id': 'otro', 'titulo': '2 · Otra vez', 'calculo': 'tau'}],
+        'simulacion': {'titulo': '3 · Simulación', 'esquema': {'nombre': 'carga-rc', 'piezas': {'fuente': 'V_F', 'r': 'R', 'c': 'C'}},
+                       'transitorio': {'curva': 'vc', 'hasta': 't_fin', 'nivel': 'V_63'}},
+    }, []),
+    'escalera_transitorio_tiempo': correr('escalera', {
+        'magnitud': {'rotulo': 'v_C en τ', 'unidad': 'V'},
+        'escalones': [{'id': 'a', 'titulo': '1 · Modelo', 'calculo': 'V_63'}, {'id': 'b', 'titulo': '2 · Fuente', 'calculo': 'V_F'}],
+        'simulacion': {'titulo': '3 · Simulación', 'esquema': {'nombre': 'carga-rc', 'piezas': {'fuente': 'V_F', 'r': 'R', 'c': 'C'}},
+                       'transitorio': {'curva': 'vc', 'hasta': 't_fin', 'tiempo': 'tau'}},
+    }, []),
+    'escalera_transitorio_mal': correr('escalera', {
+        'magnitud': {'rotulo': 'Tiempo', 'unidad': 'V'},
+        'escalones': [{'id': 'tau', 'titulo': '1', 'calculo': 'tau'}, {'id': 'b', 'titulo': '2', 'calculo': 'tau'}],
+        'simulacion': {'titulo': '3', 'entrada': 'vc', 'esquema': {'nombre': 'carga-rc', 'piezas': {'fuente': 'V_F', 'r': 'R', 'c': 'C'}},
+                       'transitorio': {'curva': 'i', 'hasta': 'V_F', 'nivel': 'tau', 'pico': 'maximo'}},
+        'romper': {'titulo': 'Rompa', 'texto': 'Suba.', 'valor': 'V_F', 'min': 1, 'max': 9, 'paso': 1, 'rotulo': 'Fuente'},
+    }, []),
+    'escalera_transitorio_mal2': correr('escalera', {
+        'magnitud': {'rotulo': 'Tiempo', 'unidad': 'V'},
+        'escalones': [{'id': 'tau', 'titulo': '1', 'calculo': 'tau'}, {'id': 'b', 'titulo': '2', 'calculo': 'tau'}],
+        'simulacion': {'titulo': '3', 'esquema': {'nombre': 'carga-rc', 'piezas': {'fuente': 'V_F', 'r': 'R', 'c': 'C'}},
+                       'transitorio': {'curva': 'vc', 'hasta': 'V_F', 'nivel': 'tau'}},
+    }, []),
+    'corriente_bien': correr('incertidumbre', {'magnitud': {'rotulo': 'Corriente', 'unidad': 'A'}, 'medida': {
+        'tipo': 'corriente', 'funcion': 'A DC', 'puntos': [{'rotulo': 'la patilla libre de R_{C}'}, {'rotulo': 'el colector'}],
+        'alimentacion': 'Pila: rojo a V_{CC}, negro a masa.'}}, []),
+    'corriente_mal': correr('incertidumbre', {'magnitud': {'rotulo': 'Corriente', 'unidad': 'A'}, 'medida': {
+        'tipo': 'corriente', 'funcion': 'V DC', 'metodo': 'osciloscopio', 'puntos': [{'rotulo': 'R_{C}'}]}}, []),
 }
 print(json.dumps(r, ensure_ascii=False, default=str))

@@ -68,7 +68,7 @@
 </script>
 
 <div class="pagina21 diag40" data-diagnostico40={d.curso}>
-  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · Clase magistral</a></p>
+  <p class="antetitulo21"><a href={hrefClase(d.curso)}>{d.nombreCurso} · {d.tipo === 'capitulo' ? 'Clase del temario' : 'Clase magistral'}</a></p>
   {#if !dg}
     <h1 class="titulo21">Este curso aún no tiene prueba de diagnóstico</h1>
   {:else if terminado}

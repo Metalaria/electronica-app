@@ -1014,7 +1014,7 @@ test('segunda revisión, menor: un intervalo (β de 50 a 300) da la U de un Mont
   expect(leer(path.join(WEB, 'src/componentes/clases40/widgets/Incertidumbre.svelte'))).toContain('copias del modelo con las variaciones que da la clase (Monte Carlo');
 });
 
-test('segunda revisión: el inventario admite potenciómetros, cerámicos, pulsadores, interruptores e integrados (sin inventarlos)', () => {
+test('segunda revisión: el inventario admite potenciómetros, cerámicos, pulsadores, interruptores e integrados (solo los que dio el dueño)', () => {
   expect(TIPOS_PIEZA).toEqual(expect.arrayContaining(['potenciometro', 'integrado', 'pulsador', 'interruptor']));
   const pot = nuevoItem({ tipo: 'potenciometro', valor: 10000, ley: 'log' }, 5, 'a')!;
   expect(itemValido(pot)).toBe(true);
@@ -1029,20 +1029,24 @@ test('segunda revisión: el inventario admite potenciómetros, cerámicos, pulsa
   expect(itemValido(nuevoItem({ tipo: 'pulsador', referencia: 'de 6 mm' }, 5, 'd'))).toBe(true);
   expect(itemValido({ ...pot, ley: 'cuadratica' })).toBe(false);
   expect(itemValido({ ...cer, ley: 'lin' })).toBe(false);
-  // the seed is left as it is until the owner gives the values
-  expect(SEMILLA.filter((s) => ['potenciometro', 'integrado', 'pulsador', 'interruptor'].includes(s.tipo))).toEqual([]);
+  // the seed holds only what the owner gave: the ICs of 11-dic-2026 (4.1); no potentiometer, push-button or switch
+  expect(SEMILLA.filter((s) => ['potenciometro', 'pulsador', 'interruptor'].includes(s.tipo))).toEqual([]);
+  expect(SEMILLA.filter((s) => s.tipo === 'integrado').map((s) => s.referencia)).toEqual(['NE555', 'LM358']);
+  expect(SEMILLA.find((s) => s.referencia === 'IRLZ44N')?.tipo).toBe('transistor');
   // the compiler: origen: inventario names those kinds (pieza, referencia, ley); the empty tables refuse them for now
   const r = py(`import clases40_inventario as i
 print(json.dumps({'diodos': list(i.DIODOS), 'transistores': list(i.TRANSISTORES), 'vacias': [len(i.POTENCIOMETROS), len(i.CERAMICOS), len(i.INTEGRADOS), len(i.PULSADORES), len(i.INTERRUPTORES)],
-  'bc547b': i.en_inventario(150, '', 'transistor', 'BC547B'), 'ne555': i.en_inventario(1, '', 'integrado', 'NE555'), 'sin_ref': i.en_inventario(1, '', 'transistor'),
+  'bc547b': i.en_inventario(150, '', 'transistor', 'BC547B'), 'ne555': i.en_inventario(1, '', 'integrado', 'NE555'), 'tl431': i.en_inventario(1, '', 'integrado', 'TL431'), 'integrados': list(i.INTEGRADOS), 'sin_ref': i.en_inventario(1, '', 'transistor'),
   'pot': i.en_inventario(10000, 'Ω', 'potenciometro', None, 'log'), 'cer': i.en_inventario(1e-7, 'F', 'ceramico'), 'cer47': i.en_inventario(4.7e-8, 'F', 'ceramico'), 'ceramicos': list(i.CERAMICOS), 'led': i.en_inventario(1, '', 'diodo', 'LED rojo'), 'r1k': i.en_inventario(1000, 'Ω'), 'r': i.en_inventario(5100, 'Ω'), 'c': i.en_inventario(1e-6, 'F'),
   'mal': i.en_inventario(10000, 'F', 'potenciometro'), 'v': i.en_inventario(12, 'V')}))`) as Record<string, unknown>;
   expect(r.diodos).toEqual(SEMILLA.filter((s) => s.tipo === 'diodo').map((s) => s.referencia));
   expect(r.transistores).toEqual(SEMILLA.filter((s) => s.tipo === 'transistor').map((s) => s.referencia));
   // (the ceramics hold the 104 of the book's appendix M, app40e; the rest stay empty until the owner gives them)
-  expect(r.vacias).toEqual([0, 1, 0, 0, 0]);
+  expect(r.vacias).toEqual([0, 1, 2, 0, 0]);
+  expect(r.integrados).toEqual(SEMILLA.filter((s) => s.tipo === 'integrado').map((s) => s.referencia));
   expect(r.bc547b).toBeNull();
-  expect(r.ne555).toMatch(/no tiene «NE555» \(integrado: ninguno anotado todavía\)/);
+  expect(r.ne555).toBeNull();
+  expect(r.tl431).toMatch(/no tiene «TL431» \(integrado: NE555, LM358\)/);
   expect(r.sin_ref).toMatch(/se nombra por su referencia/);
   expect(r.pot).toMatch(/no tiene un potenciómetro de 10 kΩ logarítmico/);
   // (app40e) the three parts of the book's appendix M: the ceramic 104, the red LED and the 1 kΩ resistor

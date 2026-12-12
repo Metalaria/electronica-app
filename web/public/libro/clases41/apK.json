@@ -1,0 +1,1925 @@
+{
+ "version": 1,
+ "curso": "apK",
+ "nombreCurso": "Apéndice K · Fundamentos de C para Sistemas Empotrados",
+ "tipo": "capitulo",
+ "parte": "apK",
+ "cursos": [
+  "digital"
+ ],
+ "clase": {
+  "id": "tipo-operacion",
+  "titulo": "El tipo de una operación y lo que cuesta",
+  "minutos": 52,
+  "montaje": {
+   "texto": "La placa Arduino UNO con su monitor del puerto serie; el pin de depuración para los tiempos; y, en la etapa 6, el generador del FNIRSI en continua a {{V_gen}} en A0, con su pinza negra al GND.",
+   "libro": [
+    "apR#194",
+    "apR#195"
+   ]
+  },
+  "material": "La placa Arduino alimentada por el USB, el entorno de Arduino con los avisos activados, un canal del FNIRSI, su generador y el Brymen.",
+  "en_el_libro": [
+   {
+    "texto": "Sección R.8 · la clase de este apéndice",
+    "parte": "apR",
+    "ancla": "sec-R.8"
+   },
+   {
+    "texto": "Sección K.6 · la promoción de enteros",
+    "parte": "apK",
+    "ancla": "sec-K.6"
+   },
+   {
+    "texto": "Sección K.5 · lo que cuesta cada operación",
+    "parte": "apK",
+    "ancla": "tab-K.2"
+   },
+   {
+    "texto": "Ejercicios del apéndice K",
+    "parte": "apK",
+    "ancla": "ej-K.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "En un Arduino UNO se escribe uint32_t g = 1000 * 60; y después Serial.println(g);. ¿Qué número imprime su Arduino?",
+   "libro": [
+    "apR#175"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": ""
+   },
+   "comparar_en": "tipos",
+   "comparar": [
+    {
+     "calculo": "g",
+     "rotulo": "Lo que da el avr-gcc"
+    },
+    {
+     "calculo": "P",
+     "rotulo": "Lo que se quería"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "tipos",
+    "titulo": "El tipo lo deciden los operandos",
+    "minutos": 15,
+    "resumen": "el tamaño de los tipos, la promoción y la mezcla con y sin signo",
+    "libro": [
+     "apK#5",
+     "apK#60",
+     "apK#62"
+    ],
+    "tarjetas": [
+     {
+      "id": "tamanos",
+      "tipo": "explicacion",
+      "titulo": "Un int del AVR tiene 16 bits",
+      "libro": [
+       "apK#4",
+       "apK#5",
+       "apK#7",
+       "apK#60"
+      ],
+      "texto": "El C solo garantiza mínimos: en el AVR un int va de −32 768 a 32 767. Las constantes tienen tipo: 1000 es un int; 1000ul, un unsigned long. Antes de operar, todo lo menor que un int pasa a int; y al mezclar con signo y sin signo del mismo tamaño, gana el sin signo."
+     },
+     {
+      "id": "concepto-destino",
+      "tipo": "concepto",
+      "titulo": "En el AVR, ¿qué tipo tiene el producto de uint32_t t = 300 * 1000;?",
+      "libro": [
+       "apR#183",
+       "apK#62"
+      ],
+      "opciones": [
+       {
+        "texto": "uint32_t: es el tipo del destino",
+        "error": "destino-tipo"
+       },
+       {
+        "texto": "int, de 16 bits",
+        "bien": true,
+        "porque": "El tipo de una operación lo deciden sus operandos: dos int dan un int, y si no cabe, el daño está hecho antes de convertirlo. Las constantes llevan su sufijo, ul."
+       },
+       {
+        "texto": "long, porque no cabe en un int",
+        "error": "destino-tipo"
+       }
+      ]
+     },
+     {
+      "id": "concepto-promocion",
+      "tipo": "concepto",
+      "titulo": "Con uint8_t a = 200, b = 100;, ¿es a + b > 255?",
+      "libro": [
+       "apR#183",
+       "apK#60",
+       "apK#62"
+      ],
+      "opciones": [
+       {
+        "texto": "Sí: se suman como int y dan 300",
+        "bien": true,
+        "porque": "La promoción de enteros convierte todo lo menor que un int en int antes de operar; guardado en un uint8_t quedaría 44."
+       },
+       {
+        "texto": "No: un uint8_t se opera como uint8_t y da 44",
+        "error": "uint8-opera"
+       }
+      ]
+     },
+     {
+      "id": "concepto-signo",
+      "tipo": "concepto",
+      "titulo": "¿Termina for (unsigned k = n - 1; k >= 0; k--)?",
+      "libro": [
+       "apR#183",
+       "apK#62"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Pida la predicción a mano alzada antes de revelar."
+       ],
+       "revelar": [
+        {
+         "texto": "Y -1 < 1u es falso por lo mismo."
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "Sí, al llegar a −1",
+        "error": "signo-sin-signo"
+       },
+       {
+        "texto": "Nunca: una variable sin signo siempre es ≥ 0",
+        "bien": true,
+        "porque": "Al mezclar con signo y sin signo del mismo tamaño, el que tiene signo se convierte en sin signo: −1 pasa a ser el mayor unsigned."
+       }
+      ]
+     }
+    ],
+    "comprobacion": "concepto-destino"
+   },
+   {
+    "id": "coste",
+    "titulo": "Lo que cuesta cada operación: milivoltios con enteros y en Q16.16",
+    "minutos": 15,
+    "resumen": "la escala entera con su redondeo, la coma fija y su medida",
+    "libro": [
+     "apK#49",
+     "apK#52",
+     "apK#55"
+    ],
+    "tarjetas": [
+     {
+      "id": "costes",
+      "tipo": "explicacion",
+      "titulo": "La división y el float, por funciones de biblioteca",
+      "libro": [
+       "apK#26",
+       "apK#49",
+       "apK#50",
+       "apK#52",
+       "apK#55"
+      ],
+      "texto": "El AVR multiplica 8 × 8 bits en hardware, pero no divide: una división de 32 bits cuesta 628 ciclos, unos 40 µs a 16 MHz, y un float, de cien a ciento cincuenta ciclos por operación. En coma fija Q16.16 un número es un entero entre 65 536. Los milivoltios, mejor con enteros escalados."
+     },
+     {
+      "id": "deduccion-mv",
+      "tipo": "deduccion",
+      "titulo": "De la lectura a milivoltios, con enteros",
+      "libro": [
+       "apK#55",
+       "apR#191"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Antes del paso 2, pregunte qué imprime el Arduino con la lectura 205 sin redondear."
+       ],
+       "revelar": [
+        {
+         "texto": "Truncando, {{mv_t}}; redondeando, {{mv_r}}; en Q16.16, {{mv_Q}}."
+        }
+       ]
+      },
+      "variables": {
+       "L": {
+        "unidad": "",
+        "min": 1,
+        "max": 1023,
+        "sim": "lectura",
+        "nombre": "lectura del ADC"
+       },
+       "M": {
+        "unidad": "",
+        "min": 1000,
+        "max": 5000,
+        "sim": "M",
+        "nombre": "milivoltios de la referencia"
+       },
+       "N": {
+        "unidad": "",
+        "min": 256,
+        "max": 4096,
+        "sim": "N",
+        "nombre": "códigos del ADC",
+        "escala": "log"
+       },
+       "W": {
+        "unidad": "",
+        "min": 1000,
+        "max": 100000,
+        "sim": "2^{16}",
+        "nombre": "la escala de Q16.16",
+        "escala": "log"
+       }
+      },
+      "supuestos": [
+       "La división entera trunca hacia abajo",
+       "La lectura va de 0 a N − 1 con N = 1 024"
+      ],
+      "pasos": [
+       {
+        "id": "paso-escala",
+        "titulo": "Escriba los milivoltios de una lectura, sin redondear",
+        "texto": "La lectura es la fracción L/N de la referencia. Use L, M y N.",
+        "libro": [
+         "apK#55"
+        ],
+        "pide": "mv",
+        "unidad": "",
+        "esperada": "L*M/N",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "L*M/(N - 1)",
+          "explicacion": "El convertidor de N códigos divide la referencia en N escalones: la fórmula del libro divide entre 1 024.",
+          "titulo": "Entre N − 1"
+         }
+        ],
+        "pistas": [
+         "Lectura por referencia, entre los códigos."
+        ],
+        "solucion": "mv = lectura·5 000/1 024; en el AVR, con 5000ul, porque 1 023 × 5 000 no cabe en un int"
+       },
+       {
+        "id": "paso-redondeo",
+        "titulo": "Escriba el numerador que redondea al más próximo antes de la división entera",
+        "texto": "La división entera trunca: para redondear, se suma medio divisor antes de dividir. Escriba lo que va entre paréntesis, sobre N. Use L, M y N.",
+        "libro": [
+         "apK#55"
+        ],
+        "pide": "num",
+        "unidad": "",
+        "esperada": "L*M + N/2",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "L*M",
+          "explicacion": "Sin sumar medio divisor, la división entera tira los decimales: con la lectura 205 da 1 000, y no 1 001.",
+          "titulo": "Así trunca"
+         }
+        ],
+        "pistas": [
+         "Medio de 1 024 es 512."
+        ],
+        "solucion": "(lectura·5000ul + 512)/1024"
+       },
+       {
+        "id": "paso-q",
+        "titulo": "El factor M/N en Q16.16",
+        "texto": "En Q16.16 un número es el entero entre 2^{16}. Escriba el entero que representa M/N. Use M, N y W para 2^{16}.",
+        "libro": [
+         "apK#52",
+         "apR#191"
+        ],
+        "pide": "F",
+        "unidad": "",
+        "esperada": "M/N*W",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "M/N",
+          "explicacion": "Un número en Q16.16 se guarda multiplicado por 65 536: 5 000/1 024 = 4,8828125 da exactamente 320 000.",
+          "titulo": "Falta la escala"
+         }
+        ],
+        "pistas": [
+         "1,5 en Q16.16 es 98 304: por 65 536."
+        ],
+        "solucion": "F = 5 000/1 024 × 65 536 = 320 000; el producto por la lectura, en 32 bits"
+       }
+      ]
+     },
+     {
+      "id": "ejemplo-mv",
+      "tipo": "ejemplo",
+      "titulo": "La lectura 205, a milivoltios",
+      "libro": [
+       "apR#191",
+       "apK#55",
+       "cap34#221"
+      ],
+      "enunciado": "El ADC de 10 bits con {{V_ref}} de referencia da la lectura {{L}}. Calcule los milivoltios truncando y redondeando, el factor en Q16.16 y la conversión con él.",
+      "pasos": [
+       {
+        "texto": "Truncando: lectura·mV de la referencia/1 024",
+        "resultado": "mv_t",
+        "tol": 0.0005
+       },
+       {
+        "texto": "Redondeando: con medio divisor sumado",
+        "resultado": "mv_r",
+        "tol": 0.0005
+       },
+       {
+        "texto": "El factor en Q16.16",
+        "resultado": "F_Q",
+        "tol": 0.0001
+       },
+       {
+        "texto": "La conversión en Q16.16, redondeando",
+        "resultado": "mv_Q",
+        "tol": 0.0005
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "L": 1023
+        },
+        "huecos": [
+         0,
+         1,
+         3
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "V_ref": 1.1
+        }
+       }
+      ]
+     },
+     {
+      "id": "estimar-division",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: una división de 32 bits",
+      "libro": [
+       "apR#180",
+       "apK#50"
+      ],
+      "texto": "Unos 600 ciclos de 62,5 ns en el ATmega328P a 16 MHz. ¿De qué orden es, en segundos?",
+      "objetivo": "t_d32",
+      "unidad": "s",
+      "decadas": [
+       -8,
+       -3
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 40 µs. No es prohibitivo de vez en cuando; sí en una interrupción a decenas de kilohercios.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 600 ciclos de 62,5 ns.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 600 ciclos de 62,5 ns."
+      }
+     },
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "El generador en continua en A0: su pinza negra al GND",
+      "libro": [
+       "apR#1",
+       "apR#194",
+       "apD#7",
+       "cap47#455",
+       "cap47#458",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apR#1",
+        "apR#194",
+        "apD#7",
+        "cap47#455",
+        "cap47#458",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apR#1",
+         "texto": "Valen las tres reglas de la introducción del apéndice N: las cifras medidas son del banco del autor y salen de su fichero de datos; las calculadas se dan como calculadas; y en el banco solo se trabaja a baja tensión. En este curso el banco tiene una pieza más, la placa Arduino UNO alimentada por el USB del ordenador: da los 5 V, hace de generador de señales lógicas y es el sistema que se programa. Su GND es la masa del USB, y el COM del FNIRSI está unido a la masa de su propio USB y a la pinza negra de su generador (sección 48.13): las pinzas de masa de las sondas van siempre al GND del Arduino, cada etapa con un canal del osciloscopio dice el orden de las piezas respecto de esa masa, y lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Ningún pin da más de los 20 mA recomendados (sección 16.4). El inventario es el de la introducción del apéndice N, con hasta tres piezas por posición del esquema; no tiene integrados lógicos, pulsadores, FPGA, transceptores de bus ni nada de 24 V: las puertas se hacen con transistores o en el programa, un contacto es un cable de puente que se lleva a masa, y lo que pide una pieza que no está (un traductor de niveles, un transceptor RS-485, una FPGA, las entradas de 24 V de un autómata) se estudia sobre el papel o en el simulador, y cada etapa lo dice. Las cifras del programa (tiempos de una instrucción, de una interrupción o de una función de la biblioteca de Arduino) que el libro no da, no se dan aquí: son tu medida.",
+         "ruta": "#/apR",
+         "donde": "apéndice R",
+         "tu": true
+        },
+        {
+         "clave": "apR#194",
+         "texto": "Lo que dice la sección K.6 sobre los tipos, comprobado en el Arduino, y lo que cuesta cada operación, medido (tabla R.24). Los resultados se leen en el monitor del puerto serie, como en la etapa 2 del proyecto de la sección R.2, y los tiempos con el pin de depuración, como en la etapa 1 del proyecto de la sección R.6. En la etapa 3, los operandos son volatile y el resultado se guarda en una volatile antes de bajar el pin (sección K.3). En la etapa 6, el generador del FNIRSI en continua da la tensión: su pinza negra al GND del Arduino y la roja a A0; la punta negra del Brymen, al GND. La sonda del pin de depuración, con su masa en el GND. En la etapa 4, cuántas lecturas salen mal sin la sección crítica depende de tu bucle: la sección K.3 da 46 de 20 000 en el simulador, con el Timer0 contando cada 64 ciclos; en la placa, con el Timer2, cambia con lo que tarde cada vuelta, y lo que se comprueba es que con la sección crítica no sale ninguna. En la etapa 5, el libro no dice cómo adelantar millis(), y se hace con una función propia que devuelve millis() + 2³² − 7 000, en uint32_t: un reloj que da la vuelta 7 s después de arrancar.",
+         "ruta": "#/apR/prob-R.8",
+         "donde": "sección R.8",
+         "tu": true
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "banco-a0",
+      "tipo": "incertidumbre",
+      "titulo": "La tensión de A0, con el Brymen",
+      "libro": [
+       "apR#194",
+       "apR#195"
+      ],
+      "texto": "El generador en continua a 1,000 V en A0. El Brymen da la referencia; el Arduino la convierte a milivoltios en float, con enteros y en Q16.16, y usted compara lo que imprime con esta medida.",
+      "proyeccion": {
+       "titulo": "A0, en directo",
+       "lecturas": [
+        {
+         "fuente": "brymen",
+         "magnitud": "pantalla",
+         "rotulo": "Brymen · A0"
+        }
+       ]
+      },
+      "datos": {
+       "magnitud": {
+        "rotulo": "Tensión en A0",
+        "unidad": "V"
+       },
+       "medida": {
+        "tipo": "tension",
+        "funcion": "V DC",
+        "puntos": [
+         {
+          "rotulo": "A0, con el generador en continua (punta negra al GND)"
+         }
+        ],
+        "alimentacion": "El generador del FNIRSI en continua a 1,000 V: pinza roja a A0, pinza negra al GND del Arduino.",
+        "lecturas": 5
+       },
+       "referencias": [
+        {
+         "calculo": "V_gen",
+         "rotulo": "Lo que se pone en el generador",
+         "cifras": 1
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "ejemplo-mv"
+   },
+   {
+    "id": "indefinido",
+    "titulo": "Comportamiento indefinido: lo que funciona hoy y falla mañana",
+    "minutos": 12,
+    "resumen": "el desbordamiento con signo, la local sin valor y el desplazamiento excesivo",
+    "libro": [
+     "apK#65",
+     "apK#66"
+    ],
+    "tarjetas": [
+     {
+      "id": "ub",
+      "tipo": "explicacion",
+      "titulo": "El estándar no dice nada",
+      "libro": [
+       "apK#65",
+       "apK#66",
+       "apK#11",
+       "apK#69"
+      ],
+      "texto": "El desbordamiento sin signo está definido: da la vuelta. El de uno con signo es comportamiento indefinido, y el compilador optimiza suponiendo que no ocurre. También lo son usar una local sin valor inicial y desplazar tantos bits como tiene el tipo, o más. El programa puede funcionar hasta que cambie la optimización.",
+      "figura": "apK#69"
+     },
+     {
+      "id": "concepto-desborde",
+      "tipo": "concepto",
+      "titulo": "¿Puede el compilador convertir if (x + 1 > x) en if (1) con un int?",
+      "libro": [
+       "apR#183",
+       "apK#65"
+      ],
+      "opciones": [
+       {
+        "texto": "No: al desbordar da la vuelta y la condición falla",
+        "error": "desborde-vuelta"
+       },
+       {
+        "texto": "Sí: el desbordamiento con signo es indefinido",
+        "bien": true,
+        "porque": "El de un entero sin signo está definido, módulo 2ⁿ; el de uno con signo no, y el compilador supone que no ocurre."
+       }
+      ]
+     },
+     {
+      "id": "concepto-local",
+      "tipo": "concepto",
+      "titulo": "Un programa funciona con una variable global y falla al pasarla a local. ¿Qué se olvidó?",
+      "libro": [
+       "apR#183",
+       "apK#66"
+      ],
+      "opciones": [
+       {
+        "texto": "Darle valor inicial: la local no empieza a cero",
+        "bien": true,
+        "porque": "Las globales y las static empiezan a cero porque el arranque pone a cero .bss; las locales viven en la pila o en registros y nadie las inicializa."
+       },
+       {
+        "texto": "Nada: las locales también empiezan a cero",
+        "error": "local-cero"
+       }
+      ]
+     },
+     {
+      "id": "concepto-desplazar",
+      "tipo": "concepto",
+      "titulo": "En un PC, ¿qué da desplazar 32 bits un uint32_t?",
+      "libro": [
+       "apR#183",
+       "apK#11"
+      ],
+      "opciones": [
+       {
+        "texto": "Cero, siempre",
+        "error": "desplazar-32"
+       },
+       {
+        "texto": "Lo deja como estaba; en un ARM da cero",
+        "bien": true,
+        "porque": "Desplazar tantos bits como tiene el tipo es indefinido, y cada procesador da una cosa: un PC usa solo los cinco bits bajos de la cuenta."
+       }
+      ]
+     },
+     {
+      "id": "estimar-vuelta",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: cuándo da la vuelta millis()",
+      "libro": [
+       "apR#180",
+       "apK#57"
+      ],
+      "texto": "Un contador de milisegundos de 32 bits: 2^{32} ms, unos 4 300 millones. ¿De qué orden es, en segundos?",
+      "objetivo": "t_vu",
+      "unidad": "s",
+      "decadas": [
+       3,
+       9
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: 49,7 días. Por eso los tiempos se comparan restando, con tipos sin signo del tamaño del contador.",
+       "alto": "Se ha pasado en {{decadas}} décadas: unos 4 300 millones de milisegundos.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: unos 4 300 millones de milisegundos."
+      }
+     }
+    ],
+    "comprobacion": "concepto-desborde"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: milivoltios y estructuras en el AVR",
+    "minutos": 8,
+    "resumen": "dos apartados del problema R.8 y la respuesta a la pregunta",
+    "libro": [
+     "apR#177",
+     "apR#188",
+     "apR#191",
+     "apR#192"
+    ],
+    "problema": {
+     "enunciado": "Un Arduino UNO lee su ADC de 10 bits con 5 V de referencia y debe dar milivoltios, y guarda una estructura de un uint8_t, un uint32_t y otro uint8_t, en ese orden.",
+     "libro": [
+      "apR#188",
+      "apR#189"
+     ],
+     "partes": [
+      {
+       "id": "cierre-mv",
+       "enunciado": "Los milivoltios de la lectura 205 con (lectura * 5000ul + 512) / 1024.",
+       "libro": [
+        "apR#189",
+        "apR#191",
+        "apR#192"
+       ],
+       "puntos": 2,
+       "solucion": "1023 * 5000 son dos int: 5 115 000 no cabe en 16 bits. Con 5000ul y el 512 que redondea: 1 025 000/1 024 = 1 000,98; truncando da 1 000 y redondeando, 1 001.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "mv_r",
+        "unidad": "",
+        "tol": 0.0005
+       },
+       "rubrica": [
+        {
+         "id": "int",
+         "criterio": "Ve que el producto de dos int no cabe",
+         "puntos": 1
+        },
+        {
+         "id": "numero",
+         "criterio": "El sufijo ul y el redondeo, con el resultado exacto",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-struct",
+       "enunciado": "Cuánto ocupa esa estructura en el AVR y en un Cortex-M.",
+       "libro": [
+        "apR#189",
+        "apR#191",
+        "apR#192",
+        "apK#21"
+       ],
+       "puntos": 1,
+       "solucion": "En el AVR, que lee byte a byte, 6 bytes. En un Cortex-M, 12: tres de relleno para alinear el uint32_t en la dirección 4 y tres al final; ordenada de mayor a menor, 8.",
+       "rubrica": [
+        {
+         "id": "relleno",
+         "criterio": "6 y 12 bytes, con el relleno",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "{{g}}, y no 60 000: 1000 y 60 son dos int de 16 bits, su producto no cabe y el avr-gcc da −5 536, que convertido a uint32_t es 2^{32} − 5 536. Lo deciden los operandos, no el destino. Con 1000ul * 60 sale 60 000 en cualquier compilador.",
+     "ideas": [
+      {
+       "titulo": "Los operandos deciden el tipo.",
+       "texto": "Las constantes llevan su sufijo cuando el resultado no cabe en un int."
+      },
+      {
+       "titulo": "Todo lo menor que un int se opera como int.",
+       "texto": "Y con signo y sin signo se mezclan como sin signo."
+      },
+      {
+       "titulo": "Dividir y el float cuestan caro en el AVR.",
+       "texto": "Los milivoltios, mejor con enteros escalados y redondeo."
+      },
+      {
+       "titulo": "Lo indefinido no avisa.",
+       "texto": "Funciona hasta que cambia la optimización."
+      }
+     ]
+    },
+    "proyeccion": {
+     "guion": [
+      "Compare las predicciones: ¿quién dijo 60 000, quién −5 536?"
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "escalera": "Los tipos de C no son modelos sucesivos de una medida: cada operación tiene su coste, y la tabla K.2 lo da.",
+   "diseno": "El apéndice no elige piezas: la conversión y los tipos se escriben en el programa.",
+   "hoja": "El libro no lee aquí la hoja del ATmega328P con fabricante, documento y página: los ciclos son los de su tabla K.2, medidos en simavr."
+  },
+  "modelo": {
+   "valores": {
+    "a_1": {
+     "sim": "a",
+     "nombre": "el primer factor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1000,
+     "tipo": "numero"
+    },
+    "b_1": {
+     "sim": "b",
+     "nombre": "el segundo factor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 60,
+     "tipo": "numero"
+    },
+    "W16": {
+     "sim": "2^{16}",
+     "nombre": "las combinaciones de 16 bits",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 65536,
+     "tipo": "numero"
+    },
+    "L": {
+     "sim": "lectura",
+     "nombre": "lectura del ADC",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 205,
+     "tipo": "numero"
+    },
+    "N_c": {
+     "sim": "2^{10}",
+     "nombre": "códigos del ADC",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1024,
+     "tipo": "numero"
+    },
+    "V_ref": {
+     "sim": "V_{ref}",
+     "nombre": "referencia del ADC",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    },
+    "f_cpu": {
+     "sim": "f_{CPU}",
+     "nombre": "reloj del ATmega328P",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 16000000.0,
+     "tipo": "numero"
+    },
+    "n_d32": {
+     "sim": "n",
+     "nombre": "ciclos de una división de 32 bits",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 628,
+     "tipo": "numero"
+    },
+    "V_gen": {
+     "sim": "V_{gen}",
+     "nombre": "el generador en continua",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1.0,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "P": {
+     "sim": "a·b",
+     "nombre": "el producto que se quería",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "a_1*b_1"
+    },
+    "g": {
+     "sim": "g",
+     "nombre": "lo que imprime el Arduino",
+     "unidad": "",
+     "cifras": 10,
+     "recortar": false,
+     "expr": "2^32 + P - W16"
+    },
+    "g16": {
+     "sim": "int",
+     "nombre": "lo que deja el int de 16 bits",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "P - W16"
+    },
+    "mv_t": {
+     "sim": "mV",
+     "nombre": "milivoltios truncando",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "floor(L*V_ref*1000/N_c)"
+    },
+    "mv_r": {
+     "sim": "mV",
+     "nombre": "milivoltios redondeando",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "floor((L*V_ref*1000 + N_c/2)/N_c)"
+    },
+    "F_Q": {
+     "sim": "F",
+     "nombre": "el factor en Q16.16",
+     "unidad": "",
+     "cifras": 6,
+     "recortar": false,
+     "expr": "V_ref*1000/N_c*W16"
+    },
+    "mv_Q": {
+     "sim": "mV",
+     "nombre": "milivoltios en Q16.16",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "floor((L*F_Q + W16/2)/W16)"
+    },
+    "t_d32": {
+     "sim": "t",
+     "nombre": "una división de 32 bits",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_d32/f_cpu"
+    },
+    "t_vu": {
+     "sim": "t",
+     "nombre": "vuelta de un contador de milisegundos de 32 bits",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "2^32*0.001"
+    },
+    "mv_g": {
+     "sim": "mV",
+     "nombre": "el generador, en milivoltios",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "V_gen*1000"
+    }
+   },
+   "orden": [
+    "P",
+    "mv_t",
+    "mv_r",
+    "F_Q",
+    "t_d32",
+    "t_vu",
+    "mv_g",
+    "g",
+    "g16",
+    "mv_Q"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "destino-tipo",
+    "nombre": "Cree que el destino decide el tipo",
+    "explicacion": "El tipo de una operación lo deciden sus operandos, no dónde se guarda: dos int dan un int, y si el resultado no cabe, el daño está hecho antes de convertirlo. Las constantes llevan su sufijo, ul.",
+    "libro": [
+     "apR#183"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:apK/concepto-destino",
+      "texto": "El tipo · bloque 1"
+     },
+     {
+      "donde": "proyecto:apK/etapa-promocion",
+      "texto": "Proyecto, etapa 2"
+     },
+     {
+      "donde": "examen:apK/examen-a",
+      "texto": "Simulacro, apartado a"
+     }
+    ]
+   },
+   {
+    "id": "uint8-opera",
+    "nombre": "Cree que un uint8_t se opera como uint8_t",
+    "explicacion": "Antes de operar, C convierte todo lo menor que un int en int: la promoción de enteros. Por eso ~e de un uint8_t es un int con los bits altos a uno, y hay que volver a convertirlo.",
+    "libro": [
+     "apR#183"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:apK/concepto-promocion",
+      "texto": "El tipo · bloque 1"
+     },
+     {
+      "donde": "leccion:apK/sec-K.6",
+      "texto": "Errores típicos"
+     }
+    ]
+   },
+   {
+    "id": "signo-sin-signo",
+    "nombre": "Mezcla con signo y sin signo",
+    "explicacion": "Al mezclar un tipo con signo y otro sin signo del mismo tamaño, el que tiene signo se convierte en sin signo: −1 pasa a ser el mayor unsigned, y una variable sin signo siempre es ≥ 0.",
+    "libro": [
+     "apR#183"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:apK/concepto-signo",
+      "texto": "El tipo · bloque 1"
+     },
+     {
+      "donde": "leccion:apK/sec-K.6",
+      "texto": "Errores típicos"
+     }
+    ]
+   },
+   {
+    "id": "desborde-vuelta",
+    "nombre": "Cree que un int desbordado da la vuelta",
+    "explicacion": "El desbordamiento de un entero sin signo está definido, módulo 2ⁿ; el de uno con signo es comportamiento indefinido, y el compilador optimiza suponiendo que no ocurre.",
+    "libro": [
+     "apR#183"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:apK/concepto-desborde",
+      "texto": "Comportamiento indefinido · bloque 3"
+     },
+     {
+      "donde": "examen:apK/examen-f",
+      "texto": "Simulacro, apartado f"
+     },
+     {
+      "donde": "clase:cap29/concepto-desborda",
+      "texto": "La clase del capítulo 28: lo que hace el sumador"
+     }
+    ]
+   },
+   {
+    "id": "local-cero",
+    "nombre": "Cree que las locales empiezan a cero",
+    "explicacion": "Las globales y las static empiezan a cero porque el arranque pone a cero la sección .bss; las locales viven en la pila o en registros y nadie las inicializa.",
+    "libro": [
+     "apR#183"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:apK/concepto-local",
+      "texto": "Comportamiento indefinido · bloque 3"
+     },
+     {
+      "donde": "leccion:apK/sec-K.3",
+      "texto": "Dónde acaba cada cosa"
+     }
+    ]
+   },
+   {
+    "id": "desplazar-32",
+    "nombre": "Cree que desplazar 32 bits deja cero",
+    "explicacion": "Desplazar tantos bits como tiene el tipo, o más, es comportamiento indefinido, y cada procesador da una cosa: un PC usa solo los cinco bits bajos de la cuenta. Las máscaras se calculan comprobando el ancho.",
+    "libro": [
+     "apR#183"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:apK/concepto-desplazar",
+      "texto": "Comportamiento indefinido · bloque 3"
+     },
+     {
+      "donde": "leccion:apK/sec-K.1",
+      "texto": "Tipos enteros y operadores de bits"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: tipos, signos y lo indefinido",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-sufijo",
+    "tipo": "concepto",
+    "titulo": "En el AVR, ¿qué línea deja 40 000 en la variable t?",
+    "libro": [
+     "apR#185"
+    ],
+    "opciones": [
+     {
+      "texto": "uint32_t t = 200ul * 200;",
+      "bien": true,
+      "porque": "El sufijo hace la operación en 32 bits."
+     },
+     {
+      "texto": "uint32_t t = 200 * 200;",
+      "error": "destino-tipo"
+     },
+     {
+      "texto": "uint32_t t = (uint32_t)(200 * 200);",
+      "error": "destino-tipo"
+     }
+    ]
+   },
+   {
+    "id": "diag-complemento",
+    "tipo": "concepto",
+    "titulo": "Con uint8_t e = 0x0F;, ¿qué vale ~e dentro de una expresión, en el AVR?",
+    "libro": [
+     "apR#185",
+     "apK#5"
+    ],
+    "opciones": [
+     {
+      "texto": "0xF0",
+      "error": "uint8-opera"
+     },
+     {
+      "texto": "0xFFF0",
+      "bien": true,
+      "porque": "e se promociona a int de 16 bits antes de complementarlo."
+     },
+     {
+      "texto": "0x00F0",
+      "error": "uint8-opera"
+     }
+    ]
+   },
+   {
+    "id": "diag-comparar",
+    "tipo": "concepto",
+    "titulo": "¿Qué da -1 < 1u en C?",
+    "libro": [
+     "apR#185"
+    ],
+    "opciones": [
+     {
+      "texto": "1, verdadero",
+      "error": "signo-sin-signo"
+     },
+     {
+      "texto": "Depende del procesador",
+      "error": "signo-sin-signo"
+     },
+     {
+      "texto": "0, falso",
+      "bien": true,
+      "porque": "−1 se convierte en el mayor unsigned."
+     }
+    ]
+   },
+   {
+    "id": "diag-bucle",
+    "tipo": "concepto",
+    "titulo": "¿Qué hace for (int i = 1; i > 0; i++) compilado con optimización?",
+    "libro": [
+     "apR#185"
+    ],
+    "opciones": [
+     {
+      "texto": "Puede no terminar nunca",
+      "bien": true,
+      "porque": "El compilador supone que un int no desborda."
+     },
+     {
+      "texto": "Termina tras 32 767 vueltas",
+      "error": "desborde-vuelta"
+     },
+     {
+      "texto": "Termina al dar la vuelta",
+      "error": "desborde-vuelta"
+     }
+    ]
+   },
+   {
+    "id": "diag-local",
+    "tipo": "concepto",
+    "titulo": "Una variable local declarada sin valor inicial vale al empezar…",
+    "libro": [
+     "apR#185"
+    ],
+    "opciones": [
+     {
+      "texto": "Cero",
+      "error": "local-cero"
+     },
+     {
+      "texto": "Lo que hubiera allí",
+      "bien": true,
+      "porque": "Nadie inicializa la pila ni los registros."
+     },
+     {
+      "texto": "Su último valor",
+      "error": "local-cero"
+     }
+    ]
+   },
+   {
+    "id": "diag-desplazar",
+    "tipo": "concepto",
+    "titulo": "¿Qué da x >> 32 con un uint32_t x?",
+    "libro": [
+     "apR#185"
+    ],
+    "opciones": [
+     {
+      "texto": "0 en todos los procesadores",
+      "error": "desplazar-32"
+     },
+     {
+      "texto": "x en todos",
+      "error": "desplazar-32"
+     },
+     {
+      "texto": "No está definido",
+      "bien": true,
+      "porque": "Desplazar tantos bits como tiene el tipo es comportamiento indefinido."
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: milivoltios, Q16.16 y milisegundos en el AVR",
+  "minutos": 40,
+  "enunciado": "Un Arduino UNO lee su ADC de 10 bits con 5 V de referencia y debe dar milivoltios; cuenta el tiempo con un contador de milisegundos de 32 bits sin signo, y guarda una tabla de un seno de 256 valores de 16 bits. Un contador de pulsos que llegan a 1 kHz es un int.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Qué pasa con mv = lectura * 5000 / 1024 si la lectura es 1 023, y la forma correcta, con el resultado para la lectura 205 con redondeo y sin él. Escriba el redondeado.",
+    "libro": [
+     "apR#189",
+     "apR#191",
+     "apR#192"
+    ],
+    "puntos": 2,
+    "solucion": "1023 * 5000 son dos int: 5 115 000 no cabe en 16 bits y es comportamiento indefinido. La forma correcta, (lectura * 5000ul + 512) / 1024: con la lectura 205, 1 025 000/1 024 = 1 000,98; truncando da 1 000 y redondeando, 1 001.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "mv_r",
+     "unidad": "",
+     "tol": 0.0005
+    },
+    "rubrica": [
+     {
+      "id": "int",
+      "criterio": "Ve que el producto de dos int no cabe",
+      "puntos": 1
+     },
+     {
+      "id": "redondeo",
+      "criterio": "El sufijo ul y el redondeo, con los dos resultados",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "El factor de escala 5 000/1 024 en Q16.16, y la conversión de la lectura 205 con él. Escriba el factor.",
+    "libro": [
+     "apR#189",
+     "apR#191",
+     "apR#192"
+    ],
+    "puntos": 2,
+    "solucion": "5 000/1 024 = 4,8828125, que por 65 536 da exactamente 320 000. Con la lectura 205: (205 × 320 000 + 32 768) desplazado 16 bits = 65 632 768/65 536 = 1 001,48, que se queda en 1 001: el producto se hace en 32 bits, porque 205 × 320 000 no cabe en 16.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "F_Q",
+     "unidad": "",
+     "tol": 0.0001
+    },
+    "rubrica": [
+     {
+      "id": "factor",
+      "criterio": "El factor 320 000",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "producto",
+      "criterio": "La conversión con el producto en 32 bits",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Cuándo da la vuelta el contador de milisegundos, y cuál de las dos comparaciones de un intervalo de 1 000 ms funciona si el inicio está 296 ms antes de la vuelta. Escriba cuándo da la vuelta, en segundos.",
+    "libro": [
+     "apR#189",
+     "apR#191",
+     "apR#192"
+    ],
+    "puntos": 2,
+    "solucion": "2³² ms son 49,7 días. Con el inicio 296 ms antes de la vuelta, inicio + 1000 da la vuelta y vale 704: ahora >= inicio + 1000 se cumple enseguida, mil milisegundos antes de tiempo. ahora - inicio >= 1000, sin signo y del tamaño del contador, funciona también al dar la vuelta.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_vu",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "dias",
+      "criterio": "Los 49,7 días",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "resta",
+      "criterio": "La resta funciona y la suma salta antes",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Cuánto ocupa en el AVR y en un Cortex-M una estructura de un uint8_t, un uint32_t y otro uint8_t, en ese orden.",
+    "libro": [
+     "apR#189",
+     "apR#191",
+     "apR#192"
+    ],
+    "puntos": 1,
+    "solucion": "En el AVR, que lee byte a byte, 6 bytes. En un Cortex-M, 12: tres de relleno para alinear el uint32_t en la dirección 4 y tres al final; ordenada de mayor a menor, 8.",
+    "rubrica": [
+     {
+      "id": "relleno",
+      "criterio": "6 y 12 bytes, con el relleno",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "La RAM que gasta la tabla del seno y cómo no gastarla. Escriba los bytes.",
+    "libro": [
+     "apR#189",
+     "apR#191",
+     "apR#192"
+    ],
+    "puntos": 2,
+    "solucion": "256 × 2 = 512 B, la cuarta parte de los 2 KB del ATmega328P, porque en el AVR una tabla const se copia a la RAM. Declarada en la Flash (__flash o PROGMEM) no gasta RAM y se lee con lpm, un ciclo más lenta.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "ram",
+     "unidad": "",
+     "tol": 0.001
+    },
+    "rubrica": [
+     {
+      "id": "ram",
+      "criterio": "512 B y la cuarta parte de la RAM",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "flash",
+      "criterio": "La Flash y lpm",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Cuándo se desborda el contador de pulsos y qué tipo usar.",
+    "libro": [
+     "apR#189",
+     "apR#191",
+     "apR#192"
+    ],
+    "puntos": 1,
+    "solucion": "Un int del AVR llega a 32 767: a 1 kHz se desborda a los 32,8 s, y el desbordamiento con signo es indefinido. Con un uint32_t, 2³² pulsos, 49,7 días, y al dar la vuelta está definido.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_int",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "tipo",
+      "criterio": "32,8 s, y un tipo sin signo de 32 bits",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "L": {
+     "sim": "lectura",
+     "nombre": "lectura del ADC",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 205,
+     "tipo": "numero"
+    },
+    "N_c": {
+     "sim": "2^{10}",
+     "nombre": "códigos del ADC",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1024,
+     "tipo": "numero"
+    },
+    "V_ref": {
+     "sim": "V_{ref}",
+     "nombre": "referencia",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    },
+    "W16": {
+     "sim": "2^{16}",
+     "nombre": "W16",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 65536,
+     "tipo": "numero"
+    },
+    "i_max": {
+     "sim": "INT_MAX",
+     "nombre": "el int más grande del AVR",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 32767,
+     "tipo": "numero"
+    },
+    "f_p": {
+     "sim": "f",
+     "nombre": "ritmo de los pulsos",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1000,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "mv_r": {
+     "sim": "mV",
+     "nombre": "mv_r",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "floor((L*V_ref*1000 + N_c/2)/N_c)"
+    },
+    "F_Q": {
+     "sim": "F",
+     "nombre": "F_Q",
+     "unidad": "",
+     "cifras": 6,
+     "recortar": false,
+     "expr": "V_ref*1000/N_c*W16"
+    },
+    "mv_Q": {
+     "sim": "mV",
+     "nombre": "mv_Q",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "floor((L*F_Q + W16/2)/W16)"
+    },
+    "t_vu": {
+     "sim": "t",
+     "nombre": "t_vu",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "2^32*0.001"
+    },
+    "ram": {
+     "sim": "B",
+     "nombre": "bytes de la tabla",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "256*2"
+    },
+    "t_int": {
+     "sim": "t",
+     "nombre": "cuándo se desborda el int",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "i_max/f_p"
+    }
+   },
+   "orden": [
+    "mv_r",
+    "F_Q",
+    "t_vu",
+    "ram",
+    "t_int",
+    "mv_Q"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Los tipos de C, medidos",
+  "texto": "Los tipos de la sección K.6, comprobados en el Arduino, y lo que cuesta cada operación, medido. Los resultados, en el monitor del puerto serie; los tiempos, con el pin de depuración y la masa de la sonda al GND. En la etapa 6, el generador en continua: pinza negra y punta negra del Brymen al GND, roja a A0.",
+  "etapas": [
+   {
+    "id": "etapa-sizeof",
+    "titulo": "sizeof de cada tipo",
+    "texto": "sizeof de int, long, double, un puntero y la struct muestra: 2, 4, 4, 2 y 6 bytes (tabla K.1).",
+    "libro": [
+     "apR#195"
+    ],
+    "lecciones": [
+     "apK/sec-K.1",
+     "apK/sec-K.2"
+    ],
+    "clase": "tipos",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "tamanos",
+      "texto": "Los cinco tamaños impresos"
+     }
+    ]
+   },
+   {
+    "id": "etapa-promocion",
+    "titulo": "El bloque de la promoción",
+    "texto": "Con los avisos activados: c = 44, d = 1, f = 0, g = 2³² − 5 536, h = 60 000, i = 0; y los avisos del compilador.",
+    "libro": [
+     "apR#195"
+    ],
+    "lecciones": [
+     "apK/sec-K.6"
+    ],
+    "clase": "tipos",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "valores",
+      "texto": "Los seis valores impresos"
+     },
+     {
+      "id": "avisos",
+      "texto": "Los avisos leídos"
+     }
+    ]
+   },
+   {
+    "id": "etapa-coste",
+    "titulo": "Cien divisiones entre dos cambios del pin",
+    "texto": "De int32_t, float y uint8_t, con los operandos volatile y el resultado guardado en una volatile antes de bajar el pin. El pulso entre cien, frente a 39,3, 30,5 y 5,3 µs (628, 488 y 84 ciclos).",
+    "libro": [
+     "apR#195",
+     "apR#194"
+    ],
+    "lecciones": [
+     "apK/sec-K.5",
+     "apK/sec-K.3"
+    ],
+    "clase": "coste",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "tres",
+      "texto": "Los tres pulsos medidos"
+     }
+    ]
+   },
+   {
+    "id": "etapa-atomica",
+    "titulo": "Lecturas de un uint16_t que cambia una interrupción",
+    "texto": "Un uint16_t que sube cada 64 ciclos con el Timer2; 20 000 lecturas, directas y con ATOMIC_BLOCK. Lecturas menores que la anterior: ninguna con la sección crítica, y algunas sin ella; cuántas, depende de su bucle.",
+    "libro": [
+     "apR#195",
+     "apR#194"
+    ],
+    "lecciones": [
+     "apK/sec-K.3",
+     "cap38/sec-38.4"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "con",
+      "texto": "Ninguna con la sección crítica"
+     },
+     {
+      "id": "sin",
+      "texto": "Las de sin ella, contadas"
+     }
+    ]
+   },
+   {
+    "id": "etapa-tiempo",
+    "titulo": "Un intervalo sobre un reloj que da la vuelta",
+    "texto": "Un intervalo de 1 000 ms con las dos comparaciones, sobre una función propia que devuelve millis() + 2³² − 7 000 en uint32_t: un reloj que da la vuelta 7 s después de arrancar. La suma salta antes de tiempo; la resta no.",
+    "libro": [
+     "apR#195",
+     "apR#194"
+    ],
+    "lecciones": [
+     "apK/sec-K.5"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "suma",
+      "texto": "La suma salta antes"
+     },
+     {
+      "id": "resta",
+      "texto": "La resta no"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: 1,000 V a milivoltios, tres veces",
+    "texto": "1,000 V del generador en A0, a milivoltios en float, con enteros y en Q16.16: resultados y tiempos, con el pin, frente al Brymen.",
+    "libro": [
+     "apR#195",
+     "apR#194"
+    ],
+    "lecciones": [
+     "apK/sec-K.5",
+     "cap34/sec-34.8"
+    ],
+    "clase": "coste",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "tres",
+      "texto": "Las tres conversiones impresas"
+     },
+     {
+      "id": "tiempos",
+      "texto": "Sus tiempos con el pin"
+     },
+     {
+      "id": "brymen",
+      "texto": "Comparadas con el Brymen"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apR#1": {
+   "cita": "en el banco solo se trabaja a baja tensión",
+   "parte": "apR",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice R"
+  },
+  "apR#173": {
+   "cita": "volatile y la lectura no atómica de una variable compartida son los errores E2 y E3",
+   "parte": "apR",
+   "bloque": 173,
+   "tipo": "p",
+   "ancla": "sec-R.8",
+   "donde": "sección R.8"
+  },
+  "apR#175": {
+   "cita": "uint32_t g = 1000 * 60; y después Serial.println(g);",
+   "parte": "apR",
+   "bloque": 175,
+   "tipo": "p",
+   "ancla": "sec-R.8",
+   "donde": "sección R.8"
+  },
+  "apR#177": {
+   "cita": "1000 y 60 son dos int, que en el AVR tienen 16 bits",
+   "parte": "apR",
+   "bloque": 177,
+   "tipo": "p",
+   "ancla": "sec-R.8",
+   "donde": "sección R.8"
+  },
+  "apR#180": {
+   "cita": "Estimaciones de la clase del apéndice K",
+   "parte": "apR",
+   "bloque": 180,
+   "tipo": "tabla",
+   "ancla": "tab-R.22",
+   "donde": "tabla R.22"
+  },
+  "apR#183": {
+   "cita": "«El destino decide el tipo de la operación»",
+   "parte": "apR",
+   "bloque": 183,
+   "tipo": "lista",
+   "ancla": "tab-R.22",
+   "donde": "sección R.8"
+  },
+  "apR#188": {
+   "cita": "Un Arduino UNO lee su ADC de 10 bits con 5 V de referencia y debe dar milivoltios",
+   "parte": "apR",
+   "bloque": 188,
+   "tipo": "p",
+   "ancla": "prob-R.8",
+   "donde": "sección R.8"
+  },
+  "apR#189": {
+   "cita": "Se pide: (a) qué pasa con mv = lectura * 5000 / 1024 si la lectura es 1 023",
+   "parte": "apR",
+   "bloque": 189,
+   "tipo": "p",
+   "ancla": "prob-R.8",
+   "donde": "sección R.8"
+  },
+  "apR#191": {
+   "cita": "con la lectura 205, 1 025 000/1 024 = 1 000,98; truncando da 1 000 y redondeando, 1 001",
+   "parte": "apR",
+   "bloque": 191,
+   "tipo": "p",
+   "ancla": "prob-R.8",
+   "donde": "sección R.8"
+  },
+  "apR#192": {
+   "cita": "Rúbrica del problema R.8",
+   "parte": "apR",
+   "bloque": 192,
+   "tipo": "tabla",
+   "ancla": "tab-R.23",
+   "donde": "tabla R.23"
+  },
+  "apR#194": {
+   "cita": "Lo que dice la sección K.6 sobre los tipos, comprobado en el Arduino",
+   "parte": "apR",
+   "bloque": 194,
+   "tipo": "p",
+   "ancla": "tab-R.23",
+   "donde": "sección R.8"
+  },
+  "apR#195": {
+   "cita": "El proyecto del apéndice K, por etapas",
+   "parte": "apR",
+   "bloque": 195,
+   "tipo": "tabla",
+   "ancla": "tab-R.24",
+   "donde": "tabla R.24"
+  },
+  "apK#4": {
+   "cita": "Tamaño de los tipos en bytes",
+   "parte": "apK",
+   "bloque": 4,
+   "tipo": "tabla",
+   "ancla": "tab-K.1",
+   "donde": "tabla K.1"
+  },
+  "apK#5": {
+   "cita": "va de −32 768 a 32 767",
+   "parte": "apK",
+   "bloque": 5,
+   "tipo": "p",
+   "ancla": "tab-K.1",
+   "donde": "sección K.1"
+  },
+  "apK#7": {
+   "cita": "Las constantes también tienen tipo",
+   "parte": "apK",
+   "bloque": 7,
+   "tipo": "p",
+   "ancla": "tab-K.1",
+   "donde": "sección K.1"
+  },
+  "apK#21": {
+   "cita": "struct muestra ocupa 12 bytes",
+   "parte": "apK",
+   "bloque": 21,
+   "tipo": "p",
+   "ancla": "sec-K.2",
+   "donde": "sección K.2"
+  },
+  "apK#26": {
+   "cita": "Una tabla de un seno de 256 valores de 16 bits son 512 bytes",
+   "parte": "apK",
+   "bloque": 26,
+   "tipo": "p",
+   "ancla": "sec-K.3",
+   "donde": "sección K.3"
+  },
+  "apK#49": {
+   "cita": "Ciclos de cada operación en el ATmega328P",
+   "parte": "apK",
+   "bloque": 49,
+   "tipo": "tabla",
+   "ancla": "tab-K.2",
+   "donde": "tabla K.2"
+  },
+  "apK#50": {
+   "cita": "una de 32 bits cuesta 40 µs a 16 MHz",
+   "parte": "apK",
+   "bloque": 50,
+   "tipo": "p",
+   "ancla": "tab-K.2",
+   "donde": "sección K.5"
+  },
+  "apK#52": {
+   "cita": "el número es el entero dividido entre 65 536: 1,5 es 98 304",
+   "parte": "apK",
+   "bloque": 52,
+   "tipo": "p",
+   "ancla": "tab-K.2",
+   "donde": "sección K.5"
+  },
+  "apK#55": {
+   "cita": "mv = (lectura * 5000ul + 512) / 1024",
+   "parte": "apK",
+   "bloque": 55,
+   "tipo": "p",
+   "ancla": "tab-K.2",
+   "donde": "sección K.5"
+  },
+  "apK#57": {
+   "cita": "Los contadores de tiempo se desbordan, y se comparan restando",
+   "parte": "apK",
+   "bloque": 57,
+   "tipo": "lista",
+   "ancla": "tab-K.2",
+   "donde": "sección K.5"
+  },
+  "apK#60": {
+   "cita": "Antes de operar, C convierte todo lo que es más pequeño que un int en int",
+   "parte": "apK",
+   "bloque": 60,
+   "tipo": "p",
+   "ancla": "sec-K.6",
+   "donde": "sección K.6"
+  },
+  "apK#62": {
+   "cita": "convertido a uint32_t son 4 294 961 760",
+   "parte": "apK",
+   "bloque": 62,
+   "tipo": "p",
+   "ancla": "sec-K.6",
+   "donde": "sección K.6"
+  },
+  "apK#65": {
+   "cita": "El de uno con signo es comportamiento indefinido",
+   "parte": "apK",
+   "bloque": 65,
+   "tipo": "p",
+   "ancla": "sec-K.6",
+   "donde": "sección K.6"
+  },
+  "apK#66": {
+   "cita": "usar una variable local sin valor inicial",
+   "parte": "apK",
+   "bloque": 66,
+   "tipo": "lista",
+   "ancla": "sec-K.6",
+   "donde": "sección K.6"
+  },
+  "apK#69": {
+   "cita": "Dónde acaba cada parte de un programa en C",
+   "parte": "apK",
+   "bloque": 69,
+   "tipo": "figura",
+   "ancla": "fig-K.1",
+   "donde": "figura K.1",
+   "figura": {
+    "src": "fig/c-memoria-bufer.svg",
+    "num": "K.1",
+    "pie": "(a) Dónde acaba cada parte de un programa en C en la memoria de un microcontrolador: el código y los valores iniciales en la Flash, las variables en la RAM y la pila al final, creciendo hacia abajo; en el AVR las constantes también se copian a la RAM salvo que se declaren en la Flash. (b) El búfer circular de 64 bytes con índices de 8 bits que cuentan libremente: la cabeza va 5 posiciones por delante de la cola y cabeza − cola = 5 aunque el contador haya dado la vuelta.",
+    "label": "fig-K.1"
+   }
+  },
+  "apK#11": {
+   "cita": "en un PC, desplazar 32 bits un uint32_t lo deja como estaba",
+   "parte": "apK",
+   "bloque": 11,
+   "tipo": "p",
+   "ancla": "tab-K.1",
+   "donde": "sección K.1"
+  },
+  "cap34#221": {
+   "cita": "Con la referencia interna de 1,1 V mejora la estabilidad",
+   "parte": "cap34",
+   "bloque": 221,
+   "tipo": "p",
+   "ancla": "sec-34.8",
+   "donde": "sección 35.8"
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "apR#185": {
+   "cita": "¿qué línea deja 40 000 en la variable t?",
+   "parte": "apR",
+   "bloque": 185,
+   "tipo": "lista",
+   "ancla": "tab-R.22",
+   "donde": "sección R.8"
+  }
+ }
+}

@@ -239,3 +239,108 @@ export async function simularTransitorio(sim: Simulador, def: DefinicionEsquema,
   }
 }
 
+
+// ------------------------------------------------------------------ 4.1: one value of a transient from t = 0
+
+/**
+ * 4.1 (app41-motor4): the ladder's simulation row of a circuit that is not periodic — an RC or RL switched at t = 0, a
+ * step into an RLC —: the schematic's transient from its initial state («IC=», «uic»; as lib/leccion11/spice.ts
+ * tarjetaGrafica runs the lessons' curves) over `hasta` seconds, and ONE value read from one curve: the time it first
+ * reaches a level (`nivel`), its value at a time (`tiempo`) or its peak over the span (`pico`). `hasta`, `nivel` and
+ * `tiempo` are values or calculations of the class's model (contenido/clases40_widgets.py checks them).
+ */
+export interface TransitorioClase {
+  /** An observable `tran` of the schematic («vc»). */
+  curva: string;
+  /** The simulated span, s (a value or calculation of the model). */
+  hasta: string;
+  nivel?: string;
+  tiempo?: string;
+  pico?: 'maximo' | 'minimo';
+}
+
+/** Points of the transient over its span (its step is hasta / PUNTOS_TRANSITORIO). */
+export const PUNTOS_TRANSITORIO = 2000;
+
+/** What is read from the curve, with the model's numbers. */
+export type LecturaTransitoria = { nivel: number } | { tiempo: number } | { pico: 'maximo' | 'minimo' };
+
+/**
+ * One value of a curve sampled at increasing times `t`: the first time it reaches `nivel` (linear interpolation
+ * between the two samples around it; 0 if it starts there), its value at `tiempo` (interpolated), or its maximum or
+ * minimum. Null when the curve never reaches the level, or the time is outside it.
+ */
+export function leerTransitorio(t: ArrayLike<number>, y: ArrayLike<number>, l: LecturaTransitoria): number | null {
+  const n = Math.min(t.length, y.length);
+  if (n < 2) return null;
+  if ('pico' in l) {
+    let m = y[0]!;
+    for (let k = 1; k < n; k++) m = l.pico === 'maximo' ? Math.max(m, y[k]!) : Math.min(m, y[k]!);
+    return Number.isFinite(m) ? m : null;
+  }
+  if ('tiempo' in l) {
+    const x = l.tiempo;
+    if (!(x >= t[0]!) || !(x <= t[n - 1]! * (1 + 1e-9))) return null;
+    return interpolar(t, y, x, { k: 0 });
+  }
+  const L = l.nivel;
+  if (y[0] === L) return t[0]!;
+  for (let k = 1; k < n; k++) {
+    const a = y[k - 1]! - L;
+    const b = y[k]! - L;
+    if (a === 0) return t[k - 1]!;
+    if ((a < 0 && b >= 0) || (a > 0 && b <= 0)) return t[k - 1]! + ((t[k]! - t[k - 1]!) * a) / (a - b);
+  }
+  return null;
+}
+
+/** The transient's analysis card: from 0 to `hasta`, from the elements' initial conditions. */
+export function tarjetaTransitorioDesdeCero(hasta: number): string {
+  const paso = hasta / PUNTOS_TRANSITORIO;
+  return `.tran ${num(paso)} ${num(hasta)} 0 ${num(paso)} uic`;
+}
+
+/** The class's circuit from t = 0 and the value of `tr` read from its curve (and the curve, for the drawing). */
+export async function simularMedidaTransitoria(
+  sim: Simulador,
+  def: DefinicionEsquema,
+  e: EsquemaClase,
+  v: Valores,
+  tr: TransitorioClase,
+): Promise<{ valor: number | null; error?: string; netlist: string; curva?: { t: number[]; v: number[] } }> {
+  const ob = def.observables[tr.curva];
+  if (!ob || ob.analisis !== 'tran') return { valor: null, error: `El esquema «${def.nombre}» no tiene la curva «${tr.curva}».`, netlist: '' };
+  const hasta = v[tr.hasta];
+  if (hasta === undefined || !(hasta > 0) || !Number.isFinite(hasta)) return { valor: null, error: 'La clase no dice hasta cuándo se simula.', netlist: '' };
+  const lectura: LecturaTransitoria | null =
+    tr.pico !== undefined ? { pico: tr.pico } : tr.nivel !== undefined ? { nivel: v[tr.nivel] ?? NaN } : tr.tiempo !== undefined ? { tiempo: v[tr.tiempo] ?? NaN } : null;
+  if (!lectura || ('nivel' in lectura && !Number.isFinite(lectura.nivel)) || ('tiempo' in lectura && !Number.isFinite(lectura.tiempo)))
+    return { valor: null, error: 'La clase no dice qué se lee de la curva.', netlist: '' };
+  const netlist = [`* clases41 ${def.nombre}`, ...lineasConModelo(def, e, v), tarjetaTransitorioDesdeCero(hasta), '.end'].join('\n');
+  try {
+    const s = await sim(netlist);
+    if (s.ejecucion.fallo) return { valor: null, error: String(s.ejecucion.fallo), netlist };
+    const g = s.ejecucion.graficas.find((x) => /transient/i.test(x.analisis));
+    const t = g?.vectores[0]?.re;
+    if (!g || !t || t.length < 2) return { valor: null, error: 'El simulador no ha dado el transitorio.', netlist };
+    const y = new Float64Array(t.length);
+    for (let k = 0; k < t.length; k++) {
+      const x = medirEn(g, ob.medida, k);
+      if (x === null) return { valor: null, error: `El transitorio no tiene la curva «${tr.curva}».`, netlist };
+      y[k] = x;
+    }
+    // (the curve for the drawing: about 400 points of the span)
+    const salto = Math.max(1, Math.floor(t.length / 400));
+    const curva = { t: [] as number[], v: [] as number[] };
+    for (let k = 0; k < t.length; k += salto) {
+      curva.t.push(t[k]!);
+      curva.v.push(y[k]!);
+    }
+    const valor = leerTransitorio(t, y, lectura);
+    if (valor === null)
+      return { valor: null, error: 'nivel' in lectura ? 'La curva simulada no llega a ese nivel en el tiempo simulado.' : 'El instante pedido está fuera del tiempo simulado.', netlist, curva };
+    return { valor, netlist, curva };
+  } catch (x) {
+    return { valor: null, error: x instanceof Error ? x.message : String(x), netlist };
+  }
+}

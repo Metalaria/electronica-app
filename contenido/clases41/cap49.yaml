@@ -1,0 +1,328 @@
+# Chapter class of the 4.1 syllabus: chapter 49 (printed 50), «Estación de medida IoT», the first detailed project.
+# It is in two courses (sensores and proyectos) and has a single class. Sources: section U.6 of the book 4.7
+# (apU#124–apU#147: the question, the estimates, E1–E6, problem U.6 and its rubric, the project) and the chapter
+# (sections 50.7 and 50.13). The station with its thermometer, I²C sensors, current budget, MQTT and acceptance test
+# is the project of the course class N.7 (table N.14): this class takes the part that project does not use, the
+# microphone, and simulates it with the generator (apU#125). Microphones, the MAX9814 and the ESP32 are not in the
+# inventory. Nothing measured is written here.
+parte: cap49
+id: nivel-que-no-es-tension
+estado: final
+titulo: "El nivel sonoro que no es una tensión"
+minutos: 53
+
+libro:
+  "apU#1": "no pasa de 3 V y no se carga con menos de 1 kΩ"
+  "apN#25": "con las cinco resistencias (las cuatro del divisor y la carga) del 5 %"
+  "apU#125": "esta clase toma la parte que ese proyecto no usa, el micrófono, y lo simula con el generador"
+  "apU#127": "Un micrófono de electret tiene una sensibilidad de −44 dB respecto a 1 V/Pa"
+  "apU#129": "0,126 mV. −44 dB respecto a 1 V/Pa son 6,31 mV/Pa"
+  "apU#132": "Estimaciones de la clase del capítulo 50"
+  "apU#135": "«Cualquier cable vale para el micrófono»"
+  "apU#140": "El micrófono de la pregunta inicial recibe 70 dB SPL"
+  "apU#141": "(d) el acoplo para 20 Hz de corte"
+  "apU#143": "La respuesta rápida, 125 ms (sección 50.7): 125 kΩ"
+  "apU#144": "Rúbrica del problema U.6"
+  "apU#146": "Dos de 5,1 kΩ del pin de 5 V a GND, la masa, dan 2,5 V en A0"
+  "apU#147": "El proyecto del capítulo 50, por etapas"
+  "cap49#232": "−44 dB significa 6,3 mV por pascal"
+  "cap49#235": "Acoplo capacitivo, para eliminar la continua de polarización"
+  "cap49#237": "Referencia a media alimentación"
+  "cap49#244": "125 ms para la respuesta rápida y 1 s para la lenta"
+  "cap49#246": "El nivel sonoro se expresa en dB SPL, con referencia a 20 µPa"
+  "cap49#248": "Sin ponderación A y sin calibración, lo que se obtiene es un nivel relativo"
+  "cap49#251": "Cables largos sin apantallar"
+  "cap49#252": "Alimentación sucia, que se cuela directamente por la resistencia de polarización"
+  "cap49#253": "Micrófono pegado a la caja"
+  "cap49#254": "Saturación con sonidos fuertes"
+  "cap49#258": "La señal del micrófono: audio (AC) montado sobre una tensión de reposo (DC)"
+  "cap49#259": "La cadena de acondicionamiento de un micrófono de electret y sus unidades"
+  "cap49#434": "Credenciales por defecto iguales en todas las unidades"
+  "cap49#435": "Sin cifrado en tránsito"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    S_db: { sim: "S", nombre: "sensibilidad, en dB respecto a 1 V/Pa", unidad: "", valor: -44, libro: ["apU#127"] }
+    L: { sim: "L", nombre: "nivel de la pregunta, en dB SPL", unidad: "", valor: 60, libro: ["apU#127"] }
+    L2: { sim: "L", nombre: "nivel del problema, en dB SPL", unidad: "", valor: 70, libro: ["apU#140"] }
+    R_in: { sim: "R", nombre: "entrada del acoplo", unidad: Ω, valor: 10000, origen: inventario }
+    f_lo: { sim: "f_{c}", nombre: "corte del acoplo", unidad: Hz, valor: 20, libro: ["apU#141"] }
+    t_r: { sim: "τ", nombre: "respuesta rápida", unidad: s, valor: 0.125, libro: ["apU#143"] }
+    C_d: { sim: "C", nombre: "condensador del detector", unidad: F, valor: 1e-6, origen: inventario, pieza: electrolitico }
+    V_a: { sim: "V_{1}", nombre: "primer nivel eficaz", unidad: V, valor: 0.25, libro: ["apU#141"] }
+    V_b: { sim: "V_{2}", nombre: "segundo nivel eficaz", unidad: V, valor: 0.5, libro: ["apU#141"] }
+    R_1: { sim: "R₁", nombre: "arriba del punto medio", unidad: Ω, valor: 5100, origen: inventario }
+    R_2: { sim: "R₂", nombre: "abajo del punto medio", unidad: Ω, valor: 5100, origen: inventario }
+    C_c: { sim: "C_{c}", nombre: "electrolítico de acoplo", unidad: F, valor: 10e-6, origen: inventario, pieza: electrolitico }
+    V_5: { sim: "V_{5}", nombre: "pin de 5 V", unidad: V, valor: 5, libro: ["apU#146"] }
+  calculos:
+    S: { expr: "10^(S_db/20)", sim: "S", nombre: "sensibilidad, en V/Pa", unidad: "" }
+    p: { expr: "20e-6*10^(L/20)", sim: "p", nombre: "presión de la pregunta, en Pa", unidad: "" }
+    V_m: { expr: "S*p", sim: "V", nombre: "tensión del micrófono", unidad: V }
+    V_1pa: { expr: "S*1", sim: "V", nombre: "la sensibilidad, como si fuera 1 Pa", unidad: V }
+    V_mal: { expr: "20e-6*1000", sim: "V", nombre: "20 µPa tomados como 20 µV, por mil", unidad: V }
+    p2: { expr: "20e-6*10^(L2/20)", sim: "p", nombre: "presión del problema, en Pa", unidad: "", cifras: 3 }
+    V_m2: { expr: "S*p2", sim: "V", nombre: "tensión del problema", unidad: V }
+    V_40: { expr: "V_m2*100", sim: "V", nombre: "salida con 40 dB", unidad: V }
+    C_20: { expr: "1/(2*pi*R_in*f_lo)", sim: "C", nombre: "acoplo para 20 Hz", unidad: F, cifras: 2 }
+    f_1u: { expr: "1/(2*pi*R_in*C_d)", sim: "f_{c}", nombre: "corte con 1 µF", unidad: Hz }
+    R_d: { expr: "t_r/C_d", sim: "R", nombre: "resistencia del detector", unidad: Ω }
+    dB_r: { expr: "20*log10(V_b/V_a)", sim: "ΔL", nombre: "decibelios entre los dos niveles", unidad: dB, cifras: 3 }
+    S_50: { expr: "10^(-50/20)", sim: "S", nombre: "sensibilidad de −50 dB, en V/Pa", unidad: "", cifras: 3 }
+    V_mid: { expr: "V_5*R_2/(R_1 + R_2)", sim: "V_{A0}", nombre: "punto medio en reposo", unidad: V }
+    f_c: { expr: "1/(2*pi*(R_1*R_2/(R_1 + R_2))*C_c)", sim: "f_{c}", nombre: "corte del acoplo del proyecto", unidad: Hz }
+
+montaje:
+  texto: "El generador hace de micrófono y el Arduino de convertidor: dos de {{R_1}} del pin de 5 V a GND dan {{V_mid}} en A0, y la pinza roja entra por un electrolítico de {{C_c}}, con el positivo en A0. El corte del acoplo, {{f_c}}."
+  figura: "cap49#259"
+  libro: ["apU#146", "cap49#259"]
+material: { texto: "El generador del FNIRSI con sus dos canales, un Arduino UNO, dos resistencias de 5,1 kΩ, un electrolítico de 10 µF y el Brymen. El micrófono, el MAX9814 y el ESP32 de la estación no están en el inventario.", libro: ["apU#146", "apU#125"] }
+en_el_libro:
+  - { texto: "Sección U.6 · la clase de este capítulo", ref: "apU#125" }
+  - { texto: "Sección 50.7 · la lectura del micrófono analógico", ref: "cap49#246" }
+  - { texto: "Sección 50.13 · los errores elementales", ref: "cap49#434" }
+  - { texto: "Ejercicios del capítulo 50", ref: "cap49#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un micrófono de electret tiene una sensibilidad de −44 dB respecto a 1 V/Pa. ¿Qué tensión da con un sonido de 60 dB SPL?"
+  libro: ["apU#127"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: unidades
+  comparar:
+    - { calculo: V_m, rotulo: "La sensibilidad por la presión" }
+    - { calculo: V_1pa, rotulo: "Como si el sonido fuera de 1 Pa" }
+
+bloques:
+  - id: unidades
+    titulo: "De los decibelios a los milivoltios"
+    minutos: 13
+    resumen: "dB SPL sobre 20 µPa, la sensibilidad en dB y la tensión que sale"
+    libro: ["cap49#232", "cap49#246"]
+    comprobacion: concepto-cable
+    tarjetas:
+      - id: cadena
+        tipo: explicacion
+        titulo: "El nivel sonoro no es una tensión"
+        texto: "El nivel se da en dB SPL sobre 20 µPa, y la sensibilidad del micrófono en dB respecto a 1 V/Pa: −44 dB son 6,3 mV por pascal. Para pasar de uno a otro hay que conocer la sensibilidad y calibrar; sin ponderación A ni calibración, lo que sale es un nivel relativo."
+        figura: "cap49#259"
+        libro: ["cap49#232", "cap49#246", "cap49#248", "cap49#259"]
+      - id: escalera-microfono
+        tipo: escalera
+        titulo: "La tensión del micrófono, de la cuenta que falla a la buena"
+        texto: "El micrófono de −44 dB con 60 dB SPL."
+        libro: ["apU#129"]
+        datos:
+          magnitud: { rotulo: "Tensión del micrófono", unidad: V, cifras: 3 }
+          escalones:
+            - { id: mil, titulo: "1 · Pascales como voltios", detalle: "por mil", calculo: V_mal }
+            - { id: pascal, titulo: "2 · Como con 1 Pa", detalle: "la sensibilidad sola", calculo: V_1pa }
+            - { id: buena, titulo: "3 · Sensibilidad por presión", detalle: "6,31 mV/Pa por {{p}} Pa", calculo: V_m }
+          salto: 2
+          comentarios:
+            - { entre: [0, 1], texto: "Ha tomado los pascales por voltios: la sensibilidad es la que los convierte." }
+            - { entre: [1, 2], texto: "Ha usado la sensibilidad como si el sonido fuera de 1 Pa: 60 dB SPL son 0,02 Pa." }
+      - id: estimar-presion
+        tipo: estimar
+        titulo: "La sensibilidad de −50 dB respecto a 1 V/Pa"
+        texto: "10^{dB/20} V/Pa. ¿De qué orden es, en voltios por pascal?"
+        libro: ["apU#132"]
+        objetivo: S_50
+        unidad: ""
+        decadas: [-5, 0]
+        tolerancia: 0.2
+        comentarios:
+          bien: "Eso es: {{S_50}} V/Pa, unos 3 mV/Pa."
+          alto: "Se ha pasado en {{decadas}} décadas: cada 20 dB menos, diez veces menos."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: cada 20 dB menos, diez veces menos."
+      - id: concepto-cable
+        tipo: concepto
+        titulo: "¿Qué capta un cable largo sin apantallar entre el electret y su amplificador?"
+        libro: ["apU#135", "cap49#251", "apU#129"]
+        opciones:
+          - { texto: "Todo lo que haya cerca: la señal es de milivoltios y de impedancia alta", bien: true, porque: "Hace falta un cable corto y apantallado, o el amplificador junto al micrófono." }
+          - { texto: "Nada: cualquier cable vale para el micrófono", error: cable-cualquiera }
+        proyeccion:
+          guion: ["Pida la tensión en milivoltios a mano alzada antes de revelar la escalera."]
+          revelar:
+            - { texto: "−44 dB son 6,31 mV/Pa; 60 dB SPL, 0,02 Pa: 0,126 mV." }
+
+  - id: acondicionar
+    titulo: "Acoplar, centrar y detectar"
+    minutos: 15
+    resumen: "el acoplo que corta, la media alimentación y el detector de 125 ms"
+    libro: ["cap49#235", "cap49#237", "cap49#244"]
+    comprobacion: ejemplo-microfono
+    tarjetas:
+      - id: deduccion-acoplo
+        tipo: deduccion
+        titulo: "El corte del acoplo con la referencia a media alimentación"
+        libro: ["cap49#235", "cap49#237"]
+        figura: "cap49#258"
+        supuestos:
+          - "La pila o el pin de 5 V es masa para la señal"
+          - "La entrada del convertidor no carga el punto medio"
+        variables:
+          R_1: { sim: "R₁", nombre: "resistencia de arriba", unidad: Ω, min: 1000, max: 100000, escala: log, alias: [R1] }
+          R_2: { sim: "R₂", nombre: "resistencia de abajo", unidad: Ω, min: 1000, max: 100000, escala: log, alias: [R2] }
+          C: { sim: "C", nombre: "condensador de acoplo", unidad: F, min: 1e-7, max: 1e-4, escala: log }
+          tau: { sim: "τ", nombre: "constante del detector", unidad: s, min: 0.01, max: 1, escala: log }
+        pasos:
+          - id: paso-corte
+            titulo: "Escriba usted el corte inferior del acoplo"
+            texto: "Para la señal, las dos resistencias del punto medio van a masa: quedan en paralelo. Use || para «en paralelo»."
+            libro: ["cap49#235", "apU#147"]
+            pide: f_c
+            unidad: Hz
+            esperada: "1/(2*pi*(R_1 || R_2)*C)"
+            equivalentes: ["(R_1 + R_2)/(2*pi*R_1*R_2*C)"]
+            errores:
+              - expr: "1/(2*pi*R_1*C)"
+                titulo: "Ha olvidado una de las dos"
+                explicacion: "El pin de 5 V es masa para la señal: las dos resistencias quedan en paralelo frente al condensador."
+              - expr: "1/((R_1 || R_2)*C)"
+                titulo: "Falta el 2π"
+                explicacion: "1/(R·C) es una pulsación, en radianes por segundo: el corte en hercios lleva el 2π."
+            pistas:
+              - "f_{c} = 1/(2π·R·C) con la R que ve el condensador."
+            solucion: "f_{c} = 1/(2π·(R₁ ∥ R₂)·C): con dos de 5,1 kΩ y 10 µF, 6,24 Hz."
+          - id: paso-detector
+            titulo: "Escriba la resistencia que da al detector su constante τ con el condensador C"
+            libro: ["cap49#244"]
+            pide: R
+            unidad: Ω
+            esperada: "tau/C"
+            pistas:
+              - "τ = R·C."
+            solucion: "R = τ/C: 125 ms con 1 µF piden 125 kΩ."
+      - id: ejemplo-microfono
+        tipo: ejemplo
+        titulo: "La cadena del problema U.6"
+        libro: ["apU#140", "apU#141", "apU#143", "apU#127", "apU#132"]
+        enunciado: "El micrófono de −44 dB recibe {{L2}} dB SPL. Va acoplado a una entrada de {{R_in}}, se amplifica y se mide; el detector de la respuesta rápida, de {{t_r}}, usa {{C_d}}."
+        pasos:
+          - { texto: "La presión: 20 µPa por 10^{dB/20}, en Pa", resultado: p2, tol: 0.02 }
+          - { texto: "La tensión: la sensibilidad por la presión", resultado: V_m2, tol: 0.02 }
+          - { texto: "La salida con 40 dB, ×100", resultado: V_40, tol: 0.02 }
+          - { texto: "El acoplo para 20 Hz de corte", resultado: C_20, tol: 0.02 }
+          - { texto: "La resistencia del detector, τ/C", resultado: R_d, tol: 0.01 }
+          - { texto: "Los decibelios entre 0,25 y 0,50 V eficaces", resultado: dB_r, tol: 0.01 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 1, 4], fijar: { L2: 60 } }
+          - { modo: solo, fijar: { L2: 94 } }
+      - id: concepto-alimentacion
+        tipo: concepto
+        titulo: "¿Por dónde entra en la señal del electret el ruido de una alimentación sucia?"
+        libro: ["apU#135", "cap49#252"]
+        opciones:
+          - { texto: "Por su resistencia de polarización, directamente", bien: true, porque: "La señal aparece sobre esa resistencia: lo que lleve la alimentación pasa a la salida. Hace falta una alimentación limpia." }
+          - { texto: "No entra: la alimentación del electret no influye", error: alimentacion-electret }
+      - id: concepto-caja
+        tipo: concepto
+        titulo: "¿Qué oye un micrófono atornillado a la caja de un aparato con ventilador?"
+        libro: ["apU#135", "cap49#253"]
+        opciones:
+          - { texto: "Las vibraciones de la caja, como si fueran sonido", bien: true, porque: "Se monta desacoplado de la caja." }
+          - { texto: "Nada raro: el micrófono, mejor bien pegado a la caja", error: microfono-pegado }
+
+  - id: banco-nivel
+    titulo: "El micrófono simulado, y lo que la estación no debe hacer"
+    minutos: 15
+    resumen: "su punto medio medido, la saturación y las credenciales"
+    libro: ["apU#146", "cap49#254", "cap49#434"]
+    comprobacion: concepto-saturacion
+    tarjetas:
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar: el generador, el Arduino y una sola masa"
+        libro: ["apU#1", "apU#146", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apU#1", "apU#146", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: banco-medio
+        tipo: incertidumbre
+        titulo: "El punto medio de A0, en su banco"
+        texto: "Dos de 5,1 kΩ del pin de 5 V a GND, sin el generador. El punto medio es la referencia que centra la señal: la mitad de su pin de 5 V, que no son 5,000 V."
+        libro: ["apU#146", "apU#147", "apN#25"]
+        datos:
+          magnitud: { rotulo: "Punto medio en A0", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "A0, el punto medio, respecto al GND" }
+            alimentacion: "El Arduino por el USB, con las dos de 5,1 kΩ del pin de 5 V a GND y el generador sin conectar."
+            lecturas: 5
+          referencias:
+            - { calculo: V_mid, rotulo: "La mitad de 5 V, al 5 %", variaciones: { R_1: 0.05, R_2: 0.05 } }
+        proyeccion:
+          titulo: "El punto medio, en directo"
+          lecturas:
+            - { fuente: brymen, magnitud: pantalla, rotulo: "A0 · Brymen" }
+      - id: concepto-saturacion
+        tipo: concepto
+        titulo: "¿Qué le pasa a la medida de un sonido tan fuerte que satura el amplificador?"
+        libro: ["apU#135", "cap49#254"]
+        opciones:
+          - { texto: "Queda recortada, por debajo de la real, y sin aviso", bien: true, porque: "El programa vigila que la señal no llegue a los extremos del convertidor." }
+          - { texto: "Nada que vigilar: si satura, ya se notará", error: saturacion-se-nota }
+      - id: concepto-credenciales
+        tipo: concepto
+        titulo: "Mil estaciones salen de fábrica con la misma contraseña. ¿Qué pasa si alguien la averigua en una?"
+        libro: ["apU#135", "cap49#434"]
+        opciones:
+          - { texto: "Las tiene todas", bien: true, porque: "Las credenciales por defecto iguales han causado las mayores redes de dispositivos comprometidos: cada unidad, las suyas." }
+          - { texto: "Solo esa: las credenciales de fábrica bastan", error: credenciales-fabrica }
+      - id: concepto-cifrar
+        tipo: concepto
+        titulo: "¿Qué ve quien escucha la red por la que la estación envía sus datos sin cifrar?"
+        libro: ["apU#135", "cap49#435"]
+        opciones:
+          - { texto: "Todo, también la contraseña", bien: true, porque: "Sin cifrado en tránsito, datos y credenciales viajan legibles. Se evita con una decisión de diseño." }
+          - { texto: "Nada importante: en casa no hace falta cifrar", error: casa-sin-cifrar }
+
+  - id: cierre
+    titulo: "Cierre: de la presión al número"
+    minutos: 8
+    resumen: "dos apartados del problema U.6 y la respuesta a la pregunta"
+    libro: ["apU#143", "apU#144"]
+    problema:
+      enunciado: "El micrófono de la pregunta inicial, de −44 dB respecto a 1 V/Pa, recibe 70 dB SPL. Va acoplado por un condensador a una entrada de 10 kΩ, se amplifica y se mide."
+      libro: ["apU#140", "apU#144"]
+      partes:
+        - id: cierre-tension
+          enunciado: "La tensión que da el micrófono."
+          libro: ["apU#141", "apU#143", "apU#144"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: V_m2, unidad: V, tol: 0.02 }
+          rubrica:
+            - { id: sensibilidad, criterio: "La sensibilidad en mV/Pa", puntos: 1 }
+            - { id: tension, criterio: "La tensión", puntos: 1, auto: true }
+          solucion: "20 µPa × 10^{70/20} = 0,0632 Pa; la sensibilidad, 10^{−44/20} = 6,31 mV/Pa; la tensión, 0,399 mV."
+        - id: cierre-nivel
+          enunciado: "Los decibelios entre 0,25 y 0,50 V eficaces, y si son dB SPL."
+          libro: ["apU#141", "apU#143", "apU#144"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: dB_r, unidad: dB, tol: 0.02 }
+          rubrica:
+            - { id: valor, criterio: "Los 6,02 dB", puntos: 1, auto: true }
+            - { id: relativo, criterio: "Es un nivel relativo, no dB SPL", puntos: 1 }
+          solucion: "20·log10(0,50/0,25) = 6,02 dB. Sin calibrar ni ponderación A, es un nivel relativo, no dB SPL."
+    resumen_final:
+      respuesta: "{{V_m}}. −44 dB respecto a 1 V/Pa son 6,31 mV/Pa, y 60 dB SPL sobre 20 µPa son 0,02 Pa: 6,31 × 0,02 = 0,126 mV. Son las décimas de milivoltio de una conversación, y por eso el micrófono pide de 40 a 60 dB de ganancia."
+      libro: ["apU#129"]
+      ideas:
+        - { titulo: "El nivel sonoro no es una tensión.", texto: "Hace falta la sensibilidad, y calibrar para hablar de dB SPL." }
+        - { titulo: "Acoplar y centrar.", texto: "El corte con las dos resistencias del punto medio en paralelo." }
+        - { titulo: "Vigilar la saturación.", texto: "Una medida recortada falsea el nivel sin avisar." }
+        - { titulo: "Credenciales propias y cifrado.", texto: "Decisiones de diseño, no criptografía sofisticada." }
+
+no_aplica:
+  diseno: "El apéndice no plantea un diseño con especificaciones: el detector se resuelve con una combinación directa del inventario, la del problema."
+  hoja: "El micrófono y el MAX9814 no están en el inventario: la clase no tiene la hoja de una pieza que vaya a montar."

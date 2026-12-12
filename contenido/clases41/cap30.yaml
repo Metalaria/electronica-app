@@ -1,0 +1,381 @@
+# Chapter class of the 4.1 syllabus: chapter 30 (printed 29), «Señales y sistemas: muestreo, convolución y DSP».
+# Sources: section T.1 of the book 4.7 (apT#3–apT#27: the question, the estimates, E1–E6, problem T.1 and its rubric,
+# the project) and the chapter (sections 29.4, 29.5, 29.6 and 29.7). Sampling and aliasing are the course class
+# (section N.6, contenido/clases40/senales.yaml) and are not repeated: this class takes the RC into an Arduino's
+# program and the FFT to its samples. The Hann loss at half a bin is the window's transform at δ = 0,5 bins,
+# sin(πδ)/(πδ·(1 − δ²)) = 0,849, as the appendix gives it («calculado con la ventana Hann»). Nothing measured is
+# written here: the learner's bench gives it live.
+parte: cap30
+id: rc-hecho-codigo
+estado: final
+titulo: "El RC hecho código y la casilla que pierde señal"
+minutos: 53
+
+libro:
+  "apT#1": "El generador no se carga con menos de 1 kΩ"
+  "apT#4": "esta clase lleva el RC al programa de un Arduino"
+  "apT#6": "Un tono de 1,000 V de amplitud cae justo a medio camino entre dos casillas"
+  "apT#8": "0,849 V, 1,42 dB menos"
+  "apT#11": "Estimaciones de la clase del capítulo 29"
+  "apT#14": "«La FFT da la amplitud exacta del tono»"
+  "apT#20": "Un Arduino muestrea a fs = 1 kHz una señal"
+  "apT#21": "la respuesta al escalón al cabo de 22 muestras"
+  "apT#23": "a = Δt/(RC + Δt) = 1 ms/23 ms = 0,0435"
+  "apT#24": "Rúbrica del problema T.1"
+  "apT#26": "La pinza roja del generador va a la resistencia de 10 kΩ"
+  "apT#27": "senoides de 2, 7 y 25 Hz por el filtro digital y por el RC de la etapa 1"
+  "cap30#122": "la cuantificación discretiza la amplitud"
+  "cap30#123": "SNR"
+  "cap30#124": "146,2 dB"
+  "cap30#125": "Los 24 bits son teóricos"
+  "cap30#160": "al cuantificar los coeficientes, los polos se desplazan"
+  "cap30#176": "El plano z con el círculo unidad"
+  "cap30#184": "La resolución en frecuencia es la frecuencia de muestreo dividida por el número de puntos"
+  "cap30#186": "más resolución en frecuencia exige más tiempo de observación"
+  "cap30#191": "es la fuga espectral"
+  "cap30#193": "Medir amplitudes con exactitud"
+  "cap30#194": "El compromiso es siempre el mismo"
+  "cap30#195": "se muestra hasta 1,4 dB por debajo de su amplitud real"
+  "cap30#210": "El filtro antialiasing tiene que ser analógico por definición"
+  "cap30#213": "Coste computacional de la FFT frente al cálculo directo"
+  "cap30#216": "Un filtro RC tiene una ecuación diferencial"
+  "cap30#217": "con"
+  "cap30#218": "Con RC = 1 ms y muestreo a 10 kHz, a = 0,0909"
+  "cap30#226": "la condición equivalente es que los polos estén dentro del círculo unidad"
+  "cap30#234": "Ciclos límite"
+  "cap30#244": "Estabilidad en el plano z y las tres trampas de la coma fija"
+  "cap47#451": "Brymen BM869s. Su manual"
+  "cap47#455": "Los dos canales del FNIRSI comparten masa"
+  "cap47#458": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI"
+  "apD#7": "Con el FNIRSI no se mide nada conectado a la red"
+
+modelo:
+  valores:
+    R: { sim: "R", nombre: "resistencia del RC", unidad: Ω, valor: 10000, origen: inventario }
+    C: { sim: "C", nombre: "electrolítico del RC", unidad: F, valor: 2.2e-6, origen: inventario, pieza: electrolitico }
+    f_s: { sim: "f_{s}", nombre: "muestreo del Arduino", unidad: Hz, valor: 1000, libro: ["apT#20"] }
+    n_b: { sim: "n", nombre: "bits del convertidor", unidad: "", valor: 10, libro: ["apT#20"] }
+    n_m: { sim: "n", nombre: "muestras tras el escalón", unidad: "", valor: 22, libro: ["apT#21"] }
+    N_f: { sim: "N", nombre: "puntos de la FFT del problema", unidad: "", valor: 1024, libro: ["apT#21"] }
+    A_t: { sim: "A", nombre: "amplitud del tono", unidad: V, valor: 1, cifras: 4, recortar: false, libro: ["apT#6"] }
+    f_7: { sim: "f", nombre: "frecuencia de la senoide del banco", unidad: Hz, valor: 7, libro: ["apT#27"] }
+    N_e: { sim: "N", nombre: "puntos de la FFT de la estimación", unidad: "", valor: 256, libro: ["apT#11"] }
+    f_e: { sim: "f_{s}", nombre: "muestreo de la estimación", unidad: Hz, valor: 8000, libro: ["apT#11"] }
+  calculos:
+    tau: { expr: "R*C", sim: "RC", nombre: "constante del RC", unidad: s }
+    dt: { expr: "1/f_s", sim: "Δt", nombre: "periodo de muestreo", unidad: s }
+    a: { expr: "dt/(tau + dt)", sim: "a", nombre: "coeficiente del filtro", unidad: "", cifras: 3 }
+    z_p: { expr: "1 - a", sim: "z_{p}", nombre: "polo del filtro", unidad: "", cifras: 4 }
+    y_n: { expr: "1 - z_p^n_m", sim: "y", nombre: "fracción del salto tras n muestras", unidad: "", cifras: 3 }
+    y_rc: { expr: "1 - exp(-1)", sim: "1 − e^{−1}", nombre: "fracción del salto del RC en una constante", unidad: "", cifras: 3 }
+    tau_d: { expr: "-dt/ln(1 - a)", sim: "τ_{d}", nombre: "constante equivalente del filtro digital", unidad: s, cifras: 4 }
+    a_q: { expr: "round(a*256)/256", sim: "a_{q}", nombre: "coeficiente con 8 bits de fracción", unidad: "", cifras: 3 }
+    tau_q: { expr: "-dt/ln(1 - a_q)", sim: "τ_{q}", nombre: "constante con el coeficiente en coma fija", unidad: s, cifras: 4 }
+    f_cr: { expr: "1/(2*pi*tau)", sim: "f_{c}", nombre: "corte del RC", unidad: Hz }
+    f_cd: { expr: "acos((1 + z_p^2 - 2*a^2)/(2*z_p))*f_s/(2*pi)", sim: "f_{c}", nombre: "corte del filtro digital", unidad: Hz }
+    df: { expr: "f_s/N_f", sim: "Δf", nombre: "resolución de la FFT", unidad: Hz }
+    T_c: { expr: "N_f/f_s", sim: "T", nombre: "tiempo de captura", unidad: s, cifras: 4 }
+    SNR: { expr: "6.02*n_b + 1.76", sim: "SNR", nombre: "SNR de cuantificación", unidad: dB, cifras: 4 }
+    A_h: { expr: "A_t*sin(pi*0.5)/(pi*0.5*(1 - 0.5^2))", sim: "A_{Hann}", nombre: "amplitud en la casilla más alta, a media casilla", unidad: V }
+    dB_h: { expr: "20*log10(A_h/A_t)", sim: "pérdida", nombre: "pérdida de la Hann a media casilla", unidad: dB, cifras: 3 }
+    df_e: { expr: "f_e/N_e", sim: "Δf", nombre: "resolución de la estimación", unidad: Hz, cifras: 4 }
+    H_rc: { expr: "1/sqrt(1 + (2*pi*f_7*tau)^2)", sim: "|H|", nombre: "ganancia del RC a 7 Hz", unidad: "", cifras: 3 }
+    H_d: { expr: "a/sqrt(1 - 2*z_p*cos(2*pi*f_7/f_s) + z_p^2)", sim: "|H|", nombre: "ganancia del filtro digital a 7 Hz", unidad: "", cifras: 3 }
+    dB_rc: { expr: "20*log10(H_rc)", sim: "|H|", nombre: "ganancia del RC a 7 Hz, en dB", unidad: dB, cifras: 3 }
+    dB_d: { expr: "20*log10(H_d)", sim: "|H|", nombre: "ganancia del filtro digital a 7 Hz, en dB", unidad: dB, cifras: 3 }
+
+montaje:
+  texto: "El RC del problema T.1, R = {{R}} y C = {{C}} ({{tau}}), y su versión en el programa de un Arduino que muestrea a {{f_s}}: y[n] = a·x[n] + (1 − a)·y[n − 1]."
+  figura: "cap30#244"
+  libro: ["apT#20", "apT#26", "cap30#244"]
+material: { texto: "El generador del FNIRSI con sus dos canales, una resistencia de 10 kΩ y el electrolítico de 2,2 µF; para el proyecto, un Arduino UNO y un programa en Python en el ordenador.", libro: ["apT#26"] }
+en_el_libro:
+  - { texto: "Sección T.1 · la clase de este capítulo", ref: "apT#4" }
+  - { texto: "Sección 29.6 · las ventanas de la FFT", ref: "cap30#193" }
+  - { texto: "Sección 29.7 · del circuito al algoritmo", ref: "cap30#217" }
+  - { texto: "Ejercicios del capítulo 29", ref: "cap30#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un tono de {{A_t}} de amplitud cae justo a medio camino entre dos casillas de una FFT con ventana Hann. ¿Qué amplitud marca la casilla más alta?"
+  libro: ["apT#6"]
+  respuesta: { tipo: numero, unidad: V }
+  comparar_en: ventanas
+  comparar:
+    - { calculo: A_h, rotulo: "La ventana Hann, a media casilla" }
+
+bloques:
+  - id: ventanas
+    titulo: "La FFT y sus ventanas: la casilla que pierde señal"
+    minutos: 13
+    resumen: "resolución, tiempo de captura y lo que pierde la ventana Hann"
+    libro: ["cap30#184", "cap30#193", "cap30#195"]
+    comprobacion: concepto-hann
+    tarjetas:
+      - id: resolucion-ventanas
+        tipo: explicacion
+        titulo: "Δf = f_{s}/N, y una ventana que redondea el pico"
+        texto: "La resolución es la frecuencia de muestreo entre el número de puntos: más resolución exige más tiempo de observación. Si el trozo no cierra un número entero de ciclos aparece la fuga espectral; la ventana la reduce a costa de ensanchar el pico. La Hann, de uso general; la flat-top, para medir amplitudes con exactitud."
+        figura: "cap30#213"
+        libro: ["cap30#184", "cap30#186", "cap30#191", "cap30#193", "cap30#194", "cap30#213"]
+      - id: estimar-resolucion
+        tipo: estimar
+        titulo: "La resolución de una FFT de 256 puntos a 8 kHz"
+        texto: "Antes de calcular: ¿de qué orden es la anchura de cada casilla, en hercios?"
+        libro: ["apT#11", "cap30#184"]
+        objetivo: df_e
+        unidad: Hz
+        decadas: [0, 3]
+        tolerancia: 0.3
+        comentarios:
+          bien: "Eso es: {{df_e}}, f_{s}/N."
+          alto: "Se ha pasado en {{decadas}} décadas: divida los 8 kHz entre los 256 puntos."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: f_{s}/N son decenas de hercios."
+      - id: concepto-hann
+        tipo: concepto
+        titulo: "Un tono de amplitud conocida sale 1,3 dB bajo en una FFT con ventana Hann. ¿Está mal el generador?"
+        libro: ["apT#14", "cap30#195"]
+        opciones:
+          - { texto: "No necesariamente: entre dos casillas, la Hann pierde hasta 1,4 dB", bien: true, porque: "La ventana ensancha y redondea el pico; un tono que no cae en el centro de una casilla se reparte y la más alta marca menos. Para medir niveles, flat-top." }
+          - { texto: "Sí: la FFT da la amplitud exacta del tono", error: fft-exacta }
+        proyeccion:
+          titulo: "¿Está mal el generador?"
+          guion: ["Pida que voten antes de revelar: ¿el generador, o la ventana?"]
+          revelar:
+            - { texto: "Con ventana Hann, un tono entre dos casillas se muestra hasta 1,4 dB por debajo de su amplitud real." }
+            - { figura: "cap30#213" }
+      - id: concepto-puntos
+        tipo: concepto
+        titulo: "A 48 kHz, ¿cuánto tiempo hay que capturar para separar dos tonos a 5 Hz?"
+        libro: ["apT#14", "cap30#186"]
+        opciones:
+          - { texto: "Unos 200 ms: la resolución es el inverso del tiempo capturado", bien: true, porque: "Más puntos a la misma f_{s} son más tiempo: lo que dura poco no tiene una frecuencia precisa." }
+          - { texto: "Da igual el tiempo: basta con una FFT de más puntos", error: mas-puntos }
+
+  - id: algoritmo
+    titulo: "Del RC al algoritmo: una línea de código"
+    minutos: 15
+    resumen: "de dónde sale a, su polo y el RC medido en su banco"
+    libro: ["cap30#216", "cap30#217", "cap30#218"]
+    comprobacion: ejemplo-filtro
+    tarjetas:
+      - id: deduccion-coef
+        tipo: deduccion
+        titulo: "¿De dónde sale a = Δt/(RC + Δt)?"
+        libro: ["cap30#216", "cap30#217", "cap30#218"]
+        figura: "cap30#244"
+        supuestos:
+          - "La derivada del RC se cambia por la diferencia entre dos muestras seguidas, dividida por Δt"
+          - "La entrada se toma en la muestra actual"
+        variables:
+          dt: { sim: "Δt", nombre: "periodo de muestreo", unidad: s, min: 0.0001, max: 0.01, escala: log, alias: [Dt] }
+          tau: { sim: "RC", nombre: "constante de tiempo del RC", unidad: s, min: 0.001, max: 1, escala: log, alias: [RC] }
+          a: { sim: "a", nombre: "coeficiente del filtro", unidad: "", min: 0.0001, max: 0.9, escala: log }
+        pasos:
+          - id: paso-ecuacion
+            titulo: "La ecuación del RC, muestreada"
+            texto: "En el RC, RC·dy/dt = x − y. Con la diferencia hacia atrás: RC·(y[n] − y[n − 1])/Δt = x[n] − y[n]. Despeje y[n]: queda una suma de x[n] y de y[n − 1], cada una con su coeficiente."
+            libro: ["cap30#216"]
+          - id: paso-a
+            titulo: "Escriba usted el coeficiente a de x[n]"
+            texto: "Use dt (el periodo Δt) y tau (la constante RC)."
+            libro: ["cap30#217"]
+            pide: a
+            unidad: ""
+            esperada: "dt/(tau + dt)"
+            equivalentes: ["1/(1 + tau/dt)"]
+            errores:
+              - expr: "dt/tau"
+                titulo: "Esa es la aproximación con Δt ≪ RC"
+                explicacion: "Δt/RC vale cuando el muestreo es mucho más rápido que el RC, pero no es el coeficiente: al despejar, RC/Δt + 1 queda en el denominador."
+              - expr: "tau/(tau + dt)"
+                titulo: "Ese es el coeficiente de y[n − 1]"
+                explicacion: "RC/(RC + Δt) multiplica a la salida anterior: es 1 − a. El de la entrada es Δt/(RC + Δt)."
+            pistas:
+              - "Agrupe y[n]: y[n]·(RC/Δt + 1) = x[n] + (RC/Δt)·y[n − 1]."
+              - "Divida todo por (RC/Δt + 1) y multiplique arriba y abajo por Δt."
+            solucion: "a = Δt/(RC + Δt), y el coeficiente de y[n − 1] es RC/(RC + Δt) = 1 − a."
+          - id: paso-tau
+            titulo: "Escriba la constante de tiempo equivalente del filtro digital"
+            texto: "Tras n muestras queda 1 − (1 − a)ⁿ del salto; el RC llega a 1 − e^{−1} en una constante. Iguale (1 − a)ⁿ con e^{−nΔt/τ} y despeje τ. Use a y dt."
+            libro: ["apT#23"]
+            pide: tau_d
+            unidad: s
+            esperada: "-dt/ln(1 - a)"
+            equivalentes: ["dt/ln(1/(1 - a))"]
+            errores:
+              - expr: "dt/a"
+                titulo: "Ha cambiado el logaritmo por su primer término"
+                explicacion: "−ln(1 − a) ≈ a solo con a pequeño: Δt/a es RC + Δt, una aproximación. La constante equivalente pide el logaritmo entero."
+            pistas:
+              - "(1 − a)ⁿ = e^{n·ln(1 − a)}."
+              - "Iguale los exponentes: n·ln(1 − a) = −n·Δt/τ."
+            solucion: "τ = −Δt/ln(1 − a): 22,50 ms con el RC de 22 ms muestreado a 1 kHz, un 2,3 % más larga."
+      - id: estimar-coef
+        tipo: estimar
+        titulo: "El coeficiente de un RC de 22 ms muestreado a 1 kHz"
+        texto: "Con Δt ≪ RC, a ≈ Δt/RC. ¿De qué orden es a?"
+        libro: ["apT#11"]
+        objetivo: a
+        unidad: ""
+        decadas: [-3, 0]
+        tolerancia: 0.2
+        antes_de: ejemplo-filtro
+        comentarios:
+          bien: "Eso es: unos 0,045 con la aproximación; {{a}} con la fórmula entera."
+          alto: "Se ha pasado en {{decadas}} décadas: 1 ms entre 22 ms."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 1 ms entre 22 ms son unas centésimas."
+      - id: ejemplo-filtro
+        tipo: ejemplo
+        titulo: "El filtro del problema T.1"
+        libro: ["apT#20", "apT#21", "apT#23"]
+        enunciado: "Un Arduino muestrea a {{f_s}} y suaviza la señal con el filtro que imita un RC de {{R}} y {{C}}. Calcule el filtro y cuánto se parece al RC."
+        pasos:
+          - { texto: "El coeficiente: a = Δt/(RC + Δt)", resultado: a, tol: 0.01 }
+          - { texto: "El polo, en z = 1 − a (dentro del círculo unidad: estable)", resultado: z_p, tol: 0.002 }
+          - { texto: "La respuesta al escalón tras 22 muestras: 1 − (1 − a)²², frente a 1 − e^{−1} del RC", resultado: y_n, tol: 0.01 }
+          - { texto: "La constante equivalente: −Δt/ln(1 − a)", resultado: tau_d, tol: 0.01 }
+          - { texto: "Con 8 bits de fracción, a = round(256·a)/256 y su nueva constante", resultado: tau_q, tol: 0.01 }
+        fases:
+          - { modo: resuelto }
+          - { modo: huecos, huecos: [0, 3], fijar: { R: 5100 } }
+          - { modo: solo, fijar: { R: 5100, C: 4.7e-6 } }
+      - id: seguridad-banco
+        tipo: seguridad
+        titulo: "Antes de montar el RC: baja tensión, el generador y las masas"
+        libro: ["apT#1", "apT#26", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+        datos:
+          referencias: ["apT#1", "apT#26", "cap47#455", "cap47#458", "apD#7", "cap47#451"]
+          por_instrumento: { fnirsi: ["apD#7", "cap47#455"], brymen: ["cap47#451"] }
+          etiquetas: ["sec-new-47-cat", "sec-D.4"]
+          instrumentos: [fnirsi, brymen]
+      - id: banco-rc
+        tipo: incertidumbre
+        titulo: "El RC a 7 Hz en su banco, frente al RC y a su versión digital"
+        texto: "Pinza roja del generador a la resistencia de 10 kΩ, la resistencia al positivo del electrolítico de 2,2 µF y su negativo a la pinza negra; CH1 en la pinza roja, CH2 en el condensador. Los dos modelos solo difieren en la tercera cifra: si su medida se aparta de ambos, mida el electrolítico con el Brymen."
+        libro: ["apT#26", "apT#27"]
+        datos:
+          magnitud: { rotulo: "Ganancia a 7 Hz", unidad: "" }
+          medida:
+            tipo: ganancia
+            metodo: osciloscopio
+            puntos:
+              - { rotulo: "la pinza roja del generador, en la resistencia" }
+              - { rotulo: "el condensador, entre la resistencia y el electrolítico" }
+            generador:
+              frecuencia: f_7
+              amplitud: "Ponga el generador en senoide, sin pasar de 3 V."
+              entrada: "el extremo libre de la resistencia de 10 kΩ"
+            lecturas: 5
+            signo: 1
+          referencias:
+            - { calculo: H_rc, rotulo: "El RC de 22 ms" }
+            - { calculo: H_d, rotulo: "El filtro digital a 1 kHz" }
+        proyeccion:
+          titulo: "El RC a 7 Hz, en directo"
+          guion: ["Antes de enseñar la medida, recuerde que los dos modelos se llevan menos de una décima de decibelio."]
+          si_algo_sale_raro: ["Si la ganancia se aleja mucho de las dos, el electrolítico real no es el marcado: mídalo con el Brymen."]
+          lecturas:
+            - { fuente: fnirsi-ch1, magnitud: pp, rotulo: "Entrada · CH1" }
+            - { fuente: fnirsi-ch2, magnitud: pp, rotulo: "Condensador · CH2" }
+            - { cociente: [fnirsi-ch2, fnirsi-ch1], signo: 1, rotulo: "Ganancia" }
+          trazas: true
+
+  - id: coma-fija
+    titulo: "Polos, coma fija y cuantificación"
+    minutos: 14
+    resumen: "el círculo unidad, los coeficientes redondeados y los bits que no son ENOB"
+    libro: ["cap30#226", "cap30#160", "cap30#125"]
+    comprobacion: concepto-polo
+    tarjetas:
+      - id: circulo-unidad
+        tipo: explicacion
+        titulo: "Dentro del círculo unidad, y las trampas de la coma fija"
+        texto: "Un filtro digital es estable si todos sus polos están dentro del círculo unidad. En coma fija los coeficientes se redondean y los polos se mueven: uno muy cerca del círculo puede quedar sobre él o fuera. Y el redondeo se realimenta: un IIR puede quedar oscilando en uno o dos LSB sin entrada, un ciclo límite."
+        figura: "cap30#176"
+        libro: ["cap30#226", "cap30#160", "cap30#234", "cap30#176"]
+      - id: concepto-polo
+        tipo: concepto
+        titulo: "Un IIR tiene un polo en 0,9995 y su coeficiente se guarda en pasos de 1/128. ¿Dónde queda el polo?"
+        libro: ["apT#14", "cap30#160"]
+        opciones:
+          - { texto: "En 1,000, sobre el círculo unidad: oscila", bien: true, porque: "Cuantificar los coeficientes desplaza los polos. Las defensas: secciones de segundo orden y más bits en los coeficientes." }
+          - { texto: "Donde estaba: si es estable en el ordenador, lo es en el microcontrolador", error: estable-ordenador }
+        proyeccion:
+          guion: ["Pida que calculen el paso más cercano a 0,9995 con pasos de 1/128 antes de revelar."]
+          revelar:
+            - { figura: "cap30#176" }
+      - id: concepto-ciclo
+        tipo: concepto
+        titulo: "¿Puede un filtro IIR en coma fija seguir oscilando cuando su entrada vale cero?"
+        libro: ["apT#14", "cap30#234"]
+        opciones:
+          - { texto: "Sí, con uno o dos LSB: es un ciclo límite", bien: true, porque: "El redondeo de cada paso se realimenta. Se resuelve con dither o con más bits." }
+          - { texto: "No: sin entrada, la salida acaba en cero", error: sin-entrada-cero }
+      - id: estimar-snr
+        tipo: estimar
+        titulo: "La SNR de cuantificación del convertidor de 10 bits del Arduino"
+        texto: "Unos 6 dB por bit. ¿De qué orden es, en decibelios?"
+        libro: ["apT#11", "cap30#122", "cap30#123"]
+        objetivo: SNR
+        unidad: dB
+        decadas: [0, 3]
+        tolerancia: 0.15
+        comentarios:
+          bien: "Eso es: {{SNR}}, 6,02·n + 1,76 dB."
+          alto: "Se ha pasado en {{decadas}} décadas: 6 dB por cada uno de los 10 bits."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: 6 dB por cada uno de los 10 bits."
+      - id: concepto-enob
+        tipo: concepto
+        titulo: "¿Por qué un convertidor se especifica con su ENOB y no con sus bits?"
+        libro: ["apT#14", "cap30#125", "cap30#124"]
+        opciones:
+          - { texto: "Porque su SNR real queda por debajo de la teórica", bien: true, porque: "6,02·n + 1,76 dB es solo la cuantificación; el ruido térmico de las resistencias se impone mucho antes. El ENOB suele quedar dos o tres bits por debajo." }
+          - { texto: "Es lo mismo: un convertidor de 24 bits da 146 dB", error: bits-nominales }
+      - id: concepto-alias
+        tipo: concepto
+        titulo: "Un tono de 30 kHz entra sin filtro en un convertidor de 44,1 kHz. ¿Lo quita un filtro digital posterior?"
+        libro: ["apT#14", "cap30#210"]
+        opciones:
+          - { texto: "No: ya está en 14,1 kHz, dentro de la banda", bien: true, porque: "Tras muestrear, el alias es indistinguible de una señal real de esa frecuencia. El antialias tiene que ser analógico y estar antes del convertidor." }
+          - { texto: "Sí: el filtro digital quita el alias después", error: filtro-quita-alias }
+
+  - id: cierre
+    titulo: "Cierre: el filtro recursivo en coma fija"
+    minutos: 8
+    resumen: "dos apartados del problema T.1 y la respuesta a la pregunta"
+    libro: ["apT#23", "apT#24"]
+    problema:
+      enunciado: "El filtro del problema T.1: un Arduino muestrea a 1 kHz y suaviza con y[n] = a·x[n] + (1 − a)·y[n − 1], que imita un RC de 10 kΩ y 2,2 µF, 22 ms."
+      libro: ["apT#20", "apT#24"]
+      partes:
+        - id: cierre-escalon
+          enunciado: "La respuesta al escalón al cabo de 22 muestras frente a la del RC, y la constante de tiempo equivalente."
+          libro: ["apT#21", "apT#23", "apT#24"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: tau_d, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: escalon, criterio: "1 − (1 − a)ⁿ frente a 1 − e^{−1}", puntos: 1 }
+            - { id: constante, criterio: "La constante equivalente, despejada con el logaritmo", puntos: 1, auto: true }
+          solucion: "1 − 0,9565²² = 0,624, frente a 0,632 del RC; −Δt/ln(1 − a) = 22,50 ms, un 2,3 % más larga."
+        - id: cierre-coma
+          enunciado: "El coeficiente en coma fija con 8 bits de fracción, la constante de tiempo que da y su error."
+          libro: ["apT#21", "apT#23", "apT#24"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: tau_q, unidad: s, tol: 0.02 }
+          rubrica:
+            - { id: redondeo, criterio: "Redondea a 11/256", puntos: 1 }
+            - { id: error, criterio: "La nueva constante y su error", puntos: 1, auto: true }
+          solucion: "a = round(0,0435 × 256)/256 = 11/256 = 0,0430: −1 ms/ln(1 − 0,0430) = 22,77 ms, un 1,2 % más que con el coeficiente exacto."
+    resumen_final:
+      respuesta: "{{A_h}}, 1,42 dB menos. La ventana ensancha y redondea el pico, y un tono entre dos casillas queda en el flanco de las dos. Para medir niveles, la flat-top."
+      libro: ["apT#8"]
+      ideas:
+        - { titulo: "Δf = f_{s}/N es el inverso del tiempo.", texto: "Más resolución pide más tiempo capturado, no solo más puntos." }
+        - { titulo: "La ventana tiene un precio.", texto: "Menos fuga, pico más ancho, y la Hann pierde hasta 1,4 dB entre casillas." }
+        - { titulo: "Un RC es una línea de código.", texto: "y[n] = a·x[n] + (1 − a)·y[n − 1], con un polo en 1 − a." }
+        - { titulo: "La coma fija mueve los polos.", texto: "Y deja ciclos límite: secciones de segundo orden, más bits o dither." }
+
+no_aplica:
+  escalera: "La pregunta de la clase es la amplitud que marca una casilla de la FFT, que el apéndice no sube de modelo en modelo; las constantes del RC, del filtro digital y de la coma fija se comparan en el ejemplo del bloque 2."
+  diseno: "El apéndice no plantea un diseño con especificaciones: el RC del problema ya está fijado, y el proyecto lo monta tal cual."
+  hoja: "La clase no depende de un parámetro de la hoja de una pieza: la resolución y el muestreo del Arduino los da el enunciado del problema."

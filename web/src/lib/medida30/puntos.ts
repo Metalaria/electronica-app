@@ -43,9 +43,9 @@ export interface PuntoPosible {
   motivo: string;
 }
 
-/** What the flow never offers, whatever the circuit (said once on the page). */
+/** What the flow never offers, whatever the circuit (said once on the page). Book labels go as {{num:…}}. */
 export const NO_SE_OFRECE = [
-  'Tensiones entre dos nudos que no sean masa: todas las medidas son respecto a masa (nudo 0). El autor ha medido, con el FNIRSI apagado, que el COM de su multímetro está unido en continua a la masa del USB y a la masa de su generador (el libro lo recoge en sec-new-47-cat); con el USB conectado a un ordenador, ese COM queda a la masa del ordenador. Así que el COM va siempre a la masa del circuito y la aplicación no le pide una medida flotante.',
+  'Tensiones entre dos nudos que no sean masa: todas las medidas son respecto a masa (nudo 0). El autor ha medido, con el FNIRSI apagado, que el COM de su multímetro está unido en continua a la masa del USB y a la masa de su generador (el libro lo recoge en la sección {{num:sec-new-47-cat}}); con el USB conectado a un ordenador, ese COM queda a la masa del ordenador. El FNIRSI no publica categoría de medida: su COM y sus pinzas van siempre a la masa del circuito, y lo que va entre dos puntos que no son masa se mide con la resta de dos canales o con el Brymen.',
   'Corriente alterna: la banda y el barrido solo se hacen con tensiones.',
   'Formas de onda (osciloscopio): las de las prácticas se miden en su banco, con la banda de tolerancias de la 2.3.',
 ];

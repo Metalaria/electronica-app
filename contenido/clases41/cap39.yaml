@@ -1,0 +1,329 @@
+# Clase del capítulo 40 impreso (fichero cap39, temario 4.1): baterías y gestión de energía, el presupuesto y lo que
+# consume el reposo. Sección S.4 del libro 4.7 (apéndice S): la pregunta inicial, las estimaciones, los errores de
+# concepto, el problema S.4 y el proyecto salen de ahí; el presupuesto por fases, los tres errores del cálculo, la
+# capacidad con su tasa y la curva de descarga, de las secciones 40.1 a 40.3. Las baterías de litio no se cargan ni se
+# descargan en este banco: su carga, su BMS y su seguridad se estudian sobre el papel. Lo que se mide es la pila de 9 V.
+# Todo número es de un bloque citado o lo calcula el modelo. Lo medido viene del banco del lector.
+parte: cap39
+id: presupuesto-energia
+estado: final
+titulo: "Baterías: el presupuesto y lo que consume el reposo"
+minutos: 55
+
+libro:
+  "apS#1": "ninguna pieza disipa más de unas décimas de vatio"
+  "apS#76": "Baterías y Gestión de Energía"
+  "apS#77": "Las baterías de litio no se cargan ni se descargan en este banco"
+  "apS#79": "Un nodo pasa dormido el 99 % del tiempo con 5 µA, se despierta cada diez minutos para medir (5 mA durante 50 ms) y transmite (120 mA durante 200 ms)"
+  "apS#81": "En cada ciclo de 600 s, la transmisión gasta 120 mA × 0,2 s = 24 mC"
+  "apS#84": "Estimaciones de la clase del capítulo 40"
+  "apS#87": "«El consumo del catálogo vale para el presupuesto»"
+  "apS#92": "Un nodo duerme con 8 µA; cada 5 minutos se despierta"
+  "apS#93": "(f) el condensador de reserva en los 3,3 V"
+  "apS#95": "17,64 mC cada 300 s: 58,8 µA de media"
+  "apS#96": "Rúbrica del problema S.4"
+  "apS#98": "La corriente se mide con el Brymen en mA en serie con el positivo de la pila, siempre en serie y nunca entre el positivo y la masa"
+  "apS#99": "su tensión con 330 Ω al principio y al final de cada día de uso de la placa"
+  "cap02#38": "con el ±20 % basta la serie E6"
+  "cap39#9": "Dormido 5 µA 99 % del tiempo"
+  "cap39#10": "la transmisión —que ocupa una fracción minúscula del tiempo— consume más que todo lo demás junto"
+  "cap39#16": "Olvidar el consumo en reposo del circuito, no solo del microcontrolador"
+  "cap39#17": "Un divisor de 100 kΩ sobre 3,3 V consume 33 µA continuamente"
+  "cap39#25": "Energía por fase de un ciclo típico"
+  "cap39#26": "Peso del consumo en reposo sobre el medio"
+  "cap39#45": "Litio-ion: relativamente plana entre 4,2 y 3,4 V"
+  "cap39#62": "Dos baterías de 2 000 mAh a tensiones distintas no almacenan lo mismo"
+  "cap39#66": "Una celda que da 2 000 mAh a 0,2C puede dar 1 700 a 2C"
+  "cap47#451": "Brymen BM869s. Su manual"
+
+modelo:
+  valores:
+    I_s: { sim: "I_{dormido}", nombre: "corriente dormido", unidad: A, valor: 0.000005, libro: ["apS#79"] }
+    I_m: { sim: "I_{medir}", nombre: "corriente al medir", unidad: A, valor: 0.005, libro: ["apS#79"] }
+    t_m: { sim: "t_{medir}", nombre: "duración de la medida", unidad: s, valor: 0.05, libro: ["apS#79"] }
+    I_tx: { sim: "I_{tx}", nombre: "corriente al transmitir", unidad: A, valor: 0.12, libro: ["apS#79"] }
+    t_tx: { sim: "t_{tx}", nombre: "duración de la transmisión", unidad: s, valor: 0.2, libro: ["apS#79"] }
+    T: { sim: "T", nombre: "duración del ciclo", unidad: s, valor: 600, libro: ["apS#81"] }
+    V_3: { sim: "V", nombre: "alimentación del nodo", unidad: V, valor: 3.3, libro: ["cap39#17"] }
+    R_d: { sim: "R", nombre: "el divisor olvidado", unidad: Ω, valor: 100000, origen: inventario }
+    Q_ah: { sim: "Q", nombre: "capacidad útil", unidad: Ah, valor: 2, libro: ["apS#84"] }
+    I_r: { sim: "I", nombre: "corriente al guardar el estado", unidad: A, valor: 0.02, libro: ["apS#92"] }
+    t_r: { sim: "Δt", nombre: "tiempo para guardarlo", unidad: s, valor: 0.01, libro: ["apS#92"] }
+    V_min: { sim: "V_{mín}", nombre: "tensión mínima al guardar", unidad: V, valor: 2.7, libro: ["apS#92"] }
+    C_r: { sim: "C", nombre: "condensador de reserva", unidad: F, valor: 0.00047, origen: inventario }
+  calculos:
+    t_s: { expr: "T - t_m - t_tx", sim: "t_{dormido}", nombre: "tiempo dormido por ciclo", unidad: s }
+    Q_s: { expr: "I_s*t_s", sim: "Q_{dormido}", nombre: "carga dormido", unidad: C }
+    Q_m: { expr: "I_m*t_m", sim: "Q_{medir}", nombre: "carga al medir", unidad: C }
+    Q_tx: { expr: "I_tx*t_tx", sim: "Q_{tx}", nombre: "carga al transmitir", unidad: C }
+    I_med: { expr: "(Q_s + Q_m + Q_tx)/T", sim: "I_{media}", nombre: "corriente media", unidad: A }
+    frac: { expr: "100*Q_tx/(Q_s + Q_m + Q_tx)", sim: "parte", nombre: "parte de la carga que se lleva la transmisión", unidad: "%", cifras: 2 }
+    frac_t: { expr: "100*t_tx/T", sim: "parte", nombre: "parte del tiempo que transmite", unidad: "%", cifras: 1 }
+    I_div: { expr: "V_3/R_d", sim: "I_{divisor}", nombre: "consumo del divisor", unidad: A }
+    I_dor: { expr: "I_s", sim: "I", nombre: "solo el sueño", unidad: A }
+    I_dm: { expr: "(Q_s + Q_m)/T", sim: "I", nombre: "sueño y medida", unidad: A }
+    I_todo: { expr: "I_med + I_div", sim: "I", nombre: "con el divisor olvidado", unidad: A }
+    anos: { expr: "Q_ah*3600/I_med/(3600*24*365)", sim: "autonomía", nombre: "autonomía teórica", unidad: "años" }
+    anos_d: { expr: "Q_ah*3600/I_todo/(3600*24*365)", sim: "autonomía", nombre: "autonomía con el divisor", unidad: "años" }
+    V_fin: { expr: "V_3 - I_r*t_r/C_r", sim: "V", nombre: "tensión al acabar de guardar", unidad: V }
+
+montaje:
+  texto: "Sobre el papel, un nodo que duerme con {{I_s}}, mide con {{I_m}} y transmite con {{I_tx}}, cada {{T}}. En el banco, la pila con una carga de 330 Ω."
+  figura: "cap39#25"
+  libro: ["apS#79", "apS#81", "apS#99", "cap39#25"]
+material: "Papel y calculadora; para el banco, la pila, una resistencia de carga y el Brymen. Ninguna batería de litio en el banco."
+en_el_libro:
+  - { texto: "Sección S.4 · la clase del capítulo 40", ref: "apS#76" }
+  - { texto: "Sección 40.1 · el presupuesto por fases", ref: "cap39#10" }
+  - { texto: "Sección 40.1 · los tres errores del cálculo", ref: "cap39#16" }
+  - { texto: "Ejercicios del capítulo 40", ref: "cap39#ejercicios" }
+
+pregunta_inicial:
+  texto: "Un nodo pasa dormido el 99 % del tiempo con 5 µA, se despierta cada diez minutos para medir (5 mA durante 50 ms) y transmite (120 mA durante 200 ms). La transmisión ocupa el 0,03 % del tiempo. ¿Qué parte de la carga gastada se lleva, en tanto por ciento?"
+  libro: ["apS#79"]
+  respuesta: { tipo: numero, unidad: "%" }
+  comparar_en: presupuesto
+  comparar:
+    - { calculo: frac_t, rotulo: "La parte del tiempo" }
+    - { calculo: frac, rotulo: "La parte de la carga" }
+
+bloques:
+  - id: presupuesto
+    titulo: "El presupuesto: carga por fase entre la duración"
+    minutos: 15
+    resumen: "la corriente media y la parte de cada fase, deducidas"
+    libro: ["cap39#9", "cap39#10", "apS#81"]
+    comprobacion: deduccion-presupuesto
+    tarjetas:
+      - id: la-energia-manda
+        tipo: explicacion
+        titulo: "Lo que dura una batería lo decide la media"
+        texto: "En un aparato alimentado por batería, la energía es la restricción principal. El ciclo se descompone en fases con consumos y duraciones muy distintos, y con un ciclo cada diez minutos la transmisión, que ocupa una fracción minúscula del tiempo, consume más que todo lo demás junto."
+        figura: "cap39#25"
+        libro: ["cap39#9", "cap39#10", "cap39#25"]
+      - id: estimar-media
+        tipo: estimar
+        titulo: "Antes de calcular: la corriente media"
+        texto: "Carga por ciclo entre su duración: los 24 mC de transmitir y unos 3 mC de dormir, cada 600 s. ¿De qué orden es la corriente media, en amperios?"
+        libro: ["apS#84", "apS#81"]
+        objetivo: I_med
+        unidad: A
+        decadas: [-7, -2]
+        tolerancia: 0.3
+        antes_de: ejemplo-nodo
+        comentarios:
+          bien: "Eso es: unos 50 µA, 45 µA."
+          alto: "Se ha pasado en {{decadas}} décadas: 27,25 mC entre 600 s son decenas de microamperios."
+          bajo: "Se ha quedado corto en {{decadas}} décadas: la transmisión pesa más que el sueño."
+      - id: deduccion-presupuesto
+        tipo: deduccion
+        titulo: "La corriente media y lo que se lleva cada fase"
+        libro: ["cap39#10", "apS#81", "cap39#17"]
+        figura: "cap39#26"
+        supuestos:
+          - "Cada fase con un consumo constante, medido"
+          - "La capacidad que se usa es la del peor caso"
+        variables:
+          I_s: { sim: "I_{dormido}", nombre: "corriente dormido", unidad: A, min: 0.000001, max: 0.001, escala: log, alias: [Is] }
+          I_tx: { sim: "I_{tx}", nombre: "corriente al transmitir", unidad: A, min: 0.01, max: 1, escala: log, alias: [Itx] }
+          t_s: { sim: "t_{dormido}", nombre: "tiempo dormido por ciclo", unidad: s, min: 10, max: 10000, escala: log, alias: [ts] }
+          t_tx: { sim: "t_{tx}", nombre: "tiempo transmitiendo por ciclo", unidad: s, min: 0.01, max: 1, escala: log, alias: [ttx] }
+          T: { sim: "T", nombre: "duración del ciclo", unidad: s, min: 10, max: 10000, escala: log }
+          Q: { sim: "Q", nombre: "capacidad útil", unidad: C, min: 100, max: 100000, escala: log }
+          V: { sim: "V", nombre: "tensión del nodo", unidad: V, min: 1, max: 12 }
+          R: { sim: "R", nombre: "divisor siempre conectado", unidad: Ω, min: 1000, max: 1000000, escala: log }
+          I: { sim: "I_{media}", nombre: "corriente media del ciclo", unidad: A, min: 0.000001, max: 0.01, escala: log }
+        pasos:
+          - id: paso-carga
+            titulo: "La carga de cada fase es su corriente por su duración"
+            texto: "Se suman las cargas de un ciclo; la media es esa suma entre la duración del ciclo."
+            libro: ["apS#81"]
+          - id: paso-media
+            titulo: "Con dos fases, sueño y transmisión, escriba la corriente media"
+            pide: I_m
+            unidad: A
+            esperada: "(I_s*t_s + I_tx*t_tx)/T"
+            errores:
+              - expr: "(I_s + I_tx)/2"
+                titulo: "Media de corrientes, sin los tiempos"
+                explicacion: "Cada corriente pesa lo que dura: la media es la carga del ciclo entre su duración."
+            pistas:
+              - "Q_{ciclo} = I_{dormido}·t_{dormido} + I_{tx}·t_{tx}."
+            solucion: "I_{media} = (I_{dormido}·t_{dormido} + I_{tx}·t_{tx})/T"
+          - id: paso-parte
+            titulo: "Escriba la parte de la carga que se lleva la transmisión"
+            pide: p
+            unidad: ""
+            esperada: "I_tx*t_tx/(I_s*t_s + I_tx*t_tx)"
+            errores:
+              - expr: "t_tx/T"
+                titulo: "Esa es la parte del tiempo"
+                explicacion: "Repartir la carga por el tiempo olvida que la corriente de transmitir es miles de veces la de dormir."
+            pistas:
+              - "La carga de la transmisión entre la carga del ciclo."
+            solucion: "Q_{tx}/Q_{ciclo}"
+          - id: paso-divisor
+            titulo: "Un divisor R siempre conectado a V: escriba la autonomía con él"
+            texto: "La capacidad útil Q entre la corriente media I más la del divisor."
+            libro: ["cap39#17"]
+            pide: t_a
+            unidad: s
+            esperada: "Q/(I + V/R)"
+            errores:
+              - expr: "Q/I"
+                titulo: "Sin el reposo olvidado"
+                explicacion: "El divisor consume siempre: en un aparato que duerme el 99 % del tiempo, esos microamperios dominan el total."
+                error: reposo-micro
+            pistas:
+              - "El divisor toma V/R todo el tiempo, y se suma a la media."
+            solucion: "Autonomía = Q/(I_{media} + V/R)"
+        proyeccion:
+          guion: ["Antes del paso 3, recoja las predicciones: ¿quién dijo el 0,03 %?"]
+          revelar:
+            - { texto: "El 88 %: de 27,25 mC por ciclo, la transmisión se lleva 24." }
+
+  - id: escalera
+    titulo: "Los consumos, uno a uno"
+    minutos: 13
+    resumen: "la escalera de la corriente media y el problema S.4, que se desvanece"
+    libro: ["apS#92", "apS#95", "cap39#17"]
+    comprobacion: ejemplo-nodo
+    tarjetas:
+      - id: escalera-media
+        tipo: escalera
+        titulo: "La corriente media del nodo, en cuatro escalones"
+        texto: "Se añade una fase cada vez, y al final el divisor de 100 kΩ sobre 3,3 V que el diseño olvidó: 33 µA continuamente, más que el microcontrolador dormido."
+        libro: ["apS#79", "cap39#17"]
+        datos:
+          magnitud: { rotulo: "Corriente media", unidad: A, cifras: 3 }
+          escalones:
+            - { id: dormido, titulo: "1 · Solo dormido", detalle: "lo que se ve en reposo", calculo: I_dor }
+            - { id: medida, titulo: "2 · Con la medida", detalle: "5 mA durante 50 ms cada ciclo", calculo: I_dm }
+            - { id: transmision, titulo: "3 · Con la transmisión", detalle: "120 mA durante 200 ms", calculo: I_med }
+            - { id: divisor, titulo: "4 · Con el divisor olvidado", detalle: "100 kΩ sobre 3,3 V, siempre", calculo: I_todo, libro: ["cap39#17"] }
+          salto: 1
+      - id: ejemplo-nodo
+        tipo: ejemplo
+        titulo: "El nodo del problema S.4"
+        libro: ["apS#79", "apS#81", "apS#92", "apS#95"]
+        enunciado: "Un nodo duerme con {{I_s}}; cada {{T}} mide ({{I_m}} durante {{t_m}}) y transmite ({{I_tx}} durante {{t_tx}}). Calcule la carga de transmitir, la corriente media, la parte de la transmisión y la autonomía con 2 000 mAh."
+        pasos:
+          - { texto: "Carga de la transmisión: I·t", resultado: Q_tx }
+          - { texto: "Corriente media: la carga del ciclo entre su duración", resultado: I_med }
+          - { texto: "Parte de la transmisión", resultado: frac }
+          - { texto: "Autonomía: capacidad entre corriente media", resultado: anos }
+        fases:
+          - { modo: resuelto, fijar: { I_s: 0.000008, T: 300, I_m: 0.006, t_m: 0.04, I_tx: 0.1, t_tx: 0.15 } }
+          - { modo: huecos, huecos: [1, 3] }
+          - { modo: solo, fijar: { I_s: 0.000008 } }
+        proyeccion:
+          guion: ["En la fase 1, con el nodo del problema, pregunte cuánto se lleva la transmisión: un 85 %."]
+
+  - id: bateria
+    titulo: "La batería real: tasa, energía y reserva"
+    minutos: 15
+    resumen: "la capacidad real, la reserva con su inventario y la pila en su banco"
+    libro: ["cap39#62", "cap39#66", "apS#93"]
+    comprobacion: diseno-reserva
+    tarjetas:
+      - id: concepto-tasa
+        tipo: concepto
+        titulo: "¿Qué dato acompaña siempre a la capacidad de una batería en su hoja?"
+        libro: ["apS#87", "cap39#66"]
+        opciones:
+          - { texto: "La tasa de descarga a la que se midió", bien: true, porque: "A corriente alta, la resistencia interna hace caer la tensión antes: una celda que da 2 000 mAh a 0,2C puede dar 1 700 a 2C." }
+          - { texto: "Ninguno: la capacidad es una cifra fija", error: capacidad-tasa }
+      - id: concepto-wh
+        tipo: concepto
+        titulo: "¿Con qué se comparan dos baterías de químicas distintas para saber cuál guarda más?"
+        libro: ["apS#87", "cap39#62"]
+        opciones:
+          - { texto: "Con su energía en Wh: la carga por la tensión media", bien: true, porque: "Los mAh son carga; la energía es lo que se compara." }
+          - { texto: "Con sus mAh", error: mah-energia }
+      - id: concepto-litio
+        tipo: concepto
+        titulo: "¿Por qué cuesta estimar por su tensión la carga de una celda de ion-litio?"
+        libro: ["apS#87", "cap39#45"]
+        opciones:
+          - { texto: "Porque su curva es casi plana", bien: true, porque: "Entre 4,2 y 3,4 V la tensión apenas cambia: la carga se estima contando culombios." }
+          - { texto: "No cuesta: la tensión dice lo que le queda", error: tension-litio }
+      - id: diseno-reserva
+        tipo: diseno
+        titulo: "El condensador de reserva, con su inventario"
+        texto: "Para guardar su estado al perder la alimentación, el nodo del problema S.4 necesita 20 mA durante 10 ms sin bajar de 2,7 V, en los 3,3 V. A corriente constante, ΔV = I·Δt/C. Busque el menor condensador de su inventario que lo cumple, sobre el papel."
+        libro: ["apS#92", "apS#93", "apS#95", "cap02#38"]
+        datos:
+          especificaciones:
+            - { valor: V_fin, min: 2.7, unidad: V, rotulo: "Tensión al acabar de guardar" }
+            - { valor: C_r, optimo: minimo, unidad: F, rotulo: "Capacidad" }
+          posiciones:
+            - { valor: C_r, tipo: condensador, rotulo: "C", serie: E6, donde: "en los 3,3 V, del positivo a masa" }
+          max_partes: 1
+          inicio: { C_r: 0.001 }
+          variaciones:
+            condensadores: 0.2
+          montecarlo: false
+          sobre_el_papel: true
+      - id: seguridad-pila
+        tipo: seguridad
+        titulo: "Antes de medir: la pila, no el litio"
+        libro: ["apS#1", "apS#77", "apS#98", "cap47#451"]
+        datos:
+          referencias: ["apS#1", "apS#77", "apS#98", "cap47#451"]
+          por_instrumento: { brymen: ["apS#98", "cap47#451"] }
+          etiquetas: ["sec-new-47-cat"]
+          instrumentos: [brymen]
+      - id: banco-pila
+        tipo: incertidumbre
+        titulo: "Su pila con 330 Ω, con su incertidumbre"
+        texto: "El punto de partida de la curva de descarga: la tensión de la pila con 330 Ω, unos 27 mA. Repítala al principio y al final de cada día de uso de la placa."
+        libro: ["apS#99"]
+        datos:
+          magnitud: { rotulo: "La pila con 330 Ω", unidad: V }
+          medida:
+            tipo: tension
+            funcion: "V DC"
+            puntos:
+              - { rotulo: "el positivo de la pila, con la carga puesta, respecto al negativo" }
+            alimentacion: "La pila con la resistencia de 330 Ω entre sus bornes; el negativo es la masa."
+            lecturas: 5
+
+  - id: cierre
+    titulo: "Cierre: un nodo a pilas"
+    minutos: 10
+    resumen: "dos apartados del problema S.4 y la respuesta a la pregunta"
+    libro: ["apS#92", "apS#95", "apS#96"]
+    problema:
+      enunciado: "Un nodo duerme con 8 µA; cada 5 minutos se despierta, mide (6 mA durante 40 ms) y transmite (100 mA durante 150 ms). La capacidad que puede usar, referida a la salida de 3,3 V, es de 2 000 mAh. Lleva además un divisor de 100 kΩ desde 3,3 V que el diseño olvidó."
+      libro: ["apS#92"]
+      partes:
+        - id: cierre-media
+          enunciado: "La carga de cada fase en un ciclo y la corriente media. Dé la corriente media."
+          libro: ["apS#95", "apS#96"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: I_med, unidad: A, tol: 0.02 }
+          rubrica:
+            - { id: fases, criterio: "Corriente por duración en cada fase", puntos: 1 }
+            - { id: media, criterio: "La media del ciclo, dentro del 2 %", puntos: 1, auto: true }
+          solucion: "Sueño, 8 µA × 299,81 s = 2,40 mC; medida, 6 mA × 0,04 s = 0,24 mC; transmisión, 100 mA × 0,15 s = 15 mC. En total 17,64 mC cada 300 s: 58,8 µA de media."
+        - id: cierre-divisor
+          enunciado: "La autonomía con el divisor, en años."
+          libro: ["apS#95", "apS#96"]
+          puntos: 2
+          respuesta: { tipo: numero, calculo: anos_d, unidad: "años", tol: 0.04 }
+          rubrica:
+            - { id: divisor, criterio: "Los 33 µA del divisor", puntos: 1 }
+            - { id: recorta, criterio: "La autonomía y cuánto recorta", puntos: 1, auto: true }
+          solucion: "El divisor suma 3,3 V/100 kΩ = 33 µA: 91,8 µA de media y 2,5 años. Un consumo de reposo olvidado recorta un 36 % la autonomía (sección 40.1)."
+      fijar: { I_s: 0.000008, T: 300, I_m: 0.006, t_m: 0.04, I_tx: 0.1, t_tx: 0.15 }
+    resumen_final:
+      respuesta: "El {{frac}}: de la carga de cada ciclo de 600 s, la transmisión se lleva 24 mC. Quien predice un {{frac_t}} reparte la carga por el tiempo y olvida que transmitir pide 24 000 veces la corriente de dormir."
+      libro: ["apS#81"]
+      ideas:
+        - { titulo: "La media es la carga del ciclo entre su duración.", texto: "Cada fase pesa por su corriente y por lo que dura." }
+        - { titulo: "Primero, transmitir menos.", texto: "La transmisión suele llevarse casi toda la carga." }
+        - { titulo: "El reposo olvidado manda.", texto: "Un divisor de 100 kΩ sobre 3,3 V consume más que el microcontrolador dormido." }
+        - { titulo: "La capacidad va con su tasa.", texto: "Y se compara la energía, no los mAh." }
+
+no_aplica:
+  hoja: "La hoja de datos de la pila del lector no está en el libro: la etapa 6 del proyecto la usa, pero la clase no la lee."

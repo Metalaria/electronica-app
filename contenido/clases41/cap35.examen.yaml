@@ -1,0 +1,97 @@
+# Mock exam of the chapter 35 class (4.1): problem U.5 of the book 4.7, «Una célula de carga en el convertidor de un
+# Arduino» (apU#114–apU#120), its six parts and the rubric of table U.14 (10 points; figures within 2 %).
+parte: cap35
+estado: final
+titulo: "Simulacro: una célula de carga en el convertidor de un Arduino"
+minutos: 40
+libro:
+  "apU#103": "Una galga de 350 Ω y factor 2, en un cuarto de puente alimentado con 5 V, sufre 1 000 µε"
+  "apU#116": "tiene su fondo de escala en 2 000 µε"
+  "apU#117": "la ganancia para que el fondo de escala sean 2,5 V a la salida"
+  "apU#119": "ΔR/R = GF·ε = 2 × 2 000 × 10⁻⁶ = 0,4 %: 1,4 Ω"
+  "apU#120": "Rúbrica del problema U.5"
+modelo:
+  valores:
+    V_x: { sim: "V", nombre: "excitación del puente", unidad: V, valor: 5, libro: ["apU#103"] }
+    R_g: { sim: "R", nombre: "galga", unidad: Ω, valor: 350, libro: ["apU#103"] }
+    GF: { sim: "GF", nombre: "factor de galga", unidad: "", valor: 2, libro: ["apU#103"] }
+    eps: { sim: "ε", nombre: "deformación de la pregunta, en µε", unidad: "", valor: 1000, libro: ["apU#103"] }
+    eps_f: { sim: "ε_{fe}", nombre: "fondo de escala, en µε", unidad: "", valor: 2000, libro: ["apU#116"] }
+    V_fs: { sim: "V_{fe}", nombre: "salida a fondo de escala", unidad: V, valor: 2.5, libro: ["apU#117"] }
+    n_b: { sim: "n", nombre: "bits del convertidor", unidad: "", valor: 10, libro: ["apU#116"] }
+    R_k: { sim: "R_{cal}", nombre: "resistencia de calibración", unidad: Ω, valor: 100000, origen: inventario }
+    R_1: { sim: "R₁", nombre: "arriba de la rama de 10 kΩ", unidad: Ω, valor: 10000, origen: inventario }
+    R_2: { sim: "R₂", nombre: "abajo de la rama de 10 kΩ", unidad: Ω, valor: 10000, origen: inventario }
+    R_3: { sim: "R₃", nombre: "arriba de la rama de 2 kΩ", unidad: Ω, valor: 2000, origen: inventario }
+    R_4: { sim: "R₄", nombre: "abajo de la rama de 2 kΩ", unidad: Ω, valor: 2000, origen: inventario }
+    R_m: { sim: "R_{cal}", nombre: "calibración del proyecto", unidad: Ω, valor: 1000000, origen: inventario }
+  calculos:
+    V_q: { expr: "V_x*GF*eps*1e-6/4", sim: "V_{o}", nombre: "salida del cuarto de puente", unidad: V }
+    V_q2: { expr: "V_x*GF*eps*1e-6/2", sim: "V_{o}", nombre: "medio puente", unidad: V }
+    V_q4: { expr: "V_x*GF*eps*1e-6", sim: "V_{o}", nombre: "puente completo", unidad: V }
+    dR: { expr: "R_g*GF*eps_f*1e-6", sim: "ΔR", nombre: "cambio de la galga a fondo de escala", unidad: Ω }
+    V_f: { expr: "V_x*dR/(4*R_g)", sim: "V_{o}", nombre: "salida a fondo de escala", unidad: V }
+    G: { expr: "V_fs/V_f", sim: "G", nombre: "ganancia", unidad: "" }
+    q_in: { expr: "V_x/2^n_b/G", sim: "q", nombre: "escalón llevado a la entrada", unidad: V }
+    eps_q: { expr: "4*q_in/(V_x*GF)*1e6", sim: "ε_{q}", nombre: "microdeformaciones por escalón", unidad: "", cifras: 2 }
+    P_g: { expr: "(V_x/(2*R_g))^2*R_g", sim: "P", nombre: "lo que disipa cada galga en puente completo", unidad: W }
+    eps_c: { expr: "-R_g/(R_g + R_k)/GF*1e6", sim: "ε_{cal}", nombre: "deformación que simula la calibración", unidad: "", cifras: 4 }
+    V_b: { expr: "V_x*(R_2/(R_1 + R_2) - R_4/(R_3 + R_4))", sim: "V_{A0} − V_{A1}", nombre: "salida del puente en reposo", unidad: V }
+    dV_c: { expr: "V_x*((R_2*R_m/(R_2 + R_m))/(R_1 + R_2*R_m/(R_2 + R_m)) - R_2/(R_1 + R_2))", sim: "ΔV", nombre: "cambio con la de 1 MΩ", unidad: V }
+
+enunciado: { texto: "Una célula de carga de galgas de 350 Ω y factor 2, en cuarto de puente con 5 V, tiene su fondo de escala en 2 000 µε. Su salida va a un amplificador de instrumentación y después al convertidor de 10 bits de un Arduino, con 5 V de referencia y la salida en reposo a media escala.", libro: ["apU#116"] }
+partes:
+  - id: examen-a
+    enunciado: "¿Cuánto cambia la galga a fondo de escala?"
+    libro: ["apU#117", "apU#119", "apU#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: dR, unidad: Ω, tol: 0.02 }
+    rubrica:
+      - { id: formula, criterio: "ΔR/R = GF·ε", puntos: 0.5 }
+      - { id: valor, criterio: "El ΔR", puntos: 0.5, auto: true }
+    solucion: "ΔR/R = GF·ε = 2 × 2 000 × 10⁻⁶ = 0,4 %: 1,4 Ω."
+  - id: examen-b
+    enunciado: "Calcule la salida del puente a fondo de escala."
+    libro: ["apU#117", "apU#119", "apU#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: V_f, unidad: V, tol: 0.02 }
+    rubrica:
+      - { id: formula, criterio: "V·ΔR/(4R)", puntos: 1 }
+      - { id: valor, criterio: "Los 5 mV", puntos: 1, auto: true }
+    solucion: "V·ΔR/(4R) = 5 × 0,004/4 = 5 mV."
+  - id: examen-c
+    enunciado: "Calcule la ganancia para que el fondo de escala sean 2,5 V a la salida."
+    libro: ["apU#117", "apU#119", "apU#120"]
+    puntos: 1
+    respuesta: { tipo: numero, calculo: G, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: cociente, criterio: "El cociente de las dos tensiones", puntos: 0.5 }
+      - { id: valor, criterio: "500", puntos: 0.5, auto: true }
+    solucion: "El cociente: 2,5 V/5 mV = 500."
+  - id: examen-d
+    enunciado: "¿A cuántas microdeformaciones equivale un escalón del convertidor?"
+    libro: ["apU#117", "apU#119", "apU#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: eps_q, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: entrada, criterio: "El escalón llevado a la entrada", puntos: 1 }
+      - { id: micro, criterio: "En microdeformaciones", puntos: 1, auto: true }
+    solucion: "Un escalón, 4,88 mV, llevado a la entrada del amplificador: 4,88 mV/500 = 9,77 µV. En microdeformaciones, ε = 4·V/(V_{exc}·GF) = 4 × 9,77 µV/(5 × 2) = 3,9 µε."
+  - id: examen-e
+    enunciado: "¿Cuánto disipa cada galga si el puente fuera completo, de cuatro de 350 Ω?"
+    libro: ["apU#117", "apU#119", "apU#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: P_g, unidad: W, tol: 0.02 }
+    rubrica:
+      - { id: corriente, criterio: "La corriente por galga", puntos: 1 }
+      - { id: potencia, criterio: "La potencia", puntos: 1, auto: true }
+    solucion: "La corriente por galga, 5 V/700 Ω = 7,14 mA en cada rama; la potencia, (7,14 mA)² × 350 Ω = 17,9 mW, que no es despreciable."
+  - id: examen-f
+    enunciado: "¿Qué deformación simula una resistencia de calibración de 100 kΩ en paralelo con la galga, y qué comprueba?"
+    libro: ["apU#117", "apU#119", "apU#120"]
+    puntos: 2
+    respuesta: { tipo: numero, calculo: eps_c, unidad: "", tol: 0.02 }
+    rubrica:
+      - { id: paralelo, criterio: "La resistencia en paralelo da el ΔR", puntos: 1 }
+      - { id: cadena, criterio: "La deformación equivalente, y que comprueba la cadena sin carga", puntos: 1, auto: true }
+    solucion: "La resistencia en paralelo da el ΔR: 350 ‖ 100 000 Ω, ΔR/R = −350/100 350 = −0,349 %, y ε = −0,349 %/2 = −1 744 µε. Comprueba toda la cadena sin carga real."
