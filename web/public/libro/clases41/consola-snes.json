@@ -1,0 +1,1628 @@
+{
+ "version": 1,
+ "curso": "consola-snes",
+ "nombreCurso": "Consola · Super Nintendo",
+ "tipo": "capitulo",
+ "parte": "consola-snes",
+ "cursos": [
+  "consolas"
+ ],
+ "clase": {
+  "id": "hdma-linea",
+  "titulo": "La HDMA que no espera y el marcador que no tiembla",
+  "minutos": 53,
+  "montaje": {
+   "texto": "Ninguno: la Super Nintendo no se abre. XIN sale de un cristal de {{f_x}} por 6/5; {{C_l}} ciclos por línea; la HDMA, desde el punto 278.",
+   "libro": [
+    "apY#182",
+    "apY#200"
+   ]
+  },
+  "material": "Papel y la app: esta clase no tiene banco. El proyecto recrea en el Arduino, por el USB, un bucle que espera un bit frente a una interrupción, y lo mira con el FNIRSI.",
+  "en_el_libro": [
+   {
+    "texto": "Sección Y.7 · la clase de la Super Nintendo",
+    "parte": "apY",
+    "ancla": "sec-Y.7"
+   },
+   {
+    "texto": "Sección Y.7 · la ficha: vídeo y línea",
+    "parte": "apY",
+    "ancla": "sec-Y.7"
+   },
+   {
+    "texto": "Ejercicios del apéndice Y",
+    "parte": "apY",
+    "ancla": "ej-Y.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Un canal de HDMA escribe 2 bytes en un registro de la PPU en cada línea de una Super Nintendo PAL. ¿Qué parte de los 1364 ciclos de la línea se lleva, en tanto por ciento?",
+   "libro": [
+    "apY#187"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": ""
+   },
+   "comparar_en": "linea",
+   "comparar": [
+    {
+     "calculo": "p_b",
+     "rotulo": "Solo los bytes"
+    },
+    {
+     "calculo": "p_1",
+     "rotulo": "Con la preparación y el canal"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "linea",
+    "titulo": "El presupuesto de una línea",
+    "minutos": 15,
+    "resumen": "lo que se llevan la HDMA y el refresco de cada línea",
+    "libro": [
+     "apY#182",
+     "apY#189"
+    ],
+    "tarjetas": [
+     {
+      "id": "ficha-linea",
+      "tipo": "explicacion",
+      "titulo": "La ficha: 1364 ciclos, el refresco y la HDMA",
+      "libro": [
+       "apY#182"
+      ],
+      "texto": "1364 ciclos de XIN por línea, 341 puntos de 4. La CPU se para 40 ciclos hacia el ciclo 536 de cada línea para refrescar la WRAM; la HDMA trabaja desde el punto 278, con unos 18 ciclos de preparación más 8 por canal y 8 por byte («Timing»; anomie)."
+     },
+     {
+      "id": "deduccion-hdma",
+      "tipo": "deduccion",
+      "titulo": "Los ciclos que se lleva la HDMA en cada línea",
+      "libro": [
+       "apY#182",
+       "apY#189",
+       "apY#203"
+      ],
+      "variables": {
+       "p": {
+        "unidad": "",
+        "min": 5,
+        "max": 50,
+        "sim": "p",
+        "nombre": "ciclos de preparación"
+       },
+       "n_c": {
+        "unidad": "",
+        "min": 1,
+        "max": 8,
+        "sim": "n_{c}",
+        "nombre": "canales"
+       },
+       "n_b": {
+        "unidad": "",
+        "min": 1,
+        "max": 4,
+        "sim": "n_{b}",
+        "nombre": "bytes por canal"
+       },
+       "C": {
+        "unidad": "",
+        "min": 1000,
+        "max": 2000,
+        "sim": "C",
+        "nombre": "ciclos de la línea"
+       }
+      },
+      "supuestos": [
+       "La preparación se paga una vez por línea",
+       "Cada canal y cada byte cuestan 8 ciclos de XIN"
+      ],
+      "pasos": [
+       {
+        "id": "paso-canal",
+        "titulo": "Escriba los ciclos de un canal que escribe n_b bytes",
+        "libro": [
+         "apY#182"
+        ],
+        "pide": "c_1",
+        "unidad": "",
+        "esperada": "8 + 8*n_b",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "8*n_b",
+          "explicacion": "Además de 8 ciclos por byte, cada canal cuesta 8: se escriban los bytes que se escriban.",
+          "titulo": "El canal también cuesta"
+         }
+        ],
+        "pistas": [
+         "8 por el canal y 8 por cada byte."
+        ],
+        "solucion": "8 + 8·n_{b}"
+       },
+       {
+        "id": "paso-linea",
+        "titulo": "Escriba los ciclos de n_c canales, con la preparación",
+        "libro": [
+         "apY#182",
+         "apY#203"
+        ],
+        "pide": "H",
+        "unidad": "",
+        "esperada": "p + n_c*(8 + 8*n_b)",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "n_c*(8 + 8*n_b)",
+          "explicacion": "La HDMA prepara su trabajo en cada línea: unos 18 ciclos antes de los canales.",
+          "titulo": "Falta la preparación"
+         },
+         {
+          "expr": "8*n_b*n_c",
+          "explicacion": "Así sale un 1,2 % con un canal: faltan la preparación y el ciclo de cada canal.",
+          "titulo": "Solo los bytes"
+         }
+        ],
+        "pistas": [
+         "La preparación, una vez; cada canal, con sus bytes."
+        ],
+        "solucion": "H = p + n_{c}·(8 + 8·n_{b}); con tres canales de 2 bytes, 90 ciclos"
+       },
+       {
+        "id": "paso-parte",
+        "titulo": "Escriba qué parte de la línea es, en tanto por uno",
+        "libro": [
+         "apY#189"
+        ],
+        "pide": "x",
+        "unidad": "",
+        "esperada": "(p + n_c*(8 + 8*n_b))/C",
+        "equivalentes": [],
+        "errores": [],
+        "pistas": [
+         "Ciclos de la HDMA entre ciclos de la línea."
+        ],
+        "solucion": "x = H/C; con un canal de 2 bytes, 42/1364 = 3,1 %"
+       }
+      ]
+     },
+     {
+      "id": "escalera-hdma",
+      "tipo": "escalera",
+      "titulo": "La parte de la línea que se lleva un canal, cada vez más completa",
+      "libro": [
+       "apY#189"
+      ],
+      "texto": "No hay medidas: la clase no tiene banco. El segundo escalón añade lo que cuesta poner en marcha la HDMA.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Parte de la línea, en %",
+        "unidad": "",
+        "cifras": 2
+       },
+       "escalones": [
+        {
+         "id": "bytes",
+         "titulo": "1 · Solo los bytes",
+         "detalle": "2 × 8 ciclos",
+         "calculo": "p_b"
+        },
+        {
+         "id": "todo",
+         "titulo": "2 · Con canal y preparación",
+         "detalle": "18 + 8 + 2 × 8 ciclos",
+         "calculo": "p_1"
+        }
+       ],
+       "salto": 1
+      }
+     },
+     {
+      "id": "concepto-refresco",
+      "tipo": "concepto",
+      "titulo": "Su recreación no para la CPU para refrescar la WRAM. ¿Qué pasa?",
+      "libro": [
+       "apY#195"
+      ],
+      "opciones": [
+       {
+        "texto": "Nada: el refresco es interno",
+        "error": "refresco-invisible"
+       },
+       {
+        "texto": "El programa va algo más rápido que el original",
+        "bien": true,
+        "porque": "La CPU se para 40 ciclos en cada línea: un 2,93 %, siempre en el mismo sitio."
+       },
+       {
+        "texto": "La WRAM se borra",
+        "error": "refresco-invisible"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-hdma",
+    "proyeccion": {
+     "guion": [
+      "Pida las predicciones y sitúelas en la escalera: cero, 1,2 o 3,1 %."
+     ],
+     "revelar": [
+      {
+       "texto": "{{p_h}} + {{c_8}} + 2 × {{c_8}} = 42 ciclos de {{C_l}}: un {{p_1}} %."
+      }
+     ]
+    }
+   },
+   {
+    "id": "presupuesto",
+    "titulo": "Lo que queda para la CPU",
+    "minutos": 15,
+    "resumen": "relojes, accesos lentos y la DMA del borrado",
+    "libro": [
+     "apY#181",
+     "apY#203"
+    ],
+    "tarjetas": [
+     {
+      "id": "estimar-xin",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: el reloj maestro PAL",
+      "libro": [
+       "apY#192"
+      ],
+      "texto": "17,734475 MHz × 6/5. ¿De qué orden es?",
+      "objetivo": "f_m",
+      "unidad": "Hz",
+      "decadas": [
+       5,
+       9
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 21 MHz.",
+       "alto": "Se ha pasado en {{decadas}} décadas: algo más que el cristal.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: algo más que el cristal."
+      }
+     },
+     {
+      "id": "ejemplo-presupuesto",
+      "tipo": "ejemplo",
+      "titulo": "La línea de un juego con su corte de pantalla",
+      "libro": [
+       "apY#180",
+       "apY#200",
+       "apY#203"
+      ],
+      "enunciado": "Cristal de {{f_x}} por 6/5, {{C_l}} ciclos por línea, {{r_f}} de refresco y {{n_c}} canales de HDMA de {{n_b}} bytes. Calcule el reloj maestro, los ciclos perdidos en cada línea visible y los accesos lentos que quedan.",
+      "pasos": [
+       {
+        "texto": "Reloj maestro: XIN = 6/5 del cristal",
+        "resultado": "f_m",
+        "tol": 0.001
+       },
+       {
+        "texto": "La HDMA: preparación, canales y bytes",
+        "resultado": "h",
+        "tol": 0.001
+       },
+       {
+        "texto": "Ciclos perdidos: el refresco y la HDMA",
+        "resultado": "perd",
+        "tol": 0.001
+       },
+       {
+        "texto": "Accesos lentos de 8 ciclos que quedan",
+        "resultado": "acc",
+        "tol": 0.001
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "n_c": 1
+        },
+        "huecos": [
+         1,
+         2,
+         3
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "n_c": 8
+        }
+       }
+      ]
+     },
+     {
+      "id": "estimar-mandos",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: la lectura automática de los mandos",
+      "libro": [
+       "apY#192"
+      ],
+      "texto": "4224 ciclos de XIN. ¿De qué orden es ese tiempo?",
+      "objetivo": "t_mandos",
+      "unidad": "s",
+      "decadas": [
+       -6,
+       -2
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 200 µs, 198,5.",
+       "alto": "Se ha pasado en {{decadas}} décadas: ciclos entre XIN.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: ciclos entre XIN."
+      }
+     },
+     {
+      "id": "concepto-accesos",
+      "tipo": "concepto",
+      "titulo": "El mismo bucle lee de la WRAM o de los puertos de los mandos. ¿Qué ve?",
+      "libro": [
+       "apY#195"
+      ],
+      "opciones": [
+       {
+        "texto": "La misma velocidad",
+        "error": "accesos-iguales"
+       },
+       {
+        "texto": "Más lento con los mandos",
+        "bien": true,
+        "porque": "La CPU ajusta el acceso a la zona: 8 ciclos la WRAM y 12 los puertos serie de los mandos."
+       },
+       {
+        "texto": "Más lento con la WRAM",
+        "error": "accesos-iguales"
+       }
+      ]
+     },
+     {
+      "id": "concepto-sonido",
+      "tipo": "concepto",
+      "titulo": "El mismo juego, en una Super Nintendo PAL y en una NTSC. ¿Qué le pasa al tono de la música?",
+      "libro": [
+       "apY#195",
+       "apY#197"
+      ],
+      "opciones": [
+       {
+        "texto": "Nada",
+        "bien": true,
+        "porque": "El SPC700 sale de su propio resonador de 24,576 MHz: sus 32 kHz son los mismos en las dos normas."
+       },
+       {
+        "texto": "Sube un 0,9 %",
+        "error": "sonido-reloj-video"
+       },
+       {
+        "texto": "Baja un 0,9 %",
+        "error": "sonido-reloj-video"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-presupuesto"
+   },
+   {
+    "id": "corte",
+    "titulo": "El corte de pantalla: un bit frente al hardware",
+    "minutos": 14,
+    "resumen": "por qué no tiembla, la DMA y la VRAM",
+    "libro": [
+     "apY#195"
+    ],
+    "tarjetas": [
+     {
+      "id": "corte-explicacion",
+      "tipo": "explicacion",
+      "titulo": "Sin un bucle que espere",
+      "libro": [
+       "apY#195"
+      ],
+      "texto": "En la consola del caso de estudio, el corte depende del bit del objeto cero, que un bucle espera: tiembla si ese bit llega un ciclo antes o después. La HDMA no depende de ningún bit: escribe en cada línea a partir del mismo punto, el 278."
+     },
+     {
+      "id": "concepto-tiembla",
+      "tipo": "concepto",
+      "titulo": "Pasa el corte del marcador de un bucle que espera un bit a la HDMA. ¿Qué cambia?",
+      "libro": [
+       "apY#195"
+      ],
+      "opciones": [
+       {
+        "texto": "Nada: sigue temblando un ciclo",
+        "error": "marcador-tiembla"
+       },
+       {
+        "texto": "El corte deja de temblar",
+        "bien": true,
+        "porque": "La HDMA escribe siempre en el mismo punto, el 278: no hay incertidumbre de una vuelta."
+       },
+       {
+        "texto": "Tiembla más, por la preparación",
+        "error": "marcador-tiembla"
+       }
+      ]
+     },
+     {
+      "id": "concepto-dma",
+      "tipo": "concepto",
+      "titulo": "Quiere cambiar un registro de la PPU en cada línea. ¿Qué usa?",
+      "libro": [
+       "apY#195"
+      ],
+      "opciones": [
+       {
+        "texto": "La HDMA",
+        "bien": true,
+        "porque": "Reparte su trabajo por las líneas; la DMA copia un bloque seguido."
+       },
+       {
+        "texto": "Una DMA en el borrado vertical",
+        "error": "dma-hdma-iguales"
+       },
+       {
+        "texto": "Una DMA lanzada en cada línea",
+        "error": "dma-hdma-iguales"
+       }
+      ]
+     },
+     {
+      "id": "concepto-vram",
+      "tipo": "concepto",
+      "titulo": "Quiere escribir en la VRAM. ¿Qué hace?",
+      "libro": [
+       "apY#195",
+       "apY#181"
+      ],
+      "opciones": [
+       {
+        "texto": "Escribir en su dirección del bus A",
+        "error": "cpu-vram-directa"
+       },
+       {
+        "texto": "Pasar por los registros de la PPU, de $2116 a $2119",
+        "bien": true,
+        "porque": "La VRAM tiene su bus, que gobierna la PPU1."
+       },
+       {
+        "texto": "Pedir el bus a la PPU2",
+        "error": "cpu-vram-directa"
+       }
+      ]
+     },
+     {
+      "id": "seguridad-proyecto",
+      "tipo": "seguridad",
+      "titulo": "Antes del proyecto: ninguna consola, el Arduino por el USB",
+      "libro": [
+       "apY#2",
+       "apY#206",
+       "apD#7",
+       "cap47#455",
+       "cap47#458"
+      ],
+      "texto": "La clase no mide; el proyecto mira D9 y D8 del Arduino con las dos sondas del FNIRSI, con las pinzas de masa en el GND, y une D9 a D2 por 1 kΩ.",
+      "datos": {
+       "referencias": [
+        "apY#2",
+        "apY#206",
+        "apD#7",
+        "cap47#455",
+        "cap47#458"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi"
+       ],
+       "textos": [
+        {
+         "clave": "apY#2",
+         "texto": "No hay ninguna consola en el inventario, y ninguna clase propone abrir una, alimentarla, sondearla ni soldar en ella: algunas fuentes avisan de tensiones que matan una consola en sus conectores (los +12 V de la salida digital de la GameCube, sección Y.10), y la placa de una consola no es un circuito del banco. Los proyectos son de cálculo, de programa o de recreación con el Arduino, el NE555, el Brymen y el FNIRSI a 5 V, como el de la N.11. Valen las reglas de la introducción del apéndice N: el Arduino va por el USB y su GND es la masa, a la que van las pinzas de masa de las sondas y el COM del Brymen; las salidas que se unen a entradas lo hacen por 1 kΩ o más, para que un pin mal configurado no pase de 5 mA.",
+         "ruta": "#/apY",
+         "donde": "apéndice Y",
+         "tu": false
+        },
+        {
+         "clave": "apY#206",
+         "texto": "Las dos formas de partir la pantalla, recreadas en el Arduino: un bucle que espera un «bit», como el programa de la sección 38.11, y una interrupción que responde sola, como la HDMA de esta consola (tabla Y.21). No hay consola. El Arduino va por el USB y su GND es la masa: ahí van las pinzas de masa de las dos sondas. El Timer1 cambia D9 cada 10 ms, sin relación con el bucle; D9 va a D2 por 1 kΩ; el programa escribe D8 en cuanto ve D2 alto. CH1 en D9 y CH2 en D8, disparo en la subida de CH1.",
+         "ruta": "#/apY/prob-Y.7",
+         "donde": "sección Y.7",
+         "tu": false
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "concepto-tiembla"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: el presupuesto de una línea del problema Y.7",
+    "minutos": 9,
+    "resumen": "los ciclos perdidos y la DMA del borrado",
+    "libro": [
+     "apY#200",
+     "apY#203",
+     "apY#204"
+    ],
+    "problema": {
+     "enunciado": "La Super Nintendo PAL: cristal de 17,734475 MHz multiplicado por 6/5, 1364 ciclos por línea. Un juego usa tres canales de HDMA de 2 bytes por línea para su corte de pantalla y copia 5 KB a la VRAM por DMA en el borrado vertical.",
+     "libro": [
+      "apY#200"
+     ],
+     "partes": [
+      {
+       "id": "cierre-perdidas",
+       "enunciado": "Los ciclos que pierde la CPU en cada línea visible por el refresco y la HDMA.",
+       "libro": [
+        "apY#201",
+        "apY#203",
+        "apY#204"
+       ],
+       "puntos": 2,
+       "solucion": "El refresco, 40 ciclos; la HDMA, 18 + 3 × 8 + 3 × 2 × 8 = 90: 130 ciclos, un 9,5 % de la línea.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "perd",
+        "unidad": "",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "refresco",
+         "criterio": "El refresco de 40 ciclos",
+         "puntos": 1
+        },
+        {
+         "id": "hdma",
+         "criterio": "La HDMA con su preparación, sus canales y sus bytes",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-dma",
+       "enunciado": "Lo que tarda la DMA de 5 KB, a 8 ciclos por byte con su preparación.",
+       "libro": [
+        "apY#201",
+        "apY#203",
+        "apY#204"
+       ],
+       "puntos": 2,
+       "solucion": "La DMA tarda 5 120 × 8 = 40 960 ciclos, 40 976 con su preparación: 1,93 ms. En PAL cabe con holgura en los 5,58 ms. En NTSC, los 2,35 ms son 37 × 1 364 = 50 468 ciclos, y aun quitando los 40 de refresco de cada línea, 48 988: cabe.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "t_dma",
+        "unidad": "s",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "tiempo",
+         "criterio": "Lo que tarda la DMA",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "cabe",
+         "criterio": "Frente al borrado PAL y al NTSC, con el refresco",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "Un {{p_1}} %: unos 18 ciclos de preparación, 8 del canal y 2 × 8 de los bytes, 42 de 1364. Y los escribe siempre a partir del mismo punto, el 278, sin que el programa espere nada.",
+     "ideas": [
+      {
+       "titulo": "La HDMA cuesta poco y no espera.",
+       "texto": "Preparación, canal y bytes: unos 42 ciclos de 1364."
+      },
+      {
+       "titulo": "El corte no tiembla.",
+       "texto": "Se escribe en el mismo punto de cada línea, sin bucle."
+      },
+      {
+       "titulo": "No todos los accesos duran igual.",
+       "texto": "6, 8 o 12 ciclos según la zona, y 40 de refresco por línea."
+      },
+      {
+       "titulo": "El sonido tiene su reloj.",
+       "texto": "Su resonador no cambia entre PAL y NTSC."
+      }
+     ]
+    },
+    "proyeccion": {
+     "guion": [
+      "Vuelva a las predicciones: ¿quién contó solo los bytes?"
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "diseno": "No hay piezas que elegir del inventario: el presupuesto de la línea se calcula, y el proyecto lo recrea con programas.",
+   "incertidumbre": "Esta clase no tiene banco: la Super Nintendo no se abre ni se alimenta. El proyecto mide la recreación en el Arduino.",
+   "hoja": "El libro no lee para esta clase ninguna hoja de datos: los datos son los de la ficha, con sus fuentes."
+  },
+  "modelo": {
+   "valores": {
+    "f_x": {
+     "sim": "f_{X1}",
+     "nombre": "cristal PAL",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 17734475,
+     "tipo": "numero"
+    },
+    "C_l": {
+     "sim": "C",
+     "nombre": "ciclos de XIN por línea",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1364,
+     "tipo": "numero"
+    },
+    "p_h": {
+     "sim": "p",
+     "nombre": "ciclos de preparación de la HDMA",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 18,
+     "tipo": "numero"
+    },
+    "c_8": {
+     "sim": "8",
+     "nombre": "ciclos por canal y por byte",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    },
+    "n_c": {
+     "sim": "n_{c}",
+     "nombre": "canales de HDMA",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3,
+     "tipo": "numero"
+    },
+    "n_b": {
+     "sim": "n_{b}",
+     "nombre": "bytes por canal y línea",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2,
+     "tipo": "numero"
+    },
+    "r_f": {
+     "sim": "r",
+     "nombre": "ciclos del refresco por línea",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 40,
+     "tipo": "numero"
+    },
+    "f_s": {
+     "sim": "f_{X2}",
+     "nombre": "resonador del sonido",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 24576000,
+     "tipo": "numero"
+    },
+    "K": {
+     "sim": "K",
+     "nombre": "lo que copia la DMA, en KB",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "f_m": {
+     "sim": "XIN",
+     "nombre": "reloj maestro",
+     "unidad": "Hz",
+     "cifras": 7,
+     "recortar": false,
+     "expr": "f_x*6/5"
+    },
+    "f_pt": {
+     "sim": "f_{punto}",
+     "nombre": "reloj de punto",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "f_x*6/5/4"
+    },
+    "f_spc": {
+     "sim": "f_{SPC700}",
+     "nombre": "reloj del SPC700",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "f_s/24"
+    },
+    "f_mu": {
+     "sim": "f_{s}",
+     "nombre": "frecuencia de muestreo",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "f_s/768"
+    },
+    "h_1": {
+     "sim": "ciclos",
+     "nombre": "HDMA de un canal",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "p_h + c_8 + c_8*n_b"
+    },
+    "p_1": {
+     "sim": "%",
+     "nombre": "parte de la línea, un canal, en %",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*(p_h + c_8 + c_8*n_b)/C_l"
+    },
+    "p_b": {
+     "sim": "%",
+     "nombre": "parte de la línea, solo los bytes, en %",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*c_8*n_b/C_l"
+    },
+    "h": {
+     "sim": "ciclos",
+     "nombre": "HDMA de todos los canales",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "p_h + n_c*c_8 + n_c*n_b*c_8"
+    },
+    "perd": {
+     "sim": "ciclos",
+     "nombre": "ciclos perdidos por línea",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "r_f + p_h + n_c*c_8 + n_c*n_b*c_8"
+    },
+    "acc": {
+     "sim": "accesos",
+     "nombre": "accesos lentos que quedan",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "floor((C_l - r_f - p_h - n_c*c_8 - n_c*n_b*c_8)/8)"
+    },
+    "t_dma": {
+     "sim": "t",
+     "nombre": "lo que tarda la DMA",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(K*1024*8 + 16)/(f_x*6/5)"
+    },
+    "t_mandos": {
+     "sim": "t",
+     "nombre": "lectura automática de los mandos",
+     "unidad": "s",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "4224/(f_x*6/5)"
+    }
+   },
+   "orden": [
+    "f_m",
+    "f_pt",
+    "f_spc",
+    "f_mu",
+    "h_1",
+    "p_1",
+    "p_b",
+    "h",
+    "perd",
+    "acc",
+    "t_dma",
+    "t_mandos"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "marcador-tiembla",
+    "nombre": "Cree que un marcador fijo siempre tiembla",
+    "explicacion": "En la sección 38.11 el corte tiembla si la recreación activa el bit del objeto cero un ciclo antes o después. La HDMA no depende de ningún bit: escribe en cada línea a partir del mismo punto, el 278.",
+    "libro": [
+     "apY#195"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-snes/concepto-tiembla",
+      "texto": "El corte de pantalla · bloque 3"
+     },
+     {
+      "donde": "examen:consola-snes/examen-f",
+      "texto": "Simulacro, apartado f"
+     },
+     {
+      "donde": "proyecto:consola-snes/etapa-ficha",
+      "texto": "Proyecto, etapa 4"
+     }
+    ]
+   },
+   {
+    "id": "dma-hdma-iguales",
+    "nombre": "Cree que DMA y HDMA son iguales",
+    "explicacion": "La HDMA reparte su trabajo por las líneas para cambiar registros en cada una, con su preparación y 8 ciclos por canal y por byte. La DMA copia un bloque seguido, a 8 ciclos por byte.",
+    "libro": [
+     "apY#195"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-snes/concepto-dma",
+      "texto": "El corte de pantalla · bloque 3"
+     },
+     {
+      "donde": "examen:consola-snes/examen-e",
+      "texto": "Simulacro, apartado e"
+     }
+    ]
+   },
+   {
+    "id": "accesos-iguales",
+    "nombre": "Cree que todos los accesos duran igual",
+    "explicacion": "La CPU ajusta la duración a la zona: 6 ciclos de XIN los rápidos, 8 los lentos y 12 los de los puertos serie de los mandos. El mismo programa va a otra velocidad según de dónde lea.",
+    "libro": [
+     "apY#195"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-snes/concepto-accesos",
+      "texto": "Lo que queda para la CPU · bloque 2"
+     },
+     {
+      "donde": "examen:consola-snes/examen-d",
+      "texto": "Simulacro, apartado d"
+     }
+    ]
+   },
+   {
+    "id": "refresco-invisible",
+    "nombre": "Cree que el refresco no cuenta",
+    "explicacion": "La WRAM es una DRAM y la refresca la propia CPU, que se para 40 ciclos hacia el ciclo 536 de cada línea: un 2,93 %. Una recreación que no se para ahí va más deprisa que el original.",
+    "libro": [
+     "apY#195"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-snes/concepto-refresco",
+      "texto": "El presupuesto de una línea · bloque 1"
+     },
+     {
+      "donde": "examen:consola-snes/examen-c",
+      "texto": "Simulacro, apartado c"
+     }
+    ]
+   },
+   {
+    "id": "sonido-reloj-video",
+    "nombre": "Cree que el sonido va con el vídeo",
+    "explicacion": "El SPC700 sale de su propio resonador de 24,576 MHz, dividido entre 24: sus 32 kHz son los mismos en PAL y en NTSC, aunque el reloj maestro pase de 21,28 a 21,48 MHz.",
+    "libro": [
+     "apY#195"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-snes/concepto-sonido",
+      "texto": "Lo que queda para la CPU · bloque 2"
+     },
+     {
+      "donde": "examen:consola-snes/examen-b",
+      "texto": "Simulacro, apartado b"
+     },
+     {
+      "donde": "leccion:consola-snes/snes-relojes",
+      "texto": "Explorador «Consolas» · los relojes de la Super Nintendo"
+     }
+    ]
+   },
+   {
+    "id": "cpu-vram-directa",
+    "nombre": "Cree que la CPU escribe la VRAM directamente",
+    "explicacion": "La VRAM tiene su bus, que gobierna la PPU1, y la lee de 16 en 16 bits. La CPU solo la alcanza a través de los registros de la PPU, de $2116 a $2119.",
+    "libro": [
+     "apY#195"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-snes/concepto-vram",
+      "texto": "El corte de pantalla · bloque 3"
+     },
+     {
+      "donde": "leccion:consola-snes/snes-buses",
+      "texto": "Explorador «Consolas» · los buses de la Super Nintendo"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: la línea, la HDMA y los relojes",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-corte",
+    "tipo": "concepto",
+    "titulo": "Pasa el corte del marcador de un bucle que espera un bit a la HDMA. ¿Qué cambia?",
+    "libro": [
+     "apY#197"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada: sigue temblando un ciclo",
+      "error": "marcador-tiembla"
+     },
+     {
+      "texto": "Tiembla más, por la preparación",
+      "error": "marcador-tiembla"
+     },
+     {
+      "texto": "El corte deja de temblar",
+      "bien": true,
+      "porque": "La HDMA escribe siempre en el mismo punto."
+     }
+    ]
+   },
+   {
+    "id": "diag-registro",
+    "tipo": "concepto",
+    "titulo": "Quiere cambiar un registro de la PPU en cada línea. ¿Qué usa?",
+    "libro": [
+     "apY#197"
+    ],
+    "opciones": [
+     {
+      "texto": "La HDMA",
+      "bien": true,
+      "porque": "Trabaja un poco en cada línea."
+     },
+     {
+      "texto": "Una DMA en el borrado vertical",
+      "error": "dma-hdma-iguales"
+     },
+     {
+      "texto": "Una DMA lanzada en cada línea",
+      "error": "dma-hdma-iguales"
+     }
+    ]
+   },
+   {
+    "id": "diag-accesos",
+    "tipo": "concepto",
+    "titulo": "El mismo bucle lee de la WRAM o de los puertos de los mandos. ¿Qué ve?",
+    "libro": [
+     "apY#197",
+     "apY#195"
+    ],
+    "opciones": [
+     {
+      "texto": "La misma velocidad",
+      "error": "accesos-iguales"
+     },
+     {
+      "texto": "Más lento con los mandos",
+      "bien": true,
+      "porque": "Los puertos de los mandos son los accesos de 12 ciclos."
+     },
+     {
+      "texto": "Más lento con la WRAM",
+      "error": "accesos-iguales"
+     }
+    ]
+   },
+   {
+    "id": "diag-refresco",
+    "tipo": "concepto",
+    "titulo": "Su recreación no para la CPU para refrescar la WRAM. ¿Qué pasa?",
+    "libro": [
+     "apY#197"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada: el refresco es interno",
+      "error": "refresco-invisible"
+     },
+     {
+      "texto": "La WRAM se borra",
+      "error": "refresco-invisible"
+     },
+     {
+      "texto": "El programa va algo más rápido",
+      "bien": true,
+      "porque": "El original se para en cada línea para refrescar."
+     }
+    ]
+   },
+   {
+    "id": "diag-tono",
+    "tipo": "concepto",
+    "titulo": "El mismo juego, en una Super Nintendo PAL y en una NTSC. ¿Qué le pasa al tono de la música?",
+    "libro": [
+     "apY#197"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada",
+      "bien": true,
+      "porque": "El sonido tiene su propio resonador."
+     },
+     {
+      "texto": "Sube un 0,9 %",
+      "error": "sonido-reloj-video"
+     },
+     {
+      "texto": "Baja un 0,9 %",
+      "error": "sonido-reloj-video"
+     }
+    ]
+   },
+   {
+    "id": "diag-vram",
+    "tipo": "concepto",
+    "titulo": "Quiere escribir en la VRAM. ¿Qué hace?",
+    "libro": [
+     "apY#197"
+    ],
+    "opciones": [
+     {
+      "texto": "Escribir en su dirección del bus A",
+      "error": "cpu-vram-directa"
+     },
+     {
+      "texto": "Pasar por los registros de la PPU",
+      "bien": true,
+      "porque": "La VRAM tiene su propio bus."
+     },
+     {
+      "texto": "Pedir el bus a la PPU2",
+      "error": "cpu-vram-directa"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: el presupuesto de una línea",
+  "minutos": 40,
+  "enunciado": "La Super Nintendo PAL de la ficha: cristal de 17,734475 MHz multiplicado por 6/5, 1364 ciclos por línea, borrado vertical desde la línea 225, resonador del sonido de 24,576 MHz. El borrado vertical son 87 líneas, 5,58 ms, en PAL, y 37 líneas, 2,35 ms, en NTSC, a 21,477272 MHz. Un juego usa tres canales de HDMA de 2 bytes por línea para su corte de pantalla y copia 5 KB a la VRAM por DMA en el borrado vertical.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "El reloj maestro y el de punto. Escriba el maestro.",
+    "libro": [
+     "apY#201",
+     "apY#203",
+     "apY#204"
+    ],
+    "puntos": 2,
+    "solucion": "XIN = 17,734475 × 6/5 = 21,28137 MHz; el punto, XIN/4 = 5,320 MHz.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "f_m",
+     "unidad": "Hz",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "cristal",
+      "criterio": "El cristal por 6/5",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "punto",
+      "criterio": "El punto, XIN/4",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "El reloj del SPC700 y la frecuencia de muestreo, y si cambian entre PAL y NTSC.",
+    "libro": [
+     "apY#201",
+     "apY#203",
+     "apY#204"
+    ],
+    "puntos": 1,
+    "solucion": "24,576 MHz/24 = 1,024 MHz y 24,576 MHz/768 = 32 kHz; no cambian, porque salen del resonador del sonido y no de XIN.",
+    "rubrica": [
+     {
+      "id": "sonido",
+      "criterio": "1,024 MHz y 32 kHz, iguales en PAL y en NTSC",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Los ciclos que pierde la CPU en cada línea visible por el refresco y la HDMA.",
+    "libro": [
+     "apY#201",
+     "apY#203",
+     "apY#204"
+    ],
+    "puntos": 2,
+    "solucion": "El refresco, 40 ciclos; la HDMA, 18 + 3 × 8 + 3 × 2 × 8 = 90: 130 ciclos, un 9,5 % de la línea.",
+    "rubrica": [
+     {
+      "id": "refresco",
+      "criterio": "El refresco de 40 ciclos",
+      "puntos": 1
+     },
+     {
+      "id": "hdma",
+      "criterio": "La HDMA con su preparación, sus canales y sus bytes",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Cuántos accesos lentos le quedan en esa línea.",
+    "libro": [
+     "apY#201",
+     "apY#203",
+     "apY#204"
+    ],
+    "puntos": 1,
+    "solucion": "(1364 − 130)/8 = 154 accesos de 8 ciclos.",
+    "rubrica": [
+     {
+      "id": "accesos",
+      "criterio": "Los accesos lentos que quedan",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "Si la DMA de 5 KB cabe en el borrado vertical, en PAL y en NTSC.",
+    "libro": [
+     "apY#201",
+     "apY#203",
+     "apY#204"
+    ],
+    "puntos": 2,
+    "solucion": "La DMA tarda 5 120 × 8 = 40 960 ciclos, 40 976 con su preparación: 1,93 ms. En PAL cabe con holgura en los 5,58 ms. En NTSC, los 2,35 ms son 37 × 1 364 = 50 468 ciclos, y aun quitando los 40 de refresco de cada línea, 48 988: cabe.",
+    "rubrica": [
+     {
+      "id": "tiempo",
+      "criterio": "Lo que tarda la DMA",
+      "puntos": 1
+     },
+     {
+      "id": "cabe",
+      "criterio": "Frente al borrado PAL y al NTSC, con el refresco",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Por qué el corte del marcador no tiembla.",
+    "libro": [
+     "apY#201",
+     "apY#203",
+     "apY#204"
+    ],
+    "puntos": 2,
+    "solucion": "Porque la HDMA escribe en el mismo punto de cada línea, el 278, sin un bucle que espere un bit: no hay incertidumbre de una vuelta.",
+    "rubrica": [
+     {
+      "id": "punto",
+      "criterio": "El mismo punto, el 278",
+      "puntos": 1
+     },
+     {
+      "id": "bucle",
+      "criterio": "Sin un bucle que espere",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "f_x": {
+     "sim": "f_{X1}",
+     "nombre": "cristal PAL",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 17734475,
+     "tipo": "numero"
+    },
+    "f_s": {
+     "sim": "f_{X2}",
+     "nombre": "resonador del sonido",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 24576000,
+     "tipo": "numero"
+    },
+    "C_l": {
+     "sim": "C",
+     "nombre": "ciclos por línea",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1364,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "f_m": {
+     "sim": "XIN",
+     "nombre": "f_m",
+     "unidad": "Hz",
+     "cifras": 7,
+     "recortar": false,
+     "expr": "f_x*6/5"
+    },
+    "f_mu": {
+     "sim": "f_{s}",
+     "nombre": "f_mu",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "f_s/768"
+    },
+    "acc": {
+     "sim": "accesos",
+     "nombre": "acc",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "floor((C_l - 130)/8)"
+    }
+   },
+   "orden": [
+    "f_m",
+    "f_mu",
+    "acc"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Un bucle que espera un bit, frente al hardware",
+  "texto": "Las dos formas de partir la pantalla, recreadas en el Arduino: un bucle que espera un «bit» y una interrupción. Sin consola. Arduino por el USB; pinzas de masa de las sondas, a su GND. El Timer1 cambia D9 cada 10 ms; D9 va a D2 por 1 kΩ. CH1 en D9 y CH2 en D8.",
+  "etapas": [
+   {
+    "id": "etapa-bucle",
+    "titulo": "El bucle con digitalRead",
+    "texto": "digitalRead(2) y digitalWrite(8, HIGH). El retardo de D8 en veinte capturas, disparo en la subida de CH1: el mínimo, el máximo y su diferencia, una vuelta del bucle.",
+    "libro": [
+     "apY#207"
+    ],
+    "lecciones": [
+     "cap37/sec-37.11",
+     "cap38/sec-38.10"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "capturas",
+      "texto": "Las veinte capturas"
+     },
+     {
+      "id": "diferencia",
+      "texto": "El mínimo, el máximo y su diferencia"
+     }
+    ]
+   },
+   {
+    "id": "etapa-puertos",
+    "titulo": "El mismo bucle con los puertos",
+    "texto": "Leyendo PIND y escribiendo PORTB. La diferencia entre mínimo y máximo, frente a la vuelta del bucle en su listado.",
+    "libro": [
+     "apY#207"
+    ],
+    "lecciones": [
+     "cap38/sec-38.3"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "diferencia",
+      "texto": "La diferencia, frente al listado"
+     }
+    ]
+   },
+   {
+    "id": "etapa-int0",
+    "titulo": "Sin bucle: la interrupción",
+    "texto": "La interrupción INT0 en D2 escribe D8. Un retardo casi fijo, como en la etapa 1 del proyecto de la sección R.6.",
+    "libro": [
+     "apY#207"
+    ],
+    "lecciones": [
+     "cap38/sec-38.4"
+    ],
+    "clase": "corte",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "retardo",
+      "texto": "El retardo de D8 con INT0"
+     }
+    ]
+   },
+   {
+    "id": "etapa-ficha",
+    "titulo": "Todo junto: la incertidumbre de cada forma de esperar",
+    "texto": "La ficha, frente a la HDMA, que escribe siempre en el punto 278.",
+    "libro": [
+     "apY#207"
+    ],
+    "lecciones": [
+     "cap38/sec-38.8",
+     "consola-snes/snes-video-audio"
+    ],
+    "clase": "linea",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "ficha",
+      "texto": "La ficha de las tres formas"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apY#2": {
+   "cita": "No hay ninguna consola en el inventario",
+   "parte": "apY",
+   "bloque": 2,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice Y"
+  },
+  "apY#178": {
+   "cita": "la clase es cambiar un registro en cada línea sin que el programa espere",
+   "parte": "apY",
+   "bloque": 178,
+   "tipo": "p",
+   "ancla": "sec-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#180": {
+   "cita": "lleva DMA y HDMA de 8 canales",
+   "parte": "apY",
+   "bloque": 180,
+   "tipo": "p",
+   "ancla": "sec-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#181": {
+   "cita": "Cada acceso de la CPU dura 6, 8 o 12 ciclos de XIN según la zona",
+   "parte": "apY",
+   "bloque": 181,
+   "tipo": "p",
+   "ancla": "sec-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#182": {
+   "cita": "la HDMA trabaja desde el punto 278, con unos 18 ciclos de preparación más 8 por canal y 8 por byte",
+   "parte": "apY",
+   "bloque": 182,
+   "tipo": "p",
+   "ancla": "sec-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#187": {
+   "cita": "Un canal de HDMA escribe 2 bytes en un registro de la PPU en cada línea de una Super Nintendo PAL",
+   "parte": "apY",
+   "bloque": 187,
+   "tipo": "p",
+   "ancla": "sec-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#189": {
+   "cita": "Un 3,1 %: unos 18 ciclos de preparación, 8 del canal y 2 × 8 de los bytes, 42 de 1364",
+   "parte": "apY",
+   "bloque": 189,
+   "tipo": "p",
+   "ancla": "sec-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#192": {
+   "cita": "Estimaciones de la clase de la Super Nintendo",
+   "parte": "apY",
+   "bloque": 192,
+   "tipo": "tabla",
+   "ancla": "tab-Y.19",
+   "donde": "tabla Y.19"
+  },
+  "apY#195": {
+   "cita": "¿cuántos ciclos de XIN dura un acceso a la WRAM",
+   "parte": "apY",
+   "bloque": 195,
+   "tipo": "lista",
+   "ancla": "tab-Y.19",
+   "donde": "sección Y.7"
+  },
+  "apY#197": {
+   "cita": "Pasas el corte del marcador de un bucle que espera un bit a la HDMA",
+   "parte": "apY",
+   "bloque": 197,
+   "tipo": "lista",
+   "ancla": "tab-Y.19",
+   "donde": "sección Y.7"
+  },
+  "apY#200": {
+   "cita": "cristal de 17,734475 MHz multiplicado por 6/5, 1364 ciclos por línea",
+   "parte": "apY",
+   "bloque": 200,
+   "tipo": "p",
+   "ancla": "prob-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#201": {
+   "cita": "Se pide: (a) el reloj maestro y el de punto",
+   "parte": "apY",
+   "bloque": 201,
+   "tipo": "p",
+   "ancla": "prob-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#203": {
+   "cita": "(a) XIN = 17,734475 × 6/5 = 21,28137 MHz",
+   "parte": "apY",
+   "bloque": 203,
+   "tipo": "p",
+   "ancla": "prob-Y.7",
+   "donde": "sección Y.7"
+  },
+  "apY#204": {
+   "cita": "Rúbrica del problema Y.7",
+   "parte": "apY",
+   "bloque": 204,
+   "tipo": "tabla",
+   "ancla": "tab-Y.20",
+   "donde": "tabla Y.20"
+  },
+  "apY#206": {
+   "cita": "El Timer1 cambia D9 cada 10 ms, sin relación con el bucle; D9 va a D2 por 1 kΩ",
+   "parte": "apY",
+   "bloque": 206,
+   "tipo": "p",
+   "ancla": "tab-Y.20",
+   "donde": "sección Y.7"
+  },
+  "apD#7": {
+   "cita": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apY#207": {
+   "cita": "El proyecto de la clase de la Super Nintendo, por etapas",
+   "parte": "apY",
+   "bloque": 207,
+   "tipo": "tabla",
+   "ancla": "tab-Y.21",
+   "donde": "tabla Y.21"
+  }
+ }
+}

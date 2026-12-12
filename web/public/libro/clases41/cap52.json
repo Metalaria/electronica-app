@@ -1,0 +1,2324 @@
+{
+ "version": 1,
+ "curso": "cap52",
+ "nombreCurso": "Capítulo 53 · Proyecto Detallado IV: Radio Definida por Software (SDR)",
+ "tipo": "capitulo",
+ "parte": "cap52",
+ "cursos": [
+  "senales",
+  "proyectos"
+ ],
+ "clase": {
+  "id": "demodular-es-calcular",
+  "titulo": "Demodular es calcular",
+  "minutos": 54,
+  "montaje": {
+   "texto": "Una SDR sin radio: el generador del FNIRSI hace de emisora en A0 del Arduino, que hace de convertidor, y un programa en Python, de procesado digital. Para la saturación, un atenuador de R_{arriba} = {{R_a}} y R_{abajo} = {{R_b}} delante de A0.",
+   "libro": [
+    "apT#122",
+    "apT#123",
+    "cap52#204"
+   ],
+   "figura": "cap52#204"
+  },
+  "material": "El generador y los dos canales del FNIRSI, un Arduino UNO, resistencias de 10 kΩ y 5,1 kΩ y un programa en Python en el ordenador. El receptor de verdad, una llave USB o el front-end del capítulo, no está en el inventario.",
+  "en_el_libro": [
+   {
+    "texto": "Sección T.5 · la clase de este capítulo",
+    "parte": "apT",
+    "ancla": "sec-T.5"
+   },
+   {
+    "texto": "Sección 53.6 · la cadena de procesado digital",
+    "parte": "cap52",
+    "ancla": "sec-52.5"
+   },
+   {
+    "texto": "Sección 53.7 · lo que se aprende a reconocer en la pantalla",
+    "parte": "cap52",
+    "ancla": "sec-52.6"
+   },
+   {
+    "texto": "Ejercicios del capítulo 53",
+    "parte": "cap52",
+    "ancla": "ej-52.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "El receptor del capítulo digitaliza {{B_s}} de banda con una tarjeta de sonido. Si su front-end llegara a la banda de FM comercial, ¿cuántas emisoras vería a la vez?",
+   "libro": [
+    "apT#103"
+   ],
+   "respuesta": {
+    "tipo": "opciones",
+    "opciones": [
+     {
+      "texto": "Unas cinco"
+     },
+     {
+      "texto": "Una, justa"
+     },
+     {
+      "texto": "Ninguna entera",
+      "bien": true
+     }
+    ]
+   },
+   "comparar_en": "pantalla",
+   "comparar": [
+    {
+     "calculo": "n_fm",
+     "rotulo": "La banda entre la de una emisora de FM"
+    },
+    {
+     "calculo": "n_am",
+     "rotulo": "La misma banda entre la de una de AM"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "iq",
+    "titulo": "I y Q, y la cadena después del convertidor",
+    "minutos": 14,
+    "resumen": "trasladar, diezmar en etapas y demodular con una fórmula",
+    "libro": [
+     "cap52#61",
+     "cap52#183",
+     "cap52#184",
+     "cap52#190"
+    ],
+    "tarjetas": [
+     {
+      "id": "cadena",
+      "tipo": "explicacion",
+      "titulo": "Tras digitalizar, todo es cálculo",
+      "libro": [
+       "cap52#61",
+       "cap52#66",
+       "cap52#190",
+       "cap52#192",
+       "cap52#204"
+      ],
+      "texto": "Con I y Q la señal es un número complejo: se conserva el signo de la frecuencia. Multiplicar por una exponencial compleja traslada el espectro sin filtros; el diezmado reduce el muestreo en etapas, con el grueso primero; el filtro fino va cuando la frecuencia ya es baja; y demodular es aplicar una fórmula.",
+      "figura": "cap52#204"
+     },
+     {
+      "id": "deduccion-demodular",
+      "tipo": "deduccion",
+      "titulo": "AM y FM, de I y Q",
+      "libro": [
+       "cap52#183",
+       "cap52#184"
+      ],
+      "variables": {
+       "I": {
+        "unidad": "",
+        "min": 0.05,
+        "max": 2,
+        "sim": "I",
+        "nombre": "componente en fase"
+       },
+       "Q": {
+        "unidad": "",
+        "min": 0.05,
+        "max": 2,
+        "sim": "Q",
+        "nombre": "componente en cuadratura"
+       },
+       "dphi": {
+        "unidad": "",
+        "min": 0.01,
+        "max": 1,
+        "sim": "Δφ",
+        "nombre": "avance de la fase entre dos muestras, en radianes",
+        "escala": "log",
+        "alias": [
+         "dfi"
+        ]
+       },
+       "f_s": {
+        "unidad": "Hz",
+        "min": 1000,
+        "max": 1000000,
+        "sim": "f_{s}",
+        "nombre": "muestras por segundo",
+        "escala": "log",
+        "alias": [
+         "fs"
+        ]
+       }
+      },
+      "figura": "cap52#204",
+      "supuestos": [
+       "La señal ya está trasladada a 0 Hz y filtrada: I + jQ = A·e^{jφ}",
+       "La fase cambia poco entre dos muestras seguidas"
+      ],
+      "pasos": [
+       {
+        "id": "paso-am",
+        "titulo": "Escriba usted la amplitud A, la que da la AM",
+        "texto": "I y Q son las dos componentes de A·e^{jφ}: I = A·cos φ y Q = A·sen φ.",
+        "libro": [
+         "cap52#183"
+        ],
+        "pide": "A",
+        "unidad": "",
+        "esperada": "sqrt(I^2 + Q^2)",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "I + Q",
+          "explicacion": "I y Q son los catetos de un ángulo recto: el módulo es la raíz de la suma de sus cuadrados.",
+          "titulo": "Ha sumado las componentes"
+         },
+         {
+          "expr": "I",
+          "explicacion": "Con un solo canal la amplitud depende de la fase: es lo que el par I/Q evita.",
+          "titulo": "Solo la componente en fase"
+         }
+        ],
+        "pistas": [
+         "cos² φ + sen² φ = 1."
+        ],
+        "solucion": "A = √(I² + Q²): un módulo, y ya está."
+       },
+       {
+        "id": "paso-fm",
+        "titulo": "Escriba la frecuencia instantánea f, la que da la FM",
+        "texto": "La fase de un tono de frecuencia f avanza 2π·f/f_{s} radianes por muestra. Use dphi y f_s.",
+        "libro": [
+         "cap52#184"
+        ],
+        "pide": "f",
+        "unidad": "Hz",
+        "esperada": "dphi*f_s/(2*pi)",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "dphi*f_s",
+          "explicacion": "Un avance de 2π por muestra es una vuelta por muestra: f_{s}. Hay que dividir los radianes entre 2π.",
+          "titulo": "Falta el 2π"
+         }
+        ],
+        "pistas": [
+         "Δφ = 2π·f/f_{s}: despeje f."
+        ],
+        "solucion": "f = Δφ·f_{s}/(2π): con 7,5° por muestra a 48 kHz, 1 000 Hz."
+       }
+      ]
+     },
+     {
+      "id": "concepto-modo",
+      "tipo": "concepto",
+      "titulo": "¿Cómo se demodula la FM en una SDR?",
+      "libro": [
+       "apT#111",
+       "cap52#67"
+      ],
+      "opciones": [
+       {
+        "texto": "Con la diferencia de fase entre muestras consecutivas: es un cálculo",
+        "bien": true,
+        "porque": "Tras digitalizar, demodular es calcular: el mismo hardware sirve para todo, y el modo lo decide el programa."
+       },
+       {
+        "texto": "Con un discriminador: cambiar de modo exige otro hardware",
+        "error": "modo-hardware"
+       }
+      ]
+     },
+     {
+      "id": "concepto-iq",
+      "tipo": "concepto",
+      "titulo": "¿Qué da el par I/Q que una sola componente real no da?",
+      "libro": [
+       "apT#111",
+       "cap52#88"
+      ],
+      "opciones": [
+       {
+        "texto": "El signo de la frecuencia",
+        "bien": true,
+        "porque": "Una señal real de ancho B pide 2B muestras; con I y Q, cada una a B: el total es el mismo, y se conserva el signo."
+       },
+       {
+        "texto": "Nada: muestrear I y Q solo duplica los datos",
+        "error": "iq-duplica"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-demodular"
+   },
+   {
+    "id": "numeros",
+    "titulo": "La cadena del problema T.5, en números",
+    "minutos": 13,
+    "resumen": "diezmado, coste, frecuencia instantánea, resolución y jitter",
+    "libro": [
+     "apT#116",
+     "apT#119"
+    ],
+    "tarjetas": [
+     {
+      "id": "estimar-fase",
+      "tipo": "estimar",
+      "titulo": "Una fase que avanza 30° por muestra a 48 kHz",
+      "libro": [
+       "apT#108"
+      ],
+      "texto": "Δφ/360° por f_{s}. ¿De qué orden es la frecuencia, en hercios?",
+      "objetivo": "f_30",
+      "unidad": "Hz",
+      "decadas": [
+       2,
+       5
+      ],
+      "tolerancia": 0.15,
+      "comentarios": {
+       "bien": "Eso es: {{f_30}}, la doceava parte de 48 kHz.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 30° son la doceava parte de una vuelta.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 30° son la doceava parte de una vuelta."
+      },
+      "antes_de": "ejemplo-cadena"
+     },
+     {
+      "id": "ejemplo-cadena",
+      "tipo": "ejemplo",
+      "titulo": "La SDR del problema T.5",
+      "libro": [
+       "apT#116",
+       "apT#117",
+       "apT#119",
+       "apT#108"
+      ],
+      "enunciado": "Una SDR entrega I y Q a 2,4 MS/s; la tarjeta de sonido trabaja a 48 kHz, la fase avanza {{dphi}} por muestra a {{f_s}}, la FFT es de {{N_f}} puntos y el reloj tiene {{t_j}} de jitter a {{f_j}}.",
+      "pasos": [
+       {
+        "texto": "El factor de diezmado",
+        "resultado": "M",
+        "tol": 0.01
+       },
+       {
+        "texto": "Las multiplicaciones por segundo de un FIR de 64 coeficientes antes de diezmar",
+        "resultado": "c_hi",
+        "tol": 0.01
+       },
+       {
+        "texto": "La frecuencia instantánea: Δφ/360° por f_{s}",
+        "resultado": "f_i",
+        "tol": 0.01
+       },
+       {
+        "texto": "La resolución de la FFT, f_{s}/N",
+        "resultado": "df",
+        "tol": 0.02
+       },
+       {
+        "texto": "El techo de la SNR por el jitter, −20·log10(2π·f·t_{j})",
+        "resultado": "SNR_j",
+        "tol": 0.01
+       },
+       {
+        "texto": "Sus bits efectivos, (SNR − 1,76)/6,02",
+        "resultado": "ENOB",
+        "tol": 0.02
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "dphi": 30
+        },
+        "huecos": [
+         2,
+         3,
+         5
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "dphi": 30,
+         "f_s": 2400000
+        }
+       }
+      ]
+     },
+     {
+      "id": "concepto-antena",
+      "tipo": "concepto",
+      "titulo": "Su SDR oye poco. ¿Qué cambia primero?",
+      "libro": [
+       "apT#111",
+       "cap52#284"
+      ],
+      "opciones": [
+       {
+        "texto": "La antena y su ubicación",
+        "bien": true,
+        "porque": "La antena decide el resultado más que el receptor: su tipo, su ubicación lejos de fuentes de ruido y su cable."
+       },
+       {
+        "texto": "El receptor, por uno mejor",
+        "error": "antena-importa-menos"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-cadena"
+   },
+   {
+    "id": "pantalla",
+    "titulo": "La pantalla, la saturación y el atenuador que mejora",
+    "minutos": 15,
+    "resumen": "lo que es del receptor y no del aire, y atenuar en su banco",
+    "libro": [
+     "cap52#233",
+     "cap52#243",
+     "cap52#296"
+    ],
+    "tarjetas": [
+     {
+      "id": "lo-que-no-es",
+      "tipo": "explicacion",
+      "titulo": "Lo que es del receptor y no del aire",
+      "libro": [
+       "cap52#242",
+       "cap52#243",
+       "cap52#244",
+       "cap52#233",
+       "cap52#110"
+      ],
+      "texto": "Una emisora de FM comercial se ve con unos 200 kHz: los 48 kHz del receptor del capítulo no abarcan ni una, y su equivalente es la onda corta de AM, de unos 9 kHz por emisora. El pico central, las réplicas simétricas y la intermodulación son del receptor; si el suelo de ruido sube de golpe, está saturado.",
+      "figura": "cap52#244"
+     },
+     {
+      "id": "concepto-ganancia",
+      "tipo": "concepto",
+      "titulo": "¿Por qué una emisión débil puede oírse peor con más ganancia?",
+      "libro": [
+       "apT#111",
+       "cap52#233"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Pida que voten: ¿subir o bajar la ganancia?"
+       ],
+       "revelar": [
+        {
+         "figura": "cap52#310"
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "Porque las fuertes saturan el receptor y la entierran entre espurios",
+        "bien": true,
+        "porque": "En un entorno con señales fuertes, el margen dinámico importa más que la sensibilidad."
+       },
+       {
+        "texto": "No puede: si la señal es débil, se sube la ganancia",
+        "error": "subir-ganancia"
+       }
+      ]
+     },
+     {
+      "id": "concepto-pico",
+      "tipo": "concepto",
+      "titulo": "Un pico fijo en el centro de la pantalla, que no se mueve al sintonizar, ¿qué es?",
+      "libro": [
+       "apT#111",
+       "cap52#110"
+      ],
+      "opciones": [
+       {
+        "texto": "El offset de continua del receptor",
+        "bien": true,
+        "porque": "Lo que no encaja en el patrón de la banda es del receptor, no del aire."
+       },
+       {
+        "texto": "Una emisión: cada pico de la pantalla lo es",
+        "error": "pico-emision"
+       }
+      ]
+     },
+     {
+      "id": "concepto-atenuar",
+      "tipo": "concepto",
+      "titulo": "¿Por qué un atenuador en la entrada puede hacer aparecer emisiones débiles que antes no se veían?",
+      "libro": [
+       "apT#111",
+       "cap52#296"
+      ],
+      "opciones": [
+       {
+        "texto": "Porque saca al receptor de la saturación",
+        "bien": true,
+        "porque": "Las débiles pierden algo, pero desaparecen los espurios que las tapaban: es la diferencia entre sensibilidad y margen dinámico."
+       },
+       {
+        "texto": "No puede: atenuar siempre empeora la recepción",
+        "error": "atenuar-empeora"
+       }
+      ]
+     },
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de montar: el generador, el Arduino y una sola masa",
+      "libro": [
+       "apT#1",
+       "apT#122",
+       "cap47#455",
+       "cap47#458",
+       "apD#7",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apT#1",
+        "apT#122",
+        "cap47#455",
+        "cap47#458",
+        "apD#7",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apT#1",
+         "texto": "Valen las tres reglas de la introducción del apéndice N. Las cifras medidas son del banco del autor y salen de su fichero de datos; donde el autor no ha medido algo se dice así. Las cifras calculadas se dan como calculadas, y las del simulador, con el simulador que las da. En el banco solo se trabaja a baja tensión: el generador del FNIRSI, que da ondas de 0 a su amplitud y no pasa de 3 V, la pila de 9 V o los 5 V de un Arduino UNO alimentado por el USB del ordenador. La radiofrecuencia de estos capítulos no se monta: el inventario no tiene cables coaxiales, bobinas, mezcladores ni un receptor de radio, y lo que los pide se estudia sobre el papel, en el simulador o con señales de audio que hacen su papel, y cada clase lo dice. El generador no se carga con menos de 1 kΩ, y lo más que el autor le ha medido en continua es 2,25 mA, en el barrido de la sección M.8. El COM del multímetro del FNIRSI está unido a la masa del USB y a la pinza negra de su generador (sección 48.13), y el GND del Arduino, por su USB, a la misma masa del ordenador: en todos los proyectos la pinza negra, los COM de los dos canales y el GND del Arduino son un solo nudo, y cada etapa con un canal del osciloscopio dice el orden de las piezas respecto de él. El inventario es el de la introducción del apéndice N, con hasta tres piezas por posición del esquema.",
+         "ruta": "#/apT",
+         "donde": "apéndice T",
+         "tu": false
+        },
+        {
+         "clave": "apT#122",
+         "texto": "La cadena de una SDR con una emisora de audio: el generador del FNIRSI hace de emisora, el Arduino de convertidor y un programa en Python en el ordenador de procesado digital (tabla T.15). La pinza roja del generador va a A0 y la negra al GND del Arduino, que es la masa, como en la etapa 2 del proyecto de la sección T.1, cuyo envío de un byte por muestra, con los 8 bits altos de los 10 del convertidor, se usa aquí a 4 kHz: 40 000 bits por segundo, un tercio del enlace de 115 200 baudios (calculado). La onda del generador va de 0 a 3 V, dentro de los 0 a 5 V del convertidor, y la entrada del Arduino no lo carga. Nada de esto es radio: el receptor de verdad, una llave USB o el front-end del capítulo, no está en el inventario (sección 53.9), y su sitio es la etapa 6 de la tabla N.12.",
+         "ruta": "#/apT/prob-T.5",
+         "donde": "sección T.5",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "diseno-atenuador",
+      "tipo": "diseno",
+      "titulo": "El atenuador que saca al convertidor de la saturación",
+      "libro": [
+       "apT#123",
+       "cap17#126",
+       "apN#25"
+      ],
+      "texto": "Con la referencia interna de 1,1 V, los 3 V del generador recortan en A0, que es lo que hace un receptor saturado. Un divisor delante: su pico tiene que quedar por debajo de 1,1 V, y su Thévenin, por debajo de los 10 kΩ que pide el convertidor.",
+      "proyeccion": {
+       "titulo": "El atenuador, en directo",
+       "lecturas": [
+        {
+         "fuente": "fnirsi-ch1",
+         "magnitud": "pp",
+         "rotulo": "A0 · CH1"
+        }
+       ],
+       "trazas": true
+      },
+      "datos": {
+       "especificaciones": [
+        {
+         "valor": "V_pk",
+         "max": 1.1,
+         "unidad": "V",
+         "rotulo": "Pico en A0"
+        },
+        {
+         "valor": "R_th",
+         "max": 10000,
+         "unidad": "Ω",
+         "rotulo": "Thévenin del divisor"
+        }
+       ],
+       "posiciones": [
+        {
+         "valor": "R_a",
+         "tipo": "resistencia",
+         "rotulo": "R_{arriba}",
+         "donde": "de la pinza roja del generador a A0"
+        },
+        {
+         "valor": "R_b",
+         "tipo": "resistencia",
+         "rotulo": "R_{abajo}",
+         "donde": "de A0 al GND del Arduino"
+        }
+       ],
+       "max_partes": 2,
+       "inicio": {
+        "R_a": 10000,
+        "R_b": 5100
+       },
+       "variaciones": {
+        "resistencias": 0.05
+       },
+       "montecarlo": {
+        "muestras": 1000
+       },
+       "histograma": {
+        "valor": "V_pk"
+       },
+       "banco": {
+        "tipo": "tension",
+        "metodo": "osciloscopio",
+        "acoplamiento": "DC",
+        "puntos": [
+         {
+          "rotulo": "A0, el punto medio del divisor (CH1)"
+         }
+        ],
+        "generador": {
+         "frecuencia": "f_t",
+         "amplitud": "Ponga el generador en senoide de 3 V: su onda va de 0 a 3 V, así que el pico a pico en A0 es su pico.",
+         "entrada": "el extremo libre de la resistencia de arriba"
+        },
+        "lecturas": 5
+       }
+      }
+     }
+    ],
+    "comprobacion": "concepto-ganancia"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: la cadena de una SDR",
+    "minutos": 9,
+    "resumen": "dos apartados del problema T.5 y la respuesta a la pregunta",
+    "libro": [
+     "apT#119",
+     "apT#120"
+    ],
+    "problema": {
+     "enunciado": "Una SDR entrega I y Q a 2,4 MS/s cada una. Hay que escuchar una emisión de banda estrecha que, ya sintonizada, queda centrada en 0 Hz, y la tarjeta de sonido trabaja a 48 kHz.",
+     "libro": [
+      "apT#116",
+      "apT#120"
+     ],
+     "partes": [
+      {
+       "id": "cierre-coste",
+       "enunciado": "Lo que cuesta por segundo un FIR de 64 coeficientes aplicado después del diezmado, frente a antes.",
+       "libro": [
+        "apT#117",
+        "apT#119",
+        "apT#120"
+       ],
+       "puntos": 2,
+       "solucion": "64 × 2,4 × 10⁶ = 153,6 millones de multiplicaciones por segundo y por componente, frente a 64 × 48 000 = 3,07 millones: cincuenta veces menos. Por eso el filtrado fino va después.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "c_lo",
+        "unidad": "",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "cifras",
+         "criterio": "Las dos cifras",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "despues",
+         "criterio": "El filtrado fino va después",
+         "puntos": 1
+        }
+       ]
+      },
+      {
+       "id": "cierre-fm",
+       "enunciado": "La frecuencia instantánea si la fase de I + jQ avanza 7,5° por muestra a 48 kHz.",
+       "libro": [
+        "apT#117",
+        "apT#119",
+        "apT#120"
+       ],
+       "puntos": 2,
+       "solucion": "La diferencia de fase entre muestras por f_{s}: 7,5°/360° × 48 000 = 1 000 Hz.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "f_i",
+        "unidad": "Hz",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "diferencia",
+         "criterio": "Diferencia de fase entre muestras por f_{s}",
+         "puntos": 1
+        },
+        {
+         "id": "valor",
+         "criterio": "1 000 Hz",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "Ninguna entera. Una emisora de FM comercial ocupa unos 180 kHz por la regla de Carson, y en la pantalla se ve con unos 200 kHz: los 48 kHz no abarcan ni una. Con el receptor del capítulo, el equivalente es la banda de 41 m, donde las emisoras de AM ocupan unos 9 kHz y caben varias.",
+     "ideas": [
+      {
+       "titulo": "I y Q conservan el signo de la frecuencia.",
+       "texto": "Sin duplicar las muestras."
+      },
+      {
+       "titulo": "Diezmar en etapas.",
+       "texto": "El grueso primero, el filtro fino cuando la frecuencia ya es baja."
+      },
+      {
+       "titulo": "Demodular es calcular.",
+       "texto": "AM, √(I² + Q²); FM, la diferencia de fase por f_{s}/2π."
+      },
+      {
+       "titulo": "Lo que no encaja es del receptor.",
+       "texto": "Y ante la saturación, atenuar mejora."
+      }
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "escalera": "La pregunta de la clase es de opciones, y su respuesta sale de una división de anchos de banda: no hay modelos de más a menos sencillos que la suban escalón a escalón.",
+   "incertidumbre": "La medida del banco de esta clase es la del atenuador, en «Montarlo y medirlo» del diseño del bloque 3: la radio no se monta, porque el receptor no está en el inventario.",
+   "hoja": "La clase no depende de la hoja de una pieza: el receptor de verdad no está en el inventario, y las cifras de la cadena son las del enunciado."
+  },
+  "modelo": {
+   "valores": {
+    "B_s": {
+     "sim": "B",
+     "nombre": "banda del receptor del capítulo",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 48000,
+     "tipo": "numero"
+    },
+    "B_fm": {
+     "sim": "B_{FM}",
+     "nombre": "banda de una emisora de FM comercial",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 180000,
+     "tipo": "numero"
+    },
+    "B_am": {
+     "sim": "B_{AM}",
+     "nombre": "banda de una emisora de AM",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9000,
+     "tipo": "numero"
+    },
+    "f_hi": {
+     "sim": "f_{SDR}",
+     "nombre": "muestras por segundo de la SDR, en miles",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2400,
+     "tipo": "numero"
+    },
+    "f_lo": {
+     "sim": "f_{audio}",
+     "nombre": "muestras por segundo de la tarjeta, en miles",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 48,
+     "tipo": "numero"
+    },
+    "N_c": {
+     "sim": "N",
+     "nombre": "coeficientes del FIR",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 64,
+     "tipo": "numero"
+    },
+    "f_s": {
+     "sim": "f_{s}",
+     "nombre": "muestreo tras diezmar",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 48000,
+     "tipo": "numero"
+    },
+    "dphi": {
+     "sim": "Δφ",
+     "nombre": "avance de la fase por muestra",
+     "unidad": "°",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 7.5,
+     "tipo": "numero"
+    },
+    "N_f": {
+     "sim": "N",
+     "nombre": "puntos de la FFT",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4096,
+     "tipo": "numero"
+    },
+    "f_j": {
+     "sim": "f",
+     "nombre": "frecuencia muestreada con jitter",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000000,
+     "tipo": "numero"
+    },
+    "t_j": {
+     "sim": "t_{j}",
+     "nombre": "jitter del reloj",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-12,
+     "tipo": "numero"
+    },
+    "I_x": {
+     "sim": "I",
+     "nombre": "componente en fase",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.6,
+     "tipo": "numero"
+    },
+    "Q_x": {
+     "sim": "Q",
+     "nombre": "componente en cuadratura",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.8,
+     "tipo": "numero"
+    },
+    "V_u": {
+     "sim": "V",
+     "nombre": "sensibilidad de la estimación",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-06,
+     "tipo": "numero"
+    },
+    "R_50": {
+     "sim": "R",
+     "nombre": "impedancia de la estimación",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 50,
+     "tipo": "numero"
+    },
+    "R_a": {
+     "sim": "R_{arriba}",
+     "nombre": "resistencia de arriba del atenuador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000,
+     "tipo": "numero"
+    },
+    "R_b": {
+     "sim": "R_{abajo}",
+     "nombre": "resistencia de abajo del atenuador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5100,
+     "tipo": "numero"
+    },
+    "V_g": {
+     "sim": "V_{gen}",
+     "nombre": "pico del generador",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3,
+     "tipo": "numero"
+    },
+    "f_t": {
+     "sim": "f",
+     "nombre": "tono de la emisora simulada",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 500,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "n_fm": {
+     "sim": "B/B_{FM}",
+     "nombre": "emisoras de FM en la banda",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "B_s/B_fm"
+    },
+    "n_am": {
+     "sim": "B/B_{AM}",
+     "nombre": "emisoras de AM en la banda",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "B_s/B_am"
+    },
+    "M": {
+     "sim": "M",
+     "nombre": "factor de diezmado",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "f_hi/f_lo"
+    },
+    "c_hi": {
+     "sim": "N·f_{s}",
+     "nombre": "multiplicaciones por segundo antes de diezmar",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "N_c*f_hi*1000"
+    },
+    "c_lo": {
+     "sim": "N·f_{s}",
+     "nombre": "multiplicaciones por segundo después",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "N_c*f_lo*1000"
+    },
+    "f_i": {
+     "sim": "f",
+     "nombre": "frecuencia instantánea",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "dphi/360*f_s"
+    },
+    "df": {
+     "sim": "Δf",
+     "nombre": "resolución de la FFT",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "f_s/N_f"
+    },
+    "T_f": {
+     "sim": "T",
+     "nombre": "tiempo de captura",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "N_f/f_s"
+    },
+    "SNR_j": {
+     "sim": "SNR",
+     "nombre": "techo de la SNR por el jitter",
+     "unidad": "dB",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "-20*log10(2*pi*f_j*t_j)"
+    },
+    "ENOB": {
+     "sim": "ENOB",
+     "nombre": "bits efectivos",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(SNR_j - 1.76)/6.02"
+    },
+    "A_x": {
+     "sim": "|I + jQ|",
+     "nombre": "amplitud en AM",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "sqrt(I_x^2 + Q_x^2)"
+    },
+    "f_30": {
+     "sim": "f",
+     "nombre": "frecuencia con 30° por muestra",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "30/360*f_s"
+    },
+    "P_s": {
+     "sim": "P",
+     "nombre": "sensibilidad en dBm",
+     "unidad": "dBm",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "10*log10(V_u^2/R_50/0.001)"
+    },
+    "k_a": {
+     "sim": "k",
+     "nombre": "atenuación del divisor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "R_b/(R_a + R_b)"
+    },
+    "V_pk": {
+     "sim": "V_{pico}",
+     "nombre": "pico en A0 con el atenuador",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_g*k_a"
+    },
+    "R_th": {
+     "sim": "R_{Th}",
+     "nombre": "Thévenin del atenuador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "R_a*R_b/(R_a + R_b)"
+    }
+   },
+   "orden": [
+    "n_fm",
+    "n_am",
+    "M",
+    "c_hi",
+    "c_lo",
+    "f_i",
+    "df",
+    "T_f",
+    "SNR_j",
+    "A_x",
+    "f_30",
+    "P_s",
+    "k_a",
+    "R_th",
+    "ENOB",
+    "V_pk"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "subir-ganancia",
+    "nombre": "Sube la ganancia ante una señal débil",
+    "explicacion": "Subirla hasta saturar con las emisiones fuertes entierra la débil entre productos espurios. En un entorno con señales fuertes, el margen dinámico importa más que la sensibilidad.",
+    "libro": [
+     "apT#111",
+     "cap52#233"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap52/concepto-ganancia",
+      "texto": "La pantalla y la saturación · bloque 3"
+     },
+     {
+      "donde": "proyecto:cap52/etapa-saturacion",
+      "texto": "Proyecto · la saturación"
+     },
+     {
+      "donde": "leccion:cap52/sec-52.6",
+      "texto": "La pantalla: espectro y waterfall"
+     }
+    ]
+   },
+   {
+    "id": "iq-duplica",
+    "nombre": "Cree que I y Q duplican los datos",
+    "explicacion": "Una señal real de ancho B pide 2B muestras por segundo; con I y Q, cada componente se muestrea a B. El total es el mismo, y se conserva el signo de la frecuencia.",
+    "libro": [
+     "apT#111",
+     "cap52#88"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap52/concepto-iq",
+      "texto": "I y Q · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap52/etapa-captura",
+      "texto": "Proyecto · la captura"
+     },
+     {
+      "donde": "clase:senales",
+      "texto": "Clase de Señales"
+     }
+    ]
+   },
+   {
+    "id": "antena-importa-menos",
+    "nombre": "Cree que el receptor manda sobre la antena",
+    "explicacion": "La antena decide el resultado más que el receptor: su tipo, su ubicación lejos de fuentes de ruido y su cable. Cambiarla suele mejorar más que un receptor mucho más caro.",
+    "libro": [
+     "apT#111",
+     "cap52#284"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap52/concepto-antena",
+      "texto": "La cadena en números · bloque 2"
+     },
+     {
+      "donde": "leccion:cap52/sec-52.8",
+      "texto": "Cómo montarla de verdad"
+     }
+    ]
+   },
+   {
+    "id": "atenuar-empeora",
+    "nombre": "Cree que atenuar siempre empeora",
+    "explicacion": "Atenuar saca al receptor de la saturación: las débiles pierden algo, pero desaparecen los productos espurios que las tapaban. Es la diferencia entre sensibilidad y margen dinámico.",
+    "libro": [
+     "apT#111",
+     "cap52#296"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap52/concepto-atenuar",
+      "texto": "La pantalla y la saturación · bloque 3"
+     },
+     {
+      "donde": "clase:cap52/diseno-atenuador",
+      "texto": "El atenuador · bloque 3"
+     }
+    ]
+   },
+   {
+    "id": "modo-hardware",
+    "nombre": "Cree que cambiar de modo exige hardware",
+    "explicacion": "Tras digitalizar, demodular es calcular: la AM es el módulo √(I² + Q²) y la FM, la diferencia de fase entre muestras consecutivas. El mismo hardware sirve para todo, y el modo lo decide el programa.",
+    "libro": [
+     "apT#111",
+     "cap52#67"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap52/concepto-modo",
+      "texto": "I y Q · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap52/etapa-fm",
+      "texto": "Proyecto · demodular en FM"
+     }
+    ]
+   },
+   {
+    "id": "pico-emision",
+    "nombre": "Cree que cada pico es una emisión",
+    "explicacion": "El pico central del offset de continua, las imágenes simétricas respecto al centro y los productos de intermodulación son del receptor. Lo que no encaja en el patrón de la banda es del receptor, no del aire.",
+    "libro": [
+     "apT#111",
+     "cap52#110"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap52/concepto-pico",
+      "texto": "La pantalla y la saturación · bloque 3"
+     },
+     {
+      "donde": "proyecto:cap52/etapa-final",
+      "texto": "Proyecto · la cascada"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: ganancia, I/Q y lo que se ve en la pantalla",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-saturacion",
+    "tipo": "concepto",
+    "titulo": "Aparecen señales por toda la pantalla y el suelo de ruido sube. ¿Qué hace?",
+    "libro": [
+     "apT#113"
+    ],
+    "opciones": [
+     {
+      "texto": "Bajar la ganancia",
+      "bien": true,
+      "porque": "El receptor está saturado."
+     },
+     {
+      "texto": "Subirla para ver mejor",
+      "error": "subir-ganancia"
+     },
+     {
+      "texto": "Subirla y estrechar el filtro",
+      "error": "subir-ganancia"
+     }
+    ]
+   },
+   {
+    "id": "diag-iq",
+    "tipo": "concepto",
+    "titulo": "Una SDR muestrea I y Q a 48 kHz cada una. Frente a una componente real a 96 kHz, son:",
+    "libro": [
+     "apT#113"
+    ],
+    "opciones": [
+     {
+      "texto": "El doble de muestras",
+      "error": "iq-duplica"
+     },
+     {
+      "texto": "Las mismas muestras",
+      "bien": true,
+      "porque": "Y se conserva el signo de la frecuencia."
+     },
+     {
+      "texto": "La mitad de banda",
+      "error": "iq-duplica"
+     }
+    ]
+   },
+   {
+    "id": "diag-antena",
+    "tipo": "concepto",
+    "titulo": "Su SDR oye poco. ¿Qué cambia primero?",
+    "libro": [
+     "apT#113"
+    ],
+    "opciones": [
+     {
+      "texto": "El receptor por uno mejor",
+      "error": "antena-importa-menos"
+     },
+     {
+      "texto": "El receptor por uno de más bits",
+      "error": "antena-importa-menos"
+     },
+     {
+      "texto": "La antena y su ubicación",
+      "bien": true,
+      "porque": "Es lo que más cambia el resultado."
+     }
+    ]
+   },
+   {
+    "id": "diag-atenuador",
+    "tipo": "concepto",
+    "titulo": "Una emisora fuerte cercana satura su SDR. ¿Qué prueba?",
+    "libro": [
+     "apT#113"
+    ],
+    "opciones": [
+     {
+      "texto": "Un atenuador en la entrada",
+      "bien": true,
+      "porque": "Saca al receptor de la saturación."
+     },
+     {
+      "texto": "Un amplificador de bajo ruido",
+      "error": "atenuar-empeora"
+     },
+     {
+      "texto": "Más ganancia en el receptor",
+      "error": "atenuar-empeora"
+     }
+    ]
+   },
+   {
+    "id": "diag-modo",
+    "tipo": "concepto",
+    "titulo": "Para pasar de AM a SSB en una SDR, ¿qué cambia?",
+    "libro": [
+     "apT#113"
+    ],
+    "opciones": [
+     {
+      "texto": "El mezclador",
+      "error": "modo-hardware"
+     },
+     {
+      "texto": "Un ajuste del programa",
+      "bien": true,
+      "porque": "Demodular es calcular."
+     },
+     {
+      "texto": "El filtro de entrada",
+      "error": "modo-hardware"
+     }
+    ]
+   },
+   {
+    "id": "diag-replica",
+    "tipo": "concepto",
+    "titulo": "Una réplica de una emisora aparece simétrica respecto al centro. Es:",
+    "libro": [
+     "apT#113"
+    ],
+    "opciones": [
+     {
+      "texto": "Otra emisora",
+      "error": "pico-emision"
+     },
+     {
+      "texto": "Un rebote en la antena",
+      "error": "pico-emision"
+     },
+     {
+      "texto": "Una imagen del receptor",
+      "bien": true,
+      "porque": "Sale del desequilibrio entre I y Q."
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: la cadena de una SDR, en números",
+  "minutos": 40,
+  "enunciado": "Una SDR entrega I y Q a 2,4 MS/s cada una. Hay que escuchar una emisión de banda estrecha que, ya sintonizada, queda centrada en 0 Hz, y la tarjeta de sonido trabaja a 48 kHz.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Calcule el factor de diezmado y proponga un reparto en dos etapas.",
+    "libro": [
+     "apT#117",
+     "apT#119",
+     "apT#120"
+    ],
+    "puntos": 2,
+    "solucion": "Un factor de diezmado de 2 400/48 = 50, en etapas moderadas: por ejemplo 5 × 10, con el diezmado grueso primero.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "M",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "factor",
+      "criterio": "Factor de 50",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "etapas",
+      "criterio": "En etapas, con el grueso primero",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "¿Cuánto cuesta por segundo un FIR de 64 coeficientes aplicado antes y después del diezmado? Dé el de antes.",
+    "libro": [
+     "apT#117",
+     "apT#119",
+     "apT#120"
+    ],
+    "puntos": 2,
+    "solucion": "64 × 2,4 × 10⁶ = 153,6 millones de multiplicaciones por segundo y por componente, frente a 64 × 48 000 = 3,07 millones: cincuenta veces menos. Por eso el filtrado fino va después.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "c_hi",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "cifras",
+      "criterio": "Las dos cifras",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "despues",
+      "criterio": "El filtrado fino va después",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Calcule la frecuencia instantánea si la fase de I + jQ avanza 7,5° por muestra a 48 kHz.",
+    "libro": [
+     "apT#117",
+     "apT#119",
+     "apT#120"
+    ],
+    "puntos": 2,
+    "solucion": "La diferencia de fase entre muestras por f_{s}: 7,5°/360° × 48 000 = 1 000 Hz.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "f_i",
+     "unidad": "Hz",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "diferencia",
+      "criterio": "Diferencia de fase entre muestras por f_{s}",
+      "puntos": 1
+     },
+     {
+      "id": "valor",
+      "criterio": "1 000 Hz",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Calcule la resolución y el tiempo de captura de una FFT de 4 096 puntos a 2,4 MS/s y a 48 kHz. Dé la resolución a 48 kHz.",
+    "libro": [
+     "apT#117",
+     "apT#119",
+     "apT#120"
+    ],
+    "puntos": 2,
+    "solucion": "A 2,4 MS/s, 586 Hz con 1,7 ms; a 48 kHz, 11,7 Hz con 85 ms: más resolución pide más tiempo capturado.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "df",
+     "unidad": "Hz",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "dos",
+      "criterio": "Las dos resoluciones con su tiempo",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "tiempo",
+      "criterio": "Más resolución pide más tiempo",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "Calcule el techo de la SNR por un jitter de 1 ps a 10 MHz, en bits efectivos.",
+    "libro": [
+     "apT#117",
+     "apT#119",
+     "apT#120"
+    ],
+    "puntos": 1,
+    "solucion": "−20·log10(2π × 10⁷ × 10⁻¹²) = 84,0 dB: (84,0 − 1,76)/6,02 = 13,7 bits efectivos.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "ENOB",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "techo",
+      "criterio": "El techo en dB",
+      "puntos": 0.5
+     },
+     {
+      "id": "bits",
+      "criterio": "Sus bits efectivos",
+      "puntos": 0.5,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "¿Cómo se demodula en AM, y qué da con I = 0,6 y Q = 0,8?",
+    "libro": [
+     "apT#117",
+     "apT#119",
+     "apT#120"
+    ],
+    "puntos": 1,
+    "solucion": "El módulo, √(I² + Q²) = √(0,36 + 0,64) = 1,0.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "A_x",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "modulo",
+      "criterio": "El módulo",
+      "puntos": 0.5
+     },
+     {
+      "id": "valor",
+      "criterio": "El valor",
+      "puntos": 0.5,
+      "auto": true
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "B_s": {
+     "sim": "B",
+     "nombre": "banda del receptor del capítulo",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 48000,
+     "tipo": "numero"
+    },
+    "B_fm": {
+     "sim": "B_{FM}",
+     "nombre": "banda de una emisora de FM comercial",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 180000,
+     "tipo": "numero"
+    },
+    "B_am": {
+     "sim": "B_{AM}",
+     "nombre": "banda de una emisora de AM",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9000,
+     "tipo": "numero"
+    },
+    "f_hi": {
+     "sim": "f_{SDR}",
+     "nombre": "muestras por segundo de la SDR, en miles",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2400,
+     "tipo": "numero"
+    },
+    "f_lo": {
+     "sim": "f_{audio}",
+     "nombre": "muestras por segundo de la tarjeta, en miles",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 48,
+     "tipo": "numero"
+    },
+    "N_c": {
+     "sim": "N",
+     "nombre": "coeficientes del FIR",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 64,
+     "tipo": "numero"
+    },
+    "f_s": {
+     "sim": "f_{s}",
+     "nombre": "muestreo tras diezmar",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 48000,
+     "tipo": "numero"
+    },
+    "dphi": {
+     "sim": "Δφ",
+     "nombre": "avance de la fase por muestra",
+     "unidad": "°",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 7.5,
+     "tipo": "numero"
+    },
+    "N_f": {
+     "sim": "N",
+     "nombre": "puntos de la FFT",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4096,
+     "tipo": "numero"
+    },
+    "f_j": {
+     "sim": "f",
+     "nombre": "frecuencia muestreada con jitter",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000000,
+     "tipo": "numero"
+    },
+    "t_j": {
+     "sim": "t_{j}",
+     "nombre": "jitter del reloj",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-12,
+     "tipo": "numero"
+    },
+    "I_x": {
+     "sim": "I",
+     "nombre": "componente en fase",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.6,
+     "tipo": "numero"
+    },
+    "Q_x": {
+     "sim": "Q",
+     "nombre": "componente en cuadratura",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.8,
+     "tipo": "numero"
+    },
+    "V_u": {
+     "sim": "V",
+     "nombre": "sensibilidad de la estimación",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1e-06,
+     "tipo": "numero"
+    },
+    "R_50": {
+     "sim": "R",
+     "nombre": "impedancia de la estimación",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 50,
+     "tipo": "numero"
+    },
+    "R_a": {
+     "sim": "R_{arriba}",
+     "nombre": "resistencia de arriba del atenuador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000,
+     "tipo": "numero"
+    },
+    "R_b": {
+     "sim": "R_{abajo}",
+     "nombre": "resistencia de abajo del atenuador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 5100,
+     "tipo": "numero"
+    },
+    "V_g": {
+     "sim": "V_{gen}",
+     "nombre": "pico del generador",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3,
+     "tipo": "numero"
+    },
+    "f_t": {
+     "sim": "f",
+     "nombre": "tono de la emisora simulada",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 500,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "n_fm": {
+     "sim": "B/B_{FM}",
+     "nombre": "emisoras de FM en la banda",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "B_s/B_fm"
+    },
+    "n_am": {
+     "sim": "B/B_{AM}",
+     "nombre": "emisoras de AM en la banda",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "B_s/B_am"
+    },
+    "M": {
+     "sim": "M",
+     "nombre": "factor de diezmado",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "f_hi/f_lo"
+    },
+    "c_hi": {
+     "sim": "N·f_{s}",
+     "nombre": "multiplicaciones por segundo antes de diezmar",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "N_c*f_hi*1000"
+    },
+    "c_lo": {
+     "sim": "N·f_{s}",
+     "nombre": "multiplicaciones por segundo después",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "N_c*f_lo*1000"
+    },
+    "f_i": {
+     "sim": "f",
+     "nombre": "frecuencia instantánea",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "dphi/360*f_s"
+    },
+    "df": {
+     "sim": "Δf",
+     "nombre": "resolución de la FFT",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "f_s/N_f"
+    },
+    "T_f": {
+     "sim": "T",
+     "nombre": "tiempo de captura",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "N_f/f_s"
+    },
+    "SNR_j": {
+     "sim": "SNR",
+     "nombre": "techo de la SNR por el jitter",
+     "unidad": "dB",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "-20*log10(2*pi*f_j*t_j)"
+    },
+    "ENOB": {
+     "sim": "ENOB",
+     "nombre": "bits efectivos",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(SNR_j - 1.76)/6.02"
+    },
+    "A_x": {
+     "sim": "|I + jQ|",
+     "nombre": "amplitud en AM",
+     "unidad": "",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "sqrt(I_x^2 + Q_x^2)"
+    },
+    "f_30": {
+     "sim": "f",
+     "nombre": "frecuencia con 30° por muestra",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "30/360*f_s"
+    },
+    "P_s": {
+     "sim": "P",
+     "nombre": "sensibilidad en dBm",
+     "unidad": "dBm",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "10*log10(V_u^2/R_50/0.001)"
+    },
+    "k_a": {
+     "sim": "k",
+     "nombre": "atenuación del divisor",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "R_b/(R_a + R_b)"
+    },
+    "V_pk": {
+     "sim": "V_{pico}",
+     "nombre": "pico en A0 con el atenuador",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_g*k_a"
+    },
+    "R_th": {
+     "sim": "R_{Th}",
+     "nombre": "Thévenin del atenuador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "R_a*R_b/(R_a + R_b)"
+    }
+   },
+   "orden": [
+    "n_fm",
+    "n_am",
+    "M",
+    "c_hi",
+    "c_lo",
+    "f_i",
+    "df",
+    "T_f",
+    "SNR_j",
+    "A_x",
+    "f_30",
+    "P_s",
+    "k_a",
+    "R_th",
+    "ENOB",
+    "V_pk"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Una SDR sin radio",
+  "texto": "El generador del FNIRSI hace de emisora, el Arduino de convertidor y un programa en Python, de procesado digital. La pinza roja del generador va a A0 y la negra al GND del Arduino, la masa. La onda va de 0 a 3 V, dentro de los 0 a 5 V del convertidor. Nada de esto es radio.",
+  "etapas": [
+   {
+    "id": "etapa-captura",
+    "titulo": "La captura",
+    "texto": "Senoide de 500 Hz y 3 V, 4 000 muestras por segundo durante 10 s. Las muestras por segundo, frente a 4 000; la frecuencia del tono por la FFT, frente a 500 Hz; y sin trasladar, el tono en +500 y en −500 Hz, porque una señal real no distingue el signo.",
+    "libro": [
+     "apT#123"
+    ],
+    "lecciones": [
+     "cap52/sec-52.3"
+    ],
+    "clase": "iq",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "muestras",
+      "texto": "Las muestras por segundo contadas"
+     },
+     {
+      "id": "fft",
+      "texto": "El tono en la FFT, en los dos signos"
+     }
+    ]
+   },
+   {
+    "id": "etapa-sintonizar",
+    "titulo": "Sintonizar",
+    "texto": "Multiplicar por e^{−j2π·500·n/4000} y filtrar con dos medias móviles de 8 en cascada. El tono en 0 Hz, con I y Q constantes, y su imagen en −1 000 Hz antes de filtrar; las medias la quitan, y la FFT de I + jQ muestra un solo pico.",
+    "libro": [
+     "apT#123"
+    ],
+    "lecciones": [
+     "cap52/sec-52.5"
+    ],
+    "clase": "iq",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "cero",
+      "texto": "El tono en 0 Hz"
+     },
+     {
+      "id": "imagen",
+      "texto": "La imagen, antes y después de filtrar"
+     }
+    ]
+   },
+   {
+    "id": "etapa-am",
+    "titulo": "Diezmar y demodular en AM",
+    "texto": "Diezmar por 8, a 500 muestras por segundo, y el módulo; a mitad de la captura, la amplitud del generador a la mitad. El módulo, frente a 0,75 V, y su salto a la mitad sin que la fase de I + jQ se mueva: la AM no toca la fase.",
+    "libro": [
+     "apT#123"
+    ],
+    "lecciones": [
+     "cap52/sec-52.5"
+    ],
+    "clase": "iq",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "modulo",
+      "texto": "El módulo y su salto"
+     }
+    ]
+   },
+   {
+    "id": "etapa-fm",
+    "titulo": "Demodular en FM",
+    "texto": "El generador pasa a mano de 500 a 600 Hz y vuelve, varias veces. La diferencia de fase entre muestras diezmadas por 500/(2π): 0 y 100 Hz, con ±1,6 Hz de rizado; el módulo baja un 12 % a 600 Hz por el filtro de canal (calculado con muestras simuladas de 8 bits).",
+    "libro": [
+     "apT#123"
+    ],
+    "lecciones": [
+     "cap52/sec-52.5"
+    ],
+    "clase": "numeros",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "fm",
+      "texto": "Los dos niveles de la FM"
+     }
+    ]
+   },
+   {
+    "id": "etapa-saturacion",
+    "titulo": "La saturación",
+    "texto": "La referencia interna de 1,1 V, con la senoide directa y con un divisor de 10 kΩ arriba y 5,1 kΩ abajo delante. Directa, el tono recortado en 1 023 y armónicos que no están en el generador; con el divisor (1,01 V de pico y 3,4 kΩ de Thévenin, calculado), desaparecen: atenuar mejora.",
+    "libro": [
+     "apT#123"
+    ],
+    "lecciones": [
+     "cap52/sec-52.6",
+     "cap52/sec-52.8"
+    ],
+    "clase": "pantalla",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "recorte",
+      "texto": "El recorte y sus armónicos"
+     },
+     {
+      "id": "divisor",
+      "texto": "Con el divisor, sin armónicos"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: la cascada",
+    "texto": "La cascada de la etapa 4, una FFT de 64 muestras diezmadas por línea: las dos franjas que se alternan, con 7,8 Hz de resolución y 128 ms por línea; el ancho que se ve, 500 Hz, frente a los 4 000 de la captura; y que ningún pico central ni réplica salen del generador.",
+    "libro": [
+     "apT#123"
+    ],
+    "lecciones": [
+     "cap52/sec-52.6"
+    ],
+    "clase": "pantalla",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "cascada",
+      "texto": "La cascada con sus dos franjas"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apT#1": {
+   "cita": "El generador no se carga con menos de 1 kΩ",
+   "parte": "apT",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice T"
+  },
+  "apT#101": {
+   "cita": "esta clase hace lo que viene después del convertidor",
+   "parte": "apT",
+   "bloque": 101,
+   "tipo": "p",
+   "ancla": "sec-T.5",
+   "donde": "sección T.5"
+  },
+  "apT#103": {
+   "cita": "El receptor del capítulo digitaliza 48 kHz de banda con una tarjeta de sonido",
+   "parte": "apT",
+   "bloque": 103,
+   "tipo": "p",
+   "ancla": "sec-T.5",
+   "donde": "sección T.5"
+  },
+  "apT#105": {
+   "cita": "Una emisora de FM comercial ocupa unos 180 kHz por la regla de Carson",
+   "parte": "apT",
+   "bloque": 105,
+   "tipo": "p",
+   "ancla": "sec-T.5",
+   "donde": "sección T.5"
+  },
+  "apT#108": {
+   "cita": "Estimaciones de la clase del capítulo 53",
+   "parte": "apT",
+   "bloque": 108,
+   "tipo": "tabla",
+   "ancla": "tab-T.13",
+   "donde": "tabla T.13"
+  },
+  "apT#111": {
+   "cita": "«Si la señal es débil, sube la ganancia»",
+   "parte": "apT",
+   "bloque": 111,
+   "tipo": "lista",
+   "ancla": "tab-T.13",
+   "donde": "sección T.5"
+  },
+  "apT#116": {
+   "cita": "Una SDR entrega I y Q a 2,4 MS/s cada una",
+   "parte": "apT",
+   "bloque": 116,
+   "tipo": "p",
+   "ancla": "prob-T.5",
+   "donde": "sección T.5"
+  },
+  "apT#117": {
+   "cita": "si la fase de I + jQ avanza 7,5° por muestra a 48 kHz",
+   "parte": "apT",
+   "bloque": 117,
+   "tipo": "p",
+   "ancla": "prob-T.5",
+   "donde": "sección T.5"
+  },
+  "apT#119": {
+   "cita": "Un factor de diezmado de 2 400/48 = 50",
+   "parte": "apT",
+   "bloque": 119,
+   "tipo": "p",
+   "ancla": "prob-T.5",
+   "donde": "sección T.5"
+  },
+  "apT#120": {
+   "cita": "Rúbrica del problema T.5",
+   "parte": "apT",
+   "bloque": 120,
+   "tipo": "tabla",
+   "ancla": "tab-T.14",
+   "donde": "tabla T.14"
+  },
+  "apT#122": {
+   "cita": "La pinza roja del generador va a A0 y la negra al GND del Arduino, que es la masa",
+   "parte": "apT",
+   "bloque": 122,
+   "tipo": "p",
+   "ancla": "tab-T.14",
+   "donde": "sección T.5"
+  },
+  "apT#123": {
+   "cita": "El proyecto del capítulo 53, por etapas",
+   "parte": "apT",
+   "bloque": 123,
+   "tipo": "tabla",
+   "ancla": "tab-T.15",
+   "donde": "tabla T.15"
+  },
+  "cap17#126": {
+   "cita": "La hoja de datos recomienda menos de 10 kΩ de impedancia de fuente",
+   "parte": "cap17",
+   "bloque": 126,
+   "tipo": "p",
+   "ancla": "sec-17.5",
+   "donde": "sección 16.5"
+  },
+  "cap52#61": {
+   "cita": "La solución es mezclar dos veces, con osciladores desfasados 90° entre sí",
+   "parte": "cap52",
+   "bloque": 61,
+   "tipo": "p",
+   "ancla": "sec-52.2",
+   "donde": "sección 53.2"
+  },
+  "cap52#66": {
+   "cita": "Multiplicar por una exponencial compleja",
+   "parte": "cap52",
+   "bloque": 66,
+   "tipo": "tabla",
+   "ancla": "sec-52.2",
+   "donde": "sección 53.2"
+  },
+  "cap52#67": {
+   "cita": "cambiar de modo de demodulación es cambiar de fórmula, no de circuito",
+   "parte": "cap52",
+   "bloque": 67,
+   "tipo": "p",
+   "ancla": "sec-52.2",
+   "donde": "sección 53.2"
+  },
+  "cap52#88": {
+   "cita": "Nyquist y el muestreo en cuadratura",
+   "parte": "cap52",
+   "bloque": 88,
+   "tipo": "deduccion",
+   "ancla": "sec-52.3",
+   "donde": "sección 53.3"
+  },
+  "cap52#110": {
+   "cita": "una réplica espejada de cada señal al otro lado del centro",
+   "parte": "cap52",
+   "bloque": 110,
+   "tipo": "p",
+   "ancla": "sec-52.4",
+   "donde": "sección 53.4"
+  },
+  "cap52#183": {
+   "cita": "AM: la amplitud es √(I² + Q²)",
+   "parte": "cap52",
+   "bloque": 183,
+   "tipo": "p",
+   "ancla": "sec-52.5",
+   "donde": "sección 53.6"
+  },
+  "cap52#184": {
+   "cita": "FM: la frecuencia instantánea es la derivada de la fase",
+   "parte": "cap52",
+   "bloque": 184,
+   "tipo": "p",
+   "ancla": "sec-52.5",
+   "donde": "sección 53.6"
+  },
+  "cap52#190": {
+   "cita": "El diezmado se hace en etapas",
+   "parte": "cap52",
+   "bloque": 190,
+   "tipo": "p",
+   "ancla": "sec-52.5",
+   "donde": "sección 53.6"
+  },
+  "cap52#192": {
+   "cita": "El filtrado fino se deja para cuando la frecuencia ya es baja",
+   "parte": "cap52",
+   "bloque": 192,
+   "tipo": "p",
+   "ancla": "sec-52.5",
+   "donde": "sección 53.6"
+  },
+  "cap52#204": {
+   "cita": "La cadena de procesado digital y lo simples que resultan las demodulaciones",
+   "parte": "cap52",
+   "bloque": 204,
+   "tipo": "figura",
+   "ancla": "fig-52.9",
+   "donde": "figura 53.12",
+   "figura": {
+    "src": "fig/52.9.svg",
+    "num": "53.12",
+    "pie": "La cadena de procesado digital y lo simples que resultan las demodulaciones.",
+    "label": "fig-52.9"
+   }
+  },
+  "cap52#233": {
+   "cita": "Ese último es el error más común con una SDR",
+   "parte": "cap52",
+   "bloque": 233,
+   "tipo": "p",
+   "ancla": "sec-52.6",
+   "donde": "sección 53.7"
+  },
+  "cap52#242": {
+   "cita": "Las emisoras aparecen con su anchura de unos 200 kHz",
+   "parte": "cap52",
+   "bloque": 242,
+   "tipo": "p",
+   "ancla": "sec-52.6",
+   "donde": "sección 53.7"
+  },
+  "cap52#243": {
+   "cita": "los 48 kHz del receptor del capítulo no abarcan ni una emisora de FM",
+   "parte": "cap52",
+   "bloque": 243,
+   "tipo": "p",
+   "ancla": "sec-52.6",
+   "donde": "sección 53.7"
+  },
+  "cap52#244": {
+   "cita": "La pantalla de una SDR en la banda de FM comercial",
+   "parte": "cap52",
+   "bloque": 244,
+   "tipo": "figura",
+   "ancla": "fig-52.10",
+   "donde": "figura 53.13",
+   "figura": {
+    "src": "img/sdr_pantalla_foto.jpg",
+    "num": "53.13",
+    "pie": "La pantalla de una SDR en la banda de FM comercial: arriba, el espectro, con tres emisoras (en torno a 97,5, 98,3 y 99,1 MHz); abajo, el waterfall, donde cada línea horizontal es un instante: las nuevas entran por arriba y el color indica la intensidad. Cada emisora deja una franja vertical.",
+    "label": "fig-52.10"
+   }
+  },
+  "cap52#284": {
+   "cita": "la antena determina más el resultado que el receptor",
+   "parte": "cap52",
+   "bloque": 284,
+   "tipo": "p",
+   "ancla": "sec-52.8",
+   "donde": "sección 53.9"
+  },
+  "cap52#296": {
+   "cita": "atenuar mejora",
+   "parte": "cap52",
+   "bloque": 296,
+   "tipo": "p",
+   "ancla": "sec-52.8",
+   "donde": "sección 53.9"
+  },
+  "cap52#310": {
+   "cita": "Efecto de la atenuación de entrada sobre la saturación",
+   "parte": "cap52",
+   "bloque": 310,
+   "tipo": "figura",
+   "ancla": "fig-52.14",
+   "donde": "figura 53.17",
+   "figura": {
+    "src": "fig/52.14.svg",
+    "num": "53.17",
+    "pie": "Efecto de la atenuación de entrada sobre la saturación, y lo que más cambia el resultado.",
+    "label": "fig-52.14"
+   }
+  },
+  "apN#25": {
+   "cita": "con las cinco resistencias (las cuatro del divisor y la carga) del 5 %",
+   "parte": "apN",
+   "bloque": 25,
+   "tipo": "p",
+   "ancla": "sec-N.1",
+   "donde": "sección N.1"
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "Con el FNIRSI no se mide nada conectado a la red",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "apT#113": {
+   "cita": "Aparecen señales por toda la pantalla y el suelo de ruido sube",
+   "parte": "apT",
+   "bloque": 113,
+   "tipo": "lista",
+   "ancla": "tab-T.13",
+   "donde": "sección T.5"
+  }
+ }
+}

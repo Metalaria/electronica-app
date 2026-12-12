@@ -1,0 +1,2005 @@
+{
+ "version": 1,
+ "curso": "cap19",
+ "nombreCurso": "Capítulo 18 · Proyectos Avanzados: Arduino y Raspberry Pi Juntos",
+ "tipo": "capitulo",
+ "parte": "cap19",
+ "cursos": [
+  "sensores"
+ ],
+ "clase": {
+  "id": "trama-que-se-protege",
+  "titulo": "La trama que se protege y el reloj de la UART",
+  "minutos": 52,
+  "montaje": {
+   "texto": "El Arduino y el ordenador por el USB, que dentro de la placa es una UART, a {{B}} baudios; CH1 del FNIRSI en el pin 1 (TX) y su COM en el GND del Arduino. Tramas de {{n_f}} bytes, {{r}} por segundo.",
+   "libro": [
+    "apU#74",
+    "apU#68",
+    "cap19#161"
+   ],
+   "figura": "cap19#161"
+  },
+  "material": "Un Arduino UNO por el USB, CH1 del FNIRSI y un programa en Python en el ordenador; dos resistencias de 10 kΩ para dar un valor conocido a una entrada.",
+  "en_el_libro": [
+   {
+    "texto": "Sección U.3 · la clase de este capítulo",
+    "parte": "apU",
+    "ancla": "sec-U.3"
+   },
+   {
+    "texto": "Sección 18.6 · comunicación robusta entre placas",
+    "parte": "cap19",
+    "ancla": "sec-19.6"
+   },
+   {
+    "texto": "Sección 18.9 · la tolerancia de reloj de la UART",
+    "parte": "cap19",
+    "ancla": "sec-19.9"
+   },
+   {
+    "texto": "Ejercicios del capítulo 18",
+    "parte": "cap19",
+    "ancla": "ej-19.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Dos placas hablan por UART en 8N1, cada una con su reloj. ¿Cuánto pueden diferir esos dos relojes, en total, sin que el receptor lea mal el bit de parada? Conteste en tanto por ciento.",
+   "libro": [
+    "apU#55"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": "%"
+   },
+   "comparar_en": "reloj",
+   "comparar": [
+    {
+     "calculo": "D_t",
+     "rotulo": "Medio bit en 9,5 bits"
+    },
+    {
+     "calculo": "D_16",
+     "rotulo": "Con el sobremuestreo del receptor"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "reloj",
+    "titulo": "El reloj de la UART: medio bit en nueve y medio",
+    "minutos": 14,
+    "resumen": "de dónde sale el 5,26 %, y lo que lo recorta",
+    "libro": [
+     "cap19#239",
+     "cap19#241",
+     "apU#57"
+    ],
+    "tarjetas": [
+     {
+      "id": "deduccion-reloj",
+      "tipo": "deduccion",
+      "titulo": "¿Cuánto pueden diferir los relojes de una UART?",
+      "libro": [
+       "cap19#239",
+       "cap19#241"
+      ],
+      "variables": {
+       "n": {
+        "unidad": "",
+        "min": 5,
+        "max": 20,
+        "sim": "n",
+        "nombre": "bits desde el flanco hasta el último muestreo"
+       },
+       "e": {
+        "unidad": "",
+        "min": 0.01,
+        "max": 0.2,
+        "sim": "ε",
+        "nombre": "incertidumbre del flanco, en bits",
+        "escala": "log",
+        "alias": [
+         "eps"
+        ]
+       }
+      },
+      "supuestos": [
+       "El receptor se sincroniza con el flanco de inicio y muestrea cada bit en su centro",
+       "El error se acumula bit a bit hasta el último muestreo"
+      ],
+      "pasos": [
+       {
+        "id": "paso-desplazamiento",
+        "titulo": "El último muestreo se desplaza n·Δ",
+        "texto": "Con relojes que difieren Δ, el muestreo del bit de parada, a 9,5 bits del flanco, se desplaza 9,5·Δ bits. No puede pasar de medio bit.",
+        "libro": [
+         "cap19#239"
+        ]
+       },
+       {
+        "id": "paso-margen",
+        "titulo": "Escriba usted el Δ máximo",
+        "texto": "Use n.",
+        "libro": [
+         "cap19#239"
+        ],
+        "pide": "D",
+        "unidad": "",
+        "esperada": "0.5/n",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "0.5",
+          "explicacion": "Medio bit es lo que puede desplazarse el último muestreo, después de n bits: el desplazamiento crece con cada bit.",
+          "titulo": "Ha olvidado que el error se acumula"
+         },
+         {
+          "expr": "1/n",
+          "explicacion": "Se muestrea en el centro del bit: medio bit a cada lado antes de caer en el vecino.",
+          "titulo": "Un bit entero no: medio"
+         }
+        ],
+        "pistas": [
+         "n·Δ < 0,5."
+        ],
+        "solucion": "Δ < 0,5/n: con n = 9,5, un 5,26 % en total, ±2,63 % por equipo."
+       },
+       {
+        "id": "paso-sobremuestreo",
+        "titulo": "Escriba el Δ máximo si el flanco se detecta con una incertidumbre de ε bits",
+        "libro": [
+         "cap19#241"
+        ],
+        "pide": "D",
+        "unidad": "",
+        "esperada": "(0.5 - e)/n",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "(0.5 + e)/n",
+          "explicacion": "Si el flanco se detecta tarde, ese retraso ya se come parte del medio bit.",
+          "titulo": "La incertidumbre no da margen: lo quita"
+         }
+        ],
+        "pistas": [
+         "Al medio bit hay que restarle lo que ya se perdió al detectar el flanco."
+        ],
+        "solucion": "Δ < (0,5 − ε)/n: con 1/16 de bit, un 4,6 %; en la práctica se exige menos del 2 %."
+       }
+      ]
+     },
+     {
+      "id": "escalera-reloj",
+      "tipo": "escalera",
+      "titulo": "El margen de reloj, de la cuenta ingenua a la buena",
+      "libro": [
+       "apU#57",
+       "cap19#241"
+      ],
+      "texto": "El margen total entre los dos relojes, en 8N1.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Margen de reloj",
+        "unidad": "%",
+        "cifras": 3
+       },
+       "escalones": [
+        {
+         "id": "medio",
+         "titulo": "1 · Medio bit, sin acumular",
+         "detalle": "como si solo contara un bit",
+         "calculo": "D_m"
+        },
+        {
+         "id": "teorico",
+         "titulo": "2 · Medio bit en 9,5",
+         "detalle": "el límite teórico total",
+         "calculo": "D_t"
+        },
+        {
+         "id": "dieciseis",
+         "titulo": "3 · Con sobremuestreo de 1/16",
+         "detalle": "el flanco se detecta con esa resolución",
+         "calculo": "D_16"
+        }
+       ],
+       "salto": 1,
+       "comentarios": [
+        {
+         "entre": [
+          0,
+          1
+         ],
+         "texto": "Piensa en medio bit, pero el error se acumula durante la trama."
+        },
+        {
+         "entre": [
+          1,
+          2
+         ],
+         "texto": "Ha dado con el límite teórico; el sobremuestreo y los flancos lo recortan."
+        }
+       ]
+      }
+     },
+     {
+      "id": "concepto-oscilador",
+      "tipo": "concepto",
+      "titulo": "¿Por qué un oscilador RC interno de varios por ciento da errores solo con algunos interlocutores?",
+      "libro": [
+       "apU#63",
+       "cap19#241"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Pida el margen a mano alzada antes de revelar la escalera."
+       ],
+       "revelar": [
+        {
+         "texto": "9,5·Δ < 0,5: Δ < 5,26 % en total; con 1/16 de bit, 4,6 %; en la práctica, menos del 2 %."
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "Porque su error se suma al del otro extremo, y solo con algunos pasa del margen",
+        "bien": true,
+        "porque": "En la práctica el error total debe quedar por debajo del 2 %: un resonador cumple; un RC interno de varios por ciento, no."
+       },
+       {
+        "texto": "No debería: cualquier oscilador sirve para una UART",
+        "error": "oscilador-cualquiera"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-reloj"
+   },
+   {
+    "id": "trama",
+    "titulo": "La trama: delimitar, comprobar y resincronizar",
+    "minutos": 13,
+    "resumen": "por qué una UART sin protocolo falla, y qué detecta cada comprobación",
+    "libro": [
+     "cap19#124",
+     "cap19#136",
+     "cap19#139"
+    ],
+    "tarjetas": [
+     {
+      "id": "cuatro-mecanismos",
+      "tipo": "explicacion",
+      "titulo": "Cuatro mecanismos, ninguno complicado",
+      "libro": [
+       "cap19#124",
+       "cap19#136",
+       "cap19#139",
+       "cap19#161"
+      ],
+      "texto": "Ruido, bytes perdidos, arranques desacompasados y bloqueos ocurren todos en un equipo real. La trama lleva una marca de inicio y su longitud, para saber dónde empieza y cuánto leer; un CRC, que detecta lo que una suma no ve; y un plazo de espera. Si el receptor se pierde, busca el siguiente delimitador.",
+      "figura": "cap19#161"
+     },
+     {
+      "id": "concepto-protocolo",
+      "tipo": "concepto",
+      "titulo": "Dos placas se pasan bytes sueltos y uno se pierde. ¿Qué pasa con los siguientes?",
+      "libro": [
+       "apU#63",
+       "cap19#124"
+      ],
+      "opciones": [
+       {
+        "texto": "Se leen desplazados, y todo lo que sigue es basura",
+        "bien": true,
+        "porque": "Un protocolo delimita las tramas, detecta errores, se resincroniza en el siguiente delimitador y vigila los tiempos."
+       },
+       {
+        "texto": "Nada grave: una UART sin protocolo basta",
+        "error": "uart-sin-protocolo"
+       }
+      ]
+     },
+     {
+      "id": "concepto-suma",
+      "tipo": "concepto",
+      "titulo": "Dos bytes de una trama cambian, uno sube 1 y el otro baja 1. ¿Lo ve la suma de comprobación?",
+      "libro": [
+       "apU#63",
+       "cap19#138",
+       "cap19#139"
+      ],
+      "opciones": [
+       {
+        "texto": "No: la suma no cambia; un CRC sí lo ve",
+        "bien": true,
+        "porque": "La paridad no ve dos errores, y la suma no ve dos que se compensan ni un reordenamiento. Un CRC sí, y cuesta microsegundos."
+       },
+       {
+        "texto": "Sí: una comprobación sencilla lo detecta todo",
+        "error": "suma-detecta-todo"
+       }
+      ]
+     },
+     {
+      "id": "concepto-arranque",
+      "tipo": "concepto",
+      "titulo": "El microcontrolador está listo en milisegundos y el ordenador en medio minuto. ¿Qué pasa con lo que envía mientras tanto?",
+      "libro": [
+       "apU#63",
+       "cap19#235"
+      ],
+      "opciones": [
+       {
+        "texto": "Se pierde, o llega a medias: el protocolo tiene que resincronizarse",
+        "bien": true,
+        "porque": "Sin depender del orden de arranque, buscando el siguiente delimitador."
+       },
+       {
+        "texto": "Nada: las dos placas arrancan a la vez",
+        "error": "arranque-a-la-vez"
+       }
+      ]
+     },
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de medir: el Arduino por el USB y CH1 en TX",
+      "libro": [
+       "apU#74",
+       "cap47#455",
+       "cap47#458",
+       "apD#7",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apU#74",
+        "cap47#455",
+        "cap47#458",
+        "apD#7",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi"
+       ],
+       "textos": [
+        {
+         "clave": "apU#74",
+         "texto": "El Arduino y el ordenador por el USB, que dentro de la placa es una UART (tabla U.9). El programa del ordenador, en Python, lee y comprueba las tramas. CH1 del FNIRSI va al pin 1 (TX) y su COM al GND del Arduino, que es la masa. Sin generador ni condensadores; las entradas A0 a A3 que se leen van al pin de 3,3 V, a GND o al punto medio de dos de 10 kΩ, para que sus valores se conozcan.",
+         "ruta": "#/apU/prob-U.3",
+         "donde": "sección U.3",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "concepto-protocolo"
+   },
+   {
+    "id": "enlace",
+    "titulo": "El enlace del problema U.3, y quién hace qué",
+    "minutos": 15,
+    "resumen": "tiempos, caudal, eficiencia y la frontera entre las dos placas",
+    "libro": [
+     "apU#71",
+     "cap19#229",
+     "cap19#92"
+    ],
+    "tarjetas": [
+     {
+      "id": "estimar-byte",
+      "tipo": "estimar",
+      "titulo": "Lo que tarda un byte en 8N1 a 9 600 baudios",
+      "libro": [
+       "apU#60"
+      ],
+      "texto": "Diez bits por byte. ¿De qué orden es, en segundos?",
+      "objetivo": "t_9",
+      "unidad": "s",
+      "decadas": [
+       -5,
+       -1
+      ],
+      "tolerancia": 0.2,
+      "comentarios": {
+       "bien": "Eso es: {{t_9}}, un milisegundo.",
+       "alto": "Se ha pasado en {{decadas}} décadas: diez bits entre 9 600 por segundo.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: diez bits entre 9 600 por segundo."
+      },
+      "antes_de": "ejemplo-enlace"
+     },
+     {
+      "id": "ejemplo-enlace",
+      "tipo": "ejemplo",
+      "titulo": "El enlace del problema U.3",
+      "libro": [
+       "apU#68",
+       "apU#71",
+       "apU#69",
+       "apU#60"
+      ],
+      "enunciado": "Un Arduino envía {{c}} canales de 16 bits a {{r}} tramas por segundo, en tramas de {{n_f}} bytes con {{n_u}} de datos, por una UART en 8N1 a {{B}} baudios. El ordenador tarda {{t_o}} en abrir el puerto.",
+      "pasos": [
+       {
+        "texto": "Lo que tarda un byte",
+        "resultado": "t_b",
+        "tol": 0.01
+       },
+       {
+        "texto": "Lo que tarda una trama",
+        "resultado": "t_f",
+        "tol": 0.01
+       },
+       {
+        "texto": "El caudal necesario, en bit/s",
+        "resultado": "Q",
+        "tol": 0.01
+       },
+       {
+        "texto": "La parte del enlace que ocupa",
+        "resultado": "occ",
+        "tol": 0.02
+       },
+       {
+        "texto": "La eficiencia de la trama",
+        "resultado": "eff",
+        "tol": 0.01
+       },
+       {
+        "texto": "Las tramas que se pierden al arrancar",
+        "resultado": "lost",
+        "tol": 0.01
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "B": 9600
+        },
+        "huecos": [
+         1,
+         3,
+         5
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "B": 9600,
+         "r": 50
+        }
+       }
+      ]
+     },
+     {
+      "id": "estimar-rs485",
+      "tipo": "estimar",
+      "titulo": "La distancia de un enlace RS-485 a 100 kbit/s",
+      "libro": [
+       "apU#60",
+       "cap19#225",
+       "cap19#251"
+      ],
+      "texto": "La tabla de enlaces de la sección 18.9. ¿De qué orden es, en metros?",
+      "objetivo": "d_485",
+      "unidad": "m",
+      "decadas": [
+       0,
+       5
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: {{d_485}}, un kilómetro largo.",
+       "alto": "Se ha pasado en {{decadas}} décadas: la tabla dice un kilómetro.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: la tabla dice un kilómetro."
+      }
+     },
+     {
+      "id": "concepto-seguridad",
+      "tipo": "concepto",
+      "titulo": "La parada de emergencia de una máquina la decide un programa en la Pi. ¿Es segura?",
+      "libro": [
+       "apU#63",
+       "cap19#92",
+       "cap19#95"
+      ],
+      "opciones": [
+       {
+        "texto": "No: depende de un sistema operativo que puede bloquearse",
+        "bien": true,
+        "porque": "La función de seguridad va en el microcontrolador, siempre: la frontera se traza por la naturaleza de la tarea."
+       },
+       {
+        "texto": "Sí: la seguridad puede ir en el ordenador",
+        "error": "seguridad-en-pc"
+       }
+      ]
+     },
+     {
+      "id": "concepto-documentar",
+      "tipo": "concepto",
+      "titulo": "Un aparato que montó hace seis meses falla. ¿Qué le ahorra haber anotado su esquema y sus cambios?",
+      "libro": [
+       "apU#63"
+      ],
+      "opciones": [
+       {
+        "texto": "Deducirlo todo otra vez",
+        "bien": true,
+        "porque": "Lo que no se anotó está perdido, aunque el aparato funcione: documentar es parte del montaje."
+       },
+       {
+        "texto": "Nada: lo que no se anotó, se recuerda",
+        "error": "no-documentar"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "ejemplo-enlace"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: el enlace de un Arduino con el ordenador",
+    "minutos": 9,
+    "resumen": "dos apartados del problema U.3 y la respuesta a la pregunta",
+    "libro": [
+     "apU#71",
+     "apU#72"
+    ],
+    "problema": {
+     "enunciado": "Un Arduino envía al ordenador cuatro canales a 200 muestras por segundo, de 16 bits, en tramas de 12 bytes, por una UART en 8N1 a 115 200 baudios. Su reloj es un resonador de ±0,5 % y el del ordenador se toma como exacto.",
+     "libro": [
+      "apU#68",
+      "apU#72"
+     ],
+     "partes": [
+      {
+       "id": "cierre-caudal",
+       "enunciado": "El caudal necesario y si cabe: dé la parte del enlace que ocupa.",
+       "libro": [
+        "apU#69",
+        "apU#71",
+        "apU#72"
+       ],
+       "puntos": 2,
+       "solucion": "200 tramas × 120 bits = 24 000 bit/s, un 21 % del enlace: cabe, con sitio para 960 tramas por segundo.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "occ",
+        "unidad": "%",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "bits",
+         "criterio": "Bits por segundo",
+         "puntos": 1
+        },
+        {
+         "id": "parte",
+         "criterio": "La parte del enlace que ocupa",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-reloj",
+       "enunciado": "El margen de reloj teórico total, y si el resonador cumple.",
+       "libro": [
+        "apU#69",
+        "apU#71",
+        "apU#72"
+       ],
+       "puntos": 2,
+       "solucion": "0,5/9,5 = 5,26 % en total y 2,63 % por equipo; con 1/16 de bit, 4,6 %; en la práctica, menos del 2 %. El resonador, con 0,5 %, cumple.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "D_t",
+        "unidad": "%",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "total",
+         "criterio": "Total y por equipo",
+         "puntos": 1,
+         "auto": true
+        },
+        {
+         "id": "cumple",
+         "criterio": "El resonador cumple",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "Un {{D_t}}, en teoría. El muestreo del bit de parada cae a 9,5 bits del flanco y su desplazamiento no puede pasar de medio bit. Repartido, ±2,63 % por equipo; con el sobremuestreo de 1/16 de bit, un 4,6 %, y en la práctica se exige menos del 2 %.",
+     "ideas": [
+      {
+       "titulo": "El error de reloj se acumula.",
+       "texto": "9,5·Δ < 0,5 bits en 8N1."
+      },
+      {
+       "titulo": "Una UART necesita protocolo.",
+       "texto": "Marca de inicio, longitud, CRC y plazo de espera."
+      },
+      {
+       "titulo": "Resincronizar en el siguiente delimitador.",
+       "texto": "Sin depender del orden de arranque."
+      },
+      {
+       "titulo": "La seguridad, en el microcontrolador.",
+       "texto": "Al ordenador, lo que no cabe en él."
+      }
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "incertidumbre": "Lo que mide esta clase son tiempos de bit y tramas por segundo, y las recetas del banco de la app miden tensiones, ganancias y corrientes: el proyecto los mide con CH1 y con el programa del ordenador.",
+   "diseno": "El apéndice no plantea un diseño con piezas del inventario: lo que se diseña es la trama, en el programa.",
+   "hoja": "La clase no depende de la hoja de una pieza: la exactitud del resonador es un dato del enunciado."
+  },
+  "modelo": {
+   "valores": {
+    "n_s": {
+     "sim": "n",
+     "nombre": "bits hasta el muestreo del bit de parada",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9.5,
+     "tipo": "numero"
+    },
+    "B": {
+     "sim": "B",
+     "nombre": "baudios del enlace",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 115200,
+     "tipo": "numero"
+    },
+    "b_c": {
+     "sim": "b",
+     "nombre": "bits por byte en 8N1",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "n_f": {
+     "sim": "n_{trama}",
+     "nombre": "bytes por trama",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 12,
+     "tipo": "numero"
+    },
+    "n_u": {
+     "sim": "n_{datos}",
+     "nombre": "bytes útiles por trama",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    },
+    "r": {
+     "sim": "r",
+     "nombre": "tramas por segundo",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 200,
+     "tipo": "numero"
+    },
+    "c": {
+     "sim": "c",
+     "nombre": "canales",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "t_o": {
+     "sim": "t",
+     "nombre": "lo que tarda en abrir el puerto",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 30,
+     "tipo": "numero"
+    },
+    "d_r": {
+     "sim": "δ",
+     "nombre": "exactitud del resonador",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.5,
+     "tipo": "numero"
+    },
+    "d_485": {
+     "sim": "d",
+     "nombre": "alcance de RS-485 a 100 kbit/s",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1200,
+     "tipo": "numero"
+    },
+    "B_9": {
+     "sim": "B",
+     "nombre": "baudios de la estimación",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9600,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "D_t": {
+     "sim": "Δ",
+     "nombre": "margen teórico total",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*0.5/n_s"
+    },
+    "D_e": {
+     "sim": "Δ",
+     "nombre": "margen teórico por equipo",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "D_t/2"
+    },
+    "D_16": {
+     "sim": "Δ",
+     "nombre": "margen con el sobremuestreo de 1/16",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*(0.5 - 1/16)/n_s"
+    },
+    "D_m": {
+     "sim": "Δ",
+     "nombre": "medio bit, sin acumular",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*0.5"
+    },
+    "t_b": {
+     "sim": "t_{byte}",
+     "nombre": "lo que tarda un byte",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "b_c/B"
+    },
+    "t_f": {
+     "sim": "t_{trama}",
+     "nombre": "lo que tarda una trama",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_f*b_c/B"
+    },
+    "Q": {
+     "sim": "caudal",
+     "nombre": "caudal necesario, en bit/s",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "r*n_f*b_c"
+    },
+    "occ": {
+     "sim": "ocupación",
+     "nombre": "parte del enlace ocupada",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*Q/B"
+    },
+    "r_max": {
+     "sim": "r_{máx}",
+     "nombre": "tramas por segundo que caben",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "B/(n_f*b_c)"
+    },
+    "eff": {
+     "sim": "η",
+     "nombre": "eficiencia de la trama",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*n_u/n_f"
+    },
+    "MB": {
+     "sim": "datos",
+     "nombre": "megabytes de una hora sin trama",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "c*r*2*3600/1000000"
+    },
+    "lost": {
+     "sim": "tramas",
+     "nombre": "tramas perdidas al arrancar",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "r*t_o"
+    },
+    "t_9": {
+     "sim": "t_{byte}",
+     "nombre": "un byte a 9 600 baudios",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "b_c/B_9"
+    }
+   },
+   "orden": [
+    "D_t",
+    "D_16",
+    "D_m",
+    "t_b",
+    "t_f",
+    "Q",
+    "r_max",
+    "eff",
+    "MB",
+    "lost",
+    "t_9",
+    "D_e",
+    "occ"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "uart-sin-protocolo",
+    "nombre": "Cree que una UART sin protocolo basta",
+    "explicacion": "Ruido, desincronización, arranques desacompasados y bloqueos ocurren todos en un equipo real. Un protocolo delimita las tramas, detecta errores, se resincroniza en el siguiente delimitador y vigila los tiempos.",
+    "libro": [
+     "apU#63",
+     "cap19#124"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap19/concepto-protocolo",
+      "texto": "La trama · bloque 2"
+     },
+     {
+      "donde": "proyecto:cap19/etapa-tramas",
+      "texto": "Proyecto · las tramas"
+     },
+     {
+      "donde": "leccion:cap19/sec-19.6",
+      "texto": "Comunicación robusta entre placas"
+     }
+    ]
+   },
+   {
+    "id": "suma-detecta-todo",
+    "nombre": "Cree que una comprobación sencilla lo detecta todo",
+    "explicacion": "La paridad no ve dos errores, y la suma no ve dos que se compensan ni un reordenamiento. Un CRC sí, y cuesta microsegundos.",
+    "libro": [
+     "apU#63",
+     "cap19#138"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap19/concepto-suma",
+      "texto": "La trama · bloque 2"
+     },
+     {
+      "donde": "proyecto:cap19/etapa-errores",
+      "texto": "Proyecto · errores a propósito"
+     }
+    ]
+   },
+   {
+    "id": "oscilador-cualquiera",
+    "nombre": "Cree que cualquier oscilador sirve para una UART",
+    "explicacion": "El receptor muestrea cada bit con su reloj, y en la práctica el error total entre los dos extremos debe quedar por debajo del 2 %. Un resonador cumple; un oscilador RC interno de varios por ciento, no.",
+    "libro": [
+     "apU#63",
+     "cap19#241"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap19/concepto-oscilador",
+      "texto": "El reloj de la UART · bloque 1"
+     },
+     {
+      "donde": "examen:cap19/examen-d",
+      "texto": "Simulacro, apartado d"
+     }
+    ]
+   },
+   {
+    "id": "seguridad-en-pc",
+    "nombre": "Pone la seguridad en el ordenador",
+    "explicacion": "El ordenador corre un sistema operativo que puede bloquearse, reiniciarse o tardar. La función de seguridad va en el microcontrolador, siempre: la frontera se traza por la naturaleza de la tarea.",
+    "libro": [
+     "apU#63",
+     "cap19#95"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap19/concepto-seguridad",
+      "texto": "El enlace y quién hace qué · bloque 3"
+     },
+     {
+      "donde": "leccion:cap19/sec-19.5",
+      "texto": "Repartir el trabajo"
+     }
+    ]
+   },
+   {
+    "id": "no-documentar",
+    "nombre": "Cree que lo que no anotó lo recordará",
+    "explicacion": "Lo que se hizo y no se anotó está perdido, aunque el aparato siga funcionando: para repararlo o ampliarlo hay que deducirlo de nuevo. Documentar es parte del montaje.",
+    "libro": [
+     "apU#63"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap19/concepto-documentar",
+      "texto": "El enlace y quién hace qué · bloque 3"
+     },
+     {
+      "donde": "clase:cap48",
+      "texto": "Clase del capítulo 49 · la documentación puesta a prueba"
+     }
+    ]
+   },
+   {
+    "id": "arranque-a-la-vez",
+    "nombre": "Cree que las placas arrancan a la vez",
+    "explicacion": "Al encender, uno puede estar a mitad de un mensaje cuando el otro empieza a escuchar. El protocolo tiene que tolerarlo, resincronizándose en el siguiente delimitador, sin depender del orden de arranque.",
+    "libro": [
+     "apU#63",
+     "cap19#235"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap19/concepto-arranque",
+      "texto": "La trama · bloque 2"
+     },
+     {
+      "donde": "proyecto:cap19/etapa-arranque",
+      "texto": "Proyecto · el arranque desacompasado"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: tramas, comprobaciones y relojes",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-cables",
+    "tipo": "concepto",
+    "titulo": "Un Arduino envía lecturas a un ordenador por UART. ¿Qué necesita además de los cables?",
+    "libro": [
+     "apU#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada más",
+      "error": "uart-sin-protocolo"
+     },
+     {
+      "texto": "Tramas con delimitador y comprobación",
+      "bien": true,
+      "porque": "Para resincronizarse y detectar errores."
+     },
+     {
+      "texto": "Una velocidad más baja, nada más",
+      "error": "uart-sin-protocolo"
+     }
+    ]
+   },
+   {
+    "id": "diag-intercambio",
+    "tipo": "concepto",
+    "titulo": "¿Qué comprobación detecta que dos bytes se intercambien de sitio?",
+    "libro": [
+     "apU#65"
+    ],
+    "opciones": [
+     {
+      "texto": "La paridad",
+      "error": "suma-detecta-todo"
+     },
+     {
+      "texto": "La suma de comprobación",
+      "error": "suma-detecta-todo"
+     },
+     {
+      "texto": "Un CRC",
+      "bien": true,
+      "porque": "La suma no ve un reordenamiento."
+     }
+    ]
+   },
+   {
+    "id": "diag-base",
+    "tipo": "concepto",
+    "titulo": "¿Qué base de tiempo le pone a un microcontrolador que va a hablar por UART a 115 200 baudios?",
+    "libro": [
+     "apU#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Un cristal o un resonador",
+      "bien": true,
+      "porque": "El error de los dos relojes se suma: tiene que ser pequeño."
+     },
+     {
+      "texto": "Su oscilador RC interno, sin más",
+      "error": "oscilador-cualquiera"
+     },
+     {
+      "texto": "Cualquiera: la UART se ajusta sola",
+      "error": "oscilador-cualquiera"
+     }
+    ]
+   },
+   {
+    "id": "diag-emergencia",
+    "tipo": "concepto",
+    "titulo": "¿Dónde va la parada de emergencia de una máquina con un Arduino y una Pi?",
+    "libro": [
+     "apU#65"
+    ],
+    "opciones": [
+     {
+      "texto": "En la Pi",
+      "error": "seguridad-en-pc"
+     },
+     {
+      "texto": "En el Arduino",
+      "bien": true,
+      "porque": "No depende de un sistema operativo."
+     },
+     {
+      "texto": "En los dos, por votación",
+      "error": "seguridad-en-pc"
+     }
+    ]
+   },
+   {
+    "id": "diag-guardar",
+    "tipo": "concepto",
+    "titulo": "Termina un montaje que funciona. ¿Qué hace antes de guardarlo?",
+    "libro": [
+     "apU#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada, ya funciona",
+      "error": "no-documentar"
+     },
+     {
+      "texto": "Una foto, y basta",
+      "error": "no-documentar"
+     },
+     {
+      "texto": "Anotar el esquema, los valores y los cambios",
+      "bien": true,
+      "porque": "Lo que no se anota se pierde."
+     }
+    ]
+   },
+   {
+    "id": "diag-arranque",
+    "tipo": "concepto",
+    "titulo": "Al encender, el ordenador tarda 30 s en abrir el puerto. ¿Qué hace su programa con lo que llega?",
+    "libro": [
+     "apU#65"
+    ],
+    "opciones": [
+     {
+      "texto": "Busca la siguiente marca de inicio",
+      "bien": true,
+      "porque": "Así se resincroniza."
+     },
+     {
+      "texto": "Lo lee desde el primer byte",
+      "error": "arranque-a-la-vez"
+     },
+     {
+      "texto": "Lo lee entero, sin buscar nada",
+      "error": "arranque-a-la-vez"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: el enlace de un Arduino con el ordenador",
+  "minutos": 40,
+  "enunciado": "Un Arduino envía al ordenador cuatro canales a 200 muestras por segundo, de 16 bits, en tramas de 12 bytes: un byte de inicio, uno de longitud, los ocho de datos y un CRC de 16 bits, por una UART en 8N1 a 115 200 baudios. Su reloj es un resonador de ±0,5 % y el del ordenador se toma como exacto.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "¿Cuánto tarda un byte y cuánto una trama? Dé la trama.",
+    "libro": [
+     "apU#69",
+     "apU#71",
+     "apU#72"
+    ],
+    "puntos": 1,
+    "solucion": "Con 10 bits por byte, 86,8 µs; la trama, 1,04 ms.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "t_f",
+     "unidad": "s",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "diez",
+      "criterio": "10 bits por byte",
+      "puntos": 0.5
+     },
+     {
+      "id": "trama",
+      "criterio": "Lo que tarda la trama",
+      "puntos": 0.5,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "Calcule el caudal necesario y diga si cabe. Dé la parte del enlace que ocupa.",
+    "libro": [
+     "apU#69",
+     "apU#71",
+     "apU#72"
+    ],
+    "puntos": 2,
+    "solucion": "200 tramas × 120 bits = 24 000 bit/s, un 21 % del enlace: cabe, con sitio para 960 tramas por segundo.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "occ",
+     "unidad": "%",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "bits",
+      "criterio": "Bits por segundo",
+      "puntos": 1
+     },
+     {
+      "id": "parte",
+      "criterio": "La parte del enlace que ocupa",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Calcule la eficiencia de la trama, frente al factor 2 de la regla de la sección 18.9.",
+    "libro": [
+     "apU#69",
+     "apU#71",
+     "apU#72"
+    ],
+    "puntos": 1,
+    "solucion": "8 bytes útiles de 12, un 66,7 %: un factor 1,5 sobre los datos, menos que el 2 de la regla, que incluye la codificación.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "eff",
+     "unidad": "%",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "util",
+      "criterio": "La parte útil de la trama frente al factor 2",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Calcule el margen de reloj teórico total y por equipo, el que deja el sobremuestreo de 1/16 de bit y el práctico, y diga si el resonador cumple.",
+    "libro": [
+     "apU#69",
+     "apU#71",
+     "apU#72"
+    ],
+    "puntos": 3,
+    "solucion": "0,5/9,5 = 5,26 % en total y 2,63 % por equipo; con 1/16 de bit, (0,5 − 1/16)/9,5 = 4,6 %; en la práctica, menos del 2 %. El resonador, con 0,5 %, cumple.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "D_16",
+     "unidad": "%",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "total",
+      "criterio": "Total y por equipo",
+      "puntos": 1
+     },
+     {
+      "id": "practico",
+      "criterio": "El 1/16 y el práctico",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "cumple",
+      "criterio": "El resonador cumple",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "¿Cuánto ocupa una hora de datos sin la trama, en megabytes?",
+    "libro": [
+     "apU#69",
+     "apU#71",
+     "apU#72"
+    ],
+    "puntos": 1,
+    "solucion": "4 × 200 × 2 bytes × 3 600 s = 5,76 MB.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "MB",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "cuenta",
+      "criterio": "Canales por muestras por bytes por segundos",
+      "puntos": 0.5
+     },
+     {
+      "id": "bytes",
+      "criterio": "Bytes de una hora",
+      "puntos": 0.5,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "¿Cuántas tramas se pierden si el ordenador tarda 30 s en abrir el puerto, y qué hace con la primera que le llega a medias?",
+    "libro": [
+     "apU#69",
+     "apU#71",
+     "apU#72"
+    ],
+    "puntos": 2,
+    "solucion": "200 × 30 = 6 000 tramas perdidas. El receptor resincroniza: busca el siguiente byte de inicio, comprueba la longitud y el CRC, y descarta la trama a medias.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "lost",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "perdidas",
+      "criterio": "Tramas perdidas",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "resincroniza",
+      "criterio": "Resincroniza y descarta la trama a medias",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "n_s": {
+     "sim": "n",
+     "nombre": "bits hasta el muestreo del bit de parada",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9.5,
+     "tipo": "numero"
+    },
+    "B": {
+     "sim": "B",
+     "nombre": "baudios del enlace",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 115200,
+     "tipo": "numero"
+    },
+    "b_c": {
+     "sim": "b",
+     "nombre": "bits por byte en 8N1",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10,
+     "tipo": "numero"
+    },
+    "n_f": {
+     "sim": "n_{trama}",
+     "nombre": "bytes por trama",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 12,
+     "tipo": "numero"
+    },
+    "n_u": {
+     "sim": "n_{datos}",
+     "nombre": "bytes útiles por trama",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 8,
+     "tipo": "numero"
+    },
+    "r": {
+     "sim": "r",
+     "nombre": "tramas por segundo",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 200,
+     "tipo": "numero"
+    },
+    "c": {
+     "sim": "c",
+     "nombre": "canales",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 4,
+     "tipo": "numero"
+    },
+    "t_o": {
+     "sim": "t",
+     "nombre": "lo que tarda en abrir el puerto",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 30,
+     "tipo": "numero"
+    },
+    "d_r": {
+     "sim": "δ",
+     "nombre": "exactitud del resonador",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.5,
+     "tipo": "numero"
+    },
+    "d_485": {
+     "sim": "d",
+     "nombre": "alcance de RS-485 a 100 kbit/s",
+     "unidad": "m",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1200,
+     "tipo": "numero"
+    },
+    "B_9": {
+     "sim": "B",
+     "nombre": "baudios de la estimación",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9600,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "D_t": {
+     "sim": "Δ",
+     "nombre": "margen teórico total",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*0.5/n_s"
+    },
+    "D_e": {
+     "sim": "Δ",
+     "nombre": "margen teórico por equipo",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "D_t/2"
+    },
+    "D_16": {
+     "sim": "Δ",
+     "nombre": "margen con el sobremuestreo de 1/16",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*(0.5 - 1/16)/n_s"
+    },
+    "D_m": {
+     "sim": "Δ",
+     "nombre": "medio bit, sin acumular",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*0.5"
+    },
+    "t_b": {
+     "sim": "t_{byte}",
+     "nombre": "lo que tarda un byte",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "b_c/B"
+    },
+    "t_f": {
+     "sim": "t_{trama}",
+     "nombre": "lo que tarda una trama",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "n_f*b_c/B"
+    },
+    "Q": {
+     "sim": "caudal",
+     "nombre": "caudal necesario, en bit/s",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "r*n_f*b_c"
+    },
+    "occ": {
+     "sim": "ocupación",
+     "nombre": "parte del enlace ocupada",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*Q/B"
+    },
+    "r_max": {
+     "sim": "r_{máx}",
+     "nombre": "tramas por segundo que caben",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "B/(n_f*b_c)"
+    },
+    "eff": {
+     "sim": "η",
+     "nombre": "eficiencia de la trama",
+     "unidad": "%",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "100*n_u/n_f"
+    },
+    "MB": {
+     "sim": "datos",
+     "nombre": "megabytes de una hora sin trama",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "c*r*2*3600/1000000"
+    },
+    "lost": {
+     "sim": "tramas",
+     "nombre": "tramas perdidas al arrancar",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "r*t_o"
+    },
+    "t_9": {
+     "sim": "t_{byte}",
+     "nombre": "un byte a 9 600 baudios",
+     "unidad": "s",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "b_c/B_9"
+    }
+   },
+   "orden": [
+    "D_t",
+    "D_16",
+    "D_m",
+    "t_b",
+    "t_f",
+    "Q",
+    "r_max",
+    "eff",
+    "MB",
+    "lost",
+    "t_9",
+    "D_e",
+    "occ"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Un enlace serie con tramas",
+  "texto": "El Arduino y el ordenador por el USB, que en la placa es una UART; un programa en Python lee y comprueba las tramas. CH1 del FNIRSI al pin 1 (TX) y su COM al GND, la masa. Sin generador; las entradas leídas van a 3,3 V, a GND o al punto medio de dos de 10 kΩ.",
+  "etapas": [
+   {
+    "id": "etapa-cable",
+    "titulo": "La trama en el cable",
+    "texto": "El Arduino envía sin parar el byte 0x55 a 9 600 baudios. Con CH1, el tiempo de bit, frente a 104,2 µs, y los diez bits de cada carácter.",
+    "libro": [
+     "apU#75"
+    ],
+    "lecciones": [
+     "cap19/sec-19.6",
+     "cap45/sec-45.2"
+    ],
+    "clase": "reloj",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "bit",
+      "texto": "El tiempo de bit medido con CH1"
+     }
+    ]
+   },
+   {
+    "id": "etapa-tramas",
+    "titulo": "Las tramas del problema",
+    "texto": "Con las cuatro lecturas, 200 por segundo a 115 200 baudios. Tramas por segundo, frente a 200, y ningún error de CRC en una hora.",
+    "libro": [
+     "apU#75"
+    ],
+    "lecciones": [
+     "cap19/sec-19.6"
+    ],
+    "clase": "trama",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "ritmo",
+      "texto": "Las tramas por segundo"
+     },
+     {
+      "id": "crc",
+      "texto": "Una hora sin errores de CRC"
+     }
+    ]
+   },
+   {
+    "id": "etapa-errores",
+    "titulo": "Errores a propósito",
+    "texto": "El Arduino cambia un byte de cada cien tramas, y en otra prueba intercambia dos bytes de datos. El CRC los detecta todos; una suma de comprobación no ve el intercambio.",
+    "libro": [
+     "apU#75"
+    ],
+    "lecciones": [
+     "cap19/sec-19.6",
+     "cap31/sec-31.13"
+    ],
+    "clase": "trama",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "cambiado",
+      "texto": "El byte cambiado, detectado"
+     },
+     {
+      "id": "intercambio",
+      "texto": "El intercambio, que la suma no ve"
+     }
+    ]
+   },
+   {
+    "id": "etapa-arranque",
+    "titulo": "El arranque desacompasado",
+    "texto": "El programa del ordenador se abre con el Arduino ya enviando. Los bytes descartados antes de la primera trama buena, y que después no se pierde la sincronía.",
+    "libro": [
+     "apU#75"
+    ],
+    "lecciones": [
+     "cap19/sec-19.2"
+    ],
+    "clase": "trama",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "descartados",
+      "texto": "Los bytes descartados contados"
+     }
+    ]
+   },
+   {
+    "id": "etapa-saturacion",
+    "titulo": "La saturación",
+    "texto": "Se suben las tramas por segundo hasta que se pierden. Dónde empiezan las pérdidas, frente a 960 por segundo del enlace (calculado).",
+    "libro": [
+     "apU#75"
+    ],
+    "lecciones": [
+     "cap19/sec-19.9"
+    ],
+    "clase": "enlace",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "limite",
+      "texto": "El ritmo donde empiezan las pérdidas"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: una hora con el watchdog",
+    "texto": "Una hora de registro con el watchdog del Arduino activo y un reinicio provocado del programa del ordenador. Las tramas perdidas en el reinicio, y que el Arduino sigue enviando y el ordenador se resincroniza.",
+    "libro": [
+     "apU#75"
+    ],
+    "lecciones": [
+     "cap19/sec-19.7"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "reinicio",
+      "texto": "Las tramas perdidas en el reinicio"
+     },
+     {
+      "id": "resincroniza",
+      "texto": "El ordenador se resincroniza"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apU#53": {
+   "cita": "El ordenador hace de Raspberry Pi, como en la clase U.2",
+   "parte": "apU",
+   "bloque": 53,
+   "tipo": "p",
+   "ancla": "sec-U.3",
+   "donde": "sección U.3"
+  },
+  "apU#55": {
+   "cita": "Dos placas hablan por UART en 8N1, cada una con su reloj",
+   "parte": "apU",
+   "bloque": 55,
+   "tipo": "p",
+   "ancla": "sec-U.3",
+   "donde": "sección U.3"
+  },
+  "apU#57": {
+   "cita": "Un 5,26 %, en teoría",
+   "parte": "apU",
+   "bloque": 57,
+   "tipo": "p",
+   "ancla": "sec-U.3",
+   "donde": "sección U.3"
+  },
+  "apU#60": {
+   "cita": "Estimaciones de la clase del capítulo 18",
+   "parte": "apU",
+   "bloque": 60,
+   "tipo": "tabla",
+   "ancla": "tab-U.7",
+   "donde": "tabla U.7"
+  },
+  "apU#63": {
+   "cita": "«Una UART sin protocolo basta»",
+   "parte": "apU",
+   "bloque": 63,
+   "tipo": "lista",
+   "ancla": "tab-U.7",
+   "donde": "sección U.3"
+  },
+  "apU#68": {
+   "cita": "Un Arduino envía al ordenador cuatro canales a 200 muestras por segundo, de 16 bits",
+   "parte": "apU",
+   "bloque": 68,
+   "tipo": "p",
+   "ancla": "prob-U.3",
+   "donde": "sección U.3"
+  },
+  "apU#69": {
+   "cita": "si el ordenador tarda 30 s en abrir el puerto",
+   "parte": "apU",
+   "bloque": 69,
+   "tipo": "p",
+   "ancla": "prob-U.3",
+   "donde": "sección U.3"
+  },
+  "apU#71": {
+   "cita": "Con 10 bits por byte, 86,8 µs; la trama, 1,04 ms",
+   "parte": "apU",
+   "bloque": 71,
+   "tipo": "p",
+   "ancla": "prob-U.3",
+   "donde": "sección U.3"
+  },
+  "apU#72": {
+   "cita": "Rúbrica del problema U.3",
+   "parte": "apU",
+   "bloque": 72,
+   "tipo": "tabla",
+   "ancla": "tab-U.8",
+   "donde": "tabla U.8"
+  },
+  "apU#74": {
+   "cita": "El Arduino y el ordenador por el USB, que dentro de la placa es una UART",
+   "parte": "apU",
+   "bloque": 74,
+   "tipo": "p",
+   "ancla": "tab-U.8",
+   "donde": "sección U.3"
+  },
+  "cap19#92": {
+   "cita": "Al microcontrolador, lo que no puede esperar; al ordenador, lo que no cabe en un microcontrolador",
+   "parte": "cap19",
+   "bloque": 92,
+   "tipo": "p",
+   "ancla": "sec-19.5",
+   "donde": "sección 18.5"
+  },
+  "cap19#95": {
+   "cita": "Vigilancia de seguridad",
+   "parte": "cap19",
+   "bloque": 95,
+   "tipo": "lista",
+   "ancla": "sec-19.5",
+   "donde": "sección 18.5"
+  },
+  "cap19#124": {
+   "cita": "Conectar dos placas por una UART y enviar bytes funciona en el banco y falla en el equipo real",
+   "parte": "cap19",
+   "bloque": 124,
+   "tipo": "p",
+   "ancla": "sec-19.6",
+   "donde": "sección 18.6"
+  },
+  "cap19#136": {
+   "cita": "Y la resincronización es el punto clave",
+   "parte": "cap19",
+   "bloque": 136,
+   "tipo": "p",
+   "ancla": "sec-19.6",
+   "donde": "sección 18.6"
+  },
+  "cap19#138": {
+   "cita": "no detecta dos errores que se compensen ni un reordenamiento",
+   "parte": "cap19",
+   "bloque": 138,
+   "tipo": "p",
+   "ancla": "sec-19.6",
+   "donde": "sección 18.6"
+  },
+  "cap19#139": {
+   "cita": "Un CRC de 16 bits detecta todos los errores de uno y dos bits",
+   "parte": "cap19",
+   "bloque": 139,
+   "tipo": "p",
+   "ancla": "sec-19.6",
+   "donde": "sección 18.6"
+  },
+  "cap19#161": {
+   "cita": "Estructura de una trama robusta y los cuatro mecanismos que la protegen",
+   "parte": "cap19",
+   "bloque": 161,
+   "tipo": "figura",
+   "ancla": "fig-19.7",
+   "donde": "figura 18.6",
+   "figura": {
+    "src": "fig/w_196.svg",
+    "num": "18.6",
+    "pie": "Estructura de una trama robusta y los cuatro mecanismos que la protegen.",
+    "label": "fig-19.7"
+   }
+  },
+  "cap19#225": {
+   "cita": "1 200 m (a 100 kbit/s)",
+   "parte": "cap19",
+   "bloque": 225,
+   "tipo": "tabla",
+   "ancla": "sec-19.9",
+   "donde": "sección 18.9"
+  },
+  "cap19#229": {
+   "cita": "caudal",
+   "parte": "cap19",
+   "bloque": 229,
+   "tipo": "ec",
+   "ancla": "sec-19.9",
+   "donde": "sección 18.9"
+  },
+  "cap19#235": {
+   "cita": "El protocolo debe tolerarlo",
+   "parte": "cap19",
+   "bloque": 235,
+   "tipo": "p",
+   "ancla": "sec-19.9",
+   "donde": "sección 18.9"
+  },
+  "cap19#239": {
+   "cita": "el último muestreo, el del bit de parada, cae a 9,5 bits del flanco",
+   "parte": "cap19",
+   "bloque": 239,
+   "tipo": "p",
+   "ancla": "sec-19.9",
+   "donde": "sección 18.9"
+  },
+  "cap19#241": {
+   "cita": "lo que ya lo baja al 4,6 %",
+   "parte": "cap19",
+   "bloque": 241,
+   "tipo": "p",
+   "ancla": "sec-19.9",
+   "donde": "sección 18.9"
+  },
+  "cap19#251": {
+   "cita": "Caudal necesario según canales y frecuencia",
+   "parte": "cap19",
+   "bloque": 251,
+   "tipo": "figura",
+   "ancla": "fig-19.10",
+   "donde": "figura 18.9",
+   "figura": {
+    "src": "fig/19.10.svg",
+    "num": "18.9",
+    "pie": "Caudal necesario según canales y frecuencia, y los criterios de reparto.",
+    "label": "fig-19.10"
+   }
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "Con el FNIRSI no se mide nada conectado a la red",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "apU#65": {
+   "cita": "Un Arduino envía lecturas a un ordenador por UART",
+   "parte": "apU",
+   "bloque": 65,
+   "tipo": "lista",
+   "ancla": "tab-U.7",
+   "donde": "sección U.3"
+  },
+  "apU#75": {
+   "cita": "El proyecto del capítulo 18, por etapas",
+   "parte": "apU",
+   "bloque": 75,
+   "tipo": "tabla",
+   "ancla": "tab-U.9",
+   "donde": "tabla U.9"
+  }
+ }
+}

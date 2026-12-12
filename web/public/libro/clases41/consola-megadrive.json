@@ -1,0 +1,1604 @@
+{
+ "version": 1,
+ "curso": "consola-megadrive",
+ "nombreCurso": "Consola · Mega Drive",
+ "tipo": "capitulo",
+ "parte": "consola-megadrive",
+ "cursos": [
+  "consolas"
+ ],
+ "clase": {
+  "id": "dma-borrado",
+  "titulo": "La DMA que cabe en el borrado",
+  "minutos": 52,
+  "montaje": {
+   "texto": "Ninguno: la Mega Drive no se abre. MCLK de {{f_m}} en PAL, {{L}} líneas con {{V}} visibles, y la DMA a {{b_b}} bytes por línea de borrado y {{b_v}} por línea visible.",
+   "libro": [
+    "apY#107"
+   ]
+  },
+  "material": "Papel y la app: esta clase no tiene banco. El proyecto recrea en el Arduino, por el USB, el robo de ciclo de la DMA, y lo mide con el Brymen y el FNIRSI.",
+  "en_el_libro": [
+   {
+    "texto": "Sección Y.4 · la clase de la Mega Drive",
+    "parte": "apY",
+    "ancla": "sec-Y.4"
+   },
+   {
+    "texto": "Sección Y.4 · la ficha: relojes",
+    "parte": "apY",
+    "ancla": "sec-Y.4"
+   },
+   {
+    "texto": "Sección Y.4 · la ficha: vídeo y DMA",
+    "parte": "apY",
+    "ancla": "sec-Y.4"
+   },
+   {
+    "texto": "Ejercicios del apéndice Y",
+    "parte": "apY",
+    "ancla": "ej-Y.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "En una Mega Drive PAL con la imagen de 224 líneas y 320 puntos, ¿cuántos bytes puede copiar como mucho la DMA del 68000 a la VRAM en un cuadro?",
+   "libro": [
+    "apY#94"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": ""
+   },
+   "comparar_en": "dma",
+   "comparar": [
+    {
+     "calculo": "B_todo",
+     "rotulo": "205 bytes en todas las líneas"
+    },
+    {
+     "calculo": "B",
+     "rotulo": "El borrado y la parte visible, cada uno con lo suyo"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "relojes",
+    "titulo": "Un reloj maestro, cuatro divisores",
+    "minutos": 13,
+    "resumen": "el 68000, el punto y el Z80 desde MCLK",
+    "libro": [
+     "apY#86",
+     "apY#110"
+    ],
+    "tarjetas": [
+     {
+      "id": "ficha-relojes",
+      "tipo": "explicacion",
+      "titulo": "La ficha: MCLK entre 7, 8 y 15",
+      "libro": [
+       "apY#86"
+      ],
+      "texto": "Un reloj maestro, MCLK, de 53,203424 MHz en las PAL. El 68000 va a MCLK ÷ 7, 7,600489 MHz, que es también el reloj del YM2612; el Z80, a MCLK ÷ 15, 3,546895 MHz; el punto, a MCLK ÷ 8 con 320 puntos por línea (C. MacDonald, «genvdp.txt»)."
+     },
+     {
+      "id": "estimar-68k",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: el reloj del 68000 en PAL",
+      "libro": [
+       "apY#99"
+      ],
+      "texto": "MCLK entre 7. ¿De qué orden es?",
+      "objetivo": "f_68k",
+      "unidad": "Hz",
+      "decadas": [
+       5,
+       9
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 7,6 MHz.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 53,2 MHz entre 7.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 53,2 MHz entre 7."
+      }
+     },
+     {
+      "id": "concepto-punto",
+      "tipo": "concepto",
+      "titulo": "Su recreación saca un punto por cada ciclo del 68000. ¿Qué pasa?",
+      "libro": [
+       "apY#102"
+      ],
+      "opciones": [
+       {
+        "texto": "Da 8 puntos donde van 7",
+        "bien": true,
+        "porque": "Cada chip divide MCLK por su número: en cada 56 ciclos de MCLK hay 8 del 68000 y 7 puntos."
+       },
+       {
+        "texto": "Nada: es el mismo reloj",
+        "error": "punto-cpu-mismo-reloj"
+       },
+       {
+        "texto": "Da uno de más por línea",
+        "error": "punto-cpu-mismo-reloj"
+       }
+      ]
+     },
+     {
+      "id": "concepto-z80",
+      "tipo": "concepto",
+      "titulo": "¿Qué hace el 68000 antes de tocar la RAM del Z80?",
+      "libro": [
+       "apY#102",
+       "apY#87"
+      ],
+      "opciones": [
+       {
+        "texto": "Escribe $0100 en $A11100 y espera a leer un 0 en el bit 0",
+        "bien": true,
+        "porque": "El Z80 solo mira la petición al final de cada ciclo de máquina; sin esperar la concesión, choca con él."
+       },
+       {
+        "texto": "Nada: el bus es común",
+        "error": "bus-z80-sin-pedir"
+       },
+       {
+        "texto": "Nada: el Z80 se para solo",
+        "error": "bus-z80-sin-pedir"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "concepto-punto"
+   },
+   {
+    "id": "dma",
+    "titulo": "La DMA de un cuadro",
+    "minutos": 15,
+    "resumen": "borrado y parte visible, cada uno con su ritmo, en las dos normas",
+    "libro": [
+     "apY#89",
+     "apY#96"
+    ],
+    "tarjetas": [
+     {
+      "id": "deduccion-dma",
+      "tipo": "deduccion",
+      "titulo": "Los bytes que copia la DMA en un cuadro",
+      "libro": [
+       "apY#89",
+       "apY#96",
+       "apY#110"
+      ],
+      "variables": {
+       "L": {
+        "unidad": "",
+        "min": 200,
+        "max": 400,
+        "sim": "L",
+        "nombre": "líneas por cuadro"
+       },
+       "V": {
+        "unidad": "",
+        "min": 100,
+        "max": 199,
+        "sim": "V",
+        "nombre": "líneas visibles"
+       },
+       "b_b": {
+        "unidad": "",
+        "min": 100,
+        "max": 400,
+        "sim": "b_{b}",
+        "nombre": "bytes por línea de borrado"
+       },
+       "b_v": {
+        "unidad": "",
+        "min": 5,
+        "max": 50,
+        "sim": "b_{v}",
+        "nombre": "bytes por línea visible"
+       }
+      },
+      "supuestos": [
+       "La DMA copia a su ritmo máximo en cada línea",
+       "Las líneas visibles y las de borrado tienen ritmos distintos"
+      ],
+      "pasos": [
+       {
+        "id": "paso-borrado",
+        "titulo": "Escriba los bytes del borrado vertical",
+        "texto": "Las líneas que no son imagen copian b_b bytes cada una. Use L, V y b_b.",
+        "libro": [
+         "apY#89"
+        ],
+        "pide": "B_b",
+        "unidad": "",
+        "esperada": "(L - V)*b_b",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "L*b_b",
+          "explicacion": "En la parte visible el VDP necesita su memoria para la imagen: a la DMA solo le quedan los huecos.",
+          "titulo": "No todas las líneas son de borrado",
+          "error": "dma-igual-siempre"
+         }
+        ],
+        "pistas": [
+         "¿Cuántas líneas de un cuadro no son imagen?"
+        ],
+        "solucion": "B_{borrado} = (L − V)·b_{b}"
+       },
+       {
+        "id": "paso-total",
+        "titulo": "Escriba los bytes de un cuadro entero",
+        "texto": "Sume lo que copian las líneas visibles. Use L, V, b_b y b_v.",
+        "libro": [
+         "apY#89",
+         "apY#96"
+        ],
+        "pide": "B",
+        "unidad": "",
+        "esperada": "(L - V)*b_b + V*b_v",
+        "equivalentes": [],
+        "errores": [
+         {
+          "expr": "(L - V)*b_b",
+          "explicacion": "En la parte visible la DMA también copia, aunque poco: b_{v} bytes en cada una.",
+          "titulo": "Faltan los bytes de cada línea visible"
+         },
+         {
+          "expr": "L*b_b",
+          "explicacion": "En la parte visible la memoria es de la imagen: la DMA copia allí 18 bytes, no 205.",
+          "titulo": "205 en todas las líneas",
+          "error": "dma-igual-siempre"
+         }
+        ],
+        "pistas": [
+         "Borrado y parte visible por separado, cada uno con su ritmo."
+        ],
+        "solucion": "B = (L − V)·b_{b} + V·b_{v}; en PAL, 22 277 bytes"
+       }
+      ]
+     },
+     {
+      "id": "escalera-dma",
+      "tipo": "escalera",
+      "titulo": "Los bytes de DMA de un cuadro PAL, cada vez más ajustados",
+      "libro": [
+       "apY#96",
+       "apY#110"
+      ],
+      "texto": "No hay medidas: la clase no tiene banco. Cada escalón tiene en cuenta algo más de lo que hace el VDP con su memoria.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Bytes por cuadro",
+        "unidad": "",
+        "cifras": 5
+       },
+       "escalones": [
+        {
+         "id": "todas",
+         "titulo": "1 · Todo a 205",
+         "detalle": "205 bytes en las 313 líneas",
+         "calculo": "B_todo"
+        },
+        {
+         "id": "borrado",
+         "titulo": "2 · Solo el borrado",
+         "detalle": "las 89 líneas de borrado",
+         "calculo": "B_bv"
+        },
+        {
+         "id": "completo",
+         "titulo": "3 · Borrado y visible",
+         "detalle": "y 18 bytes en cada línea visible",
+         "calculo": "B"
+        }
+       ],
+       "salto": 1
+      }
+     },
+     {
+      "id": "concepto-visible",
+      "tipo": "concepto",
+      "titulo": "¿Cuántos bytes por línea copia la DMA a la VRAM en la parte visible, con 320 puntos?",
+      "libro": [
+       "apY#102"
+      ],
+      "opciones": [
+       {
+        "texto": "205, como en el borrado",
+        "error": "dma-igual-siempre"
+       },
+       {
+        "texto": "18",
+        "bien": true,
+        "porque": "En la parte visible el VDP necesita su memoria para la imagen, que no puede esperar."
+       },
+       {
+        "texto": "Ninguno",
+        "error": "dma-igual-siempre"
+       }
+      ]
+     },
+     {
+      "id": "concepto-normas",
+      "tipo": "concepto",
+      "titulo": "El mismo juego, en una PAL y en una NTSC. ¿Cuál puede copiar más a la VRAM en cada cuadro?",
+      "libro": [
+       "apY#102"
+      ],
+      "opciones": [
+       {
+        "texto": "La PAL",
+        "bien": true,
+        "porque": "Las dos tienen 224 líneas visibles, pero la PAL tiene 313 en total y la NTSC 262: más borrado."
+       },
+       {
+        "texto": "Las dos igual",
+        "error": "pal-ntsc-misma-dma"
+       },
+       {
+        "texto": "La NTSC, que va más deprisa",
+        "error": "pal-ntsc-misma-dma"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-dma",
+    "proyeccion": {
+     "guion": [
+      "Pida las predicciones y sitúelas en la escalera: 64 165, 18 245 o 22 277."
+     ],
+     "revelar": [
+      {
+       "texto": "{{L}} − {{V}} líneas de borrado a {{b_b}} bytes y {{V}} visibles a {{b_v}}: {{B}} bytes."
+      }
+     ]
+    }
+   },
+   {
+    "id": "encaje",
+    "titulo": "Lo que cabe, y quién espera",
+    "minutos": 15,
+    "resumen": "las dos normas, el robo de ciclo y la interrupción vertical",
+    "libro": [
+     "apY#110",
+     "apY#102"
+    ],
+    "tarjetas": [
+     {
+      "id": "ejemplo-cuadro",
+      "tipo": "ejemplo",
+      "titulo": "Los relojes y la DMA de un cuadro",
+      "libro": [
+       "apY#107",
+       "apY#110"
+      ],
+      "enunciado": "MCLK de {{f_m}}, {{L}} líneas, {{V}} visibles, {{b_b}} bytes por línea de borrado y {{b_v}} por línea visible. Calcule el reloj del 68000, el del Z80 y los bytes de DMA de un cuadro.",
+      "pasos": [
+       {
+        "texto": "Reloj del 68000: MCLK/7",
+        "resultado": "f_68k",
+        "tol": 0.001
+       },
+       {
+        "texto": "Reloj del Z80: MCLK/15",
+        "resultado": "f_z",
+        "tol": 0.001
+       },
+       {
+        "texto": "Bytes del borrado vertical",
+        "resultado": "B_bv",
+        "tol": 0.001
+       },
+       {
+        "texto": "Bytes del cuadro entero",
+        "resultado": "B",
+        "tol": 0.001
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "f_m": 53693175,
+         "L": 262
+        },
+        "huecos": [
+         0,
+         2,
+         3
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "V": 240
+        }
+       }
+      ]
+     },
+     {
+      "id": "estimar-ntsc",
+      "tipo": "estimar",
+      "titulo": "Antes de calcular: la DMA de un cuadro NTSC",
+      "libro": [
+       "apY#99"
+      ],
+      "texto": "38 líneas de borrado a 205 bytes y 224 visibles a 18. ¿De qué orden es?",
+      "fijar": {
+       "L": 262
+      },
+      "objetivo": "B",
+      "unidad": "",
+      "decadas": [
+       2,
+       7
+      ],
+      "tolerancia": 0.3,
+      "comentarios": {
+       "bien": "Eso es: unos 12 000 bytes, 11 822.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 38 × 205 + 224 × 18.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: 38 × 205 + 224 × 18."
+      }
+     },
+     {
+      "id": "concepto-bus",
+      "tipo": "concepto",
+      "titulo": "Un bucle del 68000 que solo lee su RAM, ¿qué le pasa mientras dura una DMA?",
+      "libro": [
+       "apY#102",
+       "apY#87"
+      ],
+      "opciones": [
+       {
+        "texto": "Sigue igual",
+        "error": "cpu-durante-dma"
+       },
+       {
+        "texto": "Se detiene hasta que acaba",
+        "bien": true,
+        "porque": "La DMA lee del bus del 68000: el VDP se lo pide con /BR y el 68000 se lo cede."
+       },
+       {
+        "texto": "Va más deprisa",
+        "error": "cpu-durante-dma"
+       }
+      ]
+     },
+     {
+      "id": "concepto-vertical",
+      "tipo": "concepto",
+      "titulo": "Su recreación pide la interrupción vertical en la línea 312. ¿Qué pierde el juego?",
+      "libro": [
+       "apY#102",
+       "apY#104"
+      ],
+      "opciones": [
+       {
+        "texto": "Nada del borrado",
+        "error": "vertical-al-final"
+       },
+       {
+        "texto": "Casi todo el borrado",
+        "bien": true,
+        "porque": "Llega al empezar la línea 224: por delante quedan las 89 líneas de borrado, las de 205 bytes de DMA."
+       },
+       {
+        "texto": "Una línea de imagen",
+        "error": "vertical-al-final"
+       }
+      ]
+     },
+     {
+      "id": "seguridad-proyecto",
+      "tipo": "seguridad",
+      "titulo": "Antes del proyecto: ninguna consola, el Arduino por el USB",
+      "libro": [
+       "apY#2",
+       "apY#113",
+       "apD#7",
+       "cap47#451",
+       "cap47#455",
+       "cap47#458"
+      ],
+      "texto": "La clase no mide; el proyecto mide D8 y D9 del Arduino con el contador del Brymen y las dos sondas del FNIRSI, todo con la masa en el GND.",
+      "datos": {
+       "referencias": [
+        "apY#2",
+        "apY#113",
+        "apD#7",
+        "cap47#451",
+        "cap47#455",
+        "cap47#458"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apY#2",
+         "texto": "No hay ninguna consola en el inventario, y ninguna clase propone abrir una, alimentarla, sondearla ni soldar en ella: algunas fuentes avisan de tensiones que matan una consola en sus conectores (los +12 V de la salida digital de la GameCube, sección Y.10), y la placa de una consola no es un circuito del banco. Los proyectos son de cálculo, de programa o de recreación con el Arduino, el NE555, el Brymen y el FNIRSI a 5 V, como el de la N.11. Valen las reglas de la introducción del apéndice N: el Arduino va por el USB y su GND es la masa, a la que van las pinzas de masa de las sondas y el COM del Brymen; las salidas que se unen a entradas lo hacen por 1 kΩ o más, para que un pin mal configurado no pase de 5 mA.",
+         "ruta": "#/apY",
+         "donde": "apéndice Y",
+         "tu": false
+        },
+        {
+         "clave": "apY#113",
+         "texto": "La DMA que para al 68000, recreada en el Arduino: el bucle principal hace de 68000 y una interrupción periódica, de VDP que se queda el bus (tabla Y.12). La línea de 64,28 µs de la Mega Drive PAL se redondea a 64 µs, que el Timer2 da exactos; lo que la interrupción se queda es dato del enunciado. No hay consola. El Arduino va por el USB y su GND es la masa: ahí van el COM del Brymen y las pinzas de masa de las dos sondas; CH1 a D8 y CH2 a D9, directos.",
+         "ruta": "#/apY/prob-Y.4",
+         "donde": "sección Y.4",
+         "tu": false
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        }
+       ]
+      }
+     }
+    ],
+    "comprobacion": "ejemplo-cuadro"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: la DMA de un cuadro del problema Y.4",
+    "minutos": 9,
+    "resumen": "los bytes por cuadro, con 224 y con 240 líneas",
+    "libro": [
+     "apY#107",
+     "apY#110",
+     "apY#111"
+    ],
+    "problema": {
+     "enunciado": "La Mega Drive PAL, con 320 puntos por línea: MCLK de 53,203424 MHz, 313 líneas por cuadro, y la DMA a 205 bytes por línea en el borrado y 18 en la parte visible.",
+     "libro": [
+      "apY#107"
+     ],
+     "partes": [
+      {
+       "id": "cierre-224",
+       "enunciado": "Los bytes que copia la DMA en un cuadro con 224 líneas visibles.",
+       "libro": [
+        "apY#108",
+        "apY#110",
+        "apY#111"
+       ],
+       "puntos": 2,
+       "solucion": "89 × 205 + 224 × 18 = 22 277 bytes.",
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "B",
+        "unidad": "",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "separado",
+         "criterio": "Borrado y parte visible por separado",
+         "puntos": 1
+        },
+        {
+         "id": "bytes",
+         "criterio": "Los bytes del cuadro",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      },
+      {
+       "id": "cierre-240",
+       "enunciado": "Lo mismo con la imagen de 240 líneas.",
+       "libro": [
+        "apY#108",
+        "apY#110",
+        "apY#111"
+       ],
+       "puntos": 2,
+       "solucion": "Con 240 visibles quedan 73 líneas de borrado: 73 × 205 + 240 × 18 = 19 285 bytes; el borrado vertical solo, 14 965.",
+       "fijar": {
+        "V": 240
+       },
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "B",
+        "unidad": "",
+        "tol": 0.02
+       },
+       "rubrica": [
+        {
+         "id": "lineas",
+         "criterio": "Las 73 líneas de borrado",
+         "puntos": 1
+        },
+        {
+         "id": "bytes",
+         "criterio": "Su DMA",
+         "puntos": 1,
+         "auto": true
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "{{B}} bytes: las 89 líneas de borrado vertical a 205 bytes, 18 245, más las 224 visibles a 18 bytes, 4 032. En NTSC, con 38 líneas de borrado, son 11 822: casi la mitad.",
+     "ideas": [
+      {
+       "titulo": "La DMA no va siempre igual.",
+       "texto": "205 bytes por línea en el borrado y 18 en la parte visible."
+      },
+      {
+       "titulo": "PAL copia más que NTSC.",
+       "texto": "La misma imagen, con más líneas de borrado."
+      },
+      {
+       "titulo": "La DMA roba el bus.",
+       "texto": "El VDP lo pide con /BR y el 68000 espera."
+      },
+      {
+       "titulo": "Cada chip divide MCLK por su número.",
+       "texto": "7 el 68000, 8 el punto, 15 el Z80."
+      }
+     ]
+    },
+    "proyeccion": {
+     "guion": [
+      "Vuelva a las predicciones: ¿quién dio lo mismo para las dos normas?"
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "diseno": "No hay piezas que elegir del inventario: los relojes y la DMA se calculan, y el proyecto los recrea con el temporizador.",
+   "incertidumbre": "Esta clase no tiene banco: la Mega Drive no se abre ni se alimenta. El proyecto mide la recreación en el Arduino.",
+   "hoja": "El libro no lee para esta clase ninguna hoja de datos: los datos son los de la ficha, con sus fuentes."
+  },
+  "modelo": {
+   "valores": {
+    "f_m": {
+     "sim": "MCLK",
+     "nombre": "reloj maestro (PAL)",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 53203424,
+     "tipo": "numero"
+    },
+    "L": {
+     "sim": "L",
+     "nombre": "líneas por cuadro (PAL)",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 313,
+     "tipo": "numero"
+    },
+    "V": {
+     "sim": "V",
+     "nombre": "líneas visibles",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 224,
+     "tipo": "numero"
+    },
+    "b_b": {
+     "sim": "b_{borrado}",
+     "nombre": "bytes de DMA por línea de borrado",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 205,
+     "tipo": "numero"
+    },
+    "b_v": {
+     "sim": "b_{visible}",
+     "nombre": "bytes de DMA por línea visible",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 18,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "f_68k": {
+     "sim": "f_{68000}",
+     "nombre": "reloj del 68000",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "f_m/7"
+    },
+    "f_pt": {
+     "sim": "f_{punto}",
+     "nombre": "reloj de punto con 320 puntos",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "f_m/8"
+    },
+    "f_z": {
+     "sim": "f_{Z80}",
+     "nombre": "reloj del Z80",
+     "unidad": "Hz",
+     "cifras": 7,
+     "recortar": false,
+     "expr": "f_m/15"
+    },
+    "r_z": {
+     "sim": "ciclos",
+     "nombre": "ciclos del 68000 por cada uno del Z80",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "15/7"
+    },
+    "B_todo": {
+     "sim": "B",
+     "nombre": "205 bytes en todas las líneas",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "L*b_b"
+    },
+    "B_bv": {
+     "sim": "B_{borrado}",
+     "nombre": "bytes del borrado vertical",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "(L - V)*b_b"
+    },
+    "B": {
+     "sim": "B",
+     "nombre": "bytes de DMA de un cuadro",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "(L - V)*b_b + V*b_v"
+    }
+   },
+   "orden": [
+    "f_68k",
+    "f_pt",
+    "f_z",
+    "r_z",
+    "B_todo",
+    "B_bv",
+    "B"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "dma-igual-siempre",
+    "nombre": "Cree que la DMA va igual siempre",
+    "explicacion": "En la parte visible el VDP necesita su memoria para la imagen, que no puede esperar, y a la DMA le quedan los huecos: 18 bytes por línea, frente a 205 en el borrado.",
+    "libro": [
+     "apY#102"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-megadrive/concepto-visible",
+      "texto": "La DMA de un cuadro · bloque 2"
+     },
+     {
+      "donde": "clase:consola-megadrive/deduccion-dma",
+      "texto": "Los bytes de un cuadro · bloque 2"
+     },
+     {
+      "donde": "examen:consola-megadrive/examen-c",
+      "texto": "Simulacro, apartado c"
+     }
+    ]
+   },
+   {
+    "id": "pal-ntsc-misma-dma",
+    "nombre": "Cree que PAL y NTSC copian igual",
+    "explicacion": "Las dos tienen 224 líneas visibles, pero la PAL tiene 313 en total y la NTSC 262. Casi todo lo que copia la DMA cabe en el borrado vertical, y la PAL tiene más.",
+    "libro": [
+     "apY#102"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-megadrive/concepto-normas",
+      "texto": "La DMA de un cuadro · bloque 2"
+     },
+     {
+      "donde": "examen:consola-megadrive/examen-d",
+      "texto": "Simulacro, apartado d"
+     }
+    ]
+   },
+   {
+    "id": "cpu-durante-dma",
+    "nombre": "Cree que el 68000 sigue durante la DMA",
+    "explicacion": "La DMA lee del bus del 68000: el VDP se lo pide con /BR y el 68000 se lo cede, y mientras dura no accede a la memoria. Es el robo de ciclo de la sección 38.10.",
+    "libro": [
+     "apY#102"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-megadrive/concepto-bus",
+      "texto": "Lo que cabe · bloque 3"
+     },
+     {
+      "donde": "proyecto:consola-megadrive/etapa-dma",
+      "texto": "Proyecto, etapa 2"
+     },
+     {
+      "donde": "leccion:consola-megadrive/megadrive-buses",
+      "texto": "Explorador «Consolas» · los buses de la Mega Drive"
+     }
+    ]
+   },
+   {
+    "id": "bus-z80-sin-pedir",
+    "nombre": "Toma el bus del Z80 sin pedirlo",
+    "explicacion": "El Z80 solo mira la petición al final de cada ciclo de máquina y entonces suelta el bus: el 68000 escribe $0100 en $A11100 y espera a leer un 0 en el bit 0.",
+    "libro": [
+     "apY#102"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-megadrive/concepto-z80",
+      "texto": "Un reloj maestro · bloque 1"
+     },
+     {
+      "donde": "examen:consola-megadrive/examen-f",
+      "texto": "Simulacro, apartado f"
+     }
+    ]
+   },
+   {
+    "id": "punto-cpu-mismo-reloj",
+    "nombre": "Cree que punto y CPU van igual",
+    "explicacion": "Los dos reciben el mismo MCLK, pero cada uno lo divide por su número: 7 el 68000 y 8 el punto con 320 puntos. En cada 56 ciclos de MCLK hay 8 del 68000 y 7 puntos.",
+    "libro": [
+     "apY#102"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-megadrive/concepto-punto",
+      "texto": "Un reloj maestro · bloque 1"
+     },
+     {
+      "donde": "examen:consola-megadrive/examen-a",
+      "texto": "Simulacro, apartado a"
+     },
+     {
+      "donde": "leccion:consola-megadrive/megadrive-relojes",
+      "texto": "Explorador «Consolas» · los relojes de la Mega Drive"
+     }
+    ]
+   },
+   {
+    "id": "vertical-al-final",
+    "nombre": "Cree que la vertical llega al final",
+    "explicacion": "Llega al empezar la línea 224, al acabar la parte visible, y la /INT del Z80 a la vez: por delante quedan todas las líneas de borrado, las de 205 bytes de DMA.",
+    "libro": [
+     "apY#102"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:consola-megadrive/concepto-vertical",
+      "texto": "Lo que cabe · bloque 3"
+     },
+     {
+      "donde": "leccion:cap38/sec-38.4",
+      "texto": "Sección 39.4"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: relojes, DMA y buses",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-4k",
+    "tipo": "concepto",
+    "titulo": "Necesita copiar 4 KB a la VRAM en mitad de la imagen. ¿Cuántas líneas tarda la DMA?",
+    "libro": [
+     "apY#104"
+    ],
+    "opciones": [
+     {
+      "texto": "Unas 20",
+      "error": "dma-igual-siempre"
+     },
+     {
+      "texto": "Una sola",
+      "error": "dma-igual-siempre"
+     },
+     {
+      "texto": "Unas 228",
+      "bien": true,
+      "porque": "En la parte visible copia pocos bytes por línea."
+     }
+    ]
+   },
+   {
+    "id": "diag-normas",
+    "tipo": "concepto",
+    "titulo": "El mismo juego, en una PAL y en una NTSC. ¿Cuál puede copiar más a la VRAM en cada cuadro?",
+    "libro": [
+     "apY#104"
+    ],
+    "opciones": [
+     {
+      "texto": "La PAL",
+      "bien": true,
+      "porque": "Tiene más líneas de borrado."
+     },
+     {
+      "texto": "Las dos igual",
+      "error": "pal-ntsc-misma-dma"
+     },
+     {
+      "texto": "La NTSC, que va más deprisa",
+      "error": "pal-ntsc-misma-dma"
+     }
+    ]
+   },
+   {
+    "id": "diag-bucle",
+    "tipo": "concepto",
+    "titulo": "Un bucle del 68000 que solo lee su RAM, ¿qué le pasa mientras dura una DMA?",
+    "libro": [
+     "apY#104"
+    ],
+    "opciones": [
+     {
+      "texto": "Sigue igual",
+      "error": "cpu-durante-dma"
+     },
+     {
+      "texto": "Se detiene hasta que acaba",
+      "bien": true,
+      "porque": "Ha cedido el bus al VDP."
+     },
+     {
+      "texto": "Va más deprisa",
+      "error": "cpu-durante-dma"
+     }
+    ]
+   },
+   {
+    "id": "diag-z80",
+    "tipo": "concepto",
+    "titulo": "El 68000 escribe en la RAM del Z80 nada más pedir su bus. ¿Qué puede pasar?",
+    "libro": [
+     "apY#104"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada: el bus es común",
+      "error": "bus-z80-sin-pedir"
+     },
+     {
+      "texto": "Nada: el Z80 se para solo",
+      "error": "bus-z80-sin-pedir"
+     },
+     {
+      "texto": "Un choque con el Z80",
+      "bien": true,
+      "porque": "Hay que esperar la concesión."
+     }
+    ]
+   },
+   {
+    "id": "diag-punto",
+    "tipo": "concepto",
+    "titulo": "Su recreación saca un punto por cada ciclo del 68000. ¿Qué pasa?",
+    "libro": [
+     "apY#104"
+    ],
+    "opciones": [
+     {
+      "texto": "Da 8 puntos donde van 7",
+      "bien": true,
+      "porque": "El punto es MCLK entre 8 y el 68000, entre 7."
+     },
+     {
+      "texto": "Nada: es el mismo reloj",
+      "error": "punto-cpu-mismo-reloj"
+     },
+     {
+      "texto": "Da uno de más por línea",
+      "error": "punto-cpu-mismo-reloj"
+     }
+    ]
+   },
+   {
+    "id": "diag-vertical",
+    "tipo": "concepto",
+    "titulo": "Su recreación pide la interrupción vertical en la línea 312. ¿Qué pierde el juego?",
+    "libro": [
+     "apY#104"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada del borrado",
+      "error": "vertical-al-final"
+     },
+     {
+      "texto": "Casi todo el borrado",
+      "bien": true,
+      "porque": "La interrupción llega al acabar la parte visible."
+     },
+     {
+      "texto": "Una línea de imagen",
+      "error": "vertical-al-final"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: la DMA de un cuadro",
+  "minutos": 40,
+  "enunciado": "La Mega Drive de la ficha, con 320 puntos por línea y 224 líneas visibles: MCLK de 53,203424 MHz (PAL) y 53,693175 MHz (NTSC), 3420 ciclos de MCLK por línea, 313 y 262 líneas por cuadro, y la DMA a 205 bytes por línea en el borrado y 18 en la parte visible. Un juego tiene que copiar 8 KB a la VRAM en cada cuadro.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Los relojes del 68000 y de punto en PAL. Escriba el del 68000.",
+    "libro": [
+     "apY#108",
+     "apY#110",
+     "apY#111"
+    ],
+    "puntos": 2,
+    "solucion": "68000: 53,203424/7 = 7,600 MHz; punto: 53,203424/8 = 6,650 MHz.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "f_68k",
+     "unidad": "Hz",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "cpu",
+      "criterio": "El 68000 con MCLK/7",
+      "puntos": 1,
+      "auto": true
+     },
+     {
+      "id": "punto",
+      "criterio": "El punto con MCLK/8",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "El reloj del Z80, y cuántos ciclos del 68000 hay por cada uno del Z80.",
+    "libro": [
+     "apY#108",
+     "apY#110",
+     "apY#111"
+    ],
+    "puntos": 1,
+    "solucion": "Z80: 53,203424/15 = 3,546895 MHz; 15/7 = 2,14 ciclos del 68000 por cada uno del Z80.",
+    "rubrica": [
+     {
+      "id": "z80",
+      "criterio": "El reloj del Z80 y los 2,14 ciclos del 68000 por cada uno",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "Los bytes que copia la DMA en un cuadro, en PAL y en NTSC. Escriba los de PAL.",
+    "libro": [
+     "apY#108",
+     "apY#110",
+     "apY#111"
+    ],
+    "puntos": 2,
+    "solucion": "PAL: 89 × 205 + 224 × 18 = 22 277 bytes; NTSC: 38 × 205 + 224 × 18 = 11 822 bytes.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "B",
+     "unidad": "",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "separado",
+      "criterio": "Borrado y parte visible por separado",
+      "puntos": 1
+     },
+     {
+      "id": "normas",
+      "criterio": "Las dos normas",
+      "puntos": 1,
+      "auto": true
+     }
+    ]
+   },
+   {
+    "id": "examen-d",
+    "enunciado": "Si los 8 KB caben solo en el borrado vertical en cada norma, y si no, en el cuadro entero.",
+    "libro": [
+     "apY#108",
+     "apY#110",
+     "apY#111"
+    ],
+    "puntos": 2,
+    "solucion": "8 KB son 8 192 bytes. El borrado vertical PAL da 18 245: caben. El NTSC da 7 790: no caben ahí, pero sí en el cuadro entero, 11 822, repartiendo el resto por las líneas visibles.",
+    "rubrica": [
+     {
+      "id": "pal",
+      "criterio": "Caben en el borrado vertical PAL",
+      "puntos": 1
+     },
+     {
+      "id": "ntsc",
+      "criterio": "En NTSC, solo en el cuadro entero",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "Lo mismo en PAL con la imagen de 240 líneas.",
+    "libro": [
+     "apY#108",
+     "apY#110",
+     "apY#111"
+    ],
+    "puntos": 1,
+    "solucion": "Con 240 visibles quedan 73 líneas de borrado: 73 × 205 + 240 × 18 = 19 285 bytes; el borrado vertical solo, 14 965: caben.",
+    "rubrica": [
+     {
+      "id": "lineas",
+      "criterio": "Las 73 líneas de borrado y su DMA",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "Qué hace el 68000 mientras dura la DMA, y qué hace antes de tocar la RAM del Z80.",
+    "libro": [
+     "apY#108",
+     "apY#110",
+     "apY#111"
+    ],
+    "puntos": 2,
+    "solucion": "Cede el bus al VDP, que se lo pide con /BR, y no accede a la memoria mientras dura la copia. Para la RAM del Z80, escribe $0100 en $A11100 y espera a leer un 0 en el bit 0.",
+    "rubrica": [
+     {
+      "id": "br",
+      "criterio": "Cede el bus al VDP con /BR",
+      "puntos": 1
+     },
+     {
+      "id": "z80",
+      "criterio": "$A11100 y esperar el 0 del bit 0",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "f_m": {
+     "sim": "MCLK",
+     "nombre": "reloj maestro PAL",
+     "unidad": "Hz",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 53203424,
+     "tipo": "numero"
+    },
+    "L": {
+     "sim": "L",
+     "nombre": "líneas PAL",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 313,
+     "tipo": "numero"
+    },
+    "V": {
+     "sim": "V",
+     "nombre": "líneas visibles",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 224,
+     "tipo": "numero"
+    },
+    "b_b": {
+     "sim": "b_{b}",
+     "nombre": "bytes por línea de borrado",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 205,
+     "tipo": "numero"
+    },
+    "b_v": {
+     "sim": "b_{v}",
+     "nombre": "bytes por línea visible",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 18,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "f_68k": {
+     "sim": "f_{68000}",
+     "nombre": "f_68k",
+     "unidad": "Hz",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "f_m/7"
+    },
+    "f_z": {
+     "sim": "f_{Z80}",
+     "nombre": "f_z",
+     "unidad": "Hz",
+     "cifras": 7,
+     "recortar": false,
+     "expr": "f_m/15"
+    },
+    "B": {
+     "sim": "B",
+     "nombre": "B",
+     "unidad": "",
+     "cifras": 5,
+     "recortar": false,
+     "expr": "(L - V)*b_b + V*b_v"
+    }
+   },
+   "orden": [
+    "f_68k",
+    "f_z",
+    "B"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "Un robo de ciclo recreado",
+  "texto": "La DMA que para al 68000, recreada en el Arduino: el bucle principal hace de 68000 y una interrupción periódica, de VDP que se queda el bus. No hay consola. El Arduino va por el USB; el COM del Brymen y las pinzas de masa de las sondas, a su GND; CH1 a D8 y CH2 a D9.",
+  "etapas": [
+   {
+    "id": "etapa-solo",
+    "titulo": "El 68000 solo",
+    "texto": "El bucle cambia D8 en cada vuelta. Su frecuencia f0 con el contador del Brymen: COM al GND, punta roja a D8.",
+    "libro": [
+     "apY#114"
+    ],
+    "lecciones": [
+     "cap37/sec-37.10"
+    ],
+    "clase": "relojes",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "f0",
+      "texto": "La frecuencia f0 de D8, con el Brymen"
+     }
+    ]
+   },
+   {
+    "id": "etapa-dma",
+    "titulo": "La DMA",
+    "texto": "El Timer2 interrumpe cada 64 µs y su rutina se queda 16 µs con D9 en alto. La frecuencia de D8, frente a 0,75·f0 y algo menos por la entrada y la salida de la rutina; los huecos de D8 mientras D9 está alto.",
+    "libro": [
+     "apY#113",
+     "apY#114"
+    ],
+    "lecciones": [
+     "cap38/sec-38.8",
+     "consola-megadrive/megadrive-buses"
+    ],
+    "clase": "encaje",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "frecuencia",
+      "texto": "La frecuencia de D8, frente a 0,75·f0"
+     },
+     {
+      "id": "huecos",
+      "texto": "Los huecos de D8 con D9 alto, en el FNIRSI"
+     }
+    ]
+   },
+   {
+    "id": "etapa-mas",
+    "titulo": "Más robo",
+    "texto": "Rutinas de 32 y de 48 µs cada 64 µs. La frecuencia de D8, frente a 0,5·f0 y 0,25·f0.",
+    "libro": [
+     "apY#114"
+    ],
+    "lecciones": [
+     "cap37/sec-37.10"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "treinta-y-dos",
+      "texto": "Con 32 µs"
+     },
+     {
+      "id": "cuarenta-y-ocho",
+      "texto": "Con 48 µs"
+     }
+    ]
+   },
+   {
+    "id": "etapa-grafica",
+    "titulo": "Todo junto: la gráfica del robo",
+    "texto": "La frecuencia del bucle frente a la parte robada, en una gráfica: la recta que forman, y lo que la aparta del 1 − robo.",
+    "libro": [
+     "apY#114"
+    ],
+    "lecciones": [
+     "cap37/sec-37.10",
+     "cap38/sec-38.8"
+    ],
+    "clase": "dma",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "recta",
+      "texto": "Los cuatro puntos en la gráfica"
+     },
+     {
+      "id": "aparta",
+      "texto": "Lo que la aparta del 1 − robo, explicado"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apY#2": {
+   "cita": "No hay ninguna consola en el inventario",
+   "parte": "apY",
+   "bloque": 2,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice Y"
+  },
+  "apY#85": {
+   "cita": "aquí la copia es la DMA de esta máquina, con sus cifras",
+   "parte": "apY",
+   "bloque": 85,
+   "tipo": "p",
+   "ancla": "sec-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#86": {
+   "cita": "El 68000 va a MCLK ÷ 7",
+   "parte": "apY",
+   "bloque": 86,
+   "tipo": "p",
+   "ancla": "sec-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#87": {
+   "cita": "que pide el bus del 68000 con /BR para hacer su DMA",
+   "parte": "apY",
+   "bloque": 87,
+   "tipo": "p",
+   "ancla": "sec-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#89": {
+   "cita": "La DMA del 68000 a la VRAM copia 205 bytes por línea en el borrado y 18 en la parte visible",
+   "parte": "apY",
+   "bloque": 89,
+   "tipo": "p",
+   "ancla": "sec-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#94": {
+   "cita": "¿cuántos bytes puede copiar como mucho la DMA del 68000 a la VRAM en un cuadro?",
+   "parte": "apY",
+   "bloque": 94,
+   "tipo": "p",
+   "ancla": "sec-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#96": {
+   "cita": "Quien predice 64 165 copia 205 bytes en todas las líneas",
+   "parte": "apY",
+   "bloque": 96,
+   "tipo": "p",
+   "ancla": "sec-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#99": {
+   "cita": "Estimaciones de la clase de la Mega Drive",
+   "parte": "apY",
+   "bloque": 99,
+   "tipo": "tabla",
+   "ancla": "tab-Y.10",
+   "donde": "tabla Y.10"
+  },
+  "apY#102": {
+   "cita": "«La DMA va igual de deprisa siempre»",
+   "parte": "apY",
+   "bloque": 102,
+   "tipo": "lista",
+   "ancla": "tab-Y.10",
+   "donde": "sección Y.4"
+  },
+  "apY#104": {
+   "cita": "Necesitas copiar 4 KB a la VRAM en mitad de la imagen",
+   "parte": "apY",
+   "bloque": 104,
+   "tipo": "lista",
+   "ancla": "tab-Y.10",
+   "donde": "sección Y.4"
+  },
+  "apY#107": {
+   "cita": "MCLK de 53,203424 MHz (PAL) y 53,693175 MHz (NTSC), 3420 ciclos de MCLK por línea",
+   "parte": "apY",
+   "bloque": 107,
+   "tipo": "p",
+   "ancla": "prob-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#108": {
+   "cita": "Se pide: (a) los relojes del 68000 y de punto en PAL",
+   "parte": "apY",
+   "bloque": 108,
+   "tipo": "p",
+   "ancla": "prob-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#110": {
+   "cita": "(a) 68000: 53,203424/7 = 7,600 MHz",
+   "parte": "apY",
+   "bloque": 110,
+   "tipo": "p",
+   "ancla": "prob-Y.4",
+   "donde": "sección Y.4"
+  },
+  "apY#111": {
+   "cita": "Rúbrica del problema Y.4",
+   "parte": "apY",
+   "bloque": 111,
+   "tipo": "tabla",
+   "ancla": "tab-Y.11",
+   "donde": "tabla Y.11"
+  },
+  "apY#113": {
+   "cita": "La línea de 64,28 µs de la Mega Drive PAL se redondea a 64 µs, que el Timer2 da exactos",
+   "parte": "apY",
+   "bloque": 113,
+   "tipo": "p",
+   "ancla": "tab-Y.11",
+   "donde": "sección Y.4"
+  },
+  "apD#7": {
+   "cita": "La entrada del multímetro del FNIRSI no está aislada de la masa del USB",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apY#114": {
+   "cita": "El proyecto de la clase de la Mega Drive, por etapas",
+   "parte": "apY",
+   "bloque": 114,
+   "tipo": "tabla",
+   "ancla": "tab-Y.12",
+   "donde": "tabla Y.12"
+  }
+ }
+}

@@ -1,0 +1,2301 @@
+{
+ "version": 1,
+ "curso": "cap42",
+ "nombreCurso": "Capítulo 43 · Simulación de Circuitos con SPICE",
+ "tipo": "capitulo",
+ "parte": "cap42",
+ "cursos": [
+  "analisis"
+ ],
+ "clase": {
+  "id": "netlist-modelo",
+  "titulo": "Simulación: del netlist al modelo validado",
+  "minutos": 54,
+  "montaje": {
+   "texto": "El generador del FNIRSI en continua a {{V_g}}, su pinza roja a la resistencia de 1 kΩ, la resistencia al ánodo del 1N4148 y el cátodo a la pinza negra, que es la masa.",
+   "libro": [
+    "apP#98",
+    "apP#99",
+    "cap42#125"
+   ],
+   "figura": "cap42#125"
+  },
+  "material": "El simulador de la aplicación o ngspice, el generador del FNIRSI en continua, una resistencia de 1 kΩ, un 1N4148 y el Brymen para su tensión.",
+  "en_el_libro": [
+   {
+    "texto": "Sección P.4 · la clase de este capítulo",
+    "parte": "apP",
+    "ancla": "sec-P.4"
+   },
+   {
+    "texto": "Sección 43.4 · el netlist y sus errores típicos",
+    "parte": "cap42",
+    "ancla": "sec-42.4"
+   },
+   {
+    "texto": "Sección 43.1 · lo que simular no es",
+    "parte": "cap42",
+    "ancla": "sec-42.1"
+   },
+   {
+    "texto": "Ejercicios del capítulo 43",
+    "parte": "cap42",
+    "ancla": "ej-42.1"
+   }
+  ],
+  "pregunta_inicial": {
+   "texto": "Un divisor desde 9 V, con R₁ de 1 MΩ arriba y R₂ de 10 kΩ abajo. En el netlist escribe «R1 in out 1M». ¿Qué tensión da el simulador en el nodo out?",
+   "libro": [
+    "apP#79"
+   ],
+   "respuesta": {
+    "tipo": "numero",
+    "unidad": "V"
+   },
+   "comparar_en": "netlist",
+   "comparar": [
+    {
+     "calculo": "V_sim",
+     "rotulo": "Lo que lee el simulador: 1M es mili"
+    },
+    {
+     "calculo": "V_quer",
+     "rotulo": "El divisor que se quería"
+    }
+   ]
+  },
+  "bloques": [
+   {
+    "id": "netlist",
+    "titulo": "El netlist y los errores que no avisan",
+    "minutos": 14,
+    "resumen": "lo que el simulador lee de verdad, y cuatro errores típicos",
+    "libro": [
+     "cap42#100",
+     "cap42#112"
+    ],
+    "tarjetas": [
+     {
+      "id": "netlist-texto",
+      "tipo": "explicacion",
+      "titulo": "Una línea por componente, y el nodo 0",
+      "libro": [
+       "cap42#100",
+       "cap42#110",
+       "cap42#111",
+       "cap42#112",
+       "cap42#113",
+       "cap42#125"
+      ],
+      "texto": "El primer carácter del nombre dice el tipo; el nodo 0 es la masa, siempre, y todo circuito necesita un camino de continua a ella. Los errores típicos: un nodo flotante (matriz singular), dos .model con el mismo nombre (pasan en silencio), M por mega (es mili) y el modelo que no se encuentra.",
+      "figura": "cap42#125"
+     },
+     {
+      "id": "estimar-flotante",
+      "tipo": "estimar",
+      "titulo": "La cura del nodo flotante, ¿cambia el circuito?",
+      "libro": [
+       "apP#84",
+       "cap42#110"
+      ],
+      "texto": "Una resistencia de 1 GΩ a masa en un nodo a 9 V. ¿De qué orden es la corriente que se lleva, en amperios?",
+      "objetivo": "I_flot",
+      "unidad": "A",
+      "decadas": [
+       -12,
+       -3
+      ],
+      "tolerancia": 0.5,
+      "comentarios": {
+       "bien": "Eso es: nanoamperios, {{I_flot}}. Le da un camino al solucionador sin cambiar el circuito.",
+       "alto": "Se ha pasado en {{decadas}} décadas: 9 V entre mil millones de ohmios son nanoamperios.",
+       "bajo": "Se ha quedado corto en {{decadas}} décadas: V/R con 9 V y 1 GΩ son nanoamperios."
+      }
+     },
+     {
+      "id": "concepto-meg",
+      "tipo": "concepto",
+      "titulo": "¿Qué escribe en el netlist para una resistencia de 2 MΩ?",
+      "libro": [
+       "apP#87",
+       "cap42#112"
+      ],
+      "proyeccion": {
+       "guion": [
+        "Escriba «R1 in out 1M» en la pizarra y pida la tensión del nodo out antes de revelar."
+       ],
+       "revelar": [
+        {
+         "texto": "9,000 V, sin ningún aviso: 1M es un miliohmio."
+        }
+       ]
+      },
+      "opciones": [
+       {
+        "texto": "2MEG",
+        "bien": true,
+        "porque": "En SPICE M es mili y MEG es mega: el sufijo equivocado da otro circuito sin ningún mensaje."
+       },
+       {
+        "texto": "2M",
+        "error": "m-es-mega"
+       }
+      ]
+     },
+     {
+      "id": "concepto-flotante",
+      "tipo": "concepto",
+      "titulo": "Dos condensadores en serie entre una fuente y masa, sin nada más. ¿Resuelve el simulador su punto de trabajo?",
+      "libro": [
+       "apP#87",
+       "cap42#110"
+      ],
+      "opciones": [
+       {
+        "texto": "No: ese nodo no tiene camino de continua a masa",
+        "bien": true,
+        "porque": "En continua los condensadores son abiertos; ngspice-42 avisa «singular matrix». Una resistencia de gigaohmios a masa le da el camino."
+       },
+       {
+        "texto": "Sí: un nodo sin camino a masa da igual",
+        "error": "nodo-flotante"
+       }
+      ]
+     },
+     {
+      "id": "concepto-modelos",
+      "tipo": "concepto",
+      "titulo": "Dos bibliotecas traen el mismo .model con valores distintos. ¿Le avisa el simulador?",
+      "libro": [
+       "apP#87",
+       "cap42#111"
+      ],
+      "opciones": [
+       {
+        "texto": "No: se queda con una de las dos, sin avisar",
+        "bien": true,
+        "porque": "Dos componentes con el mismo nombre detienen la simulación; dos .model con el mismo nombre pasan en silencio. ngspice-42 se queda con la primera."
+       },
+       {
+        "texto": "Sí: si nada avisa, no hay modelos repetidos",
+        "error": "modelos-repetidos"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "concepto-meg"
+   },
+   {
+    "id": "modelo",
+    "titulo": "Un modelo hecho con medidas",
+    "minutos": 14,
+    "resumen": "n·V_{T} e I_{S} del 1N4148 del autor, y lo que da el modelo",
+    "libro": [
+     "apP#92",
+     "apP#95",
+     "cap42#67"
+    ],
+    "tarjetas": [
+     {
+      "id": "deduccion-is",
+      "tipo": "deduccion",
+      "titulo": "La corriente de saturación, desde la ley medida",
+      "libro": [
+       "apP#92",
+       "apP#95",
+       "cap42#67"
+      ],
+      "variables": {
+       "V_0": {
+        "unidad": "V",
+        "min": 0.4,
+        "max": 0.8,
+        "sim": "V_{0}",
+        "nombre": "tensión a la corriente de referencia"
+       },
+       "I_0": {
+        "unidad": "A",
+        "min": 0.0001,
+        "max": 0.01,
+        "sim": "I_{0}",
+        "nombre": "corriente de referencia",
+        "escala": "log"
+       },
+       "r": {
+        "unidad": "Ω",
+        "min": 0.5,
+        "max": 20,
+        "sim": "r",
+        "nombre": "resistencia serie",
+        "escala": "log",
+        "alias": [
+         "R_S",
+         "RS"
+        ]
+       },
+       "nV": {
+        "unidad": "V",
+        "min": 0.025,
+        "max": 0.06,
+        "sim": "n·V_{T}",
+        "nombre": "n por la tensión térmica",
+        "alias": [
+         "nVT",
+         "n_VT"
+        ]
+       },
+       "m": {
+        "unidad": "V",
+        "min": 0.055,
+        "max": 0.14,
+        "sim": "m",
+        "nombre": "pendiente por década"
+       }
+      },
+      "supuestos": [
+       "V = n·V_{T}·ln(I/I_{S}) + r·I: la exponencial con su resistencia serie",
+       "La ley de la tabla M.14, a 25 °C"
+      ],
+      "supuestos_enlace": "validar",
+      "pasos": [
+       {
+        "id": "paso-pendiente",
+        "titulo": "n·V_{T} desde la pendiente: una década es ln 10 en la exponencial",
+        "texto": "Si la tensión sube m por década, n·V_{T}·ln 10 = m: con 108,4 mV por década, n·V_{T} = 47,08 mV.",
+        "libro": [
+         "apP#95"
+        ]
+       },
+       {
+        "id": "paso-is",
+        "titulo": "Escriba usted I_{S}",
+        "texto": "En I_{0}, descontada la caída en r: n·V_{T}·ln(I_{0}/I_{S}) = V_{0} − r·I_{0}. Use V_0, I_0, r y nV.",
+        "libro": [
+         "apP#95"
+        ],
+        "pide": "I_S",
+        "unidad": "A",
+        "esperada": "I_0*exp(-(V_0 - r*I_0)/nV)",
+        "equivalentes": [
+         "I_0/exp((V_0 - r*I_0)/nV)"
+        ],
+        "errores": [
+         {
+          "expr": "I_0*exp(-V_0/nV)",
+          "explicacion": "A 1 mA, r se lleva 3,1 mV de los 0,6122 V: la exponencial solo ve el resto.",
+          "titulo": "Falta descontar la caída en r"
+         },
+         {
+          "expr": "I_0*exp(-(V_0 - r*I_0)/m)",
+          "explicacion": "La pendiente por década es n·V_{T}·ln 10, no n·V_{T}: divida antes entre ln 10.",
+          "titulo": "Ha usado la pendiente por década"
+         }
+        ],
+        "pistas": [
+         "Despeje: ln(I_{0}/I_{S}) = (V_{0} − r·I_{0})/(n·V_{T}).",
+         "I_{S} = I_{0}·e^{−(V_{0} − r·I_{0})/(n·V_{T})}."
+        ],
+        "solucion": "I_{S} = I_{0}·e^{−(V_{0} − r·I_{0})/(n·V_{T})} = 1 mA × e^{−0,6091/0,04708} = 2,40 nA."
+       }
+      ]
+     },
+     {
+      "id": "ejemplo-modelo",
+      "tipo": "ejemplo",
+      "titulo": "El modelo del 1N4148, a varias corrientes",
+      "libro": [
+       "apP#92",
+       "apP#95"
+      ],
+      "enunciado": "Con la ley del 1N4148 del autor ({{V_0}} a 1 mA, 108,4 mV por década, r = {{r_d}}, V_{T} = {{V_T}}), calcule n·V_{T}, n, I_{S} y la tensión del modelo a {{I_x}}.",
+      "pasos": [
+       {
+        "texto": "n·V_{T} = m/ln 10",
+        "resultado": "nV",
+        "tol": 0.01
+       },
+       {
+        "texto": "n = n·V_{T}/V_{T}",
+        "resultado": "n",
+        "tol": 0.01
+       },
+       {
+        "texto": "I_{S} = I_{0}·e^{−(V_{0} − r·I_{0})/(n·V_{T})}",
+        "resultado": "I_S",
+        "tol": 0.02
+       },
+       {
+        "texto": "V = n·V_{T}·ln(I/I_{S}) + r·I",
+        "resultado": "V_x",
+        "tol": 0.003
+       }
+      ],
+      "fases": [
+       {
+        "modo": "resuelto"
+       },
+       {
+        "modo": "huecos",
+        "fijar": {
+         "I_x": 0.002
+        },
+        "huecos": [
+         2,
+         3
+        ]
+       },
+       {
+        "modo": "solo",
+        "fijar": {
+         "I_x": 0.0017746
+        }
+       }
+      ]
+     },
+     {
+      "id": "concepto-ajuste",
+      "tipo": "concepto",
+      "titulo": "El modelo da 0,5013 V a 100 µA y la tabla, 0,5006 V. ¿Está validado?",
+      "libro": [
+       "apP#95",
+       "cap42#85"
+      ],
+      "opciones": [
+       {
+        "texto": "No: el modelo sale de esos mismos datos",
+        "bien": true,
+        "porque": "Comparar con los datos del ajuste no valida nada. Valida el punto del 1 de diciembre, medido por otro método: 2,0 mV por debajo."
+       },
+       {
+        "texto": "Sí: si la simulación coincide, el modelo vale",
+        "error": "simular-valida"
+       }
+      ]
+     }
+    ],
+    "comprobacion": "deduccion-is"
+   },
+   {
+    "id": "validar",
+    "titulo": "Validar: el modelo frente a su banco",
+    "minutos": 14,
+    "resumen": "el montaje medido, tres modelos del diodo y el análisis que ve el recorte",
+    "libro": [
+     "apP#98",
+     "cap42#15"
+    ],
+    "tarjetas": [
+     {
+      "id": "seguridad-banco",
+      "tipo": "seguridad",
+      "titulo": "Antes de montar: el generador, 1 kΩ y la masa",
+      "libro": [
+       "apP#1",
+       "apP#98",
+       "cap47#455",
+       "cap47#458",
+       "apD#7",
+       "cap47#451"
+      ],
+      "datos": {
+       "referencias": [
+        "apP#1",
+        "apP#98",
+        "cap47#455",
+        "cap47#458",
+        "apD#7",
+        "cap47#451"
+       ],
+       "por_instrumento": {
+        "fnirsi": [
+         "apD#7",
+         "cap47#455"
+        ],
+        "brymen": [
+         "cap47#451"
+        ]
+       },
+       "etiquetas": [
+        {
+         "etiqueta": "sec-new-47-cat",
+         "existe": true,
+         "num": "48.13",
+         "parte": "cap47"
+        },
+        {
+         "etiqueta": "sec-D.4",
+         "existe": true,
+         "num": "D.4",
+         "parte": "apD"
+        }
+       ],
+       "instrumentos": [
+        "fnirsi",
+        "brymen"
+       ],
+       "textos": [
+        {
+         "clave": "apP#1",
+         "texto": "Valen las tres reglas de la introducción del apéndice N: las cifras medidas son del banco del autor, con un solo ejemplar de cada instrumento, y donde el autor no ha medido algo se dice; las calculadas se dan como calculadas, con el modelo que las da; y en el banco solo se trabaja a baja tensión, con el generador del FNIRSI, la pila de 9 V o los 5 V de un Arduino. Lo que en estos capítulos es de la red (la potencia de una instalación, la corrección del factor de potencia, la trifásica) se estudia sobre el papel. El generador no se carga con menos de 1 kΩ: así no pasan de 3 mA (la práctica M.2), y lo más que el autor le ha medido en continua es 2,25 mA, en el barrido de la sección M.8. El COM del multímetro del FNIRSI está unido a la masa del USB y a la pinza negra de su generador, y los dos canales del osciloscopio comparten esa masa (sección 48.13): cada etapa con un canal dice el orden de las piezas respecto de ella, y lo que se mide entre dos puntos que no son masa se mide con el Brymen, que flota. El inventario es el de la introducción del apéndice N, con hasta tres piezas por posición del esquema; no tiene bobinas ni más integrados que el NE555 y el LM358, y lo que pide otros va al simulador.",
+         "ruta": "#/apP",
+         "donde": "apéndice P",
+         "tu": false
+        },
+        {
+         "clave": "apP#98",
+         "texto": "Un netlist escrito a mano, un modelo hecho con las medidas del autor y su validación en el banco (tabla P.12). El simulador es el de la app o ngspice (capítulo 43). En las etapas 3 y 4, la pinza roja del generador va a la resistencia de 1 kΩ, la resistencia al ánodo del 1N4148 y el cátodo a la pinza negra, que es la masa; en la etapa 4, CH1 en la pinza roja y CH2 en el ánodo. Con el diodo arriba su tensión no se podría medir con un canal: la pinza de masa en su cátodo cortocircuitaría la resistencia. Es el montaje de la práctica M.2, con el seno de 3,0 V y 1 kΩ, y no pasan más de 3 mA.",
+         "ruta": "#/apP/prob-P.4",
+         "donde": "sección P.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#455",
+         "texto": "Los dos canales del FNIRSI comparten masa (figura 20.47): las dos pinzas van al mismo punto. Si hace falta medir entre dos puntos que no son masa, se resta con la función Math o se usa el Brymen, que flota (sección 20.21). El generador del FNIRSI. El 10 de diciembre de 2026, con el FNIRSI apagado, sin el cable USB y sin sondas, el autor puso el Brymen en ohmios entre la pinza negra del generador y el anillo metálico exterior del BNC de CH1, tocando el lado del anillo, lejos de la patilla central, y el Brymen marcó OL. Con el aparato apagado, el Brymen no encontró ningún camino en continua entre la masa del generador y el anillo de CH1. La medida no dice nada de lo que pasa con el aparato encendido, ni de CH2, que no se ha medido. Al montar, la pinza negra del generador y las pinzas de masa de las sondas van al mismo punto. Con el COM del multímetro, en cambio, la pinza negra sí está unida (punto siguiente). Con el cable USB puesto, el FNIRSI deja de ser un instrumento que flota: el ordenador está unido a la tierra de la red, o a la red a través de la capacidad de su fuente. Y la entrada del multímetro del FNIRSI no está aislada de la masa del USB. El autor lo midió el 10 de diciembre de 2026, en su ejemplar, con el FNIRSI apagado, sin el cable USB y sin sondas en CH1 ni CH2, y el Brymen en ohmios, es decir, en resistencia en continua: con las dos puntas del Brymen juntas, 0,15 Ω; con la punta negra del FNIRSI metida en el COM de su multímetro y la punta roja del Brymen en el extremo de esa punta negra, 0,25 Ω hasta la carcasa metálica del conector USB-C del FNIRSI y 0,42 Ω hasta la pinza negra de su generador. Descontadas las puntas del Brymen, unos 0,10 y 0,27 Ω (calculado): en continua, el COM del multímetro está unido a la masa del USB y a la del generador. Con el cable USB a un ordenador, por tanto, el COM está a la masa del ordenador. De ahí la regla: con el USB puesto, el COM del FNIRSI va siempre a la masa del circuito, y no se mide nada flotante ni nada de la red; lo que haya que medir entre dos puntos que no son masa, con el Brymen. Y el COM del multímetro nunca en un punto distinto de la pinza negra del generador cuando el generador del propio FNIRSI alimenta el circuito. La medida es de un ejemplar, apagado y en continua; no dice nada de lo que pasa con el aparato encendido a frecuencias altas. Cargando, tampoco flota (sección 20.17), y su manual prohíbe cargarlo desde el equipo que se mide. El Brymen flota también mientras registra, por su enlace óptico.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        },
+        {
+         "clave": "cap47#458",
+         "texto": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI, una pila de 9 V o los 5 V de un Arduino alimentado por USB. Antes de cada montaje: las pinzas de masa de las sondas al mismo punto; el FNIRSI sin cargar; si está conectado al ordenador, nada en el circuito que no pueda unirse a la masa de ese ordenador. Y una lista, una vez: la categoría marcada en cada instrumento y en cada punta que tienes, y de dónde sale.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": true
+        },
+        {
+         "clave": "apD#7",
+         "texto": "Con el FNIRSI no se mide nada conectado a la red, ni siquiera con la sonda en ×10 (sección 48.13). Su fabricante no publica ninguna categoría de medida ni cita la IEC 61010, ni en su manual ni en la página del producto, y la página de la sonda P6100 no le da tensión ni categoría. Lo que sí dice el manual, en su parte en inglés: la entrada BNC del osciloscopio admite 400 V como máximo; con la sonda en ×1 se mide hasta 80 V, y en ×10 hasta 800 V, con la que el canal «aguanta hasta 1600» de pico a pico (sin unidad en el manual); el multímetro tiene rangos hasta 1 000 V en continua y 750 V en alterna. Son cifras del fabricante sin categoría de medida: no dicen qué transitorios aguanta la entrada, y no autorizan a medir la red. Lo que esté serigrafiado en la carcasa o en la sonda (las ediciones anteriores de este libro daban, de la unidad del autor, «CAT III 1000 V» y «CAT IV 600 V» junto al par COM–VΩ y «600 V CAT II» para la sonda) se cita como lo que dice la carcasa, no como un límite ensayado: ningún documento del fabricante lo respalda, y una categoría que solo está serigrafiada no dice qué se ensayó. La entrada del multímetro del FNIRSI no está aislada de la masa del USB. Con el aparato apagado, sin el cable USB y sin sondas, el autor midió con el Brymen en ohmios 0,25 Ω entre el COM del multímetro y la carcasa del conector USB-C, y 0,42 Ω entre el COM y la pinza negra del generador, con 0,15 Ω de las propias puntas del Brymen (sección 48.13). Con el cable USB puesto, el COM está a la masa del ordenador: no se mide nada flotante ni nada de la red, y el COM del multímetro y la pinza de masa de las sondas van siempre a la masa del circuito, que tiene que poder unirse sin daño a la del ordenador; lo que haya que medir entre dos puntos que no son masa se mide con el Brymen, que flota. Y nunca se carga desde el equipo que se mide: lo prohíbe su manual. Tras medir corriente, devolver siempre la punta roja al borne VΩ para evitar cortocircuitos. La red y los cuadros eléctricos quedan fuera del banco de este libro. El Brymen BM869s declara en su manual CAT IV 1000 V con sus puntas, pero medir en la red, con él o con cualquier instrumento, es un trabajo que pide formación y las precauciones de la sección 48.8, y este libro no lo propone.",
+         "ruta": "#/apD/sec-D.4",
+         "donde": "sección D.4",
+         "tu": false
+        },
+        {
+         "clave": "cap47#451",
+         "texto": "Brymen BM869s. Su manual (el de los BM867s y BM869s, número de pieza 7M1C-1311-0000) declara en su primera página doble aislamiento según la IEC/UL/EN 61010-1 edición 3.0, la IEC/EN 61010-2-030 edición 1.0, la IEC/EN 61010-2-033 edición 1.0 y la IEC/UL/EN 61010-031 edición 1.1, entre otras, «to Category IV 1000 Volts AC & DC», y, borne por borne, «V / mAµA / A: Category IV 1000 Volts AC & DC». Es una declaración del fabricante; el libro no ha visto el certificado de un laboratorio independiente. En la página 2 pide usar las puntas que trae o unas homologadas de CAT IV 1 000 V o mejores. Su enlace con el ordenador es óptico, sin conexión galvánica (sección 55.7): el Brymen sigue aislado mientras registra.",
+         "ruta": "#/cap47/sec-new-47-cat",
+         "donde": "sección 48.13",
+         "tu": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "escalera-diodo",
+      "tipo": "escalera",
+      "titulo": "La tensión del diodo en el montaje, tres modelos",
+      "libro": [
+       "apP#92",
+       "apP#8",
+       "apP#20"
+      ],
+      "texto": "El generador a 2,5 V con sus 52 Ω, la resistencia de 995,9 Ω y el 1N4148.",
+      "datos": {
+       "magnitud": {
+        "rotulo": "Tensión del diodo",
+        "unidad": "V",
+        "cifras": 4
+       },
+       "escalones": [
+        {
+         "id": "fija",
+         "titulo": "1 · Caída fija",
+         "detalle": "0,7 V pase la corriente que pase",
+         "expr": "V_f",
+         "libro": [
+          "apP#8"
+         ]
+        },
+        {
+         "id": "ley",
+         "titulo": "2 · La ley sin r",
+         "detalle": "la exponencial de la tabla, sin la resistencia serie",
+         "calculo": "V_Dn"
+        },
+        {
+         "id": "spice",
+         "titulo": "3 · El modelo de SPICE",
+         "detalle": "I_{S}, n y r: {{I_D}} en el diodo",
+         "calculo": "V_D"
+        }
+       ],
+       "salto": 1,
+       "comentarios": [
+        {
+         "entre": [
+          0,
+          1
+         ],
+         "texto": "Su predicción está entre la caída fija y la exponencial: con la ley medida, el diodo cae menos de 0,7 V a esta corriente."
+        }
+       ]
+      }
+     },
+     {
+      "id": "banco-diodo",
+      "tipo": "incertidumbre",
+      "titulo": "El modelo, validado en su banco",
+      "libro": [
+       "apP#98",
+       "apP#99"
+      ],
+      "texto": "Con el diodo abajo y el cátodo en la masa, su tensión se mide respecto a ella. Es el montaje de la práctica M.2: no pasan más de 3 mA.",
+      "proyeccion": {
+       "titulo": "El modelo frente al banco, en directo",
+       "guion": [
+        "Recuerde antes de medir que el modelo y la medida no salen de los mismos datos: esto sí es validar."
+       ],
+       "revelar": [
+        {
+         "texto": "El modelo de SPICE: {{V_D}}."
+        }
+       ],
+       "lecturas": [
+        {
+         "fuente": "brymen",
+         "magnitud": "pantalla",
+         "rotulo": "V_{D} · Brymen"
+        }
+       ]
+      },
+      "datos": {
+       "magnitud": {
+        "rotulo": "Tensión del 1N4148",
+        "unidad": "V",
+        "cifras": 4
+       },
+       "medida": {
+        "tipo": "tension",
+        "funcion": "V DC",
+        "puntos": [
+         {
+          "rotulo": "el ánodo del 1N4148, respecto a la pinza negra"
+         }
+        ],
+        "alimentacion": "El generador en continua a 2,5 V: su pinza roja a la resistencia de 1 kΩ, la resistencia al ánodo y el cátodo a la pinza negra.",
+        "lecturas": 5
+       },
+       "referencias": [
+        {
+         "calculo": "V_D",
+         "rotulo": "El modelo de SPICE del problema",
+         "cifras": 4
+        },
+        {
+         "calculo": "V_Dn",
+         "rotulo": "La ley sin su resistencia serie",
+         "cifras": 4
+        }
+       ]
+      }
+     },
+     {
+      "id": "concepto-ac",
+      "tipo": "concepto",
+      "titulo": "Simula en AC un diodo que recorta una senoide de 3 V. ¿Ve el recorte?",
+      "libro": [
+       "apP#87",
+       "cap42#43",
+       "cap42#57"
+      ],
+      "opciones": [
+       {
+        "texto": "No: el análisis AC linealiza en el punto de trabajo",
+        "bien": true,
+        "porque": "Es de pequeña señal: no ve la saturación, el recorte ni el slew rate. Si la amplitud importa, transitorio."
+       },
+       {
+        "texto": "Sí: el análisis AC sirve para cualquier pregunta",
+        "error": "ac-para-todo"
+       }
+      ]
+     },
+     {
+      "id": "estimar-montecarlo",
+      "tipo": "estimar",
+      "titulo": "Diez resistencias del 1 %, en cuadratura",
+      "libro": [
+       "apP#84",
+       "cap42#145"
+      ],
+      "texto": "Con diez resistencias del 1 % y sensibilidad unidad, el peor caso es un 10 %. ¿Y el estadístico, sumando en cuadratura, en tanto por ciento?",
+      "objetivo": "MC",
+      "unidad": "%",
+      "decadas": [
+       -1,
+       2
+      ],
+      "tolerancia": 0.15,
+      "comentarios": {
+       "bien": "Eso es: 1 % por √10, {{MC}}. Esa diferencia de un factor tres separa las dos filosofías de diseño.",
+       "alto": "Se ha pasado: en cuadratura las desviaciones no se suman, crecen con la raíz.",
+       "bajo": "Se ha quedado corto: √10 es algo más de tres."
+      }
+     }
+    ],
+    "comprobacion": "concepto-ac"
+   },
+   {
+    "id": "cierre",
+    "titulo": "Cierre: validar con lo que no se usó para ajustar",
+    "minutos": 8,
+    "resumen": "dos apartados del problema P.4 y la respuesta a la pregunta",
+    "libro": [
+     "apP#95",
+     "apP#96"
+    ],
+    "problema": {
+     "enunciado": "La ley del 1N4148 del autor: 0,6122 V a 1 mA, 108,4 mV por década, r = 3,1 Ω, V_{T} = 25,69 mV. Por otro método le midió 0,6399 V a 1,7746 mA.",
+     "libro": [
+      "apP#92",
+      "apP#96"
+     ],
+     "partes": [
+      {
+       "id": "cierre-punto",
+       "enunciado": "¿Qué tensión da el modelo a 1,7746 mA? ¿Valida esa comparación el modelo?",
+       "libro": [
+        "apP#95",
+        "apP#96"
+       ],
+       "puntos": 2,
+       "solucion": "El modelo da 0,6419 V; el Brymen midió 0,6399 V por otro método y otro día: 2,0 mV por debajo. Esa sí es una comprobación.",
+       "fijar": {
+        "I_x": 0.0017746
+       },
+       "respuesta": {
+        "tipo": "numero",
+        "calculo": "V_xn",
+        "unidad": "V",
+        "tol": 0.003
+       },
+       "rubrica": [
+        {
+         "id": "cifra-punto",
+         "criterio": "La tensión del modelo a esa corriente",
+         "puntos": 1
+        },
+        {
+         "id": "otro-metodo",
+         "criterio": "Compara con el punto medido por otro método, que sí valida",
+         "puntos": 1
+        }
+       ]
+      },
+      {
+       "id": "cierre-temperatura",
+       "enunciado": "¿Qué daría a 1 mA y 50 °C con la regla de la sección 43.3, y por qué esa cifra no está validada?",
+       "libro": [
+        "apP#95",
+        "apP#96"
+       ],
+       "puntos": 1,
+       "solucion": "Unos 2 mV/°C menos por grado: 25 °C más son unos 50 mV menos, unos 0,56 V a 1 mA. No está validado: el autor no ha medido el 1N4148 a una temperatura conocida.",
+       "rubrica": [
+        {
+         "id": "regla",
+         "criterio": "Los 2 mV/°C de la regla, y que no están medidos en este diodo",
+         "puntos": 1
+        }
+       ]
+      }
+     ]
+    },
+    "resumen_final": {
+     "respuesta": "{{V_sim}}, sin ningún aviso: 1M es un miliohmio. El divisor que se quería da {{V_quer}}. El simulador no comprueba lo que se quería decir: lee lo que está escrito.",
+     "ideas": [
+      {
+       "titulo": "Los errores más caros no avisan.",
+       "texto": "M por mega y los .model repetidos pasan en silencio."
+      },
+      {
+       "titulo": "Un modelo se hace con medidas.",
+       "texto": "n·V_{T} de la pendiente, I_{S} del punto de 1 mA descontada la caída en r."
+      },
+      {
+       "titulo": "Validar es comparar con lo que no se usó.",
+       "texto": "Los datos del ajuste no validan; un punto medido por otro método, sí."
+      },
+      {
+       "titulo": "Si la amplitud importa, transitorio.",
+       "texto": "El análisis AC es de pequeña señal: no ve el recorte."
+      }
+     ]
+    }
+   }
+  ],
+  "no_aplica": {
+   "diseno": "El apéndice no plantea aquí un diseño con especificaciones: el modelo se construye y se valida.",
+   "hoja": "El modelo de la clase sale de la ley medida del autor, no de una hoja de datos, y el libro no lee la del 1N4148."
+  },
+  "modelo": {
+   "valores": {
+    "V_9": {
+     "sim": "V",
+     "nombre": "alimentación del divisor",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9,
+     "tipo": "numero"
+    },
+    "R_1": {
+     "sim": "R₁",
+     "nombre": "resistencia de arriba (1 MΩ)",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1000000,
+     "tipo": "numero"
+    },
+    "R_2": {
+     "sim": "R₂",
+     "nombre": "resistencia de abajo",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000,
+     "tipo": "numero"
+    },
+    "V_0": {
+     "sim": "V_{0}",
+     "nombre": "tensión del 1N4148 a 1 mA",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.6122,
+     "tipo": "numero"
+    },
+    "m_d": {
+     "sim": "m",
+     "nombre": "pendiente por década",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.1084,
+     "tipo": "numero"
+    },
+    "r_d": {
+     "sim": "r",
+     "nombre": "resistencia serie",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3.1,
+     "tipo": "numero"
+    },
+    "I_0": {
+     "sim": "I_{0}",
+     "nombre": "corriente de referencia",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.001,
+     "tipo": "numero"
+    },
+    "V_T": {
+     "sim": "V_{T}",
+     "nombre": "tensión térmica a 25 °C",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.02569,
+     "tipo": "numero"
+    },
+    "I_x": {
+     "sim": "I",
+     "nombre": "corriente a la que se evalúa el modelo",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.0001,
+     "tipo": "numero"
+    },
+    "V_m": {
+     "sim": "V",
+     "nombre": "tensión medida el 1 de diciembre",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.6399,
+     "tipo": "numero"
+    },
+    "I_m": {
+     "sim": "I",
+     "nombre": "corriente de esa medida",
+     "unidad": "A",
+     "cifras": 5,
+     "recortar": true,
+     "valor": 0.0017746,
+     "tipo": "numero"
+    },
+    "V_g": {
+     "sim": "V_{gen}",
+     "nombre": "generador en continua",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.5,
+     "tipo": "numero"
+    },
+    "R_s": {
+     "sim": "R",
+     "nombre": "la resistencia de 1 kΩ del autor, medida",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 995.9,
+     "tipo": "numero"
+    },
+    "R_g": {
+     "sim": "R_{gen}",
+     "nombre": "salida del generador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 52,
+     "tipo": "numero"
+    },
+    "V_f": {
+     "sim": "V_{D}",
+     "nombre": "caída fija",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.7,
+     "tipo": "numero"
+    },
+    "R_G": {
+     "sim": "R",
+     "nombre": "resistencia de gigaohmios a masa",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1000000000,
+     "tipo": "numero"
+    },
+    "tol": {
+     "sim": "t",
+     "nombre": "tolerancia de cada resistencia",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.01,
+     "tipo": "numero"
+    },
+    "IS_n": {
+     "sim": "IS",
+     "nombre": "I_S de la línea del modelo",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.4e-09,
+     "tipo": "numero"
+    },
+    "N_n": {
+     "sim": "N",
+     "nombre": "coeficiente de emisión de la línea del modelo",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 1.833,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "V_quer": {
+     "sim": "V_{out}",
+     "nombre": "el divisor que se quería",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_9*R_2/(R_1 + R_2)"
+    },
+    "V_sim": {
+     "sim": "V_{out}",
+     "nombre": "lo que da el simulador con 1M",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "V_9*R_2/(R_1/1000000000 + R_2)"
+    },
+    "I_flot": {
+     "sim": "I",
+     "nombre": "corriente de la resistencia de gigaohmios",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_9/R_G"
+    },
+    "MC": {
+     "sim": "σ_{total}",
+     "nombre": "diez del 1 %, en cuadratura",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*sqrt(10)*tol"
+    },
+    "nV": {
+     "sim": "n·V_{T}",
+     "nombre": "n·V_T desde la pendiente",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "m_d/ln(10)"
+    },
+    "n": {
+     "sim": "n",
+     "nombre": "coeficiente de emisión",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nV/V_T"
+    },
+    "I_S": {
+     "sim": "I_{S}",
+     "nombre": "corriente de saturación",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "I_0*exp(-(V_0 - r_d*I_0)/nV)"
+    },
+    "V_x": {
+     "sim": "V",
+     "nombre": "tensión del modelo a esa corriente",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nV*ln(I_x/I_S) + r_d*I_x"
+    },
+    "nVn": {
+     "sim": "nVn",
+     "nombre": "N·V_T de la línea del modelo",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "N_n*V_T"
+    },
+    "V_xn": {
+     "sim": "V",
+     "nombre": "tensión de la línea del modelo a esa corriente",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nVn*ln(I_x/IS_n) + r_d*I_x"
+    },
+    "R_t": {
+     "sim": "R_t",
+     "nombre": "resistencia del lazo",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "R_s + R_g"
+    },
+    "Ia0": {
+     "sim": "Ia0",
+     "nombre": "arranque",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(V_g - V_0)/R_t"
+    },
+    "Ia1": {
+     "sim": "Ia1",
+     "nombre": "Newton 1",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ia0 - (nVn*ln(Ia0/IS_n) + r_d*Ia0 - V_g + R_t*Ia0)/(nVn/Ia0 + r_d + R_t)"
+    },
+    "Ia2": {
+     "sim": "Ia2",
+     "nombre": "Newton 2",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ia1 - (nVn*ln(Ia1/IS_n) + r_d*Ia1 - V_g + R_t*Ia1)/(nVn/Ia1 + r_d + R_t)"
+    },
+    "I_D": {
+     "sim": "I_{D}",
+     "nombre": "corriente del diodo en el montaje",
+     "unidad": "A",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "Ia2 - (nVn*ln(Ia2/IS_n) + r_d*Ia2 - V_g + R_t*Ia2)/(nVn/Ia2 + r_d + R_t)"
+    },
+    "V_D": {
+     "sim": "V_{D}",
+     "nombre": "tensión del diodo con el modelo de SPICE",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nVn*ln(I_D/IS_n) + r_d*I_D"
+    },
+    "Ib0": {
+     "sim": "Ib0",
+     "nombre": "arranque",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ia0"
+    },
+    "Ib1": {
+     "sim": "Ib1",
+     "nombre": "Newton 1",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ib0 - (nV*ln(Ib0/I_0) + V_0 - V_g + R_t*Ib0)/(nV/Ib0 + R_t)"
+    },
+    "I_Dn": {
+     "sim": "I_Dn",
+     "nombre": "Newton 2",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ib1 - (nV*ln(Ib1/I_0) + V_0 - V_g + R_t*Ib1)/(nV/Ib1 + R_t)"
+    },
+    "V_Dn": {
+     "sim": "V_{D}",
+     "nombre": "con la ley sin su resistencia serie",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "V_0 + nV*ln(I_Dn/I_0)"
+    },
+    "I_Df": {
+     "sim": "I_{D}",
+     "nombre": "corriente con caída fija",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(V_g - V_f)/R_t"
+    }
+   },
+   "orden": [
+    "V_quer",
+    "V_sim",
+    "I_flot",
+    "MC",
+    "nV",
+    "nVn",
+    "R_t",
+    "n",
+    "I_S",
+    "V_xn",
+    "Ia0",
+    "I_Df",
+    "V_x",
+    "Ia1",
+    "Ib0",
+    "Ia2",
+    "Ib1",
+    "I_D",
+    "I_Dn",
+    "V_D",
+    "V_Dn"
+   ]
+  },
+  "estado": "final"
+ },
+ "errores": {
+  "errores": [
+   {
+    "id": "nodo-flotante",
+    "nombre": "Cree que un nodo flotante da igual",
+    "explicacion": "En continua los condensadores son abiertos y ese nodo se queda sin ecuación: el simulador no converge o avisa de una matriz singular. Una resistencia de gigaohmios a masa le da el camino.",
+    "libro": [
+     "apP#87",
+     "cap42#110"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap42/concepto-flotante",
+      "texto": "El netlist · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap42/etapa-errores",
+      "texto": "Proyecto · los errores a propósito"
+     }
+    ]
+   },
+   {
+    "id": "modelos-repetidos",
+    "nombre": "Cree que sin aviso no hay modelos repetidos",
+    "explicacion": "Dos componentes con el mismo nombre detienen la simulación, pero dos .model con el mismo nombre pasan en silencio: hay que saber qué definición se está usando.",
+    "libro": [
+     "apP#87",
+     "cap42#111"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap42/concepto-modelos",
+      "texto": "El netlist · bloque 1"
+     },
+     {
+      "donde": "leccion:cap42/sec-42.4",
+      "texto": "El netlist"
+     }
+    ]
+   },
+   {
+    "id": "m-es-mega",
+    "nombre": "Cree que en SPICE 1M es un megaohmio",
+    "explicacion": "En SPICE M es mili y MEG es mega: el sufijo equivocado da otro circuito sin ningún mensaje, y el resultado absurdo cuesta encontrarlo.",
+    "libro": [
+     "apP#87",
+     "cap42#112"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap42/concepto-meg",
+      "texto": "El netlist · bloque 1"
+     },
+     {
+      "donde": "proyecto:cap42/etapa-errores",
+      "texto": "Proyecto · los errores a propósito"
+     }
+    ]
+   },
+   {
+    "id": "modelo-sin-incluir",
+    "nombre": "Cree que nombrar un modelo basta para usarlo",
+    "explicacion": "El simulador solo sabe lo que dicen el netlist y lo que este incluye: un modelo nombrado y no definido es la directiva de inclusión que falta, no un fallo del circuito.",
+    "libro": [
+     "apP#87",
+     "cap42#113"
+    ],
+    "reaparece": [
+     {
+      "donde": "diagnostico:cap42",
+      "texto": "Prueba diagnóstica"
+     },
+     {
+      "donde": "leccion:cap42/sec-42.3",
+      "texto": "Modelos de componentes"
+     }
+    ]
+   },
+   {
+    "id": "ac-para-todo",
+    "nombre": "Usa el análisis AC para cualquier pregunta",
+    "explicacion": "El análisis AC es de pequeña señal: no ve la saturación, el recorte ni el slew rate, y en él un oscilador no oscila. Si la amplitud importa, se hace un transitorio.",
+    "libro": [
+     "apP#87",
+     "cap42#43"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap42/concepto-ac",
+      "texto": "Validar · bloque 3"
+     },
+     {
+      "donde": "proyecto:cap42/etapa-transitorio",
+      "texto": "Proyecto · transitorio frente a AC"
+     }
+    ]
+   },
+   {
+    "id": "simular-valida",
+    "nombre": "Cree que si la simulación sale bien, vale",
+    "explicacion": "La simulación predice el comportamiento de un modelo, y el modelo no es el circuito: no incluye lo que no se le ha dicho. Su desacuerdo con el prototipo es el resultado más valioso.",
+    "libro": [
+     "apP#87",
+     "cap42#12"
+    ],
+    "reaparece": [
+     {
+      "donde": "clase:cap42/concepto-ajuste",
+      "texto": "Un modelo con medidas · bloque 2"
+     },
+     {
+      "donde": "examen:cap42/examen-c",
+      "texto": "Simulacro, apartado c"
+     }
+    ]
+   }
+  ],
+  "estado": "final"
+ },
+ "diagnostico": {
+  "titulo": "Antes de empezar: el netlist, los modelos y los análisis",
+  "minutos": 8,
+  "preguntas": [
+   {
+    "id": "diag-flotante",
+    "tipo": "concepto",
+    "titulo": "Un nodo de su netlist solo toca dos condensadores. ¿Qué hace?",
+    "libro": [
+     "apP#89"
+    ],
+    "opciones": [
+     {
+      "texto": "Nada, el simulador lo resuelve",
+      "error": "nodo-flotante"
+     },
+     {
+      "texto": "Nada, si hay fuente de alterna",
+      "error": "nodo-flotante"
+     },
+     {
+      "texto": "Una resistencia de gigaohmios a masa",
+      "bien": true,
+      "porque": "Le da el camino de continua que falta sin cambiar el circuito."
+     }
+    ]
+   },
+   {
+    "id": "diag-model",
+    "tipo": "concepto",
+    "titulo": "Dos bibliotecas traen el mismo .model con valores distintos. ¿Le avisa el simulador?",
+    "libro": [
+     "apP#89"
+    ],
+    "opciones": [
+     {
+      "texto": "No",
+      "bien": true,
+      "porque": "Dos .model con el mismo nombre pasan en silencio."
+     },
+     {
+      "texto": "Sí, siempre",
+      "error": "modelos-repetidos"
+     },
+     {
+      "texto": "Solo al usarlo",
+      "error": "modelos-repetidos"
+     }
+    ]
+   },
+   {
+    "id": "diag-sufijo",
+    "tipo": "concepto",
+    "titulo": "¿Qué valor le da SPICE a una resistencia escrita «10M»?",
+    "libro": [
+     "apP#89"
+    ],
+    "opciones": [
+     {
+      "texto": "10 MΩ",
+      "error": "m-es-mega"
+     },
+     {
+      "texto": "10 mΩ",
+      "bien": true,
+      "porque": "En SPICE M es mili; el mega se escribe MEG."
+     },
+     {
+      "texto": "10 Ω",
+      "error": "m-es-mega"
+     }
+    ]
+   },
+   {
+    "id": "diag-inclusion",
+    "tipo": "concepto",
+    "titulo": "El simulador dice que no encuentra el modelo de un transistor. ¿Qué falta?",
+    "libro": [
+     "apP#89"
+    ],
+    "opciones": [
+     {
+      "texto": "Cambiar el transistor",
+      "error": "modelo-sin-incluir"
+     },
+     {
+      "texto": "Dibujar otra vez el esquema",
+      "error": "modelo-sin-incluir"
+     },
+     {
+      "texto": "La directiva de inclusión del modelo",
+      "bien": true,
+      "porque": "El simulador solo sabe lo que el netlist incluye."
+     }
+    ]
+   },
+   {
+    "id": "diag-transitorio",
+    "tipo": "concepto",
+    "titulo": "Quiere ver si un amplificador recorta con 2 V de entrada. ¿Qué análisis hace?",
+    "libro": [
+     "apP#89"
+    ],
+    "opciones": [
+     {
+      "texto": "Un transitorio",
+      "bien": true,
+      "porque": "Si la amplitud importa, transitorio: el AC linealiza."
+     },
+     {
+      "texto": "Un análisis AC",
+      "error": "ac-para-todo"
+     },
+     {
+      "texto": "El punto de trabajo",
+      "error": "ac-para-todo"
+     }
+    ]
+   },
+   {
+    "id": "diag-discrepancia",
+    "tipo": "concepto",
+    "titulo": "La simulación y la medida de su filtro difieren un 20 %. ¿Qué hace?",
+    "libro": [
+     "apP#89"
+    ],
+    "opciones": [
+     {
+      "texto": "Dar por buena la simulación",
+      "error": "simular-valida"
+     },
+     {
+      "texto": "Buscar qué le falta al modelo",
+      "bien": true,
+      "porque": "El desacuerdo es el resultado más valioso: señala algo que no se entendía."
+     },
+     {
+      "texto": "Rehacer el prototipo hasta que coincida",
+      "error": "simular-valida"
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "examen": {
+  "titulo": "Simulacro: el 1N4148 del autor, como modelo de SPICE",
+  "minutos": 45,
+  "enunciado": "La tabla M.14 da la ley del 1N4148 del autor: 0,6122 V a 1 mA, 108,4 mV por década, n = 1,83 y r = 3,1 Ω, con V_{T} = 25,69 mV. Por otro método (el generador en continua a 2,5 V, la resistencia de 995,9 Ω en serie y el Brymen) le midió 0,6399 V a 1,7746 mA.",
+  "partes": [
+   {
+    "id": "examen-a",
+    "enunciado": "Halle n·V_{T} desde la pendiente, e I_{S} desde el punto de 1 mA, descontada la caída en r.",
+    "libro": [
+     "apP#93",
+     "apP#95",
+     "apP#96"
+    ],
+    "puntos": 2,
+    "solucion": "n·V_{T} = 108,4 mV/ln 10 = 47,08 mV (n = 1,833). n·V_{T}·ln(1 mA/I_{S}) = 0,6122 − 0,0031 = 0,6091 V, e I_{S} = 2,40 nA.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "I_S",
+     "unidad": "A",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "pendiente",
+      "criterio": "n·V_{T} desde la pendiente",
+      "puntos": 1
+     },
+     {
+      "id": "is",
+      "criterio": "I_{S} descontando la caída en r",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-b",
+    "enunciado": "Escriba la línea del modelo y la del diodo en el netlist.",
+    "libro": [
+     "apP#93",
+     "apP#95",
+     "apP#96"
+    ],
+    "puntos": 2,
+    "solucion": "Una línea .model con IS, N y RS (2,40 nA, 1,833 y r) y TNOM=25, y el diodo con el ánodo en el nodo a y el cátodo en la masa, el nodo 0; con .temp 25. Sin TNOM, ngspice-42 recalcula I_{S} para 25 °C y el diodo sale unos 8 mV más alto (0,6204 V a 1 mA).",
+    "rubrica": [
+     {
+      "id": "model",
+      "criterio": "La línea del modelo con sus tres parámetros y TNOM",
+      "puntos": 1
+     },
+     {
+      "id": "nodos",
+      "criterio": "El diodo con el ánodo y el cátodo en el orden de los nodos",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-c",
+    "enunciado": "¿Qué tensión da el modelo a 2 mA, frente a la tabla, y por qué eso no es una validación?",
+    "libro": [
+     "apP#93",
+     "apP#95",
+     "apP#96"
+    ],
+    "puntos": 3,
+    "solucion": "Con ngspice-42, 0,5013 V a 100 µA y 0,6482 V a 2 mA, frente a 0,5006 y 0,6478 V en la tabla: coinciden porque el modelo sale de esos datos. A 1,7746 mA da 0,6419 V; el Brymen midió 0,6399 V por otro método: esa sí es una comprobación.",
+    "fijar": {
+     "I_x": 0.002
+    },
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "V_xn",
+     "unidad": "V",
+     "tol": 0.003
+    },
+    "rubrica": [
+     {
+      "id": "cifras",
+      "criterio": "Las cifras a 100 µA y a 2 mA",
+      "puntos": 1
+     },
+     {
+      "id": "ajuste",
+      "criterio": "Dice que comparar con los datos del ajuste no valida",
+      "puntos": 1
+     },
+     {
+      "id": "otro-punto",
+      "criterio": "Compara con el punto del 1 de diciembre, medido por otro método",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-e",
+    "enunciado": "El montaje con el generador como su equivalente de Thévenin: ¿qué corriente da el punto de trabajo, y por qué no valida nada?",
+    "libro": [
+     "apP#93",
+     "apP#95",
+     "apP#96"
+    ],
+    "puntos": 2,
+    "solucion": "1,772 mA y 0,6418 V con ngspice-42. Coincide con la medida dentro de un 0,2 %, pero no valida nada: el equivalente de Thévenin del generador sale de ese mismo punto.",
+    "respuesta": {
+     "tipo": "numero",
+     "calculo": "I_D",
+     "unidad": "A",
+     "tol": 0.02
+    },
+    "rubrica": [
+     {
+      "id": "thevenin",
+      "criterio": "El equivalente de Thévenin en el netlist",
+      "puntos": 1
+     },
+     {
+      "id": "mismo-punto",
+      "criterio": "Dice que la corriente no valida porque ese equivalente sale del mismo punto",
+      "puntos": 1
+     }
+    ]
+   },
+   {
+    "id": "examen-f",
+    "enunciado": "¿Qué daría a 1 mA y 50 °C con la regla de la sección 43.3, y por qué esa cifra no está validada?",
+    "libro": [
+     "apP#93",
+     "apP#95",
+     "apP#96"
+    ],
+    "puntos": 1,
+    "solucion": "Unos 2 mV/°C menos por grado: 25 °C más son unos 50 mV menos, unos 0,56 V a 1 mA. No está validado: el autor no ha medido el 1N4148 a una temperatura conocida.",
+    "rubrica": [
+     {
+      "id": "regla",
+      "criterio": "Los 2 mV/°C de la regla, y que no están medidos en este diodo",
+      "puntos": 1
+     }
+    ]
+   }
+  ],
+  "modelo": {
+   "valores": {
+    "V_9": {
+     "sim": "V",
+     "nombre": "alimentación del divisor",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 9,
+     "tipo": "numero"
+    },
+    "R_1": {
+     "sim": "R₁",
+     "nombre": "resistencia de arriba (1 MΩ)",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1000000,
+     "tipo": "numero"
+    },
+    "R_2": {
+     "sim": "R₂",
+     "nombre": "resistencia de abajo",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 10000,
+     "tipo": "numero"
+    },
+    "V_0": {
+     "sim": "V_{0}",
+     "nombre": "tensión del 1N4148 a 1 mA",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.6122,
+     "tipo": "numero"
+    },
+    "m_d": {
+     "sim": "m",
+     "nombre": "pendiente por década",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.1084,
+     "tipo": "numero"
+    },
+    "r_d": {
+     "sim": "r",
+     "nombre": "resistencia serie",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 3.1,
+     "tipo": "numero"
+    },
+    "I_0": {
+     "sim": "I_{0}",
+     "nombre": "corriente de referencia",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.001,
+     "tipo": "numero"
+    },
+    "V_T": {
+     "sim": "V_{T}",
+     "nombre": "tensión térmica a 25 °C",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.02569,
+     "tipo": "numero"
+    },
+    "I_x": {
+     "sim": "I",
+     "nombre": "corriente a la que se evalúa el modelo",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.0001,
+     "tipo": "numero"
+    },
+    "V_m": {
+     "sim": "V",
+     "nombre": "tensión medida el 1 de diciembre",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 0.6399,
+     "tipo": "numero"
+    },
+    "I_m": {
+     "sim": "I",
+     "nombre": "corriente de esa medida",
+     "unidad": "A",
+     "cifras": 5,
+     "recortar": true,
+     "valor": 0.0017746,
+     "tipo": "numero"
+    },
+    "V_g": {
+     "sim": "V_{gen}",
+     "nombre": "generador en continua",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.5,
+     "tipo": "numero"
+    },
+    "R_s": {
+     "sim": "R",
+     "nombre": "la resistencia de 1 kΩ del autor, medida",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 995.9,
+     "tipo": "numero"
+    },
+    "R_g": {
+     "sim": "R_{gen}",
+     "nombre": "salida del generador",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 52,
+     "tipo": "numero"
+    },
+    "V_f": {
+     "sim": "V_{D}",
+     "nombre": "caída fija",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.7,
+     "tipo": "numero"
+    },
+    "R_G": {
+     "sim": "R",
+     "nombre": "resistencia de gigaohmios a masa",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 1000000000,
+     "tipo": "numero"
+    },
+    "tol": {
+     "sim": "t",
+     "nombre": "tolerancia de cada resistencia",
+     "unidad": "",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 0.01,
+     "tipo": "numero"
+    },
+    "IS_n": {
+     "sim": "IS",
+     "nombre": "I_S de la línea del modelo",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": true,
+     "valor": 2.4e-09,
+     "tipo": "numero"
+    },
+    "N_n": {
+     "sim": "N",
+     "nombre": "coeficiente de emisión de la línea del modelo",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": true,
+     "valor": 1.833,
+     "tipo": "numero"
+    }
+   },
+   "calculos": {
+    "V_quer": {
+     "sim": "V_{out}",
+     "nombre": "el divisor que se quería",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_9*R_2/(R_1 + R_2)"
+    },
+    "V_sim": {
+     "sim": "V_{out}",
+     "nombre": "lo que da el simulador con 1M",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "V_9*R_2/(R_1/1000000000 + R_2)"
+    },
+    "I_flot": {
+     "sim": "I",
+     "nombre": "corriente de la resistencia de gigaohmios",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "V_9/R_G"
+    },
+    "MC": {
+     "sim": "σ_{total}",
+     "nombre": "diez del 1 %, en cuadratura",
+     "unidad": "%",
+     "cifras": 2,
+     "recortar": false,
+     "expr": "100*sqrt(10)*tol"
+    },
+    "nV": {
+     "sim": "n·V_{T}",
+     "nombre": "n·V_T desde la pendiente",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "m_d/ln(10)"
+    },
+    "n": {
+     "sim": "n",
+     "nombre": "coeficiente de emisión",
+     "unidad": "",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nV/V_T"
+    },
+    "I_S": {
+     "sim": "I_{S}",
+     "nombre": "corriente de saturación",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "I_0*exp(-(V_0 - r_d*I_0)/nV)"
+    },
+    "V_x": {
+     "sim": "V",
+     "nombre": "tensión del modelo a esa corriente",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nV*ln(I_x/I_S) + r_d*I_x"
+    },
+    "nVn": {
+     "sim": "nVn",
+     "nombre": "N·V_T de la línea del modelo",
+     "unidad": "V",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "N_n*V_T"
+    },
+    "V_xn": {
+     "sim": "V",
+     "nombre": "tensión de la línea del modelo a esa corriente",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nVn*ln(I_x/IS_n) + r_d*I_x"
+    },
+    "R_t": {
+     "sim": "R_t",
+     "nombre": "resistencia del lazo",
+     "unidad": "Ω",
+     "cifras": 3,
+     "recortar": true,
+     "expr": "R_s + R_g"
+    },
+    "Ia0": {
+     "sim": "Ia0",
+     "nombre": "arranque",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(V_g - V_0)/R_t"
+    },
+    "Ia1": {
+     "sim": "Ia1",
+     "nombre": "Newton 1",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ia0 - (nVn*ln(Ia0/IS_n) + r_d*Ia0 - V_g + R_t*Ia0)/(nVn/Ia0 + r_d + R_t)"
+    },
+    "Ia2": {
+     "sim": "Ia2",
+     "nombre": "Newton 2",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ia1 - (nVn*ln(Ia1/IS_n) + r_d*Ia1 - V_g + R_t*Ia1)/(nVn/Ia1 + r_d + R_t)"
+    },
+    "I_D": {
+     "sim": "I_{D}",
+     "nombre": "corriente del diodo en el montaje",
+     "unidad": "A",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "Ia2 - (nVn*ln(Ia2/IS_n) + r_d*Ia2 - V_g + R_t*Ia2)/(nVn/Ia2 + r_d + R_t)"
+    },
+    "V_D": {
+     "sim": "V_{D}",
+     "nombre": "tensión del diodo con el modelo de SPICE",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "nVn*ln(I_D/IS_n) + r_d*I_D"
+    },
+    "Ib0": {
+     "sim": "Ib0",
+     "nombre": "arranque",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ia0"
+    },
+    "Ib1": {
+     "sim": "Ib1",
+     "nombre": "Newton 1",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ib0 - (nV*ln(Ib0/I_0) + V_0 - V_g + R_t*Ib0)/(nV/Ib0 + R_t)"
+    },
+    "I_Dn": {
+     "sim": "I_Dn",
+     "nombre": "Newton 2",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "Ib1 - (nV*ln(Ib1/I_0) + V_0 - V_g + R_t*Ib1)/(nV/Ib1 + R_t)"
+    },
+    "V_Dn": {
+     "sim": "V_{D}",
+     "nombre": "con la ley sin su resistencia serie",
+     "unidad": "V",
+     "cifras": 4,
+     "recortar": false,
+     "expr": "V_0 + nV*ln(I_Dn/I_0)"
+    },
+    "I_Df": {
+     "sim": "I_{D}",
+     "nombre": "corriente con caída fija",
+     "unidad": "A",
+     "cifras": 3,
+     "recortar": false,
+     "expr": "(V_g - V_f)/R_t"
+    }
+   },
+   "orden": [
+    "V_quer",
+    "V_sim",
+    "I_flot",
+    "MC",
+    "nV",
+    "nVn",
+    "R_t",
+    "n",
+    "I_S",
+    "V_xn",
+    "Ia0",
+    "I_Df",
+    "V_x",
+    "Ia1",
+    "Ib0",
+    "Ia2",
+    "Ib1",
+    "I_D",
+    "I_Dn",
+    "V_D",
+    "V_Dn"
+   ]
+  },
+  "estado": "final"
+ },
+ "proyecto": {
+  "titulo": "El 1N4148, de la tabla al simulador y vuelta al banco",
+  "texto": "Un netlist escrito a mano, un modelo hecho con las medidas del autor y su validación en el banco, con el simulador de la aplicación o ngspice.",
+  "etapas": [
+   {
+    "id": "etapa-nodo",
+    "titulo": "El netlist del nodo de la sección P.1",
+    "texto": "Escrito a mano: la pila, el generador con su resistencia de salida y sus tres resistencias medidas. El punto de trabajo, frente a lo que midió en la etapa 2 de aquel proyecto.",
+    "libro": [
+     "apP#99"
+    ],
+    "lecciones": [
+     "cap42/sec-42.4",
+     "cap42/sec-42.2"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "escrito",
+      "texto": "El netlist escrito a mano"
+     },
+     {
+      "id": "comparado",
+      "texto": "Su punto de trabajo, frente a la medida"
+     }
+    ]
+   },
+   {
+    "id": "etapa-modelo",
+    "titulo": "El modelo del 1N4148 y su curva",
+    "texto": "El modelo del problema y un barrido en continua de 20 µA a 2 mA: la curva frente a la tabla M.14, que no valida, y frente al punto del 1 de diciembre, que sí.",
+    "libro": [
+     "apP#99"
+    ],
+    "lecciones": [
+     "cap42/sec-42.3"
+    ],
+    "clase": "modelo",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "barrido",
+      "texto": "El barrido simulado"
+     },
+     {
+      "id": "validado",
+      "texto": "Comparado con el punto del 1 de diciembre"
+     }
+    ]
+   },
+   {
+    "id": "etapa-banco",
+    "titulo": "El montaje, en el simulador y en el banco",
+    "texto": "El generador en continua a 2,5 V: su pinza roja a 1 kΩ, la resistencia al ánodo y el cátodo a la pinza negra. I y V del diodo con el Brymen, frente a 1,772 mA y 0,6418 V del modelo.",
+    "libro": [
+     "apP#99",
+     "apP#98"
+    ],
+    "lecciones": [
+     "cap42/sec-42.2"
+    ],
+    "clase": "validar",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "montado",
+      "texto": "Montado con el cátodo en la masa"
+     },
+     {
+      "id": "medido",
+      "texto": "I y V del diodo medidas"
+     }
+    ]
+   },
+   {
+    "id": "etapa-transitorio",
+    "titulo": "Transitorio frente a AC",
+    "texto": "El mismo montaje con el seno de 3,0 V a 100 Hz, simulado de las dos maneras y visto con CH1 en la pinza roja y CH2 en el ánodo. El recorte del transitorio, 0,654 V en el pico, frente a CH2; el AC no lo ve.",
+    "libro": [
+     "apP#99",
+     "apP#98"
+    ],
+    "lecciones": [
+     "cap42/sec-42.2"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "simulado",
+      "texto": "Simulado en transitorio y en AC"
+     },
+     {
+      "id": "visto",
+      "texto": "El recorte visto en CH2"
+     }
+    ]
+   },
+   {
+    "id": "etapa-errores",
+    "titulo": "Los errores a propósito",
+    "texto": "El netlist con 1M por 1MEG, con un nodo solo entre dos condensadores y con dos modelos del mismo nombre: qué dice el simulador en cada caso, y cuáles no avisan.",
+    "libro": [
+     "apP#99"
+    ],
+    "lecciones": [
+     "cap42/sec-42.4",
+     "cap42/sec-42.6"
+    ],
+    "clase": "netlist",
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "tres",
+      "texto": "Los tres errores probados"
+     },
+     {
+      "id": "silencio",
+      "texto": "Anotados los que no avisan"
+     }
+    ]
+   },
+   {
+    "id": "etapa-final",
+    "titulo": "Todo junto: la ficha del modelo",
+    "texto": "El intervalo en que está validado y lo que no ve, la temperatura y la capacidad: dónde coinciden el modelo y la medida dentro de unos milivoltios.",
+    "libro": [
+     "apP#99"
+    ],
+    "lecciones": [
+     "cap42/sec-42.3",
+     "cap42/sec-42.7"
+    ],
+    "practicas": [],
+    "recetas": [],
+    "comprobar": [
+     {
+      "id": "ficha",
+      "texto": "La ficha del modelo completa"
+     }
+    ],
+    "final": true
+   }
+  ],
+  "modelo": {
+   "valores": {},
+   "calculos": {},
+   "orden": []
+  },
+  "estado": "final"
+ },
+ "estado": "final",
+ "libro": {
+  "apP#1": {
+   "cita": "El generador no se carga con menos de 1 kΩ",
+   "parte": "apP",
+   "bloque": 1,
+   "tipo": "p",
+   "ancla": "",
+   "donde": "apéndice P"
+  },
+  "apP#8": {
+   "cita": "quien predice 0,7 V usa un diodo de caída fija",
+   "parte": "apP",
+   "bloque": 8,
+   "tipo": "p",
+   "ancla": "sec-P.1",
+   "donde": "sección P.1"
+  },
+  "apP#20": {
+   "cita": "con 52 Ω de salida",
+   "parte": "apP",
+   "bloque": 20,
+   "tipo": "p",
+   "ancla": "prob-P.1",
+   "donde": "sección P.1"
+  },
+  "apP#77": {
+   "cita": "aquí se escribe un netlist a mano, se hace un modelo con medidas y se valida",
+   "parte": "apP",
+   "bloque": 77,
+   "tipo": "p",
+   "ancla": "sec-P.4",
+   "donde": "sección P.4"
+  },
+  "apP#79": {
+   "cita": "Un divisor desde 9 V, con R1 de 1 MΩ arriba y R2 de 10 kΩ abajo",
+   "parte": "apP",
+   "bloque": 79,
+   "tipo": "p",
+   "ancla": "sec-P.4",
+   "donde": "sección P.4"
+  },
+  "apP#81": {
+   "cita": "en SPICE, M significa mili, y 1M es un miliohmio",
+   "parte": "apP",
+   "bloque": 81,
+   "tipo": "p",
+   "ancla": "sec-P.4",
+   "donde": "sección P.4"
+  },
+  "apP#84": {
+   "cita": "Estimaciones de la clase del capítulo 43",
+   "parte": "apP",
+   "bloque": 84,
+   "tipo": "tabla",
+   "ancla": "tab-P.10",
+   "donde": "tabla P.10"
+  },
+  "apP#87": {
+   "cita": "«Un nodo sin camino a masa da igual»",
+   "parte": "apP",
+   "bloque": 87,
+   "tipo": "lista",
+   "ancla": "tab-P.10",
+   "donde": "sección P.4"
+  },
+  "apP#92": {
+   "cita": "La tabla M.14 da la ley del 1N4148 del autor a 25 °C",
+   "parte": "apP",
+   "bloque": 92,
+   "tipo": "p",
+   "ancla": "prob-P.4",
+   "donde": "sección P.4"
+  },
+  "apP#93": {
+   "cita": "Se pide: (a) n·VT desde la pendiente",
+   "parte": "apP",
+   "bloque": 93,
+   "tipo": "p",
+   "ancla": "prob-P.4",
+   "donde": "sección P.4"
+  },
+  "apP#95": {
+   "cita": "comparar con los datos del ajuste no valida nada",
+   "parte": "apP",
+   "bloque": 95,
+   "tipo": "p",
+   "ancla": "prob-P.4",
+   "donde": "sección P.4"
+  },
+  "apP#96": {
+   "cita": "Rúbrica del problema P.4",
+   "parte": "apP",
+   "bloque": 96,
+   "tipo": "tabla",
+   "ancla": "tab-P.11",
+   "donde": "tabla P.11"
+  },
+  "apP#98": {
+   "cita": "Con el diodo arriba su tensión no se podría medir con un canal",
+   "parte": "apP",
+   "bloque": 98,
+   "tipo": "p",
+   "ancla": "tab-P.11",
+   "donde": "sección P.4"
+  },
+  "apP#99": {
+   "cita": "El proyecto del capítulo 43, por etapas",
+   "parte": "apP",
+   "bloque": 99,
+   "tipo": "tabla",
+   "ancla": "tab-P.12",
+   "donde": "tabla P.12"
+  },
+  "cap42#12": {
+   "cita": "La simulación no valida un diseño",
+   "parte": "cap42",
+   "bloque": 12,
+   "tipo": "p",
+   "ancla": "sec-42.1",
+   "donde": "sección 43.1"
+  },
+  "cap42#15": {
+   "cita": "ese desacuerdo es el resultado más valioso",
+   "parte": "cap42",
+   "bloque": 15,
+   "tipo": "p",
+   "ancla": "sec-42.1",
+   "donde": "sección 43.1"
+  },
+  "cap42#43": {
+   "cita": "es un análisis de pequeña señal",
+   "parte": "cap42",
+   "bloque": 43,
+   "tipo": "p",
+   "ancla": "sec-42.2",
+   "donde": "sección 43.2"
+  },
+  "cap42#57": {
+   "cita": "si la amplitud importa, transitorio",
+   "parte": "cap42",
+   "bloque": 57,
+   "tipo": "p",
+   "ancla": "sec-42.2",
+   "donde": "sección 43.2"
+  },
+  "cap42#67": {
+   "cita": "Un diodo se describe con su corriente de saturación",
+   "parte": "cap42",
+   "bloque": 67,
+   "tipo": "p",
+   "ancla": "sec-42.3",
+   "donde": "sección 43.3"
+  },
+  "cap42#85": {
+   "cita": "hay que validar ese modelo contra medidas reales del componente",
+   "parte": "cap42",
+   "bloque": 85,
+   "tipo": "p",
+   "ancla": "sec-42.3",
+   "donde": "sección 43.3"
+  },
+  "cap42#100": {
+   "cita": "el nodo 0 es la masa, siempre",
+   "parte": "cap42",
+   "bloque": 100,
+   "tipo": "p",
+   "ancla": "sec-42.4",
+   "donde": "sección 43.4"
+  },
+  "cap42#110": {
+   "cita": "La cura habitual es una resistencia enorme a masa",
+   "parte": "cap42",
+   "bloque": 110,
+   "tipo": "p",
+   "ancla": "sec-42.4",
+   "donde": "sección 43.4"
+  },
+  "cap42#111": {
+   "cita": "pasan en silencio",
+   "parte": "cap42",
+   "bloque": 111,
+   "tipo": "p",
+   "ancla": "sec-42.4",
+   "donde": "sección 43.4"
+  },
+  "cap42#112": {
+   "cita": "en SPICE, M significa mili y MEG significa mega",
+   "parte": "cap42",
+   "bloque": 112,
+   "tipo": "p",
+   "ancla": "sec-42.4",
+   "donde": "sección 43.4"
+  },
+  "cap42#113": {
+   "cita": "Modelo no encontrado, por falta de la directiva de inclusión",
+   "parte": "cap42",
+   "bloque": 113,
+   "tipo": "p",
+   "ancla": "sec-42.4",
+   "donde": "sección 43.4"
+  },
+  "cap42#125": {
+   "cita": "Un netlist completo y los errores típicos al escribirlo",
+   "parte": "cap42",
+   "bloque": 125,
+   "tipo": "figura",
+   "ancla": "fig-42.6",
+   "donde": "figura 43.6",
+   "figura": {
+    "src": "fig/42.6.svg",
+    "num": "43.6",
+    "pie": "Un netlist completo y los errores típicos al escribirlo.",
+    "label": "fig-42.6"
+   }
+  },
+  "cap42#145": {
+   "cita": "el peor caso da 10 % y el estadístico 3,2 %",
+   "parte": "cap42",
+   "bloque": 145,
+   "tipo": "p",
+   "ancla": "sec-42.5",
+   "donde": "sección 43.5"
+  },
+  "cap47#451": {
+   "cita": "Brymen BM869s. Su manual",
+   "parte": "cap47",
+   "bloque": 451,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#455": {
+   "cita": "Los dos canales del FNIRSI comparten masa",
+   "parte": "cap47",
+   "bloque": 455,
+   "tipo": "lista",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "cap47#458": {
+   "cita": "Las clases y los proyectos de este libro (apéndice N) trabajan solo con el generador del FNIRSI",
+   "parte": "cap47",
+   "bloque": 458,
+   "tipo": "p",
+   "ancla": "tab-new-47-cat",
+   "donde": "sección 48.13"
+  },
+  "apD#7": {
+   "cita": "Con el FNIRSI no se mide nada conectado a la red",
+   "parte": "apD",
+   "bloque": 7,
+   "tipo": "lista",
+   "ancla": "sec-D.4",
+   "donde": "sección D.4"
+  },
+  "apP#89": {
+   "cita": "Un nodo de tu netlist solo toca dos condensadores",
+   "parte": "apP",
+   "bloque": 89,
+   "tipo": "lista",
+   "ancla": "tab-P.10",
+   "donde": "sección P.4"
+  }
+ }
+}
